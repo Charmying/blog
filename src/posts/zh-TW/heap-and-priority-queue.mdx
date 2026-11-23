@@ -1,0 +1,576 @@
+export const metadata = {
+  title: '堆積與優先佇列 Heap & Priority Queue',
+  date: '2026-11-23',
+  excerpt: '二元堆積如何實作優先佇列：堆積的性質、為什麼堆積能直接放進陣列、靠上浮與下沉完成的插入與取出、如何在 O(n) 內建立堆積、標準函式庫中的優先佇列，以及堆積擅長的問題，從前 k 大查詢到堆積排序。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 堆積與優先佇列 Heap & Priority Queue
+
+一般的佇列依照抵達的順序處理項目。但很多程式需要的是另一種東西：不管排在哪裡，下一個都先處理最緊急的。作業系統挑優先權最高的工作來執行，路線規劃先探索最近的未走訪地點，急診室先處理最嚴重的病患。依照優先權、而不是抵達順序來處理項目的佇列，就是優先佇列 (priority queue)。
+
+優先佇列描述的是你能對它做什麼 (加入一個項目、查看最緊急的項目、取出它)，而不是資料怎麼存放。最常見的實作方式是二元堆積 (binary heap)，也就是一棵 complete 二元樹，加上一條順序規則：每個父節點都排在它的子節點前面。這個承諾比二元搜尋樹弱得多，卻剛好夠用。最緊急的項目永遠在根節點，加入或取出一個項目只要 O(log n)，而且因為這棵樹是 complete 的，它可以直接放進一般的陣列，完全不需要指標。
+
+本文涵蓋堆積的規則、堆積如何存放在陣列中、插入與取出如何維持規則、如何在 O(n) 內把 n 個項目建成堆積、一份完整的實作、標準函式庫中的優先佇列，以及堆積最擅長解決的問題。內容建立在 [樹與二元樹基礎](./tree-and-binary-tree-basics) (其中說明了如何把 complete 二元樹存進陣列) 與 [Stack 與 Queue](./stack-and-queue) 之上。
+
+```mermaid
+mindmap
+    root((堆積與優先佇列))
+        優先佇列
+        堆積性質
+            最小堆積
+            最大堆積
+        陣列表示法
+        操作
+            插入與上浮
+            取出與下沉
+        建立堆積
+        實作
+        標準函式庫
+        應用
+            前 k 大
+            合併已排序的串列
+            排程與最短路徑
+            堆積排序
+        常見誤解
+```
+
+- [優先佇列](#優先佇列)
+- [堆積的性質](#堆積的性質)
+- [用陣列儲存堆積](#用陣列儲存堆積)
+- [插入：上浮 (Sift Up)](#插入上浮-sift-up)
+- [取出：下沉 (Sift Down)](#取出下沉-sift-down)
+- [在 O(n) 內建立堆積](#在-on-內建立堆積)
+- [實作最小堆積](#實作最小堆積)
+- [時間複雜度](#時間複雜度)
+- [標準函式庫中的優先佇列](#標準函式庫中的優先佇列)
+- [堆積適合做什麼](#堆積適合做什麼)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 優先佇列
+
+優先佇列支援三個主要操作：
+
+- 插入 (push)：加入一個項目
+- 查看 (peek)：看優先權最高的項目
+- 取出 (pop)：移除並回傳優先權最高的項目
+
+優先權最高通常代表值最小，就像「優先等級 1」是最緊急的。先處理最小項目的優先佇列，稱為最小優先佇列 (min-priority queue)。最大優先佇列則先處理最大的項目，做法完全一樣，只是每個比較都反過來。
+
+其他結構也能做到，但各有代價：
+
+| 實作方式 | 插入 | 查看 | 取出 |
+| :--- | :--- | :--- | :--- |
+| 未排序陣列 | 平攤 O(1) | O(n) | O(n) |
+| 已排序陣列 | O(n) | O(1) | O(1) |
+| 平衡 BST | O(log n) | O(log n) | O(log n) |
+| 二元堆積 | O(log n) | O(1) | O(log n) |
+
+未排序陣列得掃過全部，才能找到最小的項目。已排序陣列可以把它放在隨手可得的地方 (如果由大排到小，就在最後面)，但每加入一個新項目，都得移動其他項目來騰出位置。平衡 BST 的每個操作都是 O(log n)，但它維持的順序遠超過優先佇列的需求，而且每個項目都要配一個帶有兩個子節點指標的節點。堆積只維持優先佇列需要的那一點順序，這正是它勝出的原因。
+
+---
+
+## 堆積的性質
+
+最小堆積 (min-heap) 是具有兩個性質的二元樹：
+
+- 形狀：它是 complete 二元樹。除了最後一層，每一層都是滿的，而最後一層從左邊開始填
+- 順序：每個節點都小於或等於它的子節點
+
+最大堆積 (max-heap) 則是順序相反：每個節點都大於或等於它的子節點。本文接下來都使用最小堆積。
+
+順序規則只比較父節點與子節點，但它會一層層傳遞下去：節點不大於它的子節點，子節點又不大於它們的子節點，依此類推。所以每個節點都不大於它子樹中的任何值，而根節點存放的，就是整個堆積中最小的值。
+
+下面是一個有七個值的最小堆積，本文接下來都用它當範例：
+
+```text
+      2
+    /   \
+   5     3
+  / \   / \
+ 8   6 4   9
+```
+
+注意這條規則沒有規定的事。5 在 4 的上方，即使 4 比較小，因為 4 在另一棵子樹裡，而規則從來不比較沒有父子關係的節點。兄弟節點之間也沒有固定的順序：比較大的 5 剛好在左邊。堆積只有部分有序，而這正是它維護起來很便宜的原因。
+
+---
+
+## 用陣列儲存堆積
+
+因為堆積是 complete 二元樹，它可以依層序存進陣列，中間沒有任何空位，就像 [樹與二元樹基礎](./tree-and-binary-tree-basics) 中的做法。範例堆積會變成：
+
+| 索引 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 值 | 2 | 5 | 3 | 8 | 6 | 4 | 9 |
+
+樹的結構靠算術就能得到。索引 i 的節點，子節點在 $2i + 1$ 與 $2i + 2$，父節點在 $\lfloor (i - 1) / 2 \rfloor$。5 在索引 1，所以它的子節點在索引 3 與 4 (8 與 6)，父節點在索引 0 (2)。
+
+沒有指標，也沒有個別的節點物件：陣列本身就是堆積。最小的項目永遠在索引 0。最後一個項目在索引 n − 1，也就是最底層最右邊的節點，而堆積正是在這個位置加入和移除項目，接下來兩節會說明。
+
+---
+
+## 插入：上浮 (Sift Up)
+
+要加入一個項目，就把它放到陣列的最後面。那是最底層的下一個空位，所以樹依然是 complete 的。但新項目可能比它的父節點小，違反了順序規則。
+
+修正方式是讓它上浮：只要它比父節點小，就和父節點交換。每次交換讓它往上移一層，一旦父節點不比它大，或是它到達根節點，就停下來。這些交換不會在下方造成問題，因為往下移的父節點，原本就不大於它子樹中的所有值，所以也不會大於它的新子節點。
+
+把 1 插入範例堆積：
+
+| 步驟 | 陣列 |
+| :--- | :--- |
+| 把 1 加到索引 7 | `[2, 5, 3, 8, 6, 4, 9, 1]` |
+| 父節點在索引 3，是 8，比較大：交換 | `[2, 5, 3, 1, 6, 4, 9, 8]` |
+| 父節點在索引 1，是 5，比較大：交換 | `[2, 1, 3, 5, 6, 4, 9, 8]` |
+| 父節點在索引 0，是 2，比較大：交換。1 現在是根節點 | `[1, 2, 3, 5, 6, 4, 9, 8]` |
+
+```text
+        1
+      /   \
+     2     3
+    / \   / \
+   5   6 4   9
+  /
+ 8
+```
+
+上浮每一層最多交換一次，所以插入是 O(log n)。
+
+---
+
+## 取出：下沉 (Sift Down)
+
+要移除的是根節點，但直接拿掉它，會在樹的頂端留下一個洞。所以改成先記下根節點的值，再把陣列中最後一個項目搬到根節點的位置。樹少了最後一個葉節點，所以依然是 complete 的，但新的根節點很可能太大了。
+
+所以讓它下沉：只要它比任何一個子節點大，就和比較小的那個子節點交換。被換上去的子節點，會成為它兄弟節點的父節點，所以它必須是兩者中比較小的那個。如果和比較大的子節點交換，就會讓較大的值直接位於較小的值上方。當項目不大於它的子節點，或是到達葉節點時，下沉就停止。
+
+從上一節的堆積取出：
+
+| 步驟 | 陣列 |
+| :--- | :--- |
+| 取出根節點 1，把最後一個項目 8 搬到根節點 | `[8, 2, 3, 5, 6, 4, 9]` |
+| 子節點是 2 與 3。比較小的 2 小於 8：交換 | `[2, 8, 3, 5, 6, 4, 9]` |
+| 子節點是 5 與 6。比較小的 5 小於 8：交換。8 現在是葉節點 | `[2, 5, 3, 8, 6, 4, 9]` |
+
+這正是一開始的那個堆積。和上浮一樣，下沉每一層最多交換一次，所以取出是 O(log n)。不過它每一層要比較兩次而不是一次，因為得先找出比較小的子節點。
+
+---
+
+## 在 O(n) 內建立堆積
+
+要把 n 個項目變成堆積，可以一個一個插入，總共 O(n log n)。但還有更快的方法。先把所有項目原封不動放進陣列，再對每個有子節點的節點做下沉，從最後一個 (索引 $\lfloor n / 2 \rfloor - 1$) 開始，一路往回做到根節點。輪到某個節點時，它的兩棵子樹都已經是堆積，所以讓它下沉之後，它的整棵子樹就成了堆積。根節點處理完，整個堆積也就完成了。
+
+這只需要 O(n)，因為大多數節點都在底部附近，而在那裡下沉很便宜。大約一半的節點是葉節點，完全不會移動。大約四分之一的節點在葉節點上一層，最多下沉一層；八分之一最多下沉兩層，依此類推。總和 n/4 × 1 + n/8 × 2 + n/16 × 3 + … 永遠不會達到 n。
+
+一個一個插入之所以比較慢，原因正好相反。大多數項目都落在底部附近，而從底部上浮，每個項目最多可能要交換 log₂ n 次。
+
+---
+
+## 實作最小堆積
+
+下面是一個存放整數的最小堆積，包含上面所有的操作。建構函式能在 O(n) 內把任意的初始值建成堆積，而不斷取出直到堆積為空，就能依遞增順序得到所有值，範例就用這一點來排序幾個數字。對空的堆積查看或取出，會丟出錯誤。實際的優先佇列通常存放 `(priority, item)` 這樣的組合，或是接受一個比較函式，但運作方式完全相同。
+
+```typescript
+// TypeScript
+class MinHeap {
+  private items: number[];
+
+  // 在 O(n) 內把任意的初始值建成堆積
+  constructor(values: number[] = []) {
+    this.items = [...values];
+    for (let i = Math.floor(this.items.length / 2) - 1; i >= 0; i--) {
+      this.siftDown(i);
+    }
+  }
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  peek(): number {
+    if (this.items.length === 0) throw new Error("heap is empty");
+    return this.items[0];
+  }
+
+  push(value: number): void {
+    this.items.push(value);
+    this.siftUp(this.items.length - 1);
+  }
+
+  pop(): number {
+    const items = this.items;
+    if (items.length === 0) throw new Error("heap is empty");
+    const top = items[0];
+    const last = items.pop()!;
+    if (items.length > 0) {
+      // 把最後一個項目搬到根節點，再讓它下沉
+      items[0] = last;
+      this.siftDown(0);
+    }
+    return top;
+  }
+
+  private siftUp(i: number): void {
+    const items = this.items;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (items[parent] <= items[i]) break;
+      [items[parent], items[i]] = [items[i], items[parent]];
+      i = parent;
+    }
+  }
+
+  private siftDown(i: number): void {
+    const items = this.items;
+    const n = items.length;
+    while (true) {
+      const left = 2 * i + 1;
+      const right = left + 1;
+      let smallest = i;
+      if (left < n && items[left] < items[smallest]) smallest = left;
+      if (right < n && items[right] < items[smallest]) smallest = right;
+      if (smallest === i) break;
+      [items[smallest], items[i]] = [items[i], items[smallest]];
+      i = smallest;
+    }
+  }
+}
+
+const heap = new MinHeap([9, 4, 7, 1, 8]);
+heap.push(3);
+console.log(heap.peek()); // 1
+const sorted: number[] = [];
+while (heap.size > 0) sorted.push(heap.pop());
+console.log(sorted);      // [1, 3, 4, 7, 8, 9]
+```
+
+```python
+# Python
+from collections.abc import Iterable
+
+
+class MinHeap:
+    # 在 O(n) 內把任意的初始值建成堆積
+    def __init__(self, values: Iterable[int] = ()) -> None:
+        self._items = list(values)
+        for i in range(len(self._items) // 2 - 1, -1, -1):
+            self._sift_down(i)
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    def peek(self) -> int:
+        if not self._items:
+            raise IndexError("heap is empty")
+        return self._items[0]
+
+    def push(self, value: int) -> None:
+        self._items.append(value)
+        self._sift_up(len(self._items) - 1)
+
+    def pop(self) -> int:
+        items = self._items
+        if not items:
+            raise IndexError("heap is empty")
+        top = items[0]
+        last = items.pop()
+        if items:
+            # 把最後一個項目搬到根節點，再讓它下沉
+            items[0] = last
+            self._sift_down(0)
+        return top
+
+    def _sift_up(self, i: int) -> None:
+        items = self._items
+        while i > 0:
+            parent = (i - 1) // 2
+            if items[parent] <= items[i]:
+                break
+            items[parent], items[i] = items[i], items[parent]
+            i = parent
+
+    def _sift_down(self, i: int) -> None:
+        items = self._items
+        n = len(items)
+        while True:
+            left = 2 * i + 1
+            right = left + 1
+            smallest = i
+            if left < n and items[left] < items[smallest]:
+                smallest = left
+            if right < n and items[right] < items[smallest]:
+                smallest = right
+            if smallest == i:
+                break
+            items[smallest], items[i] = items[i], items[smallest]
+            i = smallest
+
+
+heap = MinHeap([9, 4, 7, 1, 8])
+heap.push(3)
+print(heap.peek())                             # 1
+print([heap.pop() for _ in range(len(heap))])  # [1, 3, 4, 7, 8, 9]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+public class MinHeap {
+    private int[] items;
+    private int size;
+
+    // 在 O(n) 內把任意的初始值建成堆積
+    public MinHeap(int... values) {
+        items = Arrays.copyOf(values, Math.max(values.length, 16));
+        size = values.length;
+        for (int i = size / 2 - 1; i >= 0; i--) siftDown(i);
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public int peek() {
+        if (size == 0) throw new NoSuchElementException("heap is empty");
+        return items[0];
+    }
+
+    public void push(int value) {
+        if (size == items.length) items = Arrays.copyOf(items, size * 2);
+        items[size] = value;
+        size++;
+        siftUp(size - 1);
+    }
+
+    public int pop() {
+        if (size == 0) throw new NoSuchElementException("heap is empty");
+        int top = items[0];
+        size--;
+        // 把最後一個項目搬到根節點，再讓它下沉
+        items[0] = items[size];
+        siftDown(0);
+        return top;
+    }
+
+    private void siftUp(int i) {
+        while (i > 0) {
+            int parent = (i - 1) / 2;
+            if (items[parent] <= items[i]) break;
+            swap(parent, i);
+            i = parent;
+        }
+    }
+
+    private void siftDown(int i) {
+        int n = size;
+        while (true) {
+            int left = 2 * i + 1;
+            int right = left + 1;
+            int smallest = i;
+            if (left < n && items[left] < items[smallest]) smallest = left;
+            if (right < n && items[right] < items[smallest]) smallest = right;
+            if (smallest == i) break;
+            swap(smallest, i);
+            i = smallest;
+        }
+    }
+
+    private void swap(int i, int j) {
+        int tmp = items[i];
+        items[i] = items[j];
+        items[j] = tmp;
+    }
+
+    public static void main(String[] args) {
+        MinHeap heap = new MinHeap(9, 4, 7, 1, 8);
+        heap.push(3);
+        System.out.println(heap.peek()); // 1
+        List<Integer> sorted = new ArrayList<>();
+        while (heap.size() > 0) sorted.add(heap.pop());
+        System.out.println(sorted);      // [1, 3, 4, 7, 8, 9]
+    }
+}
+```
+
+這些方法直接對應前面的章節：
+
+- 建構函式就是 O(n) 的建立方式：從最後一個有子節點的節點往回到根節點，逐一做下沉
+- `push` 先加到最後再上浮。`pop` 記下根節點，把最後一個項目搬到它的位置，再讓它下沉
+- `siftUp` 拿項目和它的父節點比較。`siftDown` 找出節點與它的子節點中最小的那個，如果就是節點本身就停下
+- Java 版自己管理陣列，滿了就把容量加倍，做法如 [陣列](./array) 中所述。TypeScript 與 Python 版則交給內建的動態陣列處理
+
+---
+
+## 時間複雜度
+
+| 操作 | 時間 |
+| :--- | :--- |
+| 查看 | O(1) |
+| 插入 | O(log n) |
+| 取出 | O(log n) |
+| 由 n 個項目建立 | O(n) |
+| 搜尋任意項目 | O(n) |
+| 移除任意項目 | 找到它要 O(n)，移除它要 O(log n) |
+
+空間是 O(n)，全部放在一個陣列裡。堆積只能快速回答一個問題：最小的項目是哪一個，其他問題它完全不處理。要找任意一個項目，只能逐一檢查。
+
+---
+
+## 標準函式庫中的優先佇列
+
+| 語言 | 優先佇列 | 備註 |
+| :--- | :--- | :--- |
+| Python | `heapq` | 把一般的 list 當成最小堆積來操作的一組函式。Python 3.14 加入了最大堆積的版本，例如 `heappush_max` 與 `heappop_max`。在較舊的版本中，最大堆積的常見做法是放入取負號的值 |
+| Java | `PriorityQueue` | 預設是最小堆積，傳入 `Comparator.reverseOrder()` 就是最大堆積。走訪它時，項目並不會依優先權順序出現 |
+| C++ | `std::priority_queue` | 預設是最大堆積，比較器改用 `std::greater` 就是最小堆積 |
+| TypeScript / JavaScript | 沒有內建 | 自己寫一個像上面那樣的小型堆積，或是使用函式庫 |
+
+下面用兩種函式庫各放入幾個工作，依優先權排序：
+
+```python
+# Python
+import heapq
+
+tasks: list[tuple[int, str]] = []
+heapq.heappush(tasks, (2, "write report"))
+heapq.heappush(tasks, (1, "fix outage"))
+heapq.heappush(tasks, (3, "reply to email"))
+print(tasks[0])              # (1, 'fix outage')
+print(heapq.heappop(tasks))  # (1, 'fix outage')
+print(heapq.heappop(tasks))  # (2, 'write report')
+```
+
+```java
+// Java
+import java.util.Comparator;
+import java.util.PriorityQueue;
+
+public class TaskQueue {
+    record Task(int priority, String name) {}
+
+    public static void main(String[] args) {
+        PriorityQueue<Task> tasks =
+                new PriorityQueue<>(Comparator.comparingInt(Task::priority));
+        tasks.add(new Task(2, "write report"));
+        tasks.add(new Task(1, "fix outage"));
+        tasks.add(new Task(3, "reply to email"));
+        System.out.println(tasks.peek().name()); // fix outage
+        System.out.println(tasks.poll().name()); // fix outage
+        System.out.println(tasks.poll().name()); // write report
+    }
+}
+```
+
+Python 會逐一比較 tuple 的元素，所以 `(priority, name)` 會依優先權取出，優先權相同時再比較名稱。如果兩個項目可能有相同的優先權，本身卻無法互相比較 (例如字典)，`heapq` 的文件建議改存 `(priority, count, item)`，其中 `count` 在每次放入時加 1。這樣也能讓優先權相同的項目，依照加入的順序取出。
+
+---
+
+## 堆積適合做什麼
+
+### 前 k 大 (Top K)
+
+要找出 n 個值中最大的 k 個，把全部排序要 O(n log n)。大小為 k 的最小堆積可以做得更好。讓堆積保存目前為止看過最大的 k 個值，一旦超過 k 個，就取出最小的那個。根節點永遠是目前前 k 大之中最小的值，所以有更大的值出現時，它就是第一個被淘汰的。這樣只要 O(n log k) 時間與 O(k) 記憶體，即使資料是一條長到放不進記憶體的串流也能處理。
+
+```typescript
+// TypeScript
+function topK(values: number[], k: number): number[] {
+  const heap = new MinHeap(); // 目前為止看過最大的 k 個值
+  for (const v of values) {
+    heap.push(v);
+    if (heap.size > k) heap.pop(); // 淘汰最小的
+  }
+  const out: number[] = [];
+  while (heap.size > 0) out.push(heap.pop());
+  return out.reverse(); // 由大到小
+}
+
+console.log(topK([5, 1, 9, 3, 7, 6], 3)); // [9, 7, 6]
+```
+
+```python
+# Python
+import heapq
+from collections.abc import Iterable
+
+
+def top_k(values: Iterable[int], k: int) -> list[int]:
+    heap: list[int] = []  # 目前為止看過最大的 k 個值
+    for v in values:
+        heapq.heappush(heap, v)
+        if len(heap) > k:
+            heapq.heappop(heap)  # 淘汰最小的
+    return sorted(heap, reverse=True)
+
+
+print(top_k([5, 1, 9, 3, 7, 6], 3))  # [9, 7, 6]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class TopK {
+    public static List<Integer> topK(List<Integer> values, int k) {
+        // 目前為止看過最大的 k 個值
+        PriorityQueue<Integer> heap = new PriorityQueue<>();
+        for (int v : values) {
+            heap.add(v);
+            if (heap.size() > k) heap.poll(); // 淘汰最小的
+        }
+        List<Integer> out = new ArrayList<>(heap);
+        out.sort(Comparator.reverseOrder()); // 由大到小
+        return out;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(topK(List.of(5, 1, 9, 3, 7, 6), 3)); // [9, 7, 6]
+    }
+}
+```
+
+實際寫 Python 時，`heapq.nlargest(k, values)` 已經幫你做好這件事。
+
+### 合併已排序的串列
+
+要把 k 個已排序的串列合併成一個，先把每個串列的第一個項目放進最小堆積。取出最小的，加到輸出，再從它所屬的串列放入下一個項目。堆積裡最多只有 k 個項目，所以合併總共 N 個項目需要 O(N log k)。外部排序 (external sorting) 就是這樣合併大到放不進記憶體的檔案中、一段段排好序的資料，Python 的 `heapq.merge` 做的也是這件事。
+
+### 排程與最短路徑
+
+任何需要不斷取出下一個到期的事件，或下一個優先權最高的工作的問題，都是優先佇列的問題。Java 的 `ScheduledThreadPoolExecutor`，以及 Node.js 底層的事件迴圈 libuv，都把待處理的計時器放在依到期時間排序的堆積中。Dijkstra 最短路徑演算法在每一步用優先佇列挑出最近的未走訪節點，Prim 最小生成樹演算法也以同樣的方式使用它。
+
+### 堆積排序
+
+堆積排序 (heapsort) 能就地排序一個陣列。先在 O(n) 內建立最大堆積，再反覆把根節點 (剩下的項目中最大的) 和堆積的最後一個項目交換，把堆積縮小一格，然後讓新的根節點下沉。最大的項目會逐漸集中到陣列的尾端，堆積清空時，陣列就依遞增順序排好了。
+
+它在最壞情況下也是 O(n log n)，而且不需要額外的記憶體，但它不是穩定排序，在陣列中跳來跳去的存取方式也對 CPU 快取很不友善，所以實務上通常比不過快速排序與合併排序。不過最壞情況有保證，這點依然很有價值：主要 C++ 標準函式庫中 `std::sort` 採用的 introsort，會在快速排序的遞迴太深時改用堆積排序。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 堆積是排序好的。 | 只有父子節點之間有順序。兄弟節點與堂兄弟節點的順序可以是任意的，所以陣列並沒有排序。唯一保證的，是根節點是最小值。 |
+| 堆積是一種二元搜尋樹。 | 在 BST 中，左右代表較小與較大。在堆積中，兩個子節點都不小於父節點，左右沒有任何意義，所以無法沿著一條路徑往下搜尋堆積。 |
+| 記憶體的堆積 (heap) 就是這種資料結構。 | `new` 與 `malloc` 配置記憶體的那個 heap，是由執行環境或記憶體配置器管理的一塊記憶體區域。它只是名字相同，和堆積的性質毫無關係。 |
+| 由 n 個項目建立堆積需要 O(n log n)。 | 一個一個插入才需要。從最後一個父節點往回到根節點逐一下沉，只要 O(n)。 |
+| 走訪優先佇列時，項目會依優先權順序出現。 | 走訪的是底層的陣列，而它只有部分有序。要依序取得項目，必須一個一個取出。 |
+| 取出和查看一樣是 O(1)。 | 查看只是讀取根節點。取出在移除根節點之後，還得恢復堆積的性質，這需要 O(log n)。 |
+
+---
+
+## 總結
+
+堆積是一棵 complete 二元樹，加上一條很弱的規則：每個父節點都不大於它的子節點。這條規則讓最小的項目永遠在根節點，而 complete 的形狀讓整棵樹能直接放進一般的陣列，父子節點靠索引計算就能找到。
+
+插入把項目加到最後再上浮，取出把最後一個項目搬到根節點再下沉。兩者都只沿著一條路徑走，所以都是 O(log n)，而從頭建立堆積也只要 O(n)。這正是優先佇列需要的一切，所以 Python 的 `heapq`、Java 的 `PriorityQueue` 與 C++ 的 `std::priority_queue` 全都是堆積，堆積也出現在排程器、最短路徑演算法、前 k 大查詢與合併之中。

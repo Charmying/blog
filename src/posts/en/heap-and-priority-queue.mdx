@@ -1,0 +1,576 @@
+export const metadata = {
+  title: 'Heap and Priority Queue',
+  date: '2026-11-23',
+  excerpt: 'How a binary heap implements a priority queue: the heap property, why a heap fits in a plain array, push and pop with sift-up and sift-down, building a heap in O(n), the priority queues in standard libraries, and what heaps are good for, from top-k queries to heapsort. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Heap and Priority Queue
+
+A regular queue serves items in the order they arrive. Plenty of programs need something else: the most urgent item next, wherever it is in line. An operating system picks the highest-priority task to run, a route planner explores the closest unvisited point first, and an emergency room treats the most serious case first. A queue that serves items by priority instead of arrival order is a priority queue.
+
+A priority queue describes what you can do with it (add an item, look at the most urgent one, remove it), not how it's stored. The usual way to build one is a binary heap, a complete binary tree with one ordering rule: every parent comes before its children. That's a much weaker promise than a binary search tree makes, and it's exactly enough. The most urgent item is always at the root, adding or removing an item takes O(log n), and because the tree is complete, it fits in a plain array with no pointers at all.
+
+This article covers the heap rule, how a heap lives in an array, how push and pop restore the rule, how to build a heap from n items in O(n), a complete implementation, the priority queues in standard libraries, and the problems heaps are best at. It builds on [Tree and Binary Tree Basics](./tree-and-binary-tree-basics), which showed how to store a complete tree in an array, and on [Stacks and Queues](./stack-and-queue).
+
+```mermaid
+mindmap
+    root((Heap and Priority Queue))
+        Priority Queue
+        Heap Property
+            Min-Heap
+            Max-Heap
+        Array Layout
+        Operations
+            Push and Sift Up
+            Pop and Sift Down
+        Building a Heap
+        Implementation
+        Standard Libraries
+        Applications
+            Top K
+            Merging Sorted Lists
+            Scheduling and Shortest Paths
+            Heapsort
+        Common Misconceptions
+```
+
+- [Priority Queues](#priority-queues)
+- [The Heap Property](#the-heap-property)
+- [Storing a Heap in an Array](#storing-a-heap-in-an-array)
+- [Push: Sift Up](#push-sift-up)
+- [Pop: Sift Down](#pop-sift-down)
+- [Building a Heap in O(n)](#building-a-heap-in-on)
+- [Implementing a Min-Heap](#implementing-a-min-heap)
+- [Time Complexity](#time-complexity)
+- [Priority Queues in Standard Libraries](#priority-queues-in-standard-libraries)
+- [What Heaps Are Good For](#what-heaps-are-good-for)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Priority Queues
+
+A priority queue supports three main operations:
+
+- Push: add an item
+- Peek: look at the item with the highest priority
+- Pop: remove and return the item with the highest priority
+
+Highest priority usually means smallest value, the way "priority 1" is the most urgent. A priority queue that serves the smallest item first is a min-priority queue. A max-priority queue serves the largest first and works the same way, with every comparison flipped.
+
+Other structures can do the job too, but each one comes with a cost:
+
+| Implementation | Push | Peek | Pop |
+| :--- | :--- | :--- | :--- |
+| Unsorted array | O(1) amortized | O(n) | O(n) |
+| Sorted array | O(n) | O(1) | O(1) |
+| Balanced BST | O(log n) | O(log n) | O(log n) |
+| Binary heap | O(log n) | O(1) | O(log n) |
+
+An unsorted array has to scan for the smallest item. A sorted array keeps it at hand (at the end, if it's sorted largest first), but it has to shift items to make room for each new one. A balanced BST does everything in O(log n), but it keeps far more order than a priority queue needs, and every item costs a node with two child pointers. A heap keeps only the order a priority queue needs, and that's why it comes out ahead.
+
+---
+
+## The Heap Property
+
+A min-heap is a binary tree with two properties:
+
+- Shape: it's a complete binary tree. Every level is full except possibly the last, which is filled from the left
+- Order: every node is less than or equal to its children
+
+A max-heap is the same with the order flipped: every node is greater than or equal to its children. The rest of this article uses min-heaps.
+
+The order rule only compares parents with their children, but it chains: a node is no larger than its children, which are no larger than theirs, and so on down. So every node is no larger than anything in its subtree, and the root holds the smallest value in the whole heap.
+
+Here's a min-heap of seven values, used as the example for the rest of the article:
+
+```text
+      2
+    /   \
+   5     3
+  / \   / \
+ 8   6 4   9
+```
+
+Notice what the rule doesn't say. 5 sits above 4 even though 4 is smaller, because 4 is in the other subtree, and the rule never compares nodes that aren't parent and child. Siblings can be in either order too: the larger one, 5, happens to be on the left. A heap is only partly ordered, and that's what makes it cheap to maintain.
+
+---
+
+## Storing a Heap in an Array
+
+Because a heap is a complete tree, it can be stored in an array in level order, with no gaps, just as in [Tree and Binary Tree Basics](./tree-and-binary-tree-basics). The example heap becomes:
+
+| Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Value | 2 | 5 | 3 | 8 | 6 | 4 | 9 |
+
+The tree structure comes from arithmetic. The node at index i has its children at $2i + 1$ and $2i + 2$, and its parent at $\lfloor (i - 1) / 2 \rfloor$. 5 is at index 1, so its children are at indexes 3 and 4 (8 and 6), and its parent is at index 0 (2).
+
+No pointers, no separate node objects: the array is the heap. The smallest item is always at index 0. The last item, at index n − 1, is the rightmost node on the bottom level, and that's the spot where a heap adds and removes items, as the next two sections show.
+
+---
+
+## Push: Sift Up
+
+To add an item, put it at the end of the array. That's the next open spot on the bottom level, so the tree stays complete. But the new item may be smaller than its parent, which breaks the order rule.
+
+The fix is to sift it up: while it's smaller than its parent, swap the two. Each swap moves it up a level, and it stops once its parent is no larger, or when it reaches the root. The swaps never cause trouble further down, because the parent that moves down was already no larger than everything in its subtree, so it's no larger than its new children either.
+
+Pushing 1 onto the example heap:
+
+| Step | Array |
+| :--- | :--- |
+| Append 1 at index 7 | `[2, 5, 3, 8, 6, 4, 9, 1]` |
+| Its parent, at index 3, is 8, which is larger: swap | `[2, 5, 3, 1, 6, 4, 9, 8]` |
+| Its parent, at index 1, is 5, which is larger: swap | `[2, 1, 3, 5, 6, 4, 9, 8]` |
+| Its parent, at index 0, is 2, which is larger: swap. 1 is now the root | `[1, 2, 3, 5, 6, 4, 9, 8]` |
+
+```text
+        1
+      /   \
+     2     3
+    / \   / \
+   5   6 4   9
+  /
+ 8
+```
+
+Sift-up makes at most one swap per level, so push is O(log n).
+
+---
+
+## Pop: Sift Down
+
+The item to remove is the root, but taking it out would leave a hole at the top of the tree. Instead, save the root's value, then move the last item in the array into the root's place. The tree loses its last leaf, so it stays complete, but the new root is probably too large.
+
+So sift it down: while it's larger than either of its children, swap it with the smaller child. Whichever child moves up becomes its sibling's parent, so it has to be the smaller of the two. Swapping with the larger child would put a larger value directly above a smaller one. Sifting stops when the item is no larger than its children, or when it reaches a leaf.
+
+Popping the heap from the previous section:
+
+| Step | Array |
+| :--- | :--- |
+| Take out the root, 1, and move the last item, 8, into its place | `[8, 2, 3, 5, 6, 4, 9]` |
+| Its children are 2 and 3. The smaller one, 2, is less than 8: swap | `[2, 8, 3, 5, 6, 4, 9]` |
+| Its children are 5 and 6. The smaller one, 5, is less than 8: swap. 8 is now a leaf | `[2, 5, 3, 8, 6, 4, 9]` |
+
+That's the heap we started with. Like sift-up, sift-down makes at most one swap per level, so pop is O(log n). It does two comparisons per level instead of one, since it has to find the smaller child first.
+
+---
+
+## Building a Heap in O(n)
+
+To turn n items into a heap, you could push them one at a time, for O(n log n) in total. There's a faster way. Put all the items in the array as they are, then sift down every node that has children, starting with the last one, at index $\lfloor n / 2 \rfloor - 1$, and working back to the root. By the time a node's turn comes, both of its subtrees are already heaps, so sifting it down makes its whole subtree a heap. When the root is done, so is the heap.
+
+This takes O(n), because most nodes are near the bottom, where sifting down is cheap. About half the nodes are leaves and don't move at all. About a quarter sit one level above the leaves and can sink at most one level, an eighth can sink at most two, and so on. The total, n/4 × 1 + n/8 × 2 + n/16 × 3 + …, never reaches n.
+
+Pushing one item at a time is slower for the same reason in reverse. Most items land near the bottom, and sifting up from the bottom can take up to log₂ n swaps each.
+
+---
+
+## Implementing a Min-Heap
+
+Here's a min-heap of integers with everything above. The constructor builds a heap from any starting values in O(n), and popping until the heap is empty returns the values in ascending order, which the demo uses to sort a few numbers. Peeking at or popping an empty heap throws an error. A real priority queue usually stores `(priority, item)` pairs or takes a comparison function, but the mechanics are the same.
+
+```typescript
+// TypeScript
+class MinHeap {
+  private items: number[];
+
+  // builds a heap from any starting values in O(n)
+  constructor(values: number[] = []) {
+    this.items = [...values];
+    for (let i = Math.floor(this.items.length / 2) - 1; i >= 0; i--) {
+      this.siftDown(i);
+    }
+  }
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  peek(): number {
+    if (this.items.length === 0) throw new Error("heap is empty");
+    return this.items[0];
+  }
+
+  push(value: number): void {
+    this.items.push(value);
+    this.siftUp(this.items.length - 1);
+  }
+
+  pop(): number {
+    const items = this.items;
+    if (items.length === 0) throw new Error("heap is empty");
+    const top = items[0];
+    const last = items.pop()!;
+    if (items.length > 0) {
+      // move the last item to the root, then sift it down
+      items[0] = last;
+      this.siftDown(0);
+    }
+    return top;
+  }
+
+  private siftUp(i: number): void {
+    const items = this.items;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (items[parent] <= items[i]) break;
+      [items[parent], items[i]] = [items[i], items[parent]];
+      i = parent;
+    }
+  }
+
+  private siftDown(i: number): void {
+    const items = this.items;
+    const n = items.length;
+    while (true) {
+      const left = 2 * i + 1;
+      const right = left + 1;
+      let smallest = i;
+      if (left < n && items[left] < items[smallest]) smallest = left;
+      if (right < n && items[right] < items[smallest]) smallest = right;
+      if (smallest === i) break;
+      [items[smallest], items[i]] = [items[i], items[smallest]];
+      i = smallest;
+    }
+  }
+}
+
+const heap = new MinHeap([9, 4, 7, 1, 8]);
+heap.push(3);
+console.log(heap.peek()); // 1
+const sorted: number[] = [];
+while (heap.size > 0) sorted.push(heap.pop());
+console.log(sorted);      // [1, 3, 4, 7, 8, 9]
+```
+
+```python
+# Python
+from collections.abc import Iterable
+
+
+class MinHeap:
+    # builds a heap from any starting values in O(n)
+    def __init__(self, values: Iterable[int] = ()) -> None:
+        self._items = list(values)
+        for i in range(len(self._items) // 2 - 1, -1, -1):
+            self._sift_down(i)
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+    def peek(self) -> int:
+        if not self._items:
+            raise IndexError("heap is empty")
+        return self._items[0]
+
+    def push(self, value: int) -> None:
+        self._items.append(value)
+        self._sift_up(len(self._items) - 1)
+
+    def pop(self) -> int:
+        items = self._items
+        if not items:
+            raise IndexError("heap is empty")
+        top = items[0]
+        last = items.pop()
+        if items:
+            # move the last item to the root, then sift it down
+            items[0] = last
+            self._sift_down(0)
+        return top
+
+    def _sift_up(self, i: int) -> None:
+        items = self._items
+        while i > 0:
+            parent = (i - 1) // 2
+            if items[parent] <= items[i]:
+                break
+            items[parent], items[i] = items[i], items[parent]
+            i = parent
+
+    def _sift_down(self, i: int) -> None:
+        items = self._items
+        n = len(items)
+        while True:
+            left = 2 * i + 1
+            right = left + 1
+            smallest = i
+            if left < n and items[left] < items[smallest]:
+                smallest = left
+            if right < n and items[right] < items[smallest]:
+                smallest = right
+            if smallest == i:
+                break
+            items[smallest], items[i] = items[i], items[smallest]
+            i = smallest
+
+
+heap = MinHeap([9, 4, 7, 1, 8])
+heap.push(3)
+print(heap.peek())                             # 1
+print([heap.pop() for _ in range(len(heap))])  # [1, 3, 4, 7, 8, 9]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+public class MinHeap {
+    private int[] items;
+    private int size;
+
+    // builds a heap from any starting values in O(n)
+    public MinHeap(int... values) {
+        items = Arrays.copyOf(values, Math.max(values.length, 16));
+        size = values.length;
+        for (int i = size / 2 - 1; i >= 0; i--) siftDown(i);
+    }
+
+    public int size() {
+        return size;
+    }
+
+    public int peek() {
+        if (size == 0) throw new NoSuchElementException("heap is empty");
+        return items[0];
+    }
+
+    public void push(int value) {
+        if (size == items.length) items = Arrays.copyOf(items, size * 2);
+        items[size] = value;
+        size++;
+        siftUp(size - 1);
+    }
+
+    public int pop() {
+        if (size == 0) throw new NoSuchElementException("heap is empty");
+        int top = items[0];
+        size--;
+        // move the last item to the root, then sift it down
+        items[0] = items[size];
+        siftDown(0);
+        return top;
+    }
+
+    private void siftUp(int i) {
+        while (i > 0) {
+            int parent = (i - 1) / 2;
+            if (items[parent] <= items[i]) break;
+            swap(parent, i);
+            i = parent;
+        }
+    }
+
+    private void siftDown(int i) {
+        int n = size;
+        while (true) {
+            int left = 2 * i + 1;
+            int right = left + 1;
+            int smallest = i;
+            if (left < n && items[left] < items[smallest]) smallest = left;
+            if (right < n && items[right] < items[smallest]) smallest = right;
+            if (smallest == i) break;
+            swap(smallest, i);
+            i = smallest;
+        }
+    }
+
+    private void swap(int i, int j) {
+        int tmp = items[i];
+        items[i] = items[j];
+        items[j] = tmp;
+    }
+
+    public static void main(String[] args) {
+        MinHeap heap = new MinHeap(9, 4, 7, 1, 8);
+        heap.push(3);
+        System.out.println(heap.peek()); // 1
+        List<Integer> sorted = new ArrayList<>();
+        while (heap.size() > 0) sorted.add(heap.pop());
+        System.out.println(sorted);      // [1, 3, 4, 7, 8, 9]
+    }
+}
+```
+
+The methods map directly onto the sections above:
+
+- The constructor is the O(n) build: it sifts down every node that has children, from the last one back to the root
+- `push` appends and sifts up. `pop` saves the root, moves the last item into its place, and sifts it down
+- `siftUp` compares an item with its parent. `siftDown` finds the smallest of a node and its children, and stops when that's the node itself
+- The Java version manages its own array and doubles it when it fills up, as described in [Arrays](./array). The TypeScript and Python versions let the built-in dynamic array do that
+
+---
+
+## Time Complexity
+
+| Operation | Time |
+| :--- | :--- |
+| Peek | O(1) |
+| Push | O(log n) |
+| Pop | O(log n) |
+| Build from n items | O(n) |
+| Search for an arbitrary item | O(n) |
+| Remove an arbitrary item | O(n) to find it, then O(log n) to remove it |
+
+The space is O(n), all in one array. A heap answers exactly one question quickly, which item is the smallest, and makes no attempt at any other. To find an arbitrary item, it has to check them one by one.
+
+---
+
+## Priority Queues in Standard Libraries
+
+| Language | Priority Queue | Notes |
+| :--- | :--- | :--- |
+| Python | `heapq` | Functions that treat a plain list as a min-heap. Python 3.14 added max-heap versions, such as `heappush_max` and `heappop_max`. On older versions, the usual trick for a max-heap is to push negated values |
+| Java | `PriorityQueue` | A min-heap by default. Pass `Comparator.reverseOrder()` for a max-heap. Iterating over it doesn't visit the items in priority order |
+| C++ | `std::priority_queue` | A max-heap by default. Use `std::greater` as the comparator for a min-heap |
+| TypeScript / JavaScript | None built in | Write a small heap like the one above, or use a library |
+
+Here are both library versions holding a few tasks, ordered by priority:
+
+```python
+# Python
+import heapq
+
+tasks: list[tuple[int, str]] = []
+heapq.heappush(tasks, (2, "write report"))
+heapq.heappush(tasks, (1, "fix outage"))
+heapq.heappush(tasks, (3, "reply to email"))
+print(tasks[0])              # (1, 'fix outage')
+print(heapq.heappop(tasks))  # (1, 'fix outage')
+print(heapq.heappop(tasks))  # (2, 'write report')
+```
+
+```java
+// Java
+import java.util.Comparator;
+import java.util.PriorityQueue;
+
+public class TaskQueue {
+    record Task(int priority, String name) {}
+
+    public static void main(String[] args) {
+        PriorityQueue<Task> tasks =
+                new PriorityQueue<>(Comparator.comparingInt(Task::priority));
+        tasks.add(new Task(2, "write report"));
+        tasks.add(new Task(1, "fix outage"));
+        tasks.add(new Task(3, "reply to email"));
+        System.out.println(tasks.peek().name()); // fix outage
+        System.out.println(tasks.poll().name()); // fix outage
+        System.out.println(tasks.poll().name()); // write report
+    }
+}
+```
+
+Python compares tuples element by element, so `(priority, name)` pairs come out by priority, with ties broken by name. If two items can have the same priority but can't be compared with each other, dictionaries for example, the `heapq` documentation suggests storing `(priority, count, item)`, where `count` goes up by one with each push. That also keeps items with equal priority in the order they were added.
+
+---
+
+## What Heaps Are Good For
+
+### Top K
+
+To find the k largest of n values, sorting everything costs O(n log n). A min-heap of size k does better. Keep the k largest values seen so far in the heap, and whenever it grows past k, pop the smallest. The root is always the smallest of the current top k, which makes it the first to go when something larger arrives. That's O(n log k) time and O(k) memory, and it works even on a stream too long to fit in memory.
+
+```typescript
+// TypeScript
+function topK(values: number[], k: number): number[] {
+  const heap = new MinHeap(); // the k largest values seen so far
+  for (const v of values) {
+    heap.push(v);
+    if (heap.size > k) heap.pop(); // drop the smallest
+  }
+  const out: number[] = [];
+  while (heap.size > 0) out.push(heap.pop());
+  return out.reverse(); // largest first
+}
+
+console.log(topK([5, 1, 9, 3, 7, 6], 3)); // [9, 7, 6]
+```
+
+```python
+# Python
+import heapq
+from collections.abc import Iterable
+
+
+def top_k(values: Iterable[int], k: int) -> list[int]:
+    heap: list[int] = []  # the k largest values seen so far
+    for v in values:
+        heapq.heappush(heap, v)
+        if len(heap) > k:
+            heapq.heappop(heap)  # drop the smallest
+    return sorted(heap, reverse=True)
+
+
+print(top_k([5, 1, 9, 3, 7, 6], 3))  # [9, 7, 6]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class TopK {
+    public static List<Integer> topK(List<Integer> values, int k) {
+        // the k largest values seen so far
+        PriorityQueue<Integer> heap = new PriorityQueue<>();
+        for (int v : values) {
+            heap.add(v);
+            if (heap.size() > k) heap.poll(); // drop the smallest
+        }
+        List<Integer> out = new ArrayList<>(heap);
+        out.sort(Comparator.reverseOrder()); // largest first
+        return out;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(topK(List.of(5, 1, 9, 3, 7, 6), 3)); // [9, 7, 6]
+    }
+}
+```
+
+In real Python code, `heapq.nlargest(k, values)` already does this.
+
+### Merging Sorted Lists
+
+To merge k sorted lists into one, put the first item of each list into a min-heap. Pop the smallest, add it to the output, and push the next item from the list it came from. The heap never holds more than k items, so merging N items in total takes O(N log k). That's how external sorting merges sorted chunks of a file too large for memory, and it's what Python's `heapq.merge` does.
+
+### Scheduling and Shortest Paths
+
+Anything that keeps asking for the next event by time, or the next task by priority, is a priority queue problem. Java's `ScheduledThreadPoolExecutor` and libuv, the event loop under Node.js, both keep their pending timers in a heap ordered by when they're due. Dijkstra's shortest-path algorithm uses a priority queue to pick the closest unvisited node at each step, and Prim's minimum spanning tree algorithm uses one the same way.
+
+### Heapsort
+
+Heapsort sorts an array in place. Build a max-heap in O(n), then repeatedly swap the root, the largest remaining item, with the last item in the heap, shrink the heap by one, and sift the new root down. The largest items collect at the end of the array, and when the heap is empty, the array is sorted in ascending order.
+
+It's O(n log n) in the worst case and needs no extra memory, but it isn't stable, and its jumps around the array are hard on the CPU cache, so quicksort and merge sort usually beat it in practice. That guaranteed worst case is still valuable: introsort, the algorithm behind `std::sort` in the major C++ standard libraries, switches to heapsort when quicksort's recursion gets too deep.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A heap is sorted. | Only parent-child pairs are ordered. Siblings and cousins can be in any order, so the array isn't sorted. Only the root is guaranteed to be the minimum. |
+| A heap is a kind of binary search tree. | In a BST, left and right mean smaller and larger. In a heap, both children are no smaller than their parent, and left versus right means nothing, so you can't search a heap by following one path down. |
+| The memory heap is this data structure. | The heap that `new` and `malloc` allocate from is a pool of memory managed by the runtime or the allocator. It shares the name but has nothing to do with the heap property. |
+| Building a heap from n items takes O(n log n). | Pushing them one at a time does. Sifting down from the last parent back to the root takes O(n). |
+| Iterating over a priority queue visits the items in priority order. | Iteration walks the underlying array, which is only partly ordered. To get the items in order, pop them one at a time. |
+| Pop is O(1), like peek. | Peek just reads the root. Pop has to restore the heap after removing the root, which takes O(log n). |
+
+---
+
+## Conclusion
+
+A heap is a complete binary tree with one weak rule: every parent is no larger than its children. That rule keeps the smallest item at the root, and the complete shape lets the whole tree live in a plain array, with parents and children found by index arithmetic.
+
+Push adds an item at the end and sifts it up, and pop moves the last item to the root and sifts it down. Both follow a single path, so both are O(log n), and building a heap from scratch is only O(n). That's everything a priority queue needs, which is why Python's `heapq`, Java's `PriorityQueue`, and C++'s `std::priority_queue` are all heaps, and why heaps show up in schedulers, shortest-path algorithms, top-k queries, and merges.

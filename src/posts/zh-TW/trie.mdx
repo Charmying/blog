@@ -1,0 +1,493 @@
+export const metadata = {
+  title: '字典樹 Trie',
+  date: '2026-11-24',
+  excerpt: '字典樹如何把字串存成路徑，讓有共同前綴的單字共用這段前綴：一次一個字元的插入、搜尋與刪除，前綴查詢與自動完成，一份完整的實作，記憶體上的取捨、壓縮字典樹，以及字典樹什麼時候勝過雜湊集合。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 字典樹 Trie
+
+在搜尋框輸入「ca」，建議就跳了出來：car、card、care、cat。要提供這些建議，程式得找出所有以某個前綴開頭的單字，而一個一個檢查單字的做法，資料一多就撐不住。字典樹 (trie)，又稱前綴樹 (prefix tree)，就是為了這件事而設計的。有共同前綴的單字，從根節點出發會共用同一條路徑，所以前綴只需要存一次，而所有以它開頭的單字，都在它底下的子樹裡。
+
+trie 這個名字來自 retrieval (檢索)。Edward Fredkin 在 1960 年創造了這個詞，並把它唸成 tree，但很多人唸成 try，好和 tree 區分。
+
+本文涵蓋字典樹如何存放單字，插入、搜尋與刪除如何運作，前綴查詢與自動完成，一份完整的實作，記憶體上的取捨、壓縮字典樹，以及字典樹什麼時候勝過雜湊集合。內容建立在 [樹與二元樹基礎](./tree-and-binary-tree-basics) 之上，因為字典樹是一般的樹，而不是二元樹；也建立在 [雜湊表 Hash Table](./hash-table) 之上。
+
+```mermaid
+mindmap
+    root((字典樹))
+        結構
+            共用前綴
+            單字結尾標記
+        操作
+            插入
+            搜尋
+            刪除
+        前綴查詢
+            自動完成
+        實作
+        複雜度
+        記憶體
+            陣列 vs 雜湊表
+            壓縮字典樹
+        字典樹 vs 雜湊集合
+        應用
+        常見誤解
+```
+
+- [字典樹如何存放單字](#字典樹如何存放單字)
+- [搜尋與插入](#搜尋與插入)
+- [前綴查詢](#前綴查詢)
+- [刪除](#刪除)
+- [實作字典樹](#實作字典樹)
+- [時間與空間複雜度](#時間與空間複雜度)
+- [如何存放子節點](#如何存放子節點)
+- [壓縮字典樹](#壓縮字典樹)
+- [字典樹 vs. 雜湊集合](#字典樹-vs-雜湊集合)
+- [字典樹的應用](#字典樹的應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 字典樹如何存放單字
+
+字典樹的節點不存放完整的單字。每條邊代表一個字元，而一個單字就是一條路徑：從根節點出發，每個字元走一條邊。下面這棵字典樹存放了 car、card、care、cat 與 dog。根節點畫成 ( )，其他節點都標上通往它的那條邊所代表的字元，* 表示有單字在這個節點結束：
+
+```text
+       ( )
+      /   \
+     c     d
+     |     |
+     a     o
+    / \    |
+   r*  t*  g*
+  / \
+ d*  e*
+```
+
+car、card、care 與 cat 都以 c、a 開頭，所以它們共用前兩個節點，到第三個字母才分開。dog 和它們沒有任何共同之處，所以自己有一條分支。
+
+這些標記很重要。c、a、r 這條路徑存在，而 car 是一個單字，所以路徑終點的節點有標記。c、a 這條路徑也存在，但只是因為有其他單字經過它。ca 不是存放的單字，所以那個節點沒有標記。如果沒有這些標記，就無法分辨一個存放的單字和某個單字的前綴。
+
+節點可以有兩個以上的子節點。在這個小例子裡，沒有節點超過兩個，但在存放英文單字的字典樹中，一個節點最多可以有 26 個：字典樹是一般的樹，而不是二元樹。
+
+---
+
+## 搜尋與插入
+
+要搜尋一個單字，就從根節點出發，依序沿著每個字元對應的邊往下走。如果某條邊不存在，這個單字就不在樹裡。如果走到單字的結尾，只有停下來的那個節點有標記，這個單字才存在：
+
+- car：c、a、r。每條邊都存在，最後的節點也有標記，所以 car 在字典樹裡
+- ca：c、a。兩條邊都存在，但最後的節點沒有標記，所以 ca 不是存放的單字
+- cab：c、a，接著沒有 b 的邊。不在字典樹裡
+
+插入走的是同一條路徑，沿路建立缺少的節點，最後標記最後一個節點。插入 cart 時，會沿著 c、a、r 往下走，在 r 底下新增一個 t 的節點，並標記它。插入 ca 則完全不會建立新節點，只是標記一個已經存在的節點。
+
+兩者都是每個字元走一步，所以對長度為 L 的單字是 O(L)。字典樹裡有多少單字完全不影響：找一個 5 個字母的單字就是走五步，不管字典樹裡有十個單字還是一千萬個。相較之下，存放字串的平衡 BST 要比較 O(log n) 次，而每次比較最多可能讀取 L 個字元。
+
+---
+
+## 前綴查詢
+
+字典樹回答前綴的問題，和回答整個單字的問題一樣容易。要檢查是否有任何存放的單字以某個前綴開頭，就沿著前綴的路徑走。只要路徑存在，就有單字以它開頭，不論路徑最後的節點有沒有標記。
+
+列出這些單字，也就是自動完成需要的功能，做法是找到前綴的節點，再用前序走訪 (和 [二元樹遍歷](./binary-tree-traversal) 中的一樣) 收集它底下所有有標記的節點。以前綴 ca 為例，走訪從 a 的節點開始，會找到 car、card、care 與 cat。只要依字母順序走訪每個節點的子節點，單字也會依字母順序出現，完全不需要另外排序。
+
+找到前綴的節點需要 O(p)，p 是前綴的長度，而收集單字只會走訪這個節點底下的部分。不論字典樹裡還有多少其他單字，這個範圍以外的節點都不會被碰到。
+
+---
+
+## 刪除
+
+要刪除一個單字，就找到它的節點，拿掉標記。單字就此消失，但通往它的節點，可能已經不通往任何單字了。所以要沿著路徑往回走，移除每個沒有標記、也沒有子節點的節點，遇到第一個仍在使用的節點就停下：
+
+- 刪除 car 只會拿掉一個標記，因為 card 與 care 仍然經過它的節點
+- 刪除 card 會拿掉標記，再移除 d 的節點，因為它底下已經沒有東西了。r 的節點會留下，因為它仍有標記 (car)，也仍有子節點 (e)
+- 刪除 dog 會拿掉標記，再依序移除 g、o、d 的節點，因為沒有其他單字用到它們
+
+刪除和插入、搜尋一樣，都是 O(L)。
+
+---
+
+## 實作字典樹
+
+下面是一個支援插入、搜尋、前綴檢查、自動完成與刪除的字典樹。每個節點用一個從字元對應到節點的 map 存放子節點，再加上一個旗標，標示是否有單字在此結束。TypeScript 與 Python 版在收集單字時會先排序子節點，所以結果會依字母順序出現。Java 版把子節點存在 `TreeMap` 中，它本身就會保持排序 (正是 [紅黑樹](./red-black-tree))。
+
+```typescript
+// TypeScript
+class TrieNode {
+  children = new Map<string, TrieNode>();
+  isWord = false; // 是否有單字在這裡結束？
+}
+
+class Trie {
+  private root = new TrieNode();
+
+  insert(word: string): void {
+    let node = this.root;
+    for (const ch of word) {
+      let child = node.children.get(ch);
+      if (child === undefined) {
+        child = new TrieNode();
+        node.children.set(ch, child);
+      }
+      node = child;
+    }
+    node.isWord = true;
+  }
+
+  contains(word: string): boolean {
+    return this.find(word)?.isWord ?? false;
+  }
+
+  hasPrefix(prefix: string): boolean {
+    const node = this.find(prefix);
+    // 空的字典樹也有根節點，所以要確認底下真的有單字
+    return node !== null && (node.isWord || node.children.size > 0);
+  }
+
+  // 依字母順序回傳所有以 prefix 開頭的單字
+  wordsWithPrefix(prefix: string): string[] {
+    const out: string[] = [];
+    const start = this.find(prefix);
+    if (start !== null) this.collect(start, prefix, out);
+    return out;
+  }
+
+  // 如果單字不在字典樹裡，就回傳 false
+  delete(word: string): boolean {
+    const chars = [...word];
+    // 記住路徑上的節點，之後才能移除用不到的節點
+    const path: TrieNode[] = [this.root];
+    for (const ch of chars) {
+      const child = path[path.length - 1].children.get(ch);
+      if (child === undefined) return false; // 不在字典樹裡
+      path.push(child);
+    }
+    const last = path[path.length - 1];
+    if (!last.isWord) return false; // 只是前綴，不是存放的單字
+    last.isWord = false;
+    // 往回走，移除不再通往任何單字的節點
+    for (let i = chars.length; i > 0; i--) {
+      const node = path[i];
+      if (node.isWord || node.children.size > 0) break;
+      path[i - 1].children.delete(chars[i - 1]);
+    }
+    return true;
+  }
+
+  // 回傳 s 的路徑終點的節點；沒有這條路徑時回傳 null
+  private find(s: string): TrieNode | null {
+    let node = this.root;
+    for (const ch of s) {
+      const child = node.children.get(ch);
+      if (child === undefined) return null;
+      node = child;
+    }
+    return node;
+  }
+
+  private collect(node: TrieNode, word: string, out: string[]): void {
+    if (node.isWord) out.push(word);
+    for (const ch of [...node.children.keys()].sort()) {
+      this.collect(node.children.get(ch)!, word + ch, out);
+    }
+  }
+}
+
+const trie = new Trie();
+for (const word of ["car", "card", "care", "cat", "dog"]) trie.insert(word);
+console.log(trie.contains("car"));        // true
+console.log(trie.contains("ca"));         // false
+console.log(trie.hasPrefix("ca"));        // true
+console.log(trie.wordsWithPrefix("car")); // ["car", "card", "care"]
+trie.delete("car");
+console.log(trie.wordsWithPrefix("ca"));  // ["card", "care", "cat"]
+```
+
+```python
+# Python
+from typing import Optional
+
+
+class TrieNode:
+    def __init__(self) -> None:
+        self.children: dict[str, TrieNode] = {}
+        self.is_word = False  # 是否有單字在這裡結束？
+
+
+class Trie:
+    def __init__(self) -> None:
+        self._root = TrieNode()
+
+    def insert(self, word: str) -> None:
+        node = self._root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+    def __contains__(self, word: str) -> bool:
+        node = self._find(word)
+        return node is not None and node.is_word
+
+    def has_prefix(self, prefix: str) -> bool:
+        node = self._find(prefix)
+        # 空的字典樹也有根節點，所以要確認底下真的有單字
+        return node is not None and (node.is_word or bool(node.children))
+
+    # 依字母順序回傳所有以 prefix 開頭的單字
+    def words_with_prefix(self, prefix: str) -> list[str]:
+        out: list[str] = []
+        start = self._find(prefix)
+        if start is not None:
+            self._collect(start, prefix, out)
+        return out
+
+    # 如果單字不在字典樹裡，就回傳 False
+    def delete(self, word: str) -> bool:
+        # 記住路徑上的節點，之後才能移除用不到的節點
+        path = [self._root]
+        for ch in word:
+            child = path[-1].children.get(ch)
+            if child is None:
+                return False  # 不在字典樹裡
+            path.append(child)
+        if not path[-1].is_word:
+            return False  # 只是前綴，不是存放的單字
+        path[-1].is_word = False
+        # 往回走，移除不再通往任何單字的節點
+        for i in range(len(word), 0, -1):
+            node = path[i]
+            if node.is_word or node.children:
+                break
+            del path[i - 1].children[word[i - 1]]
+        return True
+
+    # 回傳 s 的路徑終點的節點；沒有這條路徑時回傳 None
+    def _find(self, s: str) -> Optional[TrieNode]:
+        node = self._root
+        for ch in s:
+            child = node.children.get(ch)
+            if child is None:
+                return None
+            node = child
+        return node
+
+    def _collect(self, node: TrieNode, word: str, out: list[str]) -> None:
+        if node.is_word:
+            out.append(word)
+        for ch in sorted(node.children):
+            self._collect(node.children[ch], word + ch, out)
+
+
+trie = Trie()
+for word in ["car", "card", "care", "cat", "dog"]:
+    trie.insert(word)
+print("car" in trie)                  # True
+print("ca" in trie)                   # False
+print(trie.has_prefix("ca"))          # True
+print(trie.words_with_prefix("car"))  # ['car', 'card', 'care']
+trie.delete("car")
+print(trie.words_with_prefix("ca"))   # ['card', 'care', 'cat']
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Trie {
+    private static class Node {
+        // TreeMap 會讓子節點保持字母順序
+        final Map<Character, Node> children = new TreeMap<>();
+        boolean isWord; // 是否有單字在這裡結束？
+    }
+
+    private final Node root = new Node();
+
+    public void insert(String word) {
+        Node node = root;
+        for (char ch : word.toCharArray()) {
+            node = node.children.computeIfAbsent(ch, c -> new Node());
+        }
+        node.isWord = true;
+    }
+
+    public boolean contains(String word) {
+        Node node = find(word);
+        return node != null && node.isWord;
+    }
+
+    public boolean hasPrefix(String prefix) {
+        Node node = find(prefix);
+        // 空的字典樹也有根節點，所以要確認底下真的有單字
+        return node != null && (node.isWord || !node.children.isEmpty());
+    }
+
+    // 依字母順序回傳所有以 prefix 開頭的單字
+    public List<String> wordsWithPrefix(String prefix) {
+        List<String> out = new ArrayList<>();
+        Node start = find(prefix);
+        if (start != null) collect(start, prefix, out);
+        return out;
+    }
+
+    // 如果單字不在字典樹裡，就回傳 false
+    public boolean delete(String word) {
+        // 記住路徑上的節點，之後才能移除用不到的節點
+        List<Node> path = new ArrayList<>(List.of(root));
+        for (char ch : word.toCharArray()) {
+            Node child = path.get(path.size() - 1).children.get(ch);
+            if (child == null) return false; // 不在字典樹裡
+            path.add(child);
+        }
+        Node last = path.get(path.size() - 1);
+        if (!last.isWord) return false; // 只是前綴，不是存放的單字
+        last.isWord = false;
+        // 往回走，移除不再通往任何單字的節點
+        for (int i = word.length(); i > 0; i--) {
+            Node node = path.get(i);
+            if (node.isWord || !node.children.isEmpty()) break;
+            path.get(i - 1).children.remove(word.charAt(i - 1));
+        }
+        return true;
+    }
+
+    // 回傳 s 的路徑終點的節點；沒有這條路徑時回傳 null
+    private Node find(String s) {
+        Node node = root;
+        for (char ch : s.toCharArray()) {
+            node = node.children.get(ch);
+            if (node == null) return null;
+        }
+        return node;
+    }
+
+    private void collect(Node node, String word, List<String> out) {
+        if (node.isWord) out.add(word);
+        for (Map.Entry<Character, Node> e : node.children.entrySet()) {
+            collect(e.getValue(), word + e.getKey(), out);
+        }
+    }
+
+    public static void main(String[] args) {
+        Trie trie = new Trie();
+        for (String word : List.of("car", "card", "care", "cat", "dog")) {
+            trie.insert(word);
+        }
+        System.out.println(trie.contains("car"));        // true
+        System.out.println(trie.contains("ca"));         // false
+        System.out.println(trie.hasPrefix("ca"));        // true
+        System.out.println(trie.wordsWithPrefix("car")); // [car, card, care]
+        trie.delete("car");
+        System.out.println(trie.wordsWithPrefix("ca"));  // [card, care, cat]
+    }
+}
+```
+
+各部分的運作方式：
+
+- `find` 沿著字串的路徑往下走，回傳路徑終點的節點；如果路徑中斷，就什麼都不回傳。搜尋與前綴檢查都建立在它之上。搜尋還要求那個節點有標記；前綴檢查則要求它至少通往一個單字，而除了空字典樹的根節點，每個節點都符合這一點，因為 `delete` 會移除不通往任何單字的節點
+- `insert` 走同一條路徑，沿路建立缺少的節點，最後標記最後一個節點
+- `wordsWithPrefix` 先找到前綴的節點，再由 `collect` 對它底下的所有節點做前序走訪，每往下一步，就把單字延長一個字元。有標記的節點會比它的子節點先被記錄，所以 car 會排在 card 前面
+- `delete` 記住路徑上的節點，拿掉最後一個節點的標記，再往回走，移除沒有標記、也沒有子節點的節點，遇到第一個仍在使用的節點就停下
+
+---
+
+## 時間與空間複雜度
+
+| 操作 | 時間 |
+| :--- | :--- |
+| 插入 | O(L) |
+| 搜尋 | O(L) |
+| 前綴檢查 | O(p) |
+| 列出以某個前綴開頭的單字 | O(p)，再加上走訪前綴底下的所有節點 |
+| 刪除 | O(L) |
+
+其中 L 是單字的長度，p 是前綴的長度。這些操作都和字典樹存放了多少單字無關。
+
+空間才是代價所在。最壞情況下，任兩個單字都沒有共同前綴，字典樹存放的每個字元都需要一個節點，而每個節點都有自己的子節點容器。共用前綴能減少節點數，所以字典樹最適合大量彼此相關的字串，例如一種語言的所有單字，其中大多數單字的開頭都和許多其他單字相同。
+
+---
+
+## 如何存放子節點
+
+每個節點都需要一種方式，根據字元找到對應的子節點。常見的選擇有兩種：
+
+| 做法 | 找到子節點 | 每個節點的記憶體 | 可用的字元 |
+| :--- | :--- | :--- | :--- |
+| 26 格的陣列 | 直接用 `ch - 'a'` 當索引 | 26 格，通常大多是空的 | 只有小寫 a 到 z |
+| 雜湊表 | 一次雜湊查詢，平均 O(1) | 只存放真正存在的子節點，再加上每筆資料的額外開銷 | 任何字元 |
+
+陣列是存放小寫英文單字的經典做法。找子節點只要一次索引，而依序走訪第 0 到 25 格，就能依字母順序得到單字。但字典樹深處的大多數節點只有一兩個子節點，所以 26 格中大多是空的。雜湊表只存放真正存在的子節點，也適用於任何字元，代價是每筆資料都有一些額外開銷，而且本身沒有順序。上面的實作使用 map，需要順序時，就排序 key，或是改用 `TreeMap`。
+
+---
+
+## 壓縮字典樹
+
+只有一個子節點的節點串成的鏈很浪費空間。在範例中，d、o、g 用了三個節點才存放一個單字，而 c、a 也要經過兩個節點才出現分支。壓縮字典樹 (compressed trie)，又稱基數樹 (radix tree)，會把每條這樣的鏈合併成一條邊，並用字串標示：
+
+```text
+       ( )
+      /   \
+    ca     dog*
+   /  \
+  r*   t*
+ / \
+d*  e*
+```
+
+節點數從 10 個降到 7 個 (包含根節點)，查詢的步數也變少了。代價是插入與刪除變得比較複雜。例如在只存放 cart 的壓縮字典樹中加入 care，就得把 cart 這條邊拆成 car 與 t，e 才有地方分岔出去。
+
+只要大量的 key 共用很長的前綴，就會看到壓縮字典樹。Linux 用它查詢 IPv4 路由，Redis 用它存放 stream 資料，很多 Web 框架也用它把 URL 路徑對應到註冊的路由。
+
+---
+
+## 字典樹 vs. 雜湊集合
+
+| 問題 | 字典樹 | 雜湊集合 |
+| :--- | :--- | :--- |
+| 這個單字有存放嗎？ | O(L) | 平均 O(L) |
+| 有任何單字以這個前綴開頭嗎？ | O(p) | 逐一檢查每個單字 |
+| 哪些單字以這個前綴開頭？ | O(p)，再加上它底下的單字 | 逐一檢查每個單字 |
+| 能依排序列出所有單字嗎？ | 可以，一次走訪即可 | 必須先排序 |
+| 記憶體用量如何？ | 通常比較多：每個字元一個節點與一個子節點容器 | 通常比較少 |
+
+精確查詢的成本其實差不多，這點常讓人意外。雜湊集合得對整個字串計算雜湊值，再和找到的項目比較，所以它同樣要讀完 L 個字元。字典樹的優勢，在於一切和前綴與順序有關的問題。
+
+如果你只需要知道某個單字有沒有存放，雜湊集合比較簡單、語言內建，通常也比較省空間。而如果單字集合很少變動，已排序的陣列也能回答前綴查詢：用二分搜尋找到第一個大於等於前綴的單字，再往後讀，直到單字不再以這個前綴開頭為止。
+
+---
+
+## 字典樹的應用
+
+- 自動完成與搜尋建議：找到前綴的節點，再收集它底下的單字，通常還會再排名
+- 拼字檢查與文字遊戲：在字母方陣中找單字的程式，只要目前的字母不是任何單字的開頭，就能立刻放棄這條路徑
+- IP 路由：路由器會沿著與目的地位址相符、前綴最長的那條路由轉送封包，而字典樹一次比對一個位元，就能自然地完成這種查詢
+- URL 路由：Web 框架把 /users/42/posts 這類路徑，對應到註冊的路由
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 每個節點存放一個完整的單字。 | 每個節點代表一個字元，也就是通往它的那條邊上的字元。單字是從根節點到某個有標記節點的路徑。 |
+| 只要某個單字的路徑存在，它就在字典樹裡。 | ca 的路徑存在，是因為有 car 與 cat。只有單字結尾的標記，才能說明這條路徑本身是不是存放的單字。 |
+| 字典樹越大，查詢越慢。 | 查詢是單字的每個字元走一步，O(L)，不管字典樹裡有十個單字還是一千萬個。 |
+| 字典樹因為共用前綴，所以很省記憶體。 | 共用前綴有幫助，但每個節點都有自己的子節點容器。字典樹用的記憶體，常常比存放相同單字的雜湊集合還多。 |
+| 雜湊集合的查詢是 O(1)，所以勝過字典樹的 O(L)。 | 對字串計算雜湊值要讀完 L 個字元，確認是否相符也一樣，所以雜湊集合的查詢同樣是 O(L)。字典樹真正的優勢在前綴查詢。 |
+| 刪除一個單字，就是刪除它的節點。 | 只刪除沒有其他單字使用的節點。刪除 car 只會清掉一個標記，因為 card 與 care 仍然經過它的節點。 |
+
+---
+
+## 總結
+
+字典樹把字串存成從根節點出發的路徑，每條邊一個字元，所以有共同前綴的單字會共用那段前綴的節點，而每個節點上的標記，記錄是否有單字在那裡結束。插入、搜尋與刪除都是每個字元走一步，O(L)，不論存放了多少單字。
+
+它真正的強項是前綴。檢查是否有單字以某個前綴開頭只要 O(p)，而列出這些單字只會碰到前綴底下的部分，只要依序走訪子節點，結果還會依字母順序排好。這就是字典樹能撐起自動完成功能的原因，也是壓縮字典樹會出現在路由器與資料庫中的原因。代價是記憶體：每個節點都有自己的子節點容器，所以如果只需要精確查詢，雜湊集合是更簡單、更精簡的選擇。

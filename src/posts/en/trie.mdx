@@ -1,0 +1,493 @@
+export const metadata = {
+  title: 'Trie',
+  date: '2026-11-24',
+  excerpt: 'How a trie stores strings as paths so that words with a common prefix share it: insert, search, and delete one character at a time, prefix queries and autocomplete, a complete implementation, the memory trade-offs, compressed tries, and when a trie beats a hash set. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Trie
+
+Type "ca" into a search box and suggestions appear: car, card, care, cat. To offer them, a program has to find every stored word that starts with a given prefix, and checking the words one by one doesn't scale. A trie, also called a prefix tree, is built for exactly this. Words that share a prefix share a path from the root, so the prefix is stored once, and every word that starts with it sits in the subtree below it.
+
+The name comes from "retrieval". Edward Fredkin coined it in 1960 and pronounced it like "tree", but many people say "try" to keep the two apart.
+
+This article covers how a trie stores words, how insert, search, and delete work, prefix queries and autocomplete, a complete implementation, the memory trade-offs, compressed tries, and when a trie beats a hash set. It builds on [Tree and Binary Tree Basics](./tree-and-binary-tree-basics), since a trie is a general tree rather than a binary one, and on [Hash Table](./hash-table).
+
+```mermaid
+mindmap
+    root((Trie))
+        Structure
+            Shared Prefixes
+            End-of-Word Marker
+        Operations
+            Insert
+            Search
+            Delete
+        Prefix Queries
+            Autocomplete
+        Implementation
+        Complexity
+        Memory
+            Arrays vs Hash Maps
+            Compressed Tries
+        Trie vs Hash Set
+        Applications
+        Common Misconceptions
+```
+
+- [How a Trie Stores Words](#how-a-trie-stores-words)
+- [Searching and Inserting](#searching-and-inserting)
+- [Prefix Queries](#prefix-queries)
+- [Deleting](#deleting)
+- [Implementing a Trie](#implementing-a-trie)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Storing the Children](#storing-the-children)
+- [Compressed Tries](#compressed-tries)
+- [Trie vs. Hash Set](#trie-vs-hash-set)
+- [Where Tries Are Used](#where-tries-are-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## How a Trie Stores Words
+
+A trie doesn't store whole words in its nodes. Each edge stands for one character, and a word is a path: start at the root and follow one edge per character. Here's a trie holding car, card, care, cat, and dog. The root is drawn as ( ), every other node is labeled with the character on the edge leading into it, and * marks a node where a word ends:
+
+```text
+       ( )
+      /   \
+     c     d
+     |     |
+     a     o
+    / \    |
+   r*  t*  g*
+  / \
+ d*  e*
+```
+
+The words car, card, care, and cat all start with c and a, so they share the first two nodes and don't split up until their third letter. The word dog has nothing in common with them, so it gets a branch of its own.
+
+The markers matter. The path c, a, r exists, and car is a word, so the node at the end of it is marked. The path c, a exists too, but only because other words pass through it. Since ca itself isn't a stored word, that node isn't marked. Without the markers, there would be no way to tell a stored word from the prefix of one.
+
+A node can have more than two children. In this small example no node has more than two, but in a trie of English words, a node can have up to 26: a trie is a general tree, not a binary one.
+
+---
+
+## Searching and Inserting
+
+To search for a word, start at the root and follow the edge for each character in turn. If an edge is missing, the word isn't there. If you get to the end of the word, it's there only if the node you stopped at is marked:
+
+- car: c, a, r. Every edge exists and the last node is marked, so car is in the trie
+- ca: c, a. Both edges exist, but the last node isn't marked, so ca isn't a stored word
+- cab: c, a, and then there's no edge for b. Not in the trie
+
+Inserting walks the same path, creates any missing nodes along the way, and marks the last one. Inserting cart follows c, a, r, adds one new node for t under r, and marks it. Inserting ca creates nothing at all. It only marks a node that's already there.
+
+Both take one step per character, so they're O(L) for a word of length L. The number of words in the trie doesn't come into it: finding a 5-letter word takes five steps whether the trie holds ten words or ten million. A balanced BST of strings, by comparison, makes O(log n) comparisons, and each comparison can read up to L characters.
+
+---
+
+## Prefix Queries
+
+A trie answers questions about prefixes as easily as questions about whole words. To check whether any stored word starts with a prefix, follow the prefix's path. If the path exists, some word starts with it, whether or not its last node is marked.
+
+Listing those words, which is what autocomplete needs, means finding the prefix's node and collecting every marked node below it with a preorder traversal, like the one in [Binary Tree Traversal](./binary-tree-traversal). For the prefix ca, the traversal starts at the a node and finds car, card, care, and cat. If it visits each node's children in alphabetical order, the words come out in alphabetical order too, with no sorting step.
+
+Finding the prefix's node takes O(p) for a prefix of length p, and collecting the words only visits the part of the trie below that node. Nothing outside it is touched, however many other words the trie holds.
+
+---
+
+## Deleting
+
+To delete a word, find its node and remove the marker. The word is gone, but the nodes that led to it may now lead nowhere. So walk back up the path and remove each node that's unmarked and has no children, stopping at the first node that's still in use:
+
+- Deleting car only removes a marker, because card and care still pass through its node
+- Deleting card removes the marker and then the d node, which has nothing left below it. The r node stays, because it's still marked (for car) and still has a child (e)
+- Deleting dog removes the marker and then the g, o, and d nodes, one after another, since no other word uses them
+
+Like insert and search, delete is O(L).
+
+---
+
+## Implementing a Trie
+
+Here's a trie with insert, search, a prefix check, autocomplete, and delete. Each node keeps its children in a map from character to node, plus a flag that says whether a word ends there. The TypeScript and Python versions sort a node's children while collecting words, so the results come out in alphabetical order. The Java version stores the children in a `TreeMap`, which keeps them sorted already (it's [Red-Black Tree](/articles/red-black-tree)).
+
+```typescript
+// TypeScript
+class TrieNode {
+  children = new Map<string, TrieNode>();
+  isWord = false; // does a word end here?
+}
+
+class Trie {
+  private root = new TrieNode();
+
+  insert(word: string): void {
+    let node = this.root;
+    for (const ch of word) {
+      let child = node.children.get(ch);
+      if (child === undefined) {
+        child = new TrieNode();
+        node.children.set(ch, child);
+      }
+      node = child;
+    }
+    node.isWord = true;
+  }
+
+  contains(word: string): boolean {
+    return this.find(word)?.isWord ?? false;
+  }
+
+  hasPrefix(prefix: string): boolean {
+    const node = this.find(prefix);
+    // an empty trie still has a root, so check that a word lies below
+    return node !== null && (node.isWord || node.children.size > 0);
+  }
+
+  // every stored word that starts with prefix, in alphabetical order
+  wordsWithPrefix(prefix: string): string[] {
+    const out: string[] = [];
+    const start = this.find(prefix);
+    if (start !== null) this.collect(start, prefix, out);
+    return out;
+  }
+
+  // returns false if the word wasn't in the trie
+  delete(word: string): boolean {
+    const chars = [...word];
+    // the nodes along the path, so empty ones can be removed afterwards
+    const path: TrieNode[] = [this.root];
+    for (const ch of chars) {
+      const child = path[path.length - 1].children.get(ch);
+      if (child === undefined) return false; // not in the trie
+      path.push(child);
+    }
+    const last = path[path.length - 1];
+    if (!last.isWord) return false; // only a prefix, not a stored word
+    last.isWord = false;
+    // walk back up, removing nodes that no longer lead to any word
+    for (let i = chars.length; i > 0; i--) {
+      const node = path[i];
+      if (node.isWord || node.children.size > 0) break;
+      path[i - 1].children.delete(chars[i - 1]);
+    }
+    return true;
+  }
+
+  // the node at the end of the path for s, or null if there's no such path
+  private find(s: string): TrieNode | null {
+    let node = this.root;
+    for (const ch of s) {
+      const child = node.children.get(ch);
+      if (child === undefined) return null;
+      node = child;
+    }
+    return node;
+  }
+
+  private collect(node: TrieNode, word: string, out: string[]): void {
+    if (node.isWord) out.push(word);
+    for (const ch of [...node.children.keys()].sort()) {
+      this.collect(node.children.get(ch)!, word + ch, out);
+    }
+  }
+}
+
+const trie = new Trie();
+for (const word of ["car", "card", "care", "cat", "dog"]) trie.insert(word);
+console.log(trie.contains("car"));        // true
+console.log(trie.contains("ca"));         // false
+console.log(trie.hasPrefix("ca"));        // true
+console.log(trie.wordsWithPrefix("car")); // ["car", "card", "care"]
+trie.delete("car");
+console.log(trie.wordsWithPrefix("ca"));  // ["card", "care", "cat"]
+```
+
+```python
+# Python
+from typing import Optional
+
+
+class TrieNode:
+    def __init__(self) -> None:
+        self.children: dict[str, TrieNode] = {}
+        self.is_word = False  # does a word end here?
+
+
+class Trie:
+    def __init__(self) -> None:
+        self._root = TrieNode()
+
+    def insert(self, word: str) -> None:
+        node = self._root
+        for ch in word:
+            if ch not in node.children:
+                node.children[ch] = TrieNode()
+            node = node.children[ch]
+        node.is_word = True
+
+    def __contains__(self, word: str) -> bool:
+        node = self._find(word)
+        return node is not None and node.is_word
+
+    def has_prefix(self, prefix: str) -> bool:
+        node = self._find(prefix)
+        # an empty trie still has a root, so check that a word lies below
+        return node is not None and (node.is_word or bool(node.children))
+
+    # every stored word that starts with prefix, in alphabetical order
+    def words_with_prefix(self, prefix: str) -> list[str]:
+        out: list[str] = []
+        start = self._find(prefix)
+        if start is not None:
+            self._collect(start, prefix, out)
+        return out
+
+    # returns False if the word wasn't in the trie
+    def delete(self, word: str) -> bool:
+        # the nodes along the path, so empty ones can be removed afterwards
+        path = [self._root]
+        for ch in word:
+            child = path[-1].children.get(ch)
+            if child is None:
+                return False  # not in the trie
+            path.append(child)
+        if not path[-1].is_word:
+            return False  # only a prefix, not a stored word
+        path[-1].is_word = False
+        # walk back up, removing nodes that no longer lead to any word
+        for i in range(len(word), 0, -1):
+            node = path[i]
+            if node.is_word or node.children:
+                break
+            del path[i - 1].children[word[i - 1]]
+        return True
+
+    # the node at the end of the path for s, or None if there's no such path
+    def _find(self, s: str) -> Optional[TrieNode]:
+        node = self._root
+        for ch in s:
+            child = node.children.get(ch)
+            if child is None:
+                return None
+            node = child
+        return node
+
+    def _collect(self, node: TrieNode, word: str, out: list[str]) -> None:
+        if node.is_word:
+            out.append(word)
+        for ch in sorted(node.children):
+            self._collect(node.children[ch], word + ch, out)
+
+
+trie = Trie()
+for word in ["car", "card", "care", "cat", "dog"]:
+    trie.insert(word)
+print("car" in trie)                  # True
+print("ca" in trie)                   # False
+print(trie.has_prefix("ca"))          # True
+print(trie.words_with_prefix("car"))  # ['car', 'card', 'care']
+trie.delete("car")
+print(trie.words_with_prefix("ca"))   # ['card', 'care', 'cat']
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Trie {
+    private static class Node {
+        // a TreeMap keeps the children in alphabetical order
+        final Map<Character, Node> children = new TreeMap<>();
+        boolean isWord; // does a word end here?
+    }
+
+    private final Node root = new Node();
+
+    public void insert(String word) {
+        Node node = root;
+        for (char ch : word.toCharArray()) {
+            node = node.children.computeIfAbsent(ch, c -> new Node());
+        }
+        node.isWord = true;
+    }
+
+    public boolean contains(String word) {
+        Node node = find(word);
+        return node != null && node.isWord;
+    }
+
+    public boolean hasPrefix(String prefix) {
+        Node node = find(prefix);
+        // an empty trie still has a root, so check that a word lies below
+        return node != null && (node.isWord || !node.children.isEmpty());
+    }
+
+    // every stored word that starts with prefix, in alphabetical order
+    public List<String> wordsWithPrefix(String prefix) {
+        List<String> out = new ArrayList<>();
+        Node start = find(prefix);
+        if (start != null) collect(start, prefix, out);
+        return out;
+    }
+
+    // returns false if the word wasn't in the trie
+    public boolean delete(String word) {
+        // the nodes along the path, so empty ones can be removed afterwards
+        List<Node> path = new ArrayList<>(List.of(root));
+        for (char ch : word.toCharArray()) {
+            Node child = path.get(path.size() - 1).children.get(ch);
+            if (child == null) return false; // not in the trie
+            path.add(child);
+        }
+        Node last = path.get(path.size() - 1);
+        if (!last.isWord) return false; // only a prefix, not a stored word
+        last.isWord = false;
+        // walk back up, removing nodes that no longer lead to any word
+        for (int i = word.length(); i > 0; i--) {
+            Node node = path.get(i);
+            if (node.isWord || !node.children.isEmpty()) break;
+            path.get(i - 1).children.remove(word.charAt(i - 1));
+        }
+        return true;
+    }
+
+    // the node at the end of the path for s, or null if there's no such path
+    private Node find(String s) {
+        Node node = root;
+        for (char ch : s.toCharArray()) {
+            node = node.children.get(ch);
+            if (node == null) return null;
+        }
+        return node;
+    }
+
+    private void collect(Node node, String word, List<String> out) {
+        if (node.isWord) out.add(word);
+        for (Map.Entry<Character, Node> e : node.children.entrySet()) {
+            collect(e.getValue(), word + e.getKey(), out);
+        }
+    }
+
+    public static void main(String[] args) {
+        Trie trie = new Trie();
+        for (String word : List.of("car", "card", "care", "cat", "dog")) {
+            trie.insert(word);
+        }
+        System.out.println(trie.contains("car"));        // true
+        System.out.println(trie.contains("ca"));         // false
+        System.out.println(trie.hasPrefix("ca"));        // true
+        System.out.println(trie.wordsWithPrefix("car")); // [car, card, care]
+        trie.delete("car");
+        System.out.println(trie.wordsWithPrefix("ca"));  // [card, care, cat]
+    }
+}
+```
+
+How the pieces fit together:
+
+- `find` follows the path for a string and returns the node where it ends, or nothing if the path breaks off. Search and the prefix check are both built on it. Search also needs that node to be marked. The prefix check needs it to lead to at least one word, which every node does except the root of an empty trie, since `delete` removes nodes that lead nowhere
+- `insert` follows the same path, creating missing nodes as it goes, and marks the last node
+- `wordsWithPrefix` finds the prefix's node, and then `collect` does a preorder traversal of everything below it, extending the word by one character on each step down. A marked node is recorded before its children, so car comes out before card
+- `delete` keeps the nodes along the path, unmarks the last one, then walks back up and removes nodes that are unmarked and have no children, stopping at the first one that's still in use
+
+---
+
+## Time and Space Complexity
+
+| Operation | Time |
+| :--- | :--- |
+| Insert | O(L) |
+| Search | O(L) |
+| Prefix check | O(p) |
+| List the words with a prefix | O(p), plus a visit to everything below the prefix |
+| Delete | O(L) |
+
+Here L is the length of the word and p the length of the prefix. None of these depend on how many words the trie holds.
+
+Space is the catch. In the worst case, when no two words share a prefix, a trie needs one node per character stored, and every node carries its own container of children. Shared prefixes cut the node count, so tries do best on large sets of related strings, like the words of a language, where most words share their beginnings with many others.
+
+---
+
+## Storing the Children
+
+Every node needs a way to find its child for a given character. There are two usual choices:
+
+| Approach | Finding a Child | Memory per Node | Characters |
+| :--- | :--- | :--- | :--- |
+| Array of 26 | Index directly with `ch - 'a'` | 26 slots, most of them usually empty | Lowercase a to z only |
+| Hash map | A hash lookup, O(1) on average | Only the children that exist, plus some overhead per entry | Any |
+
+An array is the classic choice for lowercase English words. Finding a child is a single index operation, and visiting slots 0 to 25 in order yields the words alphabetically. But most nodes deep in a trie have only one or two children, so most of the 26 slots sit empty. A hash map stores only the children that exist and works with any characters, at the cost of some overhead per entry and no built-in order. The implementation above uses maps, and either sorts the keys or uses a `TreeMap` when it needs them in order.
+
+---
+
+## Compressed Tries
+
+Chains of nodes with one child each waste space. In the example, the chain d, o, g uses three nodes to store a single word, and the chain c, a uses two before anything branches. A compressed trie, also called a radix tree, merges each such chain into a single edge labeled with a string:
+
+```text
+       ( )
+      /   \
+    ca     dog*
+   /  \
+  r*   t*
+ / \
+d*  e*
+```
+
+The node count drops from 10 to 7, counting the root, and lookups take fewer steps. In exchange, insert and delete get more involved. Adding care to a compressed trie that holds only cart, for example, means splitting the cart edge into car and t, so that e has somewhere to branch off.
+
+Compressed tries show up wherever many keys share long prefixes. Linux looks up IPv4 routes in one, Redis uses one to store its streams, and many web frameworks match URL paths against their routes with one.
+
+---
+
+## Trie vs. Hash Set
+
+| Question | Trie | Hash Set |
+| :--- | :--- | :--- |
+| Is this exact word stored? | O(L) | O(L) on average |
+| Does any word start with this prefix? | O(p) | Check every word |
+| Which words start with this prefix? | O(p), plus the words below it | Check every word |
+| Can it list every word in sorted order? | Yes, in one traversal | Only after sorting them |
+| How much memory does it use? | Often more: a node and a child container per character | Usually less |
+
+Exact lookups cost about the same, which surprises people. A hash set has to hash the whole string and compare it with whatever it finds, so it reads all L characters too. The trie's advantage is everything involving prefixes and order.
+
+If you only ever ask whether a word is stored, a hash set is simpler, built in, and usually smaller. And if the set of words rarely changes, a sorted array can answer prefix queries as well: binary search for the first word that's at least the prefix, then read forward while the words still start with it.
+
+---
+
+## Where Tries Are Used
+
+- Autocomplete and search suggestions: find the prefix's node, then collect, and usually rank, the words below it
+- Spell checkers and word games: a program that finds words in a grid of letters can abandon a path as soon as the letters so far aren't the start of any word
+- IP routing: a router sends each packet along the route with the longest prefix that matches its destination address, a lookup that tries handle naturally, one bit at a time
+- URL routing: web frameworks match a path like /users/42/posts against their registered routes
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Each node stores a whole word. | Each node stands for one character, the one on the edge leading into it. A word is the path from the root to a marked node. |
+| If the path for a word exists, the word is in the trie. | The path for ca exists because of car and cat. Only the end-of-word marker says whether the path itself is a stored word. |
+| Lookups slow down as the trie grows. | A lookup takes one step per character of the word, O(L), whether the trie holds ten words or ten million. |
+| Tries save memory because prefixes are shared. | Sharing helps, but every node carries its own container of children. A trie often uses more memory than a hash set of the same words. |
+| A hash set lookup is O(1), so it beats a trie's O(L). | Hashing a string reads all L characters, and so does confirming a match, so a hash set lookup is O(L) too. The trie's real advantage is prefix queries. |
+| Deleting a word means deleting its nodes. | Only the nodes no other word uses. Deleting car just clears a marker, because card and care still pass through its node. |
+
+---
+
+## Conclusion
+
+A trie stores strings as paths from the root, one character per edge, so words with a common prefix share the nodes for it, and a marker on each node records whether a word ends there. Insert, search, and delete each take one step per character, O(L), however many words are stored.
+
+Its real strength is prefixes. Checking whether any word starts with a prefix takes O(p), and listing those words only touches the part of the trie below it, in alphabetical order if the children are visited in order. That's why tries power autocomplete, and why compressed tries turn up in routers and databases. The price is memory: every node carries its own container of children, so when all you need is exact lookups, a hash set is the simpler and leaner choice.

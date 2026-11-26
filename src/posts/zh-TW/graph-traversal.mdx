@@ -1,0 +1,589 @@
+export const metadata = {
+  title: '圖的遍歷 BFS / DFS',
+  date: '2026-11-26',
+  excerpt: '廣度優先搜尋與深度優先搜尋如何走訪從起點能抵達的每個頂點、為什麼圖需要樹用不到的已走訪集合、BFS 如何在無權圖中找出最短路徑、如何用遞迴或堆疊寫出 DFS，以及兩者各自適合什麼情況。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 圖的遍歷 BFS / DFS
+
+大多數圖演算法的開頭都一樣：從一個頂點出發，走訪所有能抵達的地方。這件事有兩種基本順序。廣度優先搜尋 (breadth-first search，BFS) 像漣漪一樣一圈圈往外擴散，先走訪所有距離一條邊的頂點，才走訪距離兩條邊的頂點。深度優先搜尋 (depth-first search，DFS) 則沿著一條路徑盡可能往深處走，走到底再退回來，換下一條。
+
+兩者都直接來自 [二元樹遍歷](/articles/binary-tree-traversal)：BFS 就是層序走訪，DFS 則和前序走訪一樣，先往深處走，並在一抵達頂點時就記錄它。但圖多了兩個樹從來不會有的麻煩。它可能有環，不小心的走訪會永遠繞圈子；它也可能分成好幾個互不相連的部分，一次走訪不一定能抵達所有頂點。
+
+本文涵蓋這兩種搜尋、如何處理環與不連通的圖、BFS 如何在無權圖中找出最短路徑、遞迴與迭代版本的 DFS、它們的成本，以及什麼時候該用哪一種。本文沿用 [圖基礎與表示方式](/articles/graph-basics) 中的範例圖與 `buildGraph` 函式。
+
+```mermaid
+mindmap
+    root((圖的遍歷))
+        已走訪集合
+        廣度優先搜尋
+            佇列
+            最短路徑
+        深度優先搜尋
+            遞迴
+            自己管理的堆疊
+        連通分量
+        複雜度
+        BFS vs DFS
+        常見誤解
+```
+
+- [為什麼圖需要已走訪集合](#為什麼圖需要已走訪集合)
+- [廣度優先搜尋](#廣度優先搜尋)
+- [用 BFS 找最短路徑](#用-bfs-找最短路徑)
+- [深度優先搜尋](#深度優先搜尋)
+- [用堆疊實作迭代版 DFS](#用堆疊實作迭代版-dfs)
+- [連通分量](#連通分量)
+- [時間與空間複雜度](#時間與空間複雜度)
+- [BFS vs. DFS](#bfs-vs-dfs)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 為什麼圖需要已走訪集合
+
+再看一次範例圖：
+
+```text
+0 --- 1 --- 2
+|     |     |
+3 --- 4     5
+```
+
+在樹中，走訪只要依序拜訪每個節點的子節點就好，因為抵達每個節點的方式剛好只有一種。這裡不一樣。頂點 4 同時是 1 和 3 的鄰居，而 0、1、4、3 形成一個環。如果走訪一律前往每一個鄰居，就可能從 0 走到 1、4、3，再回到 0，永遠繞下去。
+
+解決方法是記住哪些頂點已經找到過，而且絕不處理同一個頂點兩次。頂點有編號時，用一個布林陣列就行；沒有編號時，就用雜湊集合。有了這一點，每個頂點只會被處理一次，每條邊也只會被檢查固定的次數，這正是兩種搜尋都能在 O(V + E) 內完成的原因。
+
+---
+
+## 廣度優先搜尋
+
+BFS 依照與起點的距離 (以邊數計算)，由近到遠走訪頂點。它用一個佇列，存放已經找到、但還沒處理的頂點：
+
+1. 把起點標記為已走訪，並放進佇列
+2. 從佇列前端取出一個頂點，把它還沒走訪過的鄰居逐一標記，並放進佇列
+3. 重複直到佇列為空
+
+從 0 出發：
+
+| 步驟 | 取出 | 新找到的頂點 | 之後的佇列 |
+| :--- | :--- | :--- | :--- |
+| 1 | 0 | 1、3 | 1、3 |
+| 2 | 1 | 2、4 | 3、2、4 |
+| 3 | 3 | 無 | 2、4 |
+| 4 | 2 | 5 | 4、5 |
+| 5 | 4 | 無 | 5 |
+| 6 | 5 | 無 | 空 |
+
+頂點被取出的順序是 0、1、3、2、4、5：先是起點，接著是所有距離一條邊的頂點 (1 與 3)，再來是所有距離兩條邊的頂點 (2 與 4)，最後是距離三條邊的 5。
+
+頂點是在放進佇列時標記為已走訪，而不是取出時。否則同一個頂點可能被放進佇列不只一次：4 同時是 1 和 3 的鄰居，如果 1 找到 4 時沒有標記它，3 就會再把它放進佇列一次。
+
+---
+
+## 用 BFS 找最短路徑
+
+因為 BFS 依照距離由近到遠抵達每個頂點，它第一次找到某個頂點時，走的就是一條最短路徑，也就是邊數最少的路徑。所以 BFS 可以一邊走，一邊記錄兩件事：每個頂點與起點的距離，以及它的父節點 (parent)，也就是發現它的那個頂點。從任何頂點沿著父節點往回走，就能還原出一條通往它的最短路徑。
+
+在範例中，5 是從 2 找到的，2 是從 1 找到的，1 是從 0 找到的，所以從 0 到 5 的一條最短路徑是 0、1、2、5。距離陣列同時兼任已走訪陣列，−1 代表「還沒找到」：
+
+```typescript
+// TypeScript
+// 從 start 到每個頂點的距離 (以邊數計算，走不到則為 -1)，
+// 以及每個頂點在最短路徑上的父節點
+function bfs(graph: number[][], start: number) {
+  const dist = new Array<number>(graph.length).fill(-1);
+  const parent = new Array<number>(graph.length).fill(-1);
+  dist[start] = 0;
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    for (const v of graph[u]) {
+      if (dist[v] === -1) {
+        // 現在就標記，這樣它只會進佇列一次
+        dist[v] = dist[u] + 1;
+        parent[v] = u;
+        queue.push(v);
+      }
+    }
+  }
+  return { dist, parent };
+}
+
+// 從 start 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+function pathTo(parent: number[], dist: number[], target: number): number[] {
+  if (dist[target] === -1) return [];
+  const path: number[] = [];
+  for (let v = target; v !== -1; v = parent[v]) path.push(v);
+  return path.reverse();
+}
+
+const graph = buildGraph(6, [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5],
+]);
+const { dist, parent } = bfs(graph, 0);
+console.log(dist);                    // [0, 1, 2, 1, 2, 3]
+console.log(pathTo(parent, dist, 5)); // [0, 1, 2, 5]
+```
+
+```python
+# Python
+from collections import deque
+
+
+# 從 start 到每個頂點的距離 (以邊數計算，走不到則為 -1)，
+# 以及每個頂點在最短路徑上的父節點
+def bfs(graph: list[list[int]], start: int) -> tuple[list[int], list[int]]:
+    dist = [-1] * len(graph)
+    parent = [-1] * len(graph)
+    dist[start] = 0
+    queue = deque([start])
+    while queue:
+        u = queue.popleft()
+        for v in graph[u]:
+            if dist[v] == -1:
+                # 現在就標記，這樣它只會進佇列一次
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                queue.append(v)
+    return dist, parent
+
+
+# 從 start 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+def path_to(parent: list[int], dist: list[int], target: int) -> list[int]:
+    if dist[target] == -1:
+        return []
+    path = []
+    v = target
+    while v != -1:
+        path.append(v)
+        v = parent[v]
+    return path[::-1]
+
+
+graph = build_graph(6, [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5)])
+dist, parent = bfs(graph, 0)
+print(dist)                      # [0, 1, 2, 1, 2, 3]
+print(path_to(parent, dist, 5))  # [0, 1, 2, 5]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.List;
+
+public class BreadthFirst {
+    record Result(int[] dist, int[] parent) {}
+
+    // 從 start 到每個頂點的距離 (以邊數計算，走不到則為 -1)，
+    // 以及每個頂點在最短路徑上的父節點
+    static Result bfs(List<List<Integer>> graph, int start) {
+        int[] dist = new int[graph.size()];
+        int[] parent = new int[graph.size()];
+        Arrays.fill(dist, -1);
+        Arrays.fill(parent, -1);
+        dist[start] = 0;
+        Deque<Integer> queue = new ArrayDeque<>();
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            for (int v : graph.get(u)) {
+                if (dist[v] == -1) {
+                    // 現在就標記，這樣它只會進佇列一次
+                    dist[v] = dist[u] + 1;
+                    parent[v] = u;
+                    queue.add(v);
+                }
+            }
+        }
+        return new Result(dist, parent);
+    }
+
+    // 從 start 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+    static List<Integer> pathTo(Result result, int target) {
+        List<Integer> path = new ArrayList<>();
+        if (result.dist()[target] == -1) return path;
+        for (int v = target; v != -1; v = result.parent()[v]) path.add(v);
+        Collections.reverse(path);
+        return path;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        Result result = bfs(graph, 0);
+        // [0, 1, 2, 1, 2, 3]
+        System.out.println(Arrays.toString(result.dist()));
+        System.out.println(pathTo(result, 5)); // [0, 1, 2, 5]
+    }
+}
+```
+
+幾個細節：
+
+- 起點的父節點維持 −1，`pathTo` 就是靠這一點知道該停下。從未抵達的目標，距離會一直是 −1，所以沒有路徑
+- TypeScript 版用一般的陣列加上一個會移動的 `head` 索引當作佇列，因為 `shift()` 每次都要搬動剩下的所有元素 (見 [Stack 與 Queue](/articles/stack-and-queue))
+- 這只在每條邊的成本都相同時成立。邊帶有權重時，邊數最少的路徑不一定最便宜，那是 [Dijkstra 演算法](/articles/dijkstra) 的工作
+
+---
+
+## 深度優先搜尋
+
+DFS 會先往深處走。它從目前的頂點出發，前往第一個還沒走訪過的鄰居，再前往那個頂點的第一個未走訪鄰居，依此類推。走到一個周圍沒有新頂點的頂點時，就退回上一個頂點，改試它的下一個鄰居。遞迴會自動幫你處理退回這件事：
+
+```typescript
+// TypeScript
+// 走訪從 start 能抵達的每個頂點，優先往深處走
+function dfs(graph: number[][], start: number): number[] {
+  const visited = new Array<boolean>(graph.length).fill(false);
+  const order: number[] = [];
+  const visit = (u: number): void => {
+    visited[u] = true;
+    order.push(u);
+    for (const v of graph[u]) {
+      if (!visited[v]) visit(v);
+    }
+  };
+  visit(start);
+  return order;
+}
+
+console.log(dfs(graph, 0)); // [0, 1, 2, 5, 4, 3]
+```
+
+```python
+# Python
+# 走訪從 start 能抵達的每個頂點，優先往深處走
+def dfs(graph: list[list[int]], start: int) -> list[int]:
+    visited = [False] * len(graph)
+    order: list[int] = []
+
+    def visit(u: int) -> None:
+        visited[u] = True
+        order.append(u)
+        for v in graph[u]:
+            if not visited[v]:
+                visit(v)
+
+    visit(start)
+    return order
+
+
+print(dfs(graph, 0))  # [0, 1, 2, 5, 4, 3]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class DepthFirst {
+    // 走訪從 start 能抵達的每個頂點，優先往深處走
+    static List<Integer> dfs(List<List<Integer>> graph, int start) {
+        boolean[] visited = new boolean[graph.size()];
+        List<Integer> order = new ArrayList<>();
+        visit(graph, start, visited, order);
+        return order;
+    }
+
+    private static void visit(List<List<Integer>> graph, int u,
+            boolean[] visited, List<Integer> order) {
+        visited[u] = true;
+        order.add(u);
+        for (int v : graph.get(u)) {
+            if (!visited[v]) visit(graph, v, visited, order);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        System.out.println(dfs(graph, 0)); // [0, 1, 2, 5, 4, 3]
+    }
+}
+```
+
+從 0 出發，依照鄰居在清單中的順序嘗試：
+
+- 0 前往它的第一個鄰居 1
+- 1 跳過已走訪的 0，前往 2
+- 2 跳過 1，前往 5。5 沒有新的鄰居，所以搜尋退回 2；2 也沒有剩下的鄰居，於是再退回 1
+- 1 前往它的下一個鄰居 4
+- 4 跳過 1，前往 3。3 的兩個鄰居都已走訪，所以搜尋一路退回 0，而 0 也沒有剩下的鄰居了
+
+順序是 0、1、2、5、4、3。搜尋往深處走了三條邊才來到 4，即使 4 就是 1 的鄰居；而它最後才抵達 3，即使 3 就是起點的鄰居。
+
+遞迴的深度等於目前路徑的長度，在一個像長鏈一樣的圖上，就是 V 層。如同 [二元樹遍歷](/articles/binary-tree-traversal) 中說明的，在 JavaScript 與 Java 中超過大約 10,000 層、在 Python 中超過 1,000 層就會出問題。解決方法和樹一樣：自己管理堆疊。
+
+---
+
+## 用堆疊實作迭代版 DFS
+
+把遞迴換成自己管理的堆疊時，需要多花一點心思，才能維持相同的順序：
+
+- 彈出一個頂點。如果它已經走訪過，就跳過；否則就標記並記錄它
+- 把它還沒走訪過的鄰居以相反的順序推入，讓第一個鄰居位在最上面，下一次就會被彈出
+
+```typescript
+// TypeScript
+// 和遞迴版本相同的順序，但不使用遞迴
+function dfsIterative(graph: number[][], start: number): number[] {
+  const visited = new Array<boolean>(graph.length).fill(false);
+  const order: number[] = [];
+  const stack = [start];
+  while (stack.length > 0) {
+    const u = stack.pop()!;
+    if (visited[u]) continue; // 經由另一條路徑再次抵達
+    visited[u] = true;
+    order.push(u);
+    // 反向推入，讓第一個鄰居最先被彈出
+    for (let i = graph[u].length - 1; i >= 0; i--) {
+      const v = graph[u][i];
+      if (!visited[v]) stack.push(v);
+    }
+  }
+  return order;
+}
+
+console.log(dfsIterative(graph, 0)); // [0, 1, 2, 5, 4, 3]
+```
+
+```python
+# Python
+# 和遞迴版本相同的順序，但不使用遞迴
+def dfs_iterative(graph: list[list[int]], start: int) -> list[int]:
+    visited = [False] * len(graph)
+    order: list[int] = []
+    stack = [start]
+    while stack:
+        u = stack.pop()
+        if visited[u]:
+            continue  # 經由另一條路徑再次抵達
+        visited[u] = True
+        order.append(u)
+        # 反向推入，讓第一個鄰居最先被彈出
+        for v in reversed(graph[u]):
+            if not visited[v]:
+                stack.append(v)
+    return order
+
+
+print(dfs_iterative(graph, 0))  # [0, 1, 2, 5, 4, 3]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+public class IterativeDepthFirst {
+    // 和遞迴版本相同的順序，但不使用遞迴
+    static List<Integer> dfsIterative(List<List<Integer>> graph, int start) {
+        boolean[] visited = new boolean[graph.size()];
+        List<Integer> order = new ArrayList<>();
+        Deque<Integer> stack = new ArrayDeque<>();
+        stack.push(start);
+        while (!stack.isEmpty()) {
+            int u = stack.pop();
+            if (visited[u]) continue; // 經由另一條路徑再次抵達
+            visited[u] = true;
+            order.add(u);
+            // 反向推入，讓第一個鄰居最先被彈出
+            List<Integer> neighbors = graph.get(u);
+            for (int i = neighbors.size() - 1; i >= 0; i--) {
+                int v = neighbors.get(i);
+                if (!visited[v]) stack.push(v);
+            }
+        }
+        return order;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        System.out.println(dfsIterative(graph, 0)); // [0, 1, 2, 5, 4, 3]
+    }
+}
+```
+
+同一個頂點可能被推入不只一次，因為在較早推入的那一份被彈出之前，另一條路徑可能已經抵達它。這就是為什麼已走訪檢查發生在頂點被彈出時，而不是被推入時：每個頂點都是經由最近抵達它的那條路徑走訪的，和遞迴版本完全一樣。這也代表堆疊最多可能存放 O(E) 個項目，而不是 O(V)。
+
+---
+
+## 連通分量
+
+兩種搜尋都只能抵達與起點相連的部分。要涵蓋分成好幾塊的圖，就從每個還沒走訪過的頂點開始一次新的搜尋，每次新的搜尋都會剛好掃過一個連通分量。下面是在範例中加上兩個只彼此相連的頂點 6 與 7：
+
+```text
+0 --- 1 --- 2     6
+|     |     |     |
+3 --- 4     5     7
+```
+
+這個函式為每個頂點標上它所屬連通分量的編號，做法是從每個還沒有編號的頂點跑一次 BFS：
+
+```typescript
+// TypeScript
+// 為每個頂點標上它所屬連通分量的編號：0、1、2 等等
+function components(graph: number[][]): number[] {
+  const comp = new Array<number>(graph.length).fill(-1);
+  let count = 0;
+  for (let s = 0; s < graph.length; s++) {
+    if (comp[s] !== -1) continue; // 已經屬於某個連通分量
+    // 從 s 開始的 BFS 會標記它能抵達的所有頂點
+    comp[s] = count;
+    const queue = [s];
+    for (let head = 0; head < queue.length; head++) {
+      for (const v of graph[queue[head]]) {
+        if (comp[v] === -1) {
+          comp[v] = count;
+          queue.push(v);
+        }
+      }
+    }
+    count++;
+  }
+  return comp;
+}
+
+const twoParts = buildGraph(8, [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5], [6, 7],
+]);
+console.log(components(twoParts)); // [0, 0, 0, 0, 0, 0, 1, 1]
+```
+
+```python
+# Python
+from collections import deque
+
+
+# 為每個頂點標上它所屬連通分量的編號：0、1、2 等等
+def components(graph: list[list[int]]) -> list[int]:
+    comp = [-1] * len(graph)
+    count = 0
+    for s in range(len(graph)):
+        if comp[s] != -1:
+            continue  # 已經屬於某個連通分量
+        # 從 s 開始的 BFS 會標記它能抵達的所有頂點
+        comp[s] = count
+        queue = deque([s])
+        while queue:
+            for v in graph[queue.popleft()]:
+                if comp[v] == -1:
+                    comp[v] = count
+                    queue.append(v)
+        count += 1
+    return comp
+
+
+two_parts = build_graph(
+    8, [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5), (6, 7)]
+)
+print(components(two_parts))  # [0, 0, 0, 0, 0, 0, 1, 1]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+
+public class Components {
+    // 為每個頂點標上它所屬連通分量的編號：0、1、2 等等
+    static int[] components(List<List<Integer>> graph) {
+        int[] comp = new int[graph.size()];
+        Arrays.fill(comp, -1);
+        int count = 0;
+        for (int s = 0; s < graph.size(); s++) {
+            if (comp[s] != -1) continue; // 已經屬於某個連通分量
+            // 從 s 開始的 BFS 會標記它能抵達的所有頂點
+            comp[s] = count;
+            Deque<Integer> queue = new ArrayDeque<>();
+            queue.add(s);
+            while (!queue.isEmpty()) {
+                for (int v : graph.get(queue.poll())) {
+                    if (comp[v] == -1) {
+                        comp[v] = count;
+                        queue.add(v);
+                    }
+                }
+            }
+            count++;
+        }
+        return comp;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}, {6, 7},
+        };
+        List<List<Integer>> graph = GraphBasics.buildGraph(8, edges, false);
+        // [0, 0, 0, 0, 0, 0, 1, 1]
+        System.out.println(Arrays.toString(components(graph)));
+    }
+}
+```
+
+兩個頂點拿到相同的編號，就代表它們相連，反之亦然，所以「u 到 v 之間有沒有路徑？」就變成常數時間的檢查。總成本依然是 O(V + E)，因為所有搜尋加起來，每個頂點與每條邊都只處理一次。
+
+這個做法適用於無向圖。在有向圖中，能從 u 走到 v 不代表能走回來，所以要把彼此都能互相抵達的頂點分成一組，也就是找出強連通分量 (strongly connected component)，需要更複雜的演算法，例如 Tarjan 或 Kosaraju 演算法。而對於邊會隨時間陸續加入的無向圖，[並查集 Union-Find](/articles/union-find) 不必重新搜尋，就能隨時掌握連通分量。
+
+---
+
+## 時間與空間複雜度
+
+| | BFS | DFS |
+| :--- | :--- | :--- |
+| 時間，鄰接串列 | O(V + E) | O(V + E) |
+| 時間，鄰接矩陣 | O(V²) | O(V²) |
+| 額外空間 | 佇列與已走訪陣列需要 O(V) | 已走訪陣列與遞迴需要 O(V)，自己管理的堆疊則需要 O(E) |
+
+每個頂點只處理一次，它的鄰居清單也只掃過一次，所以總工作量是 V 加上所有頂點的度的總和。在無向圖中，這個總和是 2E，因此是 O(V + E)。如果用鄰接矩陣，找出一個頂點的鄰居得掃過一整列 V 個格子，所以不管邊有多少，總成本都會變成 O(V²)。
+
+---
+
+## BFS vs. DFS
+
+| | BFS | DFS |
+| :--- | :--- | :--- |
+| 順序 | 一圈一圈，依照與起點的距離 | 沿著一條路徑走到最深，再退回來 |
+| 資料結構 | 佇列 | 堆疊，或遞迴 |
+| 無權圖的最短路徑 | 可以 | 不行 |
+| 記憶體用量取決於 | 最寬的那一圈 | 最長的那條路徑 |
+| 常見用途 | 邊數最少的路線、距離、找出最近的目標 | 環、依賴順序、探索每一條分支 |
+
+對於「能不能從這裡走到那裡？」或「哪些頂點屬於同一群？」這類問題，兩者都行，選哪一個只是方便與否。當順序很重要時，問題本身就決定了答案：與距離有關的用 BFS；需要先完成一條分支、才開始下一條的用 DFS，例如偵測環，或是下一篇基於 DFS 的拓樸排序。
+
+圖甚至不必先存起來才能搜尋。迷宮或遊戲地圖這類網格就是一個圖，每個格子的鄰居就是它旁邊的格子，兩種搜尋都可以在需要時才算出這些鄰居。影像編輯器的填色工具就是這樣運作的：從點擊的像素出發，走訪每個顏色相同的相鄰像素。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 圖的走訪可以像樹的走訪一樣，省略已走訪檢查。 | 少了它，環會讓搜尋永遠繞圈子；就算沒有環，能經由兩條路徑抵達的頂點也會被處理兩次。 |
+| BFS 應該在頂點從佇列取出時，才標記為已走訪。 | 在放進佇列時標記，每個頂點只會進佇列一次。在取出時才標記，距離依然正確，但佇列可能塞滿重複的頂點。 |
+| DFS 能找出最短路徑。 | DFS 找到的是一條路徑，而且常常很長。在範例中，它經由 1 與 4 最後才抵達 3，即使 3 就是起點的鄰居。要找邊數最少的路徑，請用 BFS。 |
+| 一次走訪就能走遍整個圖。 | 它只會走訪從起點能抵達的部分。要涵蓋每個頂點，就從每個還沒走訪過的頂點開始一次新的走訪。 |
+| 遞迴版的 DFS 適用於任何圖。 | 遞迴的深度等於目前路徑的長度，在一條長鏈上可能達到 V 層。大型的圖需要自己管理堆疊。 |
+| BFS 與 DFS 各自只有一種正確的順序。 | 順序取決於鄰居在清單中的排列。換一種鄰居順序，就會得到另一種同樣正確的走訪。 |
+
+---
+
+## 總結
+
+圖的走訪，就是加上兩道保險的樹的走訪：已走訪集合，讓環困不住搜尋；以及一個逐一檢查所有頂點的外層迴圈，讓不連通的部分不會被漏掉。使用鄰接串列時，BFS 與 DFS 都只會處理每個頂點與每條邊固定的次數，總共 O(V + E)。
+
+BFS 使用佇列，一圈一圈往外擴散，這讓它成為無權圖最短路徑的工具：記錄每個頂點的父節點，再從目標往回走即可。DFS 使用遞迴或堆疊，每條路徑都走到底才退回來。它真正的強項出現在與結構有關的問題上，例如把一組工作排成符合依賴關係的順序。
+
+下一篇介紹的正是這個問題：拓樸排序。它把有向無環圖的頂點排好順序，讓每條邊都指向後面，並介紹兩種演算法，一種基於入度，一種基於 DFS。詳見下一篇：[拓樸排序](/articles/topological-sort)。

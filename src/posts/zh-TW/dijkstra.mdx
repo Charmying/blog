@@ -1,0 +1,355 @@
+export const metadata = {
+  title: 'Dijkstra 演算法',
+  date: '2026-11-30',
+  excerpt: 'Dijkstra 演算法如何在權重都不是負數的圖中，找出從一個頂點到其他每個頂點最便宜的路徑：鬆弛、為什麼先確定最近的頂點是安全的、逐步示範、使用優先佇列並能還原路徑的實作、執行時間，以及負的權重為什麼會讓它出錯。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# Dijkstra 演算法
+
+BFS 找的是邊數最少的路徑，而在很多圖中，這就是你要的。但在地圖上，重要的是總距離或行車時間，而不是經過幾條路：三條短短的街道，可能比兩條很長的公路還快。一旦邊有了權重，最短路徑就是總權重最小的那一條，而 BFS 找不到它。
+
+只要沒有任何權重是負的，Dijkstra 演算法就找得到。它從一個起點 (source) 出發，依照距離由近到遠往外推進，很像 BFS 以邊數一圈圈往外擴散，並找出到每個能抵達的頂點的最短距離。Edsger Dijkstra 在 1956 年設計出這個演算法，並在 1959 年發表，至今它仍是找最短路徑的標準方法：路線規劃工具、OSPF 這類網路路由協定，以及無數的遊戲與工具，都仰賴它或它的變形。
+
+本文涵蓋鬆弛 (最短路徑演算法賴以建立的基本步驟)、Dijkstra 演算法如何運作以及為什麼正確、使用優先佇列並能還原路徑的實作、它的執行時間，以及負的權重為什麼會讓它出錯。內容建立在 [圖的遍歷 BFS / DFS](/articles/graph-traversal)、[堆積與優先佇列 Heap & Priority Queue](/articles/heap-and-priority-queue) 與 [最小生成樹](/articles/minimum-spanning-tree) 之上，並沿用最小生成樹一文的範例圖。
+
+```mermaid
+mindmap
+    root((Dijkstra 演算法))
+        最短路徑
+        鬆弛
+        演算法
+            已確定的頂點
+            優先佇列
+        為什麼正確
+        還原路徑
+        複雜度
+        負的權重
+        實際應用
+        常見誤解
+```
+
+- [最短路徑問題](#最短路徑問題)
+- [鬆弛](#鬆弛)
+- [Dijkstra 演算法如何運作](#dijkstra-演算法如何運作)
+- [為什麼它是正確的](#為什麼它是正確的)
+- [實作 Dijkstra 演算法](#實作-dijkstra-演算法)
+- [時間與空間複雜度](#時間與空間複雜度)
+- [負的權重為什麼會讓它出錯](#負的權重為什麼會讓它出錯)
+- [Dijkstra 演算法的應用](#dijkstra-演算法的應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 最短路徑問題
+
+給定一個加權圖與一個起點，單一起點最短路徑問題 (single-source shortest path) 要求出從起點到其他每個頂點的最短距離，而一條路徑的長度，就是它所有邊權重的總和。下面再看一次 [最小生成樹](/articles/minimum-spanning-tree) 一文中的圖，括號裡是權重：
+
+```text
+   0 --(4)-- 1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2 --(8)-- 3
+    \       /
+    (9)   (3)
+      \   /
+        4
+```
+
+從 0 出發，直接走到 1 的邊要 4，但經由 2 只要 1 + 2 = 3。所以從 0 到 1 的最短距離是 3，走的是邊數比較多的路徑，而只計算邊數的 BFS 會錯過它。
+
+---
+
+## 鬆弛
+
+單一起點的最短路徑演算法，會為每個頂點記錄一個暫定距離 `dist[v]`，也就是目前為止找到的、通往 v 的最短路徑長度。起點的暫定距離一開始是 0，其他頂點都是無限大，接著透過一個基本操作逐步改善，這個操作稱為鬆弛 (relax) 一條邊：
+
+- 對於一條從 u 到 v、權重為 w 的邊，如果 `dist[u] + w < dist[v]`，就把 `dist[v]` 設成 `dist[u] + w`，並把 u 記為 v 在路徑上的前一個頂點
+
+換句話說，如果經由 u 抵達 v，比目前找到的任何走法都便宜，就改走這條。鬆弛永遠不會讓距離變差，所以暫定距離只會往下降。各種最短路徑演算法的差別，在於鬆弛哪些邊，以及用什麼順序鬆弛。Dijkstra 演算法挑了一個非常好的順序，好到每條邊都不需要鬆弛超過一次。
+
+---
+
+## Dijkstra 演算法如何運作
+
+演算法把頂點分成兩種：最短距離已經確定的頂點，以及還沒確定的頂點。每一輪，它都確定暫定距離最小的那個未確定頂點，再鬆弛從它出發的每一條邊：
+
+1. 把起點的距離設為 0，其他頂點都設為無限大
+2. 選出距離最小的未確定頂點 u，把它標記為已確定
+3. 鬆弛從 u 通往每個未確定鄰居的邊
+4. 重複，直到沒有任何未確定的頂點擁有有限的距離
+
+從範例中的 0 出發：
+
+| 確定 | 距離 | 改善的距離 | 之後的距離 (頂點 0–4) |
+| :--- | :--- | :--- | :--- |
+| 0 | 0 | 1：∞ 變成 4；2：∞ 變成 1 | 0、4、1、∞、∞ |
+| 2 | 1 | 1：4 變成 3；3：∞ 變成 9；4：∞ 變成 10 | 0、3、1、9、10 |
+| 1 | 3 | 3：9 變成 8 | 0、3、1、8、10 |
+| 3 | 8 | 無，因為 8 + 3 並不小於 10 | 0、3、1、8、10 |
+| 4 | 10 | 無 | 0、3、1、8、10 |
+
+頂點依序在距離 0、1、3、8、10 時被確定，由小到大。這個順序是整個演算法的核心：它就是 BFS 一圈一圈的順序，只是改用總權重來衡量，而不是邊數。
+
+---
+
+## 為什麼它是正確的
+
+當 u 是所有未確定頂點中暫定距離最小的一個時，`dist[u]` 就已經是最終答案。考慮任何另一條從起點到 u 的路徑。它一定會在某個未確定的頂點 x 離開已確定的範圍。沿著這條路徑走到 x，成本至少是 `dist[x]`，而 `dist[x]` 至少是 `dist[u]`，因為 u 的距離最小。至於從 x 繼續走到 u 的剩下那段，不可能讓總和變小，因為沒有任何邊的權重是負的。所以沒有任何通往 u 的路徑比 `dist[u]` 更短。
+
+最後這一步，是這個演算法唯一依賴的假設，也正是負的權重會破壞的地方，後面會有一節說明。
+
+---
+
+## 實作 Dijkstra 演算法
+
+找出距離最小的未確定頂點，正好是優先佇列擅長的事。每當鬆弛降低了 `dist[v]`，就推入 (`dist[v]`, v) 這組資料。同一個頂點可能以不同的距離多次進入佇列。最先取出的那一筆距離最小，同一個頂點之後的項目都已經過期，直接跳過即可，這和 Prim 演算法的惰性做法相同。同時，`prev` 陣列記錄每個頂點在最短路徑上的前一個頂點，所以和 BFS 一樣，從目標往回走就能還原出路徑。
+
+TypeScript 版使用 [最小生成樹](/articles/minimum-spanning-tree) 一文中的泛型 `MinHeap`，而三種語言都用 [圖基礎與表示方式](/articles/graph-basics) 中的加權版本來建立圖。
+
+```typescript
+// TypeScript
+// 從 source 出發的最短距離 (走不到則為 Infinity)，
+// 以及每個頂點在最短路徑上的前一個頂點
+function dijkstra(graph: Edge[][], source: number) {
+  const n = graph.length;
+  const dist = new Array<number>(n).fill(Infinity);
+  const prev = new Array<number>(n).fill(-1);
+  const settled = new Array<boolean>(n).fill(false);
+  dist[source] = 0;
+  // 項目為 [distance, vertex]，距離最近的優先
+  const queue = new MinHeap<[number, number]>((a, b) => a[0] < b[0]);
+  queue.push([0, source]);
+  while (queue.size > 0) {
+    const [d, u] = queue.pop();
+    if (settled[u]) continue; // 過期的項目
+    settled[u] = true;
+    for (const [v, w] of graph[u]) {
+      // 鬆弛從 u 到 v 的邊
+      if (!settled[v] && d + w < dist[v]) {
+        dist[v] = d + w;
+        prev[v] = u;
+        queue.push([dist[v], v]);
+      }
+    }
+  }
+  return { dist, prev };
+}
+
+// 從 source 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+function pathTo(prev: number[], dist: number[], target: number): number[] {
+  if (dist[target] === Infinity) return [];
+  const path: number[] = [];
+  for (let v = target; v !== -1; v = prev[v]) path.push(v);
+  return path.reverse();
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 1], [1, 2, 2], [1, 3, 5], [2, 3, 8], [2, 4, 9], [3, 4, 3],
+];
+const graph = buildWeightedGraph(5, edges);
+const { dist, prev } = dijkstra(graph, 0);
+console.log(dist);                  // [0, 3, 1, 8, 10]
+console.log(pathTo(prev, dist, 3)); // [0, 2, 1, 3]
+```
+
+```python
+# Python
+import heapq
+import math
+
+
+# 從 source 出發的最短距離 (走不到則為 inf)，
+# 以及每個頂點在最短路徑上的前一個頂點
+def dijkstra(
+    graph: list[list[tuple[int, int]]], source: int
+) -> tuple[list[float], list[int]]:
+    n = len(graph)
+    dist = [math.inf] * n
+    prev = [-1] * n
+    settled = [False] * n
+    dist[source] = 0
+    queue = [(0, source)]  # 項目為 (distance, vertex)，距離最近的優先
+    while queue:
+        d, u = heapq.heappop(queue)
+        if settled[u]:
+            continue  # 過期的項目
+        settled[u] = True
+        for v, w in graph[u]:
+            # 鬆弛從 u 到 v 的邊
+            if not settled[v] and d + w < dist[v]:
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(queue, (dist[v], v))
+    return dist, prev
+
+
+# 從 source 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+def path_to(prev: list[int], dist: list[float], target: int) -> list[int]:
+    if dist[target] == math.inf:
+        return []
+    path = []
+    v = target
+    while v != -1:
+        path.append(v)
+        v = prev[v]
+    return path[::-1]
+
+
+edges = [
+    (0, 1, 4), (0, 2, 1), (1, 2, 2), (1, 3, 5),
+    (2, 3, 8), (2, 4, 9), (3, 4, 3),
+]
+graph = build_weighted_graph(5, edges)
+dist, prev = dijkstra(graph, 0)
+print(dist)                    # [0, 3, 1, 8, 10]
+print(path_to(prev, dist, 3))  # [0, 2, 1, 3]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class Dijkstra {
+    static final long INF = Long.MAX_VALUE;
+
+    record Result(long[] dist, int[] prev) {}
+
+    // 從 source 出發的最短距離 (走不到則為 INF)，
+    // 以及每個頂點在最短路徑上的前一個頂點
+    static Result dijkstra(List<List<WeightedGraph.Edge>> graph, int source) {
+        int n = graph.size();
+        long[] dist = new long[n];
+        int[] prev = new int[n];
+        boolean[] settled = new boolean[n];
+        Arrays.fill(dist, INF);
+        Arrays.fill(prev, -1);
+        dist[source] = 0;
+        // 項目為 {distance, vertex}，距離最近的優先
+        PriorityQueue<long[]> queue =
+                new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+        queue.add(new long[] {0, source});
+        while (!queue.isEmpty()) {
+            int u = (int) queue.poll()[1];
+            if (settled[u]) continue; // 過期的項目
+            settled[u] = true;
+            for (WeightedGraph.Edge edge : graph.get(u)) {
+                int v = edge.to();
+                // 鬆弛從 u 到 v 的邊
+                if (!settled[v] && dist[u] + edge.weight() < dist[v]) {
+                    dist[v] = dist[u] + edge.weight();
+                    prev[v] = u;
+                    queue.add(new long[] {dist[v], v});
+                }
+            }
+        }
+        return new Result(dist, prev);
+    }
+
+    // 從 source 到 target 的最短路徑上的頂點，沒有路徑則回傳 []
+    static List<Integer> pathTo(Result result, int target) {
+        List<Integer> path = new ArrayList<>();
+        if (result.dist()[target] == INF) return path;
+        for (int v = target; v != -1; v = result.prev()[v]) path.add(v);
+        Collections.reverse(path);
+        return path;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<List<WeightedGraph.Edge>> graph =
+                WeightedGraph.build(5, edges, false);
+        Result result = dijkstra(graph, 0);
+        // [0, 3, 1, 8, 10]
+        System.out.println(Arrays.toString(result.dist()));
+        System.out.println(pathTo(result, 3)); // [0, 2, 1, 3]
+    }
+}
+```
+
+幾個細節：
+
+- 每當鬆弛改善了一個頂點的距離，它就會再被推入一次，所以佇列最多可能有 E 個項目。只有最先取出的那一筆會確定這個頂點，其餘的都已過期
+- 距離一直維持無限大，代表從起點無法抵達那個頂點
+- 如果只需要通往某一個目標的路徑，那個目標一被確定就可以停下來，因為它的距離在那時已經是最終答案
+- `prev` 指標會形成一棵以起點為根的樹，稱為最短路徑樹 (shortest-path tree)。這裡它使用 0–2、2–1、1–3 與 2–4 這幾條邊，並不是最小生成樹：最小生成樹用的是 3–4，而不是 2–4
+
+---
+
+## 時間與空間複雜度
+
+| 實作方式 | 時間 | 適合 |
+| :--- | :--- | :--- |
+| 二元堆積 (如上) | O((V + E) log V) | 稀疏圖，也就是一般的情況 |
+| 掃描陣列找出最小值 | O(V²) | 稠密圖 |
+| 費氏堆積 (Fibonacci heap) | O(E + V log V) | 主要是理論；實務上很少更快 |
+
+使用二元堆積時，每個確定的頂點需要一次取出，每次改善距離的鬆弛需要一次推入，各需 O(log V)。惰性佇列最多可能有 E 個項目，所以嚴格來說取出的成本是 O(log E)，但 log E 最多是 2 log V，所以上限是一樣的。額外的空間是陣列的 O(V)，加上佇列最多 O(E)。
+
+如果每條邊的權重都相同，Dijkstra 演算法依然可行，但 BFS 只要 O(V + E) 就能得到相同的答案。
+
+---
+
+## 負的權重為什麼會讓它出錯
+
+前面的證明依賴一個事實：頂點一旦確定，之後找到的任何東西都無法改善它的距離，因為沿著任何路徑繼續走，只會增加權重。負的邊打破了這一點。下面是一個帶有負權重邊的有向圖：
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^
+|(5)       |(-3)
+v          |
+2 ---------+
+```
+
+從 0 出發，演算法先確定 1，距離是 4，因為 4 比通往 2 的距離 5 小。鬆弛從 1 到 3 的邊，讓 3 的距離變成 7。接著它確定 2，發現從 2 到 1、權重 −3 的邊，這條邊能讓 1 的距離降到 5 − 3 = 2。但 1 已經確定了，所以這個改善永遠不會發生，而只能經由 1 抵達的 3，最後停在 7，而不是正確的 5：
+
+| 頂點 | Dijkstra 的答案 | 最短距離 |
+| :--- | :--- | :--- |
+| 0 | 0 | 0 |
+| 1 | 4 | 2 |
+| 2 | 5 | 5 |
+| 3 | 7 | 5 |
+
+上面的程式碼回傳的，就是這些錯誤答案。拿掉已確定的檢查也解決不了問題：每當頂點的距離下降，就得重新處理它，可能要處理很多次，執行時間也可能暴增。負環 (negative cycle) 更糟糕：沿著它一直繞圈，總和要多小有多小，所以根本不存在最短路徑。帶有負權重的圖需要不同的演算法，下一篇會介紹其中兩種。
+
+---
+
+## Dijkstra 演算法的應用
+
+- 路線規劃：導航軟體用 Dijkstra 演算法或它的變形找出快速的路線。最有名的變形是 A*，它在每個頂點的優先權中，加上對剩餘距離的估計，讓搜尋朝著目標前進，而不是平均地往外擴散
+- 網路路由：在 OSPF 與 IS-IS 這類鏈路狀態 (link-state) 協定中，每台路由器都會在整個網路的地圖上執行 Dijkstra 演算法，建立自己的路由表
+- 遊戲：遊戲角色在地圖上找路，通常使用 A*
+- 任何「最便宜的一連串步驟」問題：把狀態當成頂點，每一步從一個狀態移到另一個狀態都有成本
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| BFS 也能在加權圖中找出最短路徑。 | BFS 讓邊數最少，而不是總權重最小。在範例中，它會選擇從 0 直接到 1、權重 4 的邊，而不是經由 2 的更便宜路線。 |
+| 只要沒有負環，Dijkstra 演算法就能處理負的權重。 | 就算只有一條負的邊，也可能得到錯誤的答案，就像上面的例子。這時請改用 Bellman-Ford。 |
+| 把每個權重都加上同一個常數，就能安全處理負的權重。 | 這會改變哪條路徑最短，因為邊數越多的路徑，被加上這個常數的次數就越多。Johnson 演算法確實會重新調整邊的權重，但用的是能保留最短路徑的聰明做法。 |
+| Dijkstra 演算法只找出通往一個目標的最短路徑。 | 它一次找出從起點到每個頂點的最短路徑。如果只需要一個目標，可以提早停下，在目標被確定時就結束。 |
+| 最短路徑樹和最小生成樹是同一件事。 | 兩者最佳化的目標不同。在範例中，從 0 出發的最短路徑樹使用 2–4 這條邊，而最小生成樹使用的是 3–4。 |
+| 優先佇列一定要支援 decrease-key 操作。 | 惰性版本只是推入一筆新的項目，等過期的項目被取出時再跳過。這樣比較簡單，實務上通常也一樣快。 |
+
+---
+
+## 總結
+
+Dijkstra 演算法在權重都不是負數的圖中，找出從起點到每個頂點的最短距離。它依照距離由近到遠確定頂點，每次都選最近的未確定頂點，並鬆弛從它出發的邊。只要沒有負的權重，已確定的距離就不可能再改善，這正是貪婪選擇能夠成立的原因。
+
+使用二元堆積、並以惰性方式跳過過期項目時，它的執行時間是 O((V + E) log V)，而 `prev` 陣列能把距離轉換成實際的路徑。它是路線規劃與鏈路狀態路由的骨幹，而 A* 就是朝著單一目標前進的同一個演算法。
+
+它唯一的弱點是負的權重。下一篇介紹 Bellman-Ford 與 Floyd-Warshall：前者能處理負的權重並偵測負環，後者則一次找出每一對頂點之間的最短路徑。詳見下一篇：[Bellman-Ford 與 Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall)。

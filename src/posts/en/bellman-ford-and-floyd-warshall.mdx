@@ -1,0 +1,430 @@
+export const metadata = {
+  title: 'Bellman-Ford and Floyd-Warshall',
+  date: '2026-12-01',
+  excerpt: 'How to find shortest paths when Dijkstra\'s algorithm isn\'t enough: why negative weights and negative cycles matter, how Bellman-Ford handles negative weights and detects negative cycles, how Floyd-Warshall finds the shortest distance between every pair of vertices, complete implementations, and how to choose among the shortest-path algorithms. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Bellman-Ford and Floyd-Warshall
+
+Dijkstra's algorithm is fast, but it has two limits. It can give wrong answers as soon as an edge has a negative weight, and it finds shortest paths from one source at a time. Two other algorithms lift those limits, at the cost of more running time.
+
+Bellman-Ford finds shortest paths from a single source even when some weights are negative, and it can tell when a negative cycle makes shortest paths meaningless. Floyd-Warshall finds the shortest distance between every pair of vertices with three nested loops. Both are built on relaxation, the same step Dijkstra's algorithm uses, but neither depends on settling the closest vertex first, and that's why negative weights don't break them.
+
+This article covers why negative weights come up at all, what negative cycles do, Bellman-Ford and how it detects them, Floyd-Warshall and the dynamic programming behind it, complete code for both, and how to choose among the shortest-path algorithms in this series. It builds on [Dijkstra's Algorithm](/articles/dijkstra), and it picks up that article's negative-weight example where it left off.
+
+```mermaid
+mindmap
+    root((Bellman-Ford and Floyd-Warshall))
+        Negative Weights
+        Negative Cycles
+        Bellman-Ford
+            Relax Every Edge
+            Repeated Passes
+            Cycle Detection
+        Floyd-Warshall
+            All Pairs
+            Intermediate Vertices
+        Choosing an Algorithm
+        Applications
+        Common Misconceptions
+```
+
+- [Why Negative Weights Matter](#why-negative-weights-matter)
+- [Negative Cycles](#negative-cycles)
+- [Bellman-Ford](#bellman-ford)
+- [Detecting Negative Cycles](#detecting-negative-cycles)
+- [Implementing Bellman-Ford](#implementing-bellman-ford)
+- [Floyd-Warshall](#floyd-warshall)
+- [Implementing Floyd-Warshall](#implementing-floyd-warshall)
+- [Choosing a Shortest-Path Algorithm](#choosing-a-shortest-path-algorithm)
+- [Where They're Used](#where-theyre-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Why Negative Weights Matter
+
+Weights don't have to be distances. They can be costs that sometimes turn into gains: a delivery route on which some stops pay you, a series of trades that can make or lose money, or a chemical process in which some steps release energy instead of using it. Once a weight can be negative, the assumption Dijkstra's algorithm relies on, that extending a path never makes it cheaper, no longer holds.
+
+Here's the example from [Dijkstra's Algorithm](/articles/dijkstra) again. The edge from 2 to 1 has weight −3:
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^
+|(5)       |(-3)
+v          |
+2 ---------+
+```
+
+The shortest distances from 0 to vertices 0 through 3 are 0, 2, 5, and 5. The cheapest way to reach 1 goes through 2, for 5 − 3 = 2, and so does the cheapest way to reach 3, for 2 + 3 = 5. Dijkstra's algorithm reported 4 and 7 instead, because it settled 1 too early.
+
+---
+
+## Negative Cycles
+
+A negative cycle is a cycle whose weights add up to less than zero. A path that can reach one can go around it as many times as it likes, getting cheaper every time, so the shortest path to anything reachable from the cycle isn't defined: there's always a cheaper one. Adding an edge from 3 to 2 with weight −1 to the example creates one:
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^          |
+|(5)       |(-3)      |
+v          |          |
+2 ---------+          |
+^                     |
+|        (-1)         |
++---------------------+
+```
+
+The cycle 2 → 1 → 3 → 2 has total weight −3 + 3 − 1 = −1. Each trip around it saves 1, so there's no shortest path from 0 to 1, 2, or 3. Correct distances don't exist here, so the best any algorithm can do is report the cycle, which is what Bellman-Ford does.
+
+---
+
+## Bellman-Ford
+
+Bellman-Ford, published by Lester Ford in 1956 and by Richard Bellman in 1958, takes the opposite approach from Dijkstra's algorithm. Instead of choosing a clever order, it relaxes every edge, in whatever order, and simply repeats that V − 1 times:
+
+1. Set the source's distance to 0 and every other distance to infinity
+2. Relax every edge in the graph. That's one pass
+3. Repeat, for V − 1 passes in total
+
+Why V − 1? Without negative cycles, a shortest path never needs to visit a vertex twice, so it has at most V − 1 edges. After the first pass, every vertex that has a shortest path of one edge has its correct distance. After the second pass, so does every vertex that has a shortest path of two edges, and so on. Each pass carries the correct distances at least one more edge along every shortest path, whatever order the edges are relaxed in, so after V − 1 passes every distance is final.
+
+On the example, relaxing the edges in the order 0 → 1, 0 → 2, 1 → 3, 2 → 1 in each pass:
+
+| Pass | Distances Afterward (Vertices 0–3) | What Changed |
+| :--- | :--- | :--- |
+| 1 | 0, 2, 5, 7 | 1 got 4, 2 got 5, and 3 got 7 through 1. Then 1 dropped to 2 through 2 |
+| 2 | 0, 2, 5, 5 | 3 dropped to 5, now that 1's distance is 2 |
+| 3 | 0, 2, 5, 5 | Nothing |
+
+The third pass changes nothing. Any later pass would start from exactly the same distances, so it couldn't change anything either, and the algorithm can stop early. In the worst case, though, it needs all V − 1 passes.
+
+---
+
+## Detecting Negative Cycles
+
+Without a negative cycle, V − 1 passes find every shortest distance, and one more pass can't improve anything. So Bellman-Ford runs one extra pass. If any edge can still be relaxed, the graph has a negative cycle that's reachable from the source.
+
+With the edge from 3 to 2 added, the distances after three passes are 0, 1, 4, and 5, and a fourth pass would still lower 3's distance, from 5 to 4. Left alone, they would keep dropping forever, which is the sign of a negative cycle.
+
+Bellman-Ford only detects negative cycles it can reach from the source, because a cycle elsewhere doesn't affect distances from this source. To check an entire graph, add a new vertex with a zero-weight edge to every existing vertex, and run Bellman-Ford from that.
+
+---
+
+## Implementing Bellman-Ford
+
+Bellman-Ford only ever goes through the edges one by one, so it takes an edge list rather than an adjacency list. It returns the distances, or null when a negative cycle is reachable from the source.
+
+```typescript
+// TypeScript
+// shortest distances from source (Infinity if unreachable), or null
+// if a negative cycle is reachable from source
+function bellmanFord(
+  n: number,
+  edges: [number, number, number][],
+  source: number,
+): number[] | null {
+  const dist = new Array<number>(n).fill(Infinity);
+  dist[source] = 0;
+  for (let pass = 1; pass < n; pass++) {
+    let changed = false;
+    for (const [u, v, w] of edges) {
+      if (dist[u] + w < dist[v]) {
+        dist[v] = dist[u] + w;
+        changed = true;
+      }
+    }
+    if (!changed) return dist; // later passes would change nothing
+  }
+  // one more pass: any improvement now means a negative cycle
+  for (const [u, v, w] of edges) {
+    if (dist[u] + w < dist[v]) return null;
+  }
+  return dist;
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 5], [1, 3, 3], [2, 1, -3],
+];
+const withCycle: [number, number, number][] = [...edges, [3, 2, -1]];
+console.log(bellmanFord(4, edges, 0));     // [0, 2, 5, 5]
+console.log(bellmanFord(4, withCycle, 0)); // null
+```
+
+```python
+# Python
+import math
+
+
+# shortest distances from source (inf if unreachable), or None
+# if a negative cycle is reachable from source
+def bellman_ford(
+    n: int, edges: list[tuple[int, int, int]], source: int
+) -> list[float] | None:
+    dist = [math.inf] * n
+    dist[source] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            return dist  # later passes would change nothing
+    # one more pass: any improvement now means a negative cycle
+    for u, v, w in edges:
+        if dist[u] + w < dist[v]:
+            return None
+    return dist
+
+
+edges = [(0, 1, 4), (0, 2, 5), (1, 3, 3), (2, 1, -3)]
+with_cycle = edges + [(3, 2, -1)]
+print(bellman_ford(4, edges, 0))       # [0, 2, 5, 5]
+print(bellman_ford(4, with_cycle, 0))  # None
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class BellmanFord {
+    static final long INF = Long.MAX_VALUE;
+
+    // shortest distances from source (INF if unreachable), or null
+    // if a negative cycle is reachable from source
+    static long[] bellmanFord(int n, int[][] edges, int source) {
+        long[] dist = new long[n];
+        Arrays.fill(dist, INF);
+        dist[source] = 0;
+        for (int pass = 1; pass < n; pass++) {
+            boolean changed = false;
+            for (int[] edge : edges) {
+                if (improves(dist, edge)) {
+                    dist[edge[1]] = dist[edge[0]] + edge[2];
+                    changed = true;
+                }
+            }
+            if (!changed) return dist; // later passes would change nothing
+        }
+        // one more pass: any improvement now means a negative cycle
+        for (int[] edge : edges) {
+            if (improves(dist, edge)) return null;
+        }
+        return dist;
+    }
+
+    // whether the edge {u, v, w} gives v a shorter distance
+    private static boolean improves(long[] dist, int[] edge) {
+        long du = dist[edge[0]];
+        return du != INF && du + edge[2] < dist[edge[1]];
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 5}, {1, 3, 3}, {2, 1, -3}};
+        int[][] withCycle = Arrays.copyOf(edges, edges.length + 1);
+        withCycle[edges.length] = new int[] {3, 2, -1};
+        // [0, 2, 5, 5]
+        System.out.println(Arrays.toString(bellmanFord(4, edges, 0)));
+        // null
+        System.out.println(Arrays.toString(bellmanFord(4, withCycle, 0)));
+    }
+}
+```
+
+A few details:
+
+- Each pass relaxes all E edges, and there are at most V passes counting the extra one, so the running time is O(VE). That's much slower than Dijkstra's algorithm, but it's the price of allowing negative weights
+- TypeScript and Python can do arithmetic with infinity directly: infinity plus a weight is still infinity, so an edge from an unreached vertex never relaxes anything. Java's `long` has no infinity, so the Java version uses `Long.MAX_VALUE` and skips edges that start at an unreached vertex, which also keeps the addition from overflowing
+- To recover the paths themselves, record each vertex's previous vertex whenever its distance improves, as in Dijkstra's algorithm
+
+---
+
+## Floyd-Warshall
+
+Floyd-Warshall answers a bigger question: the shortest distance between every pair of vertices. Running Bellman-Ford from every vertex would take O(V²E), and running Dijkstra's algorithm from every vertex requires non-negative weights. Floyd-Warshall takes O(V³) time, handles negative weights, and comes down to three nested loops. Robert Floyd published it in 1962, the same year Stephen Warshall published an algorithm with the same structure for working out which vertices can reach which.
+
+It's a dynamic programming algorithm. The vertices a path passes through between its two ends are its intermediate vertices. Number the vertices 0 to V − 1, and suppose `dist[i][j]` holds the shortest distance from i to j that uses only vertices 0 to k − 1 as intermediate vertices. Now allow vertex k too. The shortest such path from i to j either doesn't use k, so `dist[i][j]` stays the same, or goes from i to k and then from k to j, with both halves using only vertices 0 to k − 1:
+
+```text
+dist[i][j] = min(
+  dist[i][j],
+  dist[i][k] + dist[k][j]
+)
+```
+
+Start with a matrix of the direct edges, with 0 on the diagonal and infinity wherever there's no edge. That's the case where no intermediate vertex is allowed. Apply the update for k = 0, then k = 1, and so on up to V − 1, and every entry ends up as the true shortest distance. The loop over k has to be the outermost one, because each round depends on the previous round being complete.
+
+On the example graph, without the edge from 3 to 2, the final matrix is:
+
+| | To 0 | To 1 | To 2 | To 3 |
+| :--- | :--- | :--- | :--- | :--- |
+| From 0 | 0 | 2 | 5 | 5 |
+| From 1 | ∞ | 0 | ∞ | 3 |
+| From 2 | ∞ | −3 | 0 | 0 |
+| From 3 | ∞ | ∞ | ∞ | 0 |
+
+The first row matches what Bellman-Ford found from source 0, and the other rows give the same answer for every other source. From 2, for example, the shortest path to 3 goes through 1, for −3 + 3 = 0.
+
+Negative cycles show up on the diagonal. A vertex's distance to itself starts at 0, and only a negative cycle can bring it lower. Every vertex on a negative cycle does end up below 0, so the graph has a negative cycle exactly when some `dist[i][i]` is negative. As with Bellman-Ford, the distances that can use the cycle are then meaningless.
+
+---
+
+## Implementing Floyd-Warshall
+
+```typescript
+// TypeScript
+// shortest distances between every pair of vertices (Infinity if none)
+function floydWarshall(
+  n: number,
+  edges: [number, number, number][],
+): number[][] {
+  const dist = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)),
+  );
+  for (const [u, v, w] of edges) dist[u][v] = Math.min(dist[u][v], w);
+  // allow each vertex k, in turn, as an intermediate vertex
+  for (let k = 0; k < n; k++) {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+          dist[i][j] = dist[i][k] + dist[k][j];
+        }
+      }
+    }
+  }
+  return dist;
+}
+
+const allPairs = floydWarshall(4, edges);
+console.log(allPairs[0]);    // [0, 2, 5, 5]
+console.log(allPairs[2][1]); // -3
+console.log(allPairs[1][0]); // Infinity, since 1 can't reach 0
+```
+
+```python
+# Python
+import math
+
+
+# shortest distances between every pair of vertices (inf if none)
+def floyd_warshall(
+    n: int, edges: list[tuple[int, int, int]]
+) -> list[list[float]]:
+    dist = [[0 if i == j else math.inf for j in range(n)] for i in range(n)]
+    for u, v, w in edges:
+        dist[u][v] = min(dist[u][v], w)
+    # allow each vertex k, in turn, as an intermediate vertex
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if dist[i][k] + dist[k][j] < dist[i][j]:
+                    dist[i][j] = dist[i][k] + dist[k][j]
+    return dist
+
+
+all_pairs = floyd_warshall(4, edges)
+print(all_pairs[0])     # [0, 2, 5, 5]
+print(all_pairs[2][1])  # -3
+print(all_pairs[1][0])  # inf, since 1 can't reach 0
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class FloydWarshall {
+    static final long INF = Long.MAX_VALUE;
+
+    // shortest distances between every pair of vertices (INF if none)
+    static long[][] floydWarshall(int n, int[][] edges) {
+        long[][] dist = new long[n][n];
+        for (int i = 0; i < n; i++) {
+            Arrays.fill(dist[i], INF);
+            dist[i][i] = 0;
+        }
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1];
+            dist[u][v] = Math.min(dist[u][v], edge[2]);
+        }
+        // allow each vertex k, in turn, as an intermediate vertex
+        for (int k = 0; k < n; k++) {
+            for (int i = 0; i < n; i++) {
+                if (dist[i][k] == INF) continue; // no path from i to k
+                for (int j = 0; j < n; j++) {
+                    if (dist[k][j] == INF) continue; // no path from k to j
+                    if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                        dist[i][j] = dist[i][k] + dist[k][j];
+                    }
+                }
+            }
+        }
+        return dist;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 5}, {1, 3, 3}, {2, 1, -3}};
+        long[][] allPairs = floydWarshall(4, edges);
+        System.out.println(Arrays.toString(allPairs[0])); // [0, 2, 5, 5]
+        System.out.println(allPairs[2][1]);               // -3
+        System.out.println(allPairs[1][0] == INF);        // true
+    }
+}
+```
+
+A few details:
+
+- Filling in the edges with a minimum isn't needed for the simple graphs in this series, but it keeps the code correct for any input: if several edges join the same two vertices, the cheapest one wins, and a self-loop with a positive weight can't replace the 0 on the diagonal
+- The matrix is updated in place. That's safe, because round k never changes `dist[i][k]` or `dist[k][j]`: the update could only add `dist[k][k]` to them, and that's 0 unless there's a negative cycle
+- It uses O(V²) space for the matrix and O(V³) time, however many edges there are. For 300 vertices that's 27 million steps, which is quick. For 10,000 it's a trillion, which isn't
+- To rebuild the paths, keep a second matrix `next`, where `next[i][j]` is the first step on the best path from i to j found so far, and set `next[i][j]` to `next[i][k]` whenever going through k improves `dist[i][j]`
+
+---
+
+## Choosing a Shortest-Path Algorithm
+
+| Situation | Algorithm | Time |
+| :--- | :--- | :--- |
+| Unweighted, or every weight the same | BFS | O(V + E) |
+| One source, no negative weights | Dijkstra's algorithm | O((V + E) log V) |
+| One source, negative weights possible | Bellman-Ford | O(VE) |
+| One source, in a DAG | Relax the edges in topological order | O(V + E) |
+| Every pair, dense graph or small V | Floyd-Warshall | O(V³) |
+| Every pair, sparse graph, no negative weights | Dijkstra's algorithm from every vertex | O(V (V + E) log V) |
+
+The DAG row needs explaining. In a DAG, processing the vertices in [topological order](/articles/topological-sort) and relaxing each vertex's outgoing edges finds every shortest distance in a single pass, even with negative weights. By the time a vertex's turn comes, every edge into it has already been relaxed, so its distance is final. Negative weights cause no trouble, because a DAG has no cycles at all, negative or otherwise.
+
+One case is missing from the table: every pair in a sparse graph with negative weights. Johnson's algorithm handles it by running Bellman-Ford once to reweight the edges, making every weight non-negative without changing which paths are shortest, and then running Dijkstra's algorithm from every vertex.
+
+---
+
+## Where They're Used
+
+- Network routing: distance-vector protocols such as RIP are a distributed version of Bellman-Ford. Each router keeps its best-known distance to every destination and repeatedly updates it from the distances its neighbors report
+- Currency arbitrage: with exchange rates as edges weighted by −log(rate), a path's total weight is minus the log of the combined rate, so a negative cycle is a series of trades that ends with more money than it started with
+- All-pairs tables: when a small network is queried over and over, Floyd-Warshall can compute the distance between every pair of vertices once, so each query is a table lookup. Its yes-or-no version, Warshall's algorithm, works out which vertices can reach which, the transitive closure of the graph
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Bellman-Ford finds shortest paths in any graph. | Not when a negative cycle is reachable from the source. Then shortest paths don't exist, and the best it can do is report the cycle. |
+| Bellman-Ford always needs V − 1 passes. | That's the worst case. If a pass changes nothing, the distances are already final, and the algorithm can stop. |
+| The order in which Bellman-Ford relaxes edges changes the result. | It changes how many passes are needed, but not the final distances. Any order works. |
+| Floyd-Warshall's three loops can go in any order. | The loop over the intermediate vertex k has to be the outermost. Put it anywhere else, and the update uses entries that aren't ready yet, which can give wrong results. |
+| Floyd-Warshall is too slow to be useful. | For a few hundred vertices, V³ is only tens of millions of steps, and the code is short and handles negative weights. For small or dense graphs, it's often the simplest correct choice. |
+| A negative edge means there's a negative cycle. | Only a cycle whose total weight is negative counts. The example has a negative edge, but no negative cycle until the edge from 3 to 2 is added. |
+
+---
+
+## Conclusion
+
+Bellman-Ford handles what Dijkstra's algorithm can't. It relaxes every edge in V − 1 passes, which is enough because a shortest path has at most V − 1 edges, and one extra pass reveals any negative cycle reachable from the source. It runs in O(VE), slower than Dijkstra's algorithm, but it works with negative weights.
+
+Floyd-Warshall finds the shortest distance between every pair of vertices in O(V³), allowing one more intermediate vertex in each of its V rounds. It's short, it handles negative weights, and it shows negative cycles as negative entries on the diagonal of its matrix.
+
+Together with BFS and Dijkstra's algorithm, they cover the shortest-path problems in this series: BFS when edges are unweighted, Dijkstra's algorithm when no weight is negative, Bellman-Ford when some can be, and Floyd-Warshall when you need every pair at once.

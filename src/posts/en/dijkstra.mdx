@@ -1,0 +1,355 @@
+export const metadata = {
+  title: "Dijkstra's Algorithm",
+  date: '2026-11-30',
+  excerpt: 'How Dijkstra\'s algorithm finds the cheapest path from one vertex to every other in a graph with non-negative weights: relaxation, why settling the closest vertex first is safe, a walkthrough, an implementation with a priority queue and path reconstruction, its running time, and why negative weights break it. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Dijkstra's Algorithm
+
+BFS finds the path with the fewest edges, and in plenty of graphs that's what you want. But on a road map, what matters is the total distance or travel time, not the number of roads: three short streets can beat two long highways. Once edges have weights, the shortest path is the one with the smallest total weight, and BFS can't find it.
+
+Dijkstra's algorithm can, as long as no weight is negative. From a source vertex, it works outward in order of distance, much like BFS does in rings of edges, and finds the shortest distance to every vertex it can reach. Edsger Dijkstra designed it in 1956 and published it in 1959, and it's still the standard way to find shortest paths: route planners, network routing protocols such as OSPF, and countless games and tools rely on it or one of its variants.
+
+This article covers relaxation, the basic step that shortest-path algorithms are built on, how Dijkstra's algorithm works and why it's correct, an implementation with a priority queue and path reconstruction, its running time, and why negative weights break it. It builds on [Graph Traversal: BFS and DFS](/articles/graph-traversal), [Heap and Priority Queue](/articles/heap-and-priority-queue), and [Minimum Spanning Tree](/articles/minimum-spanning-tree), whose example graph it reuses.
+
+```mermaid
+mindmap
+    root((Dijkstra's Algorithm))
+        Shortest Paths
+        Relaxation
+        The Algorithm
+            Settled Vertices
+            Priority Queue
+        Why It Works
+        Path Reconstruction
+        Complexity
+        Negative Weights
+        Applications
+        Common Misconceptions
+```
+
+- [The Shortest-Path Problem](#the-shortest-path-problem)
+- [Relaxation](#relaxation)
+- [How Dijkstra's Algorithm Works](#how-dijkstras-algorithm-works)
+- [Why It Works](#why-it-works)
+- [Implementing Dijkstra's Algorithm](#implementing-dijkstras-algorithm)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Why Negative Weights Break It](#why-negative-weights-break-it)
+- [Where Dijkstra's Algorithm Is Used](#where-dijkstras-algorithm-is-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Shortest-Path Problem
+
+Given a weighted graph and a source vertex, the single-source shortest-path problem asks for the shortest distance from the source to every other vertex, where a path's length is the sum of its edge weights. Here's the graph from [Minimum Spanning Tree](/articles/minimum-spanning-tree) again, with weights in parentheses:
+
+```text
+   0 --(4)-- 1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2 --(8)-- 3
+    \       /
+    (9)   (3)
+      \   /
+        4
+```
+
+From 0, the direct edge to 1 costs 4, but going through 2 costs only 1 + 2 = 3. So the shortest distance from 0 to 1 is 3, along a path with more edges, and BFS, which only counts edges, would miss it.
+
+---
+
+## Relaxation
+
+Single-source shortest-path algorithms keep a tentative distance for each vertex, `dist[v]`: the length of the shortest path to v found so far. It starts at 0 for the source and infinity for every other vertex, and it improves through one basic operation, called relaxing an edge:
+
+- For an edge from u to v with weight w, if `dist[u] + w < dist[v]`, set `dist[v]` to `dist[u] + w`, and record u as v's previous vertex on the path
+
+In other words, if going through u is a cheaper way to reach v than anything found so far, take it. Relaxation never makes a distance worse, so tentative distances only ever go down. Shortest-path algorithms differ in which edges they relax, and in what order. Dijkstra's algorithm picks an order so good that it never needs to relax an edge more than once.
+
+---
+
+## How Dijkstra's Algorithm Works
+
+The algorithm splits the vertices into settled ones, whose shortest distance is final, and unsettled ones. Each round, it settles the unsettled vertex with the smallest tentative distance, then relaxes every edge leaving it:
+
+1. Set the source's distance to 0 and every other distance to infinity
+2. Pick the unsettled vertex u with the smallest distance, and mark it as settled
+3. Relax every edge from u to an unsettled neighbor
+4. Repeat until no unsettled vertex has a finite distance
+
+From 0 in the example:
+
+| Settle | At Distance | Distances That Improve | Distances Afterward (Vertices 0–4) |
+| :--- | :--- | :--- | :--- |
+| 0 | 0 | 1: ∞ to 4, 2: ∞ to 1 | 0, 4, 1, ∞, ∞ |
+| 2 | 1 | 1: 4 to 3, 3: ∞ to 9, 4: ∞ to 10 | 0, 3, 1, 9, 10 |
+| 1 | 3 | 3: 9 to 8 | 0, 3, 1, 8, 10 |
+| 3 | 8 | None, since 8 + 3 isn't less than 10 | 0, 3, 1, 8, 10 |
+| 4 | 10 | None | 0, 3, 1, 8, 10 |
+
+The vertices are settled at distances 0, 1, 3, 8, and 10, in increasing order. That ordering is the heart of the algorithm. It's the ring-by-ring order of BFS, measured in total weight instead of in edges.
+
+---
+
+## Why It Works
+
+When u has the smallest tentative distance of all the unsettled vertices, `dist[u]` is already final. Take any other path from the source to u. It has to leave the settled vertices at some point, at some unsettled vertex x. Getting to x along that path costs at least `dist[x]`, which is at least `dist[u]`, because u had the smallest distance. And the rest of the path, from x on to u, can't make the total smaller, because no edge weight is negative. So no path to u is shorter than `dist[u]`.
+
+That last step is the one assumption the algorithm depends on, and it's exactly what negative weights break, as a later section shows.
+
+---
+
+## Implementing Dijkstra's Algorithm
+
+Finding the unsettled vertex with the smallest distance is a job for a priority queue. Whenever a relaxation lowers `dist[v]`, push the pair (`dist[v]`, v). A vertex can end up in the queue several times with different distances. The entry that comes out first has the smallest distance, and any later entries for the same vertex are stale and skipped, the same lazy approach as in Prim's algorithm. Meanwhile, a `prev` array records each vertex's previous vertex on its shortest path, so the path can be rebuilt by walking back from the target, just as with BFS.
+
+The TypeScript version uses the generic `MinHeap` from [Minimum Spanning Tree](/articles/minimum-spanning-tree), and all three build the graph with the weighted builder from [Graph Basics and Representation](/articles/graph-basics).
+
+```typescript
+// TypeScript
+// shortest distances from source (Infinity if unreachable), plus each
+// vertex's previous vertex on its shortest path
+function dijkstra(graph: Edge[][], source: number) {
+  const n = graph.length;
+  const dist = new Array<number>(n).fill(Infinity);
+  const prev = new Array<number>(n).fill(-1);
+  const settled = new Array<boolean>(n).fill(false);
+  dist[source] = 0;
+  // [distance, vertex] entries, closest first
+  const queue = new MinHeap<[number, number]>((a, b) => a[0] < b[0]);
+  queue.push([0, source]);
+  while (queue.size > 0) {
+    const [d, u] = queue.pop();
+    if (settled[u]) continue; // a stale entry
+    settled[u] = true;
+    for (const [v, w] of graph[u]) {
+      // relax the edge from u to v
+      if (!settled[v] && d + w < dist[v]) {
+        dist[v] = d + w;
+        prev[v] = u;
+        queue.push([dist[v], v]);
+      }
+    }
+  }
+  return { dist, prev };
+}
+
+// the vertices on a shortest path from source to target, or [] if none
+function pathTo(prev: number[], dist: number[], target: number): number[] {
+  if (dist[target] === Infinity) return [];
+  const path: number[] = [];
+  for (let v = target; v !== -1; v = prev[v]) path.push(v);
+  return path.reverse();
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 1], [1, 2, 2], [1, 3, 5], [2, 3, 8], [2, 4, 9], [3, 4, 3],
+];
+const graph = buildWeightedGraph(5, edges);
+const { dist, prev } = dijkstra(graph, 0);
+console.log(dist);                  // [0, 3, 1, 8, 10]
+console.log(pathTo(prev, dist, 3)); // [0, 2, 1, 3]
+```
+
+```python
+# Python
+import heapq
+import math
+
+
+# shortest distances from source (inf if unreachable), plus each
+# vertex's previous vertex on its shortest path
+def dijkstra(
+    graph: list[list[tuple[int, int]]], source: int
+) -> tuple[list[float], list[int]]:
+    n = len(graph)
+    dist = [math.inf] * n
+    prev = [-1] * n
+    settled = [False] * n
+    dist[source] = 0
+    queue = [(0, source)]  # (distance, vertex) entries, closest first
+    while queue:
+        d, u = heapq.heappop(queue)
+        if settled[u]:
+            continue  # a stale entry
+        settled[u] = True
+        for v, w in graph[u]:
+            # relax the edge from u to v
+            if not settled[v] and d + w < dist[v]:
+                dist[v] = d + w
+                prev[v] = u
+                heapq.heappush(queue, (dist[v], v))
+    return dist, prev
+
+
+# the vertices on a shortest path from source to target, or [] if none
+def path_to(prev: list[int], dist: list[float], target: int) -> list[int]:
+    if dist[target] == math.inf:
+        return []
+    path = []
+    v = target
+    while v != -1:
+        path.append(v)
+        v = prev[v]
+    return path[::-1]
+
+
+edges = [
+    (0, 1, 4), (0, 2, 1), (1, 2, 2), (1, 3, 5),
+    (2, 3, 8), (2, 4, 9), (3, 4, 3),
+]
+graph = build_weighted_graph(5, edges)
+dist, prev = dijkstra(graph, 0)
+print(dist)                    # [0, 3, 1, 8, 10]
+print(path_to(prev, dist, 3))  # [0, 2, 1, 3]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class Dijkstra {
+    static final long INF = Long.MAX_VALUE;
+
+    record Result(long[] dist, int[] prev) {}
+
+    // shortest distances from source (INF if unreachable), plus each
+    // vertex's previous vertex on its shortest path
+    static Result dijkstra(List<List<WeightedGraph.Edge>> graph, int source) {
+        int n = graph.size();
+        long[] dist = new long[n];
+        int[] prev = new int[n];
+        boolean[] settled = new boolean[n];
+        Arrays.fill(dist, INF);
+        Arrays.fill(prev, -1);
+        dist[source] = 0;
+        // {distance, vertex} entries, closest first
+        PriorityQueue<long[]> queue =
+                new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+        queue.add(new long[] {0, source});
+        while (!queue.isEmpty()) {
+            int u = (int) queue.poll()[1];
+            if (settled[u]) continue; // a stale entry
+            settled[u] = true;
+            for (WeightedGraph.Edge edge : graph.get(u)) {
+                int v = edge.to();
+                // relax the edge from u to v
+                if (!settled[v] && dist[u] + edge.weight() < dist[v]) {
+                    dist[v] = dist[u] + edge.weight();
+                    prev[v] = u;
+                    queue.add(new long[] {dist[v], v});
+                }
+            }
+        }
+        return new Result(dist, prev);
+    }
+
+    // the vertices on a shortest path from source to target, or [] if none
+    static List<Integer> pathTo(Result result, int target) {
+        List<Integer> path = new ArrayList<>();
+        if (result.dist()[target] == INF) return path;
+        for (int v = target; v != -1; v = result.prev()[v]) path.add(v);
+        Collections.reverse(path);
+        return path;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<List<WeightedGraph.Edge>> graph =
+                WeightedGraph.build(5, edges, false);
+        Result result = dijkstra(graph, 0);
+        // [0, 3, 1, 8, 10]
+        System.out.println(Arrays.toString(result.dist()));
+        System.out.println(pathTo(result, 3)); // [0, 2, 1, 3]
+    }
+}
+```
+
+A few details:
+
+- A vertex is pushed again every time a relaxation improves its distance, so the queue can hold up to E entries. Only the first entry to come out settles the vertex. The rest are stale
+- A distance that stays at infinity means the vertex can't be reached from the source
+- To find the path to just one target, stop as soon as that target is settled. Its distance is final at that point
+- The `prev` pointers form a tree rooted at the source, called the shortest-path tree. Here it uses the edges 0–2, 2–1, 1–3, and 2–4, which isn't the minimum spanning tree: that one uses 3–4 instead of 2–4
+
+---
+
+## Time and Space Complexity
+
+| Implementation | Time | Best For |
+| :--- | :--- | :--- |
+| Binary heap, as above | O((V + E) log V) | Sparse graphs, the usual case |
+| An array scanned for the minimum | O(V²) | Dense graphs |
+| Fibonacci heap | O(E + V log V) | Mostly theory; rarely faster in practice |
+
+With a binary heap, each settled vertex costs one pop and each improving relaxation costs one push, each O(log V). The lazy queue can hold up to E entries, so strictly the pops cost O(log E), but log E is at most 2 log V, so the bound is the same. The extra space is O(V) for the arrays, plus up to O(E) for the queue.
+
+If every edge has the same weight, Dijkstra's algorithm still works, but BFS gets the same answer in O(V + E).
+
+---
+
+## Why Negative Weights Break It
+
+The proof above relied on one fact: once a vertex is settled, nothing found later can improve its distance, because continuing along any path only adds weight. A negative edge breaks that. Here's a directed graph with one:
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^
+|(5)       |(-3)
+v          |
+2 ---------+
+```
+
+From 0, the algorithm settles 1 first, at distance 4, since 4 is less than 5, the distance to 2. Relaxing the edge from 1 to 3 gives 3 a distance of 7. Next it settles 2 and finds the edge from 2 to 1 with weight −3, which would bring 1 down to 5 − 3 = 2. But 1 is already settled, so the improvement never happens, and 3, reached only through 1, ends up at 7 instead of the true 5:
+
+| Vertex | Dijkstra's Answer | Shortest Distance |
+| :--- | :--- | :--- |
+| 0 | 0 | 0 |
+| 1 | 4 | 2 |
+| 2 | 5 | 5 |
+| 3 | 7 | 5 |
+
+The code above returns these same wrong answers. Dropping the settled check wouldn't really fix things: vertices would have to be processed again each time their distance dropped, possibly many times, and the running time could blow up. A negative cycle is worse still. Going around it again and again makes the total as small as you like, so there's no shortest path at all. Graphs with negative weights need a different algorithm, and the next article covers two of them.
+
+---
+
+## Where Dijkstra's Algorithm Is Used
+
+- Route planning: navigation software finds fast routes with Dijkstra's algorithm or variants of it. The best-known variant, A*, adds an estimate of the remaining distance to each vertex's priority, so the search heads toward the target instead of spreading out evenly
+- Network routing: in link-state protocols such as OSPF and IS-IS, each router runs Dijkstra's algorithm over a map of the whole network to build its routing table
+- Games: characters find their way around a map, usually with A*
+- Any "cheapest sequence of steps" problem, where states are vertices and each move from one state to another has a cost
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| BFS finds shortest paths in weighted graphs too. | BFS minimizes the number of edges, not the total weight. In the example, it would choose the direct edge from 0 to 1, with weight 4, over the cheaper route through 2. |
+| Dijkstra's algorithm handles negative weights as long as there's no negative cycle. | Even a single negative edge can produce wrong answers, as the example above shows. Use Bellman-Ford instead. |
+| Adding the same constant to every weight makes negative weights safe. | It changes which path is shortest, because a path with more edges gets charged the constant more times. Johnson's algorithm does reweight the edges, but in a smarter way that preserves shortest paths. |
+| Dijkstra's algorithm finds the shortest path to one target. | It finds the shortest paths from the source to every vertex at once. For a single target, it can stop early, as soon as the target is settled. |
+| A shortest-path tree and a minimum spanning tree are the same thing. | They optimize different things. In the example, the shortest-path tree from 0 uses the edge 2–4, while the minimum spanning tree uses 3–4. |
+| The priority queue needs a decrease-key operation. | The lazy version just pushes a new entry and skips the stale ones as they come out. It's simpler, and in practice usually just as fast. |
+
+---
+
+## Conclusion
+
+Dijkstra's algorithm finds the shortest distance from a source to every vertex in a graph with non-negative weights. It settles vertices in order of distance, always choosing the closest unsettled one, and relaxes the edges leaving it. With no negative weights, a settled distance can never improve, and that's what makes the greedy choice correct.
+
+With a binary heap and lazily skipped stale entries, it runs in O((V + E) log V), and a `prev` array turns the distances into actual paths. It's the backbone of route planning and link-state routing, and A* is the same algorithm steered toward a single target.
+
+Its one weakness is negative weights. The next article covers Bellman-Ford, which handles them and detects negative cycles, and Floyd-Warshall, which finds the shortest paths between every pair of vertices at once. See [Bellman-Ford and Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall).

@@ -1,0 +1,430 @@
+export const metadata = {
+  title: 'Bellman-Ford 與 Floyd-Warshall',
+  date: '2026-12-01',
+  excerpt: '當 Dijkstra 演算法不夠用時，如何找出最短路徑：負權重與負環為什麼重要、Bellman-Ford 如何處理負權重並偵測負環、Floyd-Warshall 如何找出每一對頂點之間的最短距離、完整的實作，以及如何在各種最短路徑演算法之間做選擇。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# Bellman-Ford 與 Floyd-Warshall
+
+Dijkstra 演算法很快，但它有兩個限制：只要有一條邊的權重是負的，它就可能給出錯誤的答案；而且它一次只能從一個起點出發找最短路徑。另外兩個演算法突破了這些限制，代價是更長的執行時間。
+
+Bellman-Ford 從單一起點找最短路徑，即使有些權重是負的也沒問題，而且當負環讓最短路徑失去意義時，它也能察覺。Floyd-Warshall 用三層巢狀迴圈，找出每一對頂點之間的最短距離。兩者都建立在鬆弛之上，也就是 Dijkstra 演算法使用的同一個步驟，但都不依賴「先確定最近的頂點」，所以負的權重不會讓它們出錯。
+
+本文涵蓋負權重為什麼會出現、負環會造成什麼影響、Bellman-Ford 以及它如何偵測負環、Floyd-Warshall 以及它背後的動態規劃、兩者的完整程式碼，以及如何在本系列的各種最短路徑演算法之間做選擇。內容建立在 [Dijkstra 演算法](/articles/dijkstra) 之上，並從該文負權重範例停下的地方接著說下去。
+
+```mermaid
+mindmap
+    root((Bellman-Ford 與 Floyd-Warshall))
+        負權重
+        負環
+        Bellman-Ford
+            鬆弛每條邊
+            重複多輪
+            偵測負環
+        Floyd-Warshall
+            每一對頂點
+            中間頂點
+        選擇演算法
+        實際應用
+        常見誤解
+```
+
+- [負權重為什麼重要](#負權重為什麼重要)
+- [負環](#負環)
+- [Bellman-Ford](#bellman-ford)
+- [偵測負環](#偵測負環)
+- [實作 Bellman-Ford](#實作-bellman-ford)
+- [Floyd-Warshall](#floyd-warshall)
+- [實作 Floyd-Warshall](#實作-floyd-warshall)
+- [選擇最短路徑演算法](#選擇最短路徑演算法)
+- [實際應用](#實際應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 負權重為什麼重要
+
+權重不一定是距離。它也可以是成本，而成本有時會變成收益：有些停靠點會付錢給你的送貨路線、可能賺錢也可能賠錢的一連串交易，或是某些步驟會釋放能量、而不是消耗能量的化學反應。一旦權重可以是負的，Dijkstra 演算法所依賴的假設，也就是「把路徑延長，永遠不會讓它變便宜」，就不再成立。
+
+下面再看一次 [Dijkstra 演算法](/articles/dijkstra) 一文中的例子，從 2 到 1 的邊權重是 −3：
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^
+|(5)       |(-3)
+v          |
+2 ---------+
+```
+
+從 0 到頂點 0 至 3 的最短距離分別是 0、2、5、5。到 1 最便宜的走法經由 2，成本是 5 − 3 = 2；到 3 最便宜的走法也經由 2，成本是 2 + 3 = 5。Dijkstra 演算法回報的卻是 4 和 7，因為它太早確定了 1。
+
+---
+
+## 負環
+
+負環 (negative cycle) 是權重總和小於零的環。能抵達負環的路徑，可以隨意繞它幾圈，每繞一圈就更便宜，所以從這個環能抵達的任何頂點，最短路徑都沒有定義：永遠有更便宜的一條。在範例中加上一條從 3 到 2、權重 −1 的邊，就會形成一個負環：
+
+```text
+0 --(4)--> 1 --(3)--> 3
+|          ^          |
+|(5)       |(-3)      |
+v          |          |
+2 ---------+          |
+^                     |
+|        (-1)         |
++---------------------+
+```
+
+2 → 1 → 3 → 2 這個環的總權重是 −3 + 3 − 1 = −1。每繞一圈就省下 1，所以從 0 到 1、2、3 都沒有最短路徑。這時根本沒有正確的距離可以回傳，任何演算法最多只能回報這個環，而 Bellman-Ford 做的就是這件事。
+
+---
+
+## Bellman-Ford
+
+Bellman-Ford 由 Lester Ford 在 1956 年、Richard Bellman 在 1958 年分別發表，做法和 Dijkstra 演算法正好相反。它不挑選聰明的順序，而是以任意順序鬆弛每一條邊，然後單純地重複 V − 1 次：
+
+1. 把起點的距離設為 0，其他距離都設為無限大
+2. 鬆弛圖中的每一條邊，這就是一輪
+3. 重複，總共 V − 1 輪
+
+為什麼是 V − 1？沒有負環時，最短路徑永遠不需要經過同一個頂點兩次，所以最多只有 V − 1 條邊。第一輪之後，最短路徑只需一條邊的頂點，距離都已經正確。第二輪之後，最短路徑需要兩條邊的頂點也是如此，依此類推。不論邊以什麼順序鬆弛，每一輪都會讓正確的距離沿著每條最短路徑至少再往前推進一條邊，所以 V − 1 輪之後，每個距離都是最終答案。
+
+在範例中，每一輪都依照 0 → 1、0 → 2、1 → 3、2 → 1 的順序鬆弛邊：
+
+| 輪次 | 之後的距離 (頂點 0–3) | 變化 |
+| :--- | :--- | :--- |
+| 1 | 0、2、5、7 | 1 變成 4，2 變成 5，3 經由 1 變成 7。接著 1 經由 2 降到 2 |
+| 2 | 0、2、5、5 | 1 的距離變成 2 之後，3 降到 5 |
+| 3 | 0、2、5、5 | 無 |
+
+第三輪沒有任何改變。之後的每一輪都會從完全相同的距離開始，所以也不可能改變任何東西，演算法可以提早結束。不過在最壞情況下，它需要跑滿 V − 1 輪。
+
+---
+
+## 偵測負環
+
+沒有負環時，V − 1 輪就能找出每個最短距離，再多跑一輪也無法改善任何東西。所以 Bellman-Ford 會多跑一輪：如果還有任何一條邊能被鬆弛，圖中就有一個從起點能抵達的負環。
+
+加上從 3 到 2 的那條邊之後，三輪後的距離是 0、1、4、5，而第四輪仍然會把 3 的距離從 5 降到 4。如果放著不管，這些距離會永遠降下去，這正是負環的徵兆。
+
+Bellman-Ford 只能偵測從起點能抵達的負環，因為其他地方的環不會影響從這個起點出發的距離。若要檢查整張圖，可以新增一個頂點，從它各拉一條權重為 0 的邊到每個原有的頂點，再從這個新頂點執行 Bellman-Ford。
+
+---
+
+## 實作 Bellman-Ford
+
+Bellman-Ford 只會一條一條地走過所有的邊，所以它接收的是邊串列，而不是鄰接串列。它回傳距離，或是在能從起點抵達負環時回傳 null。
+
+```typescript
+// TypeScript
+// 從 source 出發的最短距離 (走不到則為 Infinity)，
+// 若能從 source 抵達負環，則回傳 null
+function bellmanFord(
+  n: number,
+  edges: [number, number, number][],
+  source: number,
+): number[] | null {
+  const dist = new Array<number>(n).fill(Infinity);
+  dist[source] = 0;
+  for (let pass = 1; pass < n; pass++) {
+    let changed = false;
+    for (const [u, v, w] of edges) {
+      if (dist[u] + w < dist[v]) {
+        dist[v] = dist[u] + w;
+        changed = true;
+      }
+    }
+    if (!changed) return dist; // 之後的每一輪都不會再有變化
+  }
+  // 多跑一輪：這時只要還能改善，就代表有負環
+  for (const [u, v, w] of edges) {
+    if (dist[u] + w < dist[v]) return null;
+  }
+  return dist;
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 5], [1, 3, 3], [2, 1, -3],
+];
+const withCycle: [number, number, number][] = [...edges, [3, 2, -1]];
+console.log(bellmanFord(4, edges, 0));     // [0, 2, 5, 5]
+console.log(bellmanFord(4, withCycle, 0)); // null
+```
+
+```python
+# Python
+import math
+
+
+# 從 source 出發的最短距離 (走不到則為 inf)，
+# 若能從 source 抵達負環，則回傳 None
+def bellman_ford(
+    n: int, edges: list[tuple[int, int, int]], source: int
+) -> list[float] | None:
+    dist = [math.inf] * n
+    dist[source] = 0
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:
+            return dist  # 之後的每一輪都不會再有變化
+    # 多跑一輪：這時只要還能改善，就代表有負環
+    for u, v, w in edges:
+        if dist[u] + w < dist[v]:
+            return None
+    return dist
+
+
+edges = [(0, 1, 4), (0, 2, 5), (1, 3, 3), (2, 1, -3)]
+with_cycle = edges + [(3, 2, -1)]
+print(bellman_ford(4, edges, 0))       # [0, 2, 5, 5]
+print(bellman_ford(4, with_cycle, 0))  # None
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class BellmanFord {
+    static final long INF = Long.MAX_VALUE;
+
+    // 從 source 出發的最短距離 (走不到則為 INF)，
+    // 若能從 source 抵達負環，則回傳 null
+    static long[] bellmanFord(int n, int[][] edges, int source) {
+        long[] dist = new long[n];
+        Arrays.fill(dist, INF);
+        dist[source] = 0;
+        for (int pass = 1; pass < n; pass++) {
+            boolean changed = false;
+            for (int[] edge : edges) {
+                if (improves(dist, edge)) {
+                    dist[edge[1]] = dist[edge[0]] + edge[2];
+                    changed = true;
+                }
+            }
+            if (!changed) return dist; // 之後的每一輪都不會再有變化
+        }
+        // 多跑一輪：這時只要還能改善，就代表有負環
+        for (int[] edge : edges) {
+            if (improves(dist, edge)) return null;
+        }
+        return dist;
+    }
+
+    // 邊 {u, v, w} 是否能讓 v 的距離變短
+    private static boolean improves(long[] dist, int[] edge) {
+        long du = dist[edge[0]];
+        return du != INF && du + edge[2] < dist[edge[1]];
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 5}, {1, 3, 3}, {2, 1, -3}};
+        int[][] withCycle = Arrays.copyOf(edges, edges.length + 1);
+        withCycle[edges.length] = new int[] {3, 2, -1};
+        // [0, 2, 5, 5]
+        System.out.println(Arrays.toString(bellmanFord(4, edges, 0)));
+        // null
+        System.out.println(Arrays.toString(bellmanFord(4, withCycle, 0)));
+    }
+}
+```
+
+幾個細節：
+
+- 每一輪鬆弛全部 E 條邊，加上額外那一輪，最多 V 輪，所以執行時間是 O(VE)。這比 Dijkstra 演算法慢得多，但這是允許負權重的代價
+- TypeScript 與 Python 可以直接拿無限大做運算：無限大加上任何權重仍然是無限大，所以從尚未抵達的頂點出發的邊，永遠不會鬆弛任何東西。Java 的 `long` 沒有無限大，所以 Java 版使用 `Long.MAX_VALUE`，並跳過從尚未抵達的頂點出發的邊，這也避免了加法溢位
+- 如果要還原路徑本身，就在每個頂點的距離改善時，記下它的前一個頂點，做法和 Dijkstra 演算法相同
+
+---
+
+## Floyd-Warshall
+
+Floyd-Warshall 回答的是更大的問題：每一對頂點之間的最短距離。從每個頂點各跑一次 Bellman-Ford 需要 O(V²E)，而從每個頂點各跑一次 Dijkstra 演算法，則要求權重不能是負的。Floyd-Warshall 的時間是 O(V³)，能處理負權重，而且歸結起來只是三層巢狀迴圈。Robert Floyd 在 1962 年發表了這個演算法；同一年，Stephen Warshall 也發表了結構相同的做法，用來找出哪些頂點能抵達哪些頂點。
+
+它是一個動態規劃演算法。一條路徑在兩個端點之間經過的頂點，稱為它的中間頂點 (intermediate vertex)。把頂點編號為 0 到 V − 1，並假設 `dist[i][j]` 存的是從 i 到 j、只用頂點 0 到 k − 1 當中間頂點的最短距離。現在也允許使用頂點 k。這時從 i 到 j 的最短路徑，要不是沒有用到 k，那麼 `dist[i][j]` 維持不變；就是先從 i 走到 k，再從 k 走到 j，而且兩段都只用到頂點 0 到 k − 1：
+
+```text
+dist[i][j] = min(
+  dist[i][j],
+  dist[i][k] + dist[k][j]
+)
+```
+
+一開始的矩陣只有直接相連的邊，對角線是 0，沒有邊的地方是無限大，這對應到不允許任何中間頂點的情況。依序對 k = 0、k = 1，一直到 V − 1 套用這個更新，每個項目最後都會是真正的最短距離。k 的迴圈必須在最外層，因為每一輪都依賴上一輪已經完整算完。
+
+在範例圖中，不加從 3 到 2 的邊時，最後的矩陣是：
+
+| | 到 0 | 到 1 | 到 2 | 到 3 |
+| :--- | :--- | :--- | :--- | :--- |
+| 從 0 | 0 | 2 | 5 | 5 |
+| 從 1 | ∞ | 0 | ∞ | 3 |
+| 從 2 | ∞ | −3 | 0 | 0 |
+| 從 3 | ∞ | ∞ | ∞ | 0 |
+
+第一列和 Bellman-Ford 從起點 0 找到的結果相同，其他列則是從其他每個起點出發的答案。例如從 2 出發，到 3 的最短路徑經過 1，距離是 −3 + 3 = 0。
+
+負環會顯示在對角線上。頂點到自己的距離一開始是 0，只有負環能讓它變得更小，而負環上的每個頂點，最後也一定會小於 0。所以只要有任何 `dist[i][i]` 是負的，圖中就有負環，反之亦然。這時就和 Bellman-Ford 一樣，能用到這個環的距離都沒有意義。
+
+---
+
+## 實作 Floyd-Warshall
+
+```typescript
+// TypeScript
+// 每一對頂點之間的最短距離 (沒有路徑則為 Infinity)
+function floydWarshall(
+  n: number,
+  edges: [number, number, number][],
+): number[][] {
+  const dist = Array.from({ length: n }, (_, i) =>
+    Array.from({ length: n }, (_, j) => (i === j ? 0 : Infinity)),
+  );
+  for (const [u, v, w] of edges) dist[u][v] = Math.min(dist[u][v], w);
+  // 依序允許每個頂點 k 作為中間頂點
+  for (let k = 0; k < n; k++) {
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+          dist[i][j] = dist[i][k] + dist[k][j];
+        }
+      }
+    }
+  }
+  return dist;
+}
+
+const allPairs = floydWarshall(4, edges);
+console.log(allPairs[0]);    // [0, 2, 5, 5]
+console.log(allPairs[2][1]); // -3
+console.log(allPairs[1][0]); // Infinity，因為 1 走不到 0
+```
+
+```python
+# Python
+import math
+
+
+# 每一對頂點之間的最短距離 (沒有路徑則為 inf)
+def floyd_warshall(
+    n: int, edges: list[tuple[int, int, int]]
+) -> list[list[float]]:
+    dist = [[0 if i == j else math.inf for j in range(n)] for i in range(n)]
+    for u, v, w in edges:
+        dist[u][v] = min(dist[u][v], w)
+    # 依序允許每個頂點 k 作為中間頂點
+    for k in range(n):
+        for i in range(n):
+            for j in range(n):
+                if dist[i][k] + dist[k][j] < dist[i][j]:
+                    dist[i][j] = dist[i][k] + dist[k][j]
+    return dist
+
+
+all_pairs = floyd_warshall(4, edges)
+print(all_pairs[0])     # [0, 2, 5, 5]
+print(all_pairs[2][1])  # -3
+print(all_pairs[1][0])  # inf，因為 1 走不到 0
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class FloydWarshall {
+    static final long INF = Long.MAX_VALUE;
+
+    // 每一對頂點之間的最短距離 (沒有路徑則為 INF)
+    static long[][] floydWarshall(int n, int[][] edges) {
+        long[][] dist = new long[n][n];
+        for (int i = 0; i < n; i++) {
+            Arrays.fill(dist[i], INF);
+            dist[i][i] = 0;
+        }
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1];
+            dist[u][v] = Math.min(dist[u][v], edge[2]);
+        }
+        // 依序允許每個頂點 k 作為中間頂點
+        for (int k = 0; k < n; k++) {
+            for (int i = 0; i < n; i++) {
+                if (dist[i][k] == INF) continue; // 沒有從 i 到 k 的路徑
+                for (int j = 0; j < n; j++) {
+                    if (dist[k][j] == INF) continue; // 沒有從 k 到 j 的路徑
+                    if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                        dist[i][j] = dist[i][k] + dist[k][j];
+                    }
+                }
+            }
+        }
+        return dist;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 5}, {1, 3, 3}, {2, 1, -3}};
+        long[][] allPairs = floydWarshall(4, edges);
+        System.out.println(Arrays.toString(allPairs[0])); // [0, 2, 5, 5]
+        System.out.println(allPairs[2][1]);               // -3
+        System.out.println(allPairs[1][0] == INF);        // true
+    }
+}
+```
+
+幾個細節：
+
+- 本系列只討論簡單圖，用不到放入邊時取最小值這一步，但有了它，程式碼對任何輸入都正確：如果有好幾條邊連接同樣的兩個頂點，會留下最便宜的那條，而權重為正的自環 (self-loop) 也不會蓋掉對角線上的 0
+- 矩陣是就地 (in place) 更新的。這樣做是安全的，因為第 k 輪永遠不會改變 `dist[i][k]` 或 `dist[k][j]`：更新只可能把 `dist[k][k]` 加到它們身上，而除非有負環，這個值都是 0
+- 它需要 O(V²) 空間存放矩陣，以及 O(V³) 時間，不論有多少條邊。300 個頂點是 2700 萬步，很快就能完成；1 萬個頂點則是一兆步，就完全是另一回事了
+- 要重建路徑，可以再維護一個矩陣 `next`，其中 `next[i][j]` 是目前找到、從 i 到 j 的最佳路徑上的第一步。每當經過 k 讓 `dist[i][j]` 變小，就把 `next[i][j]` 設為 `next[i][k]`
+
+---
+
+## 選擇最短路徑演算法
+
+| 情況 | 演算法 | 時間 |
+| :--- | :--- | :--- |
+| 沒有權重，或每個權重都相同 | BFS | O(V + E) |
+| 單一起點，沒有負權重 | Dijkstra 演算法 | O((V + E) log V) |
+| 單一起點，可能有負權重 | Bellman-Ford | O(VE) |
+| 單一起點，在 DAG 中 | 依拓樸順序鬆弛邊 | O(V + E) |
+| 每一對頂點，稠密圖或 V 很小 | Floyd-Warshall | O(V³) |
+| 每一對頂點，稀疏圖，沒有負權重 | 從每個頂點執行 Dijkstra 演算法 | O(V (V + E) log V) |
+
+DAG 那一列需要說明。在 DAG 中，依照 [拓樸順序](/articles/topological-sort) 處理頂點，並鬆弛每個頂點往外的邊，只要一輪就能找出每個最短距離，即使有負權重也一樣。輪到某個頂點時，所有通往它的邊都已經鬆弛過，所以它的距離已經是最終答案。負權重在這裡也不會造成問題，因為 DAG 根本沒有環，更不會有負環。
+
+表格少了一種情況：稀疏圖中、有負權重時的每一對頂點。Johnson 演算法的做法是先執行一次 Bellman-Ford 來重新調整邊的權重，讓每個權重都不是負的，同時不改變哪些路徑最短，然後再從每個頂點執行 Dijkstra 演算法。
+
+---
+
+## 實際應用
+
+- 網路路由：RIP 這類距離向量 (distance-vector) 協定，就是分散式的 Bellman-Ford。每台路由器記錄自己目前所知、到每個目的地的最佳距離，並根據鄰居回報的距離反覆更新
+- 貨幣套利：把匯率當成邊，權重設為 −log(匯率)，一條路徑的總權重就是合併匯率取對數再加上負號，所以負環代表一連串交易，最後拿回的錢比一開始還多
+- 每一對頂點的距離表：當一個小型網路要被反覆查詢時，Floyd-Warshall 可以一次算出每一對頂點之間的距離，之後每次查詢都只是查表。它只回答是或否的版本稱為 Warshall 演算法，能找出哪些頂點能抵達哪些頂點，也就是圖的遞移閉包 (transitive closure)
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| Bellman-Ford 能在任何圖中找出最短路徑。 | 當能從起點抵達負環時就不行。這時最短路徑根本不存在，它最多只能回報這個環。 |
+| Bellman-Ford 一定要跑 V − 1 輪。 | 那是最壞情況。如果某一輪沒有任何改變，距離就已經是最終答案，演算法可以停下來。 |
+| Bellman-Ford 鬆弛邊的順序會改變結果。 | 順序會改變需要幾輪，但不會改變最後的距離。任何順序都可以。 |
+| Floyd-Warshall 的三層迴圈可以任意排列。 | 中間頂點 k 的迴圈必須在最外層。放在其他位置，更新就會用到還沒算好的項目，可能得到錯誤的結果。 |
+| Floyd-Warshall 太慢，派不上用場。 | 幾百個頂點時，V³ 只有幾千萬步，而且程式碼很短，又能處理負權重。對小型或稠密的圖來說，它常常是最簡單的正確選擇。 |
+| 有負的邊就代表有負環。 | 只有總權重為負的環才算。範例中有一條負的邊，但要等加上從 3 到 2 的邊之後才有負環。 |
+
+---
+
+## 總結
+
+Bellman-Ford 能處理 Dijkstra 演算法處理不了的情況。它用 V − 1 輪鬆弛每一條邊，這樣就足夠，因為最短路徑最多只有 V − 1 條邊；再多跑一輪，就能揭露任何從起點能抵達的負環。它的執行時間是 O(VE)，比 Dijkstra 演算法慢，但能處理負權重。
+
+Floyd-Warshall 用 O(V³) 找出每一對頂點之間的最短距離，它的 V 輪中，每一輪都多允許一個中間頂點。它的程式碼很短，能處理負權重，並以矩陣對角線上的負值顯示負環。
+
+加上 BFS 與 Dijkstra 演算法，它們涵蓋了本系列中的最短路徑問題：邊沒有權重時用 BFS，沒有負權重時用 Dijkstra 演算法，可能有負權重時用 Bellman-Ford，需要每一對頂點的距離時用 Floyd-Warshall。

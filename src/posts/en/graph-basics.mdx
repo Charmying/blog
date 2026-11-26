@@ -1,0 +1,376 @@
+export const metadata = {
+  title: 'Graph Basics and Representation',
+  date: '2026-11-26',
+  excerpt: 'What a graph is and the vocabulary that comes with it, from directed and weighted edges to degrees, paths, cycles, and connected components, plus the three standard ways to store a graph in memory and how to choose between them. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Graph Basics and Representation
+
+A tree is a strict structure. Every node except the root has exactly one parent, and there's only ever one path between two nodes. Plenty of real relationships don't fit that mold. Roads form loops, friendships go both ways, a web page can link to any other page, and a software package can depend on several others at once.
+
+A graph drops those restrictions. It's a set of vertices connected by edges, in any pattern at all, cycles included. Trees and linked lists are just graphs with extra rules. That generality is why graphs model so much: road maps, social networks, the web, package managers, and network routing all come down to vertices and edges.
+
+This article covers the vocabulary the rest of this series relies on, the three standard ways to store a graph in memory, how to choose between them, and how to build the most common one, the adjacency list. It builds on [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics).
+
+```mermaid
+mindmap
+    root((Graph Basics))
+        Vertices and Edges
+        Kinds of Graphs
+            Directed and Undirected
+            Weighted
+        Terminology
+            Degree
+            Paths and Cycles
+            Connectivity
+        Representations
+            Adjacency Matrix
+            Adjacency List
+            Edge List
+        Choosing a Representation
+        Implementation
+        Graphs in Practice
+        Common Misconceptions
+```
+
+- [What Is a Graph](#what-is-a-graph)
+- [Directed and Undirected Graphs](#directed-and-undirected-graphs)
+- [Weighted Graphs](#weighted-graphs)
+- [Graph Terminology](#graph-terminology)
+- [Representing a Graph](#representing-a-graph)
+- [Choosing a Representation](#choosing-a-representation)
+- [Building an Adjacency List](#building-an-adjacency-list)
+- [Graphs in Practice](#graphs-in-practice)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## What Is a Graph
+
+A graph is made of two things: a set of vertices (also called nodes) and a set of edges, each connecting a pair of vertices. Here's a graph with six vertices and six edges, used as the example for the rest of this article:
+
+```text
+0 --- 1 --- 2
+|     |     |
+3 --- 4     5
+```
+
+Two vertices joined by an edge are adjacent, and each is a neighbor of the other: 1's neighbors are 0, 2, and 4. Unlike in a tree, no vertex is the root, and none is above or below another. And 0, 1, 4, and 3 form a cycle, something a tree can never have.
+
+The size of a graph comes down to two numbers: V, the number of vertices, and E, the number of edges. Graph algorithms depend on both, so running times like O(V + E) come up throughout this series. Strictly speaking, V and E name the sets, and their sizes are |V| and |E|, but it's common to use V and E for the counts too, and this series does. The example has V = 6 and E = 6.
+
+This series sticks to simple graphs: no edge from a vertex to itself (a self-loop), and at most one edge between any two vertices.
+
+---
+
+## Directed and Undirected Graphs
+
+In an undirected graph, an edge has no direction. If 0 is connected to 1, then 1 is connected to 0, the way a friendship is mutual. In a directed graph, each edge points from one vertex to another, more like following an account on a social network: you can follow someone who doesn't follow you back. Directed edges are drawn as arrows. Here's the example with every edge given a direction:
+
+```text
+0 --> 1 --> 2
+|     |     |
+v     v     v
+3 --> 4     5
+```
+
+Now you can get from 0 to 4, by way of 1 or 3, but nothing leads back to 0. In a directed graph, an edge from u to v and an edge from v to u are two different edges, and either one can exist without the other.
+
+---
+
+## Weighted Graphs
+
+Often an edge carries a number: the length of a road, the price of a flight, the latency of a network link. A graph like that is a weighted graph, and the number is the edge's weight, or cost. Weights are what make shortest paths interesting, because the route with the fewest edges isn't necessarily the one with the smallest total weight. A graph without weights is unweighted, which is the same as giving every edge a weight of 1.
+
+Weights can also be negative, for example to represent a gain rather than a cost. Some algorithms assume they aren't, most notably Dijkstra's shortest-path algorithm, and the last article in this series covers what to do when they are.
+
+---
+
+## Graph Terminology
+
+| Term | Meaning | In the Example |
+| :--- | :--- | :--- |
+| Adjacent, neighbor | Two vertices joined by an edge are adjacent, and each is a neighbor of the other | 1's neighbors are 0, 2, and 4 |
+| Degree | The number of edges touching a vertex | 1 has degree 3, and 5 has degree 1 |
+| In-degree, out-degree | In a directed graph, the number of edges coming into a vertex and the number going out of it | In the directed version, 4 has in-degree 2 and out-degree 0 |
+| Path | A sequence of vertices in which each one is joined to the next by an edge | 0, 1, 2, 5 |
+| Cycle | A path that returns to its starting vertex without reusing an edge | 0, 1, 4, 3, 0 |
+| Connected | An undirected graph is connected if every vertex can reach every other | The example is connected |
+| Connected component | A largest possible group of vertices that can all reach each other | The example has one. Adding vertices 6 and 7, joined only to each other, would make two |
+| Acyclic, DAG | A graph with no cycles is acyclic. A directed acyclic graph is called a DAG | The directed version is a DAG |
+| Sparse, dense | A sparse graph has far fewer edges than it could have, and a dense graph has close to the maximum | The example has 6 of a possible 15 edges |
+
+One term means something slightly different here than in [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics). There, a node's degree counted only its children. A graph has no parents or children, so a vertex's degree counts every edge it touches.
+
+Two facts come up again and again. First, in an undirected graph, the degrees add up to exactly 2E, because every edge touches two vertices: in the example, 2 + 3 + 2 + 2 + 2 + 1 = 12 = 2 × 6. Second, a simple undirected graph has at most V(V − 1)/2 edges, and a directed one at most V(V − 1). So E can be anything from 0 to roughly V², and that range is why the choice of representation matters.
+
+A tree fits into this vocabulary too. It's a connected, acyclic, undirected graph, which is why a tree with n nodes always has exactly n − 1 edges.
+
+---
+
+## Representing a Graph
+
+There are three standard ways to store a graph. Each one makes different questions cheap.
+
+### Adjacency Matrix
+
+An adjacency matrix is a V × V grid in which the cell in row u, column v says whether there's an edge from u to v. For the example graph:
+
+```text
+   0 1 2 3 4 5
+0  0 1 0 1 0 0
+1  1 0 1 0 1 0
+2  0 1 0 0 0 1
+3  1 0 0 0 1 0
+4  0 1 0 1 0 0
+5  0 0 1 0 0 0
+```
+
+An undirected graph's matrix is symmetric across the diagonal, since every edge shows up in two cells. For a weighted graph, each cell holds the edge's weight instead, with a special value, such as infinity, for "no edge".
+
+Checking whether two vertices are adjacent is a single lookup, O(1). But the matrix takes V² cells however few edges there are, and listing a vertex's neighbors means scanning its whole row, O(V).
+
+### Adjacency List
+
+An adjacency list stores, for each vertex, a list of its neighbors:
+
+```text
+0: 1, 3
+1: 0, 2, 4
+2: 1, 5
+3: 0, 4
+4: 1, 3
+5: 2
+```
+
+Each undirected edge appears in two lists, once from each end, so the lists hold 2E entries in total, and the whole structure takes O(V + E) space. Listing a vertex's neighbors takes time proportional to its degree, and that's the operation most graph algorithms repeat over and over. The trade-off is that checking for one particular edge means searching a list, which takes O(degree) time. For a weighted graph, each entry becomes a (neighbor, weight) pair.
+
+### Edge List
+
+An edge list is the simplest of the three, with one entry per edge:
+
+```text
+(0, 1)  (1, 2)  (0, 3)
+(1, 4)  (3, 4)  (2, 5)
+```
+
+It takes O(E) space and answers almost nothing quickly: even finding one vertex's neighbors means going through every edge. But some algorithms only ever work through the edges one at a time, and for them it's the natural fit. Kruskal's minimum spanning tree algorithm sorts the edges by weight, and Bellman-Ford goes over all of them in every pass. Graphs are also often stored this way in files and databases, then turned into an adjacency list once they're loaded.
+
+---
+
+## Choosing a Representation
+
+| Operation | Adjacency Matrix | Adjacency List | Edge List |
+| :--- | :--- | :--- | :--- |
+| Space | O(V²) | O(V + E) | O(E) |
+| Is there an edge between u and v? | O(1) | O(degree of u) | O(E) |
+| List the neighbors of u | O(V) | O(degree of u) | O(E) |
+| Visit every edge | O(V²) | O(V + E) | O(E) |
+| Add an edge | O(1) | O(1) | O(1) |
+
+Most real graphs are sparse. A road network has millions of intersections, but each one meets only a handful of roads. A social network has billions of accounts, but each one is connected to a tiny fraction of the others. An adjacency matrix for a graph like that would be almost all zeros: a million vertices means a trillion cells. That's why the adjacency list is the default, and the rest of this series uses it.
+
+The matrix earns its place when the graph is dense or small enough that V² doesn't matter, and when edge lookups need to be fast. Floyd-Warshall, covered at the end of this series, works directly on a matrix.
+
+---
+
+## Building an Adjacency List
+
+Here's a function that builds an adjacency list from an edge list, for vertices numbered 0 to n − 1. In an undirected graph, each edge is added in both directions.
+
+```typescript
+// TypeScript
+// an adjacency list for vertices 0 to n - 1
+function buildGraph(
+  n: number,
+  edges: [number, number][],
+  directed = false,
+): number[][] {
+  const graph: number[][] = Array.from({ length: n }, () => []);
+  for (const [u, v] of edges) {
+    graph[u].push(v);
+    // an undirected edge goes both ways
+    if (!directed) graph[v].push(u);
+  }
+  return graph;
+}
+
+const edges: [number, number][] = [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5],
+];
+const graph = buildGraph(6, edges);
+console.log(graph[1]);        // [0, 2, 4]
+console.log(graph[1].length); // 3, the degree of vertex 1
+const directed = buildGraph(6, edges, true);
+console.log(directed[1]);     // [2, 4]
+```
+
+```python
+# Python
+# an adjacency list for vertices 0 to n - 1
+def build_graph(
+    n: int, edges: list[tuple[int, int]], directed: bool = False
+) -> list[list[int]]:
+    # not [[]] * n, which would make n references to one list
+    graph: list[list[int]] = [[] for _ in range(n)]
+    for u, v in edges:
+        graph[u].append(v)
+        # an undirected edge goes both ways
+        if not directed:
+            graph[v].append(u)
+    return graph
+
+
+edges = [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5)]
+graph = build_graph(6, edges)
+print(graph[1])       # [0, 2, 4]
+print(len(graph[1]))  # 3, the degree of vertex 1
+directed = build_graph(6, edges, directed=True)
+print(directed[1])    # [2, 4]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class GraphBasics {
+    // an adjacency list for vertices 0 to n - 1
+    static List<List<Integer>> buildGraph(
+            int n, int[][] edges, boolean directed) {
+        List<List<Integer>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1];
+            graph.get(u).add(v);
+            // an undirected edge goes both ways
+            if (!directed) graph.get(v).add(u);
+        }
+        return graph;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = buildGraph(6, edges, false);
+        System.out.println(graph.get(1));        // [0, 2, 4]
+        System.out.println(graph.get(1).size()); // 3, the degree of vertex 1
+        List<List<Integer>> directed = buildGraph(6, edges, true);
+        System.out.println(directed.get(1));     // [2, 4]
+    }
+}
+```
+
+For a weighted graph, each entry holds a neighbor together with the weight of the edge to it. Prim's algorithm and Dijkstra's algorithm, later in this series, build their graphs with this version:
+
+```typescript
+// TypeScript
+type Edge = [to: number, weight: number];
+
+// a weighted adjacency list from [u, v, weight] edges
+function buildWeightedGraph(
+  n: number,
+  edges: [number, number, number][],
+  directed = false,
+): Edge[][] {
+  const graph: Edge[][] = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of edges) {
+    graph[u].push([v, w]);
+    // an undirected edge goes both ways
+    if (!directed) graph[v].push([u, w]);
+  }
+  return graph;
+}
+
+const triangle = buildWeightedGraph(3, [[0, 1, 4], [0, 2, 1], [1, 2, 2]]);
+console.log(triangle[0]); // [[1, 4], [2, 1]]
+```
+
+```python
+# Python
+# a weighted adjacency list from (u, v, weight) edges
+def build_weighted_graph(
+    n: int, edges: list[tuple[int, int, int]], directed: bool = False
+) -> list[list[tuple[int, int]]]:
+    graph: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+    for u, v, w in edges:
+        graph[u].append((v, w))
+        # an undirected edge goes both ways
+        if not directed:
+            graph[v].append((u, w))
+    return graph
+
+
+triangle = build_weighted_graph(3, [(0, 1, 4), (0, 2, 1), (1, 2, 2)])
+print(triangle[0])  # [(1, 4), (2, 1)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class WeightedGraph {
+    record Edge(int to, int weight) {}
+
+    // a weighted adjacency list from {u, v, weight} edges
+    static List<List<Edge>> build(int n, int[][] edges, boolean directed) {
+        List<List<Edge>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1], w = edge[2];
+            graph.get(u).add(new Edge(v, w));
+            // an undirected edge goes both ways
+            if (!directed) graph.get(v).add(new Edge(u, w));
+        }
+        return graph;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 1}, {1, 2, 2}};
+        List<List<Edge>> triangle = build(3, edges, false);
+        // [Edge[to=1, weight=4], Edge[to=2, weight=1]]
+        System.out.println(triangle.get(0));
+    }
+}
+```
+
+When the vertices are names rather than numbers, such as cities, usernames, or package names, use a hash map from each vertex to its list of neighbors instead of an array: a `Map<string, string[]>` in TypeScript, a `dict[str, list[str]]` in Python, or a `Map<String, List<String>>` in Java. The algorithms stay the same. Only the lookups change.
+
+---
+
+## Graphs in Practice
+
+| System | Vertices | Edges | Kind of Graph |
+| :--- | :--- | :--- | :--- |
+| Road map | Intersections | Road segments, weighted by distance or travel time | Weighted, and directed wherever streets are one-way |
+| Social network | People | Friendships or follows | Undirected for friendships, directed for follows |
+| The web | Pages | Links | Directed |
+| Package manager | Packages | "Depends on" | Directed, and normally acyclic |
+| Computer network | Routers | Links, weighted by cost | Weighted |
+
+Once a problem is described as a graph, a whole toolbox applies. Finding the fastest route is a shortest-path problem, working out an install order is a topological sort, and checking whether two people are connected at all is a traversal. The rest of this series covers those algorithms.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A graph has a root, like a tree. | A graph has no root and no top or bottom. Any vertex can be the starting point of an algorithm. |
+| Every graph is connected. | A graph can fall apart into separate connected components, and an algorithm that starts from one vertex never sees the others unless it goes looking for them. |
+| An adjacency matrix is always faster. | It checks a single edge in O(1), but listing neighbors takes O(V) and the matrix always takes O(V²) space. On sparse graphs, an adjacency list is faster for almost everything else. |
+| An undirected edge is stored once. | In an adjacency list it's stored twice, once in each endpoint's list, and in a matrix it fills two cells. Forgetting the second direction is a classic bug. |
+| Directed and undirected graphs need different algorithms. | An undirected edge works like a pair of directed edges going opposite ways, so traversals and shortest-path algorithms handle both unchanged. A few problems belong to one kind: topological order only makes sense for directed graphs, and minimum spanning trees for undirected ones. |
+| Trees and graphs are different things. | A tree is a graph: connected, undirected, and acyclic. Everything in this series applies to trees too. |
+
+---
+
+## Conclusion
+
+A graph is a set of vertices joined by edges, with no rules about the shape. Edges can be directed or undirected, weighted or unweighted, and a graph can contain cycles or fall apart into separate components. Its size comes down to V and E, and E can be anything from 0 to roughly V².
+
+That range decides how to store a graph. An adjacency matrix answers "is there an edge?" in O(1) but always takes V² space. An adjacency list takes O(V + E) and lists a vertex's neighbors in time proportional to its degree, which is what most algorithms need, so it's the default for the sparse graphs that real problems produce. An edge list suits algorithms that simply work through the edges one at a time.
+
+The next article starts on the algorithms: breadth-first search and depth-first search, the two basic ways to visit every vertex you can reach from a starting point. See [Graph Traversal: BFS and DFS](/articles/graph-traversal).

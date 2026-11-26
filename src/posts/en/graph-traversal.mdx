@@ -1,0 +1,589 @@
+export const metadata = {
+  title: 'Graph Traversal: BFS and DFS',
+  date: '2026-11-27',
+  excerpt: 'How breadth-first and depth-first search visit every vertex reachable from a starting point, why a graph needs a visited set that a tree doesn\'t, how BFS finds shortest paths in unweighted graphs, how to write DFS with recursion or a stack, and when to use which. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Graph Traversal: BFS and DFS
+
+Most graph algorithms start the same way: from one vertex, visit everything you can reach. There are two basic orders for doing that. Breadth-first search (BFS) spreads out in rings, visiting every vertex one edge away before any vertex two edges away. Depth-first search (DFS) follows one path as far as it can go, then backs up and tries the next.
+
+Both come straight from [Binary Tree Traversal](/articles/binary-tree-traversal): BFS is level-order traversal, and DFS works like preorder, going deep first and recording each vertex as soon as it gets there. But a graph adds two complications a tree never has. It can have cycles, so a careless traversal can go around in circles forever, and it can come in disconnected pieces, so one traversal may not reach everything.
+
+This article covers both searches, how to deal with cycles and disconnected graphs, how BFS finds shortest paths in unweighted graphs, recursive and iterative DFS, what each costs, and when to use which. It uses the example graph and the `buildGraph` function from [Graph Basics and Representation](/articles/graph-basics).
+
+```mermaid
+mindmap
+    root((Graph Traversal))
+        Visited Set
+        Breadth-First Search
+            Queue
+            Shortest Paths
+        Depth-First Search
+            Recursion
+            Explicit Stack
+        Connected Components
+        Complexity
+        BFS vs DFS
+        Common Misconceptions
+```
+
+- [Why Graphs Need a Visited Set](#why-graphs-need-a-visited-set)
+- [Breadth-First Search](#breadth-first-search)
+- [Shortest Paths with BFS](#shortest-paths-with-bfs)
+- [Depth-First Search](#depth-first-search)
+- [Iterative DFS with a Stack](#iterative-dfs-with-a-stack)
+- [Connected Components](#connected-components)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [BFS vs. DFS](#bfs-vs-dfs)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Why Graphs Need a Visited Set
+
+Here's the example graph again:
+
+```text
+0 --- 1 --- 2
+|     |     |
+3 --- 4     5
+```
+
+In a tree, a traversal can simply visit each node's children, because there's exactly one way to reach every node. Not here. Vertex 4 is a neighbor of both 1 and 3, and 0, 1, 4, and 3 form a cycle. A traversal that blindly moved on to every neighbor could go from 0 to 1 to 4 to 3, back to 0, and keep circling forever.
+
+The fix is to remember which vertices have already been found and never process one twice. When the vertices are numbered, a boolean array does the job, and otherwise a hash set does. With that in place, each vertex is processed once and each edge is looked at a constant number of times, and that's what makes both searches run in O(V + E).
+
+---
+
+## Breadth-First Search
+
+BFS visits vertices in order of their distance from the start, counted in edges. It keeps a queue of vertices that have been found but not yet processed:
+
+1. Mark the start as visited and add it to the queue
+2. Take the vertex at the front of the queue, and mark and add each of its neighbors that hasn't been visited yet
+3. Repeat until the queue is empty
+
+Starting from 0:
+
+| Step | Take | Newly Found | Queue Afterward |
+| :--- | :--- | :--- | :--- |
+| 1 | 0 | 1, 3 | 1, 3 |
+| 2 | 1 | 2, 4 | 3, 2, 4 |
+| 3 | 3 | None | 2, 4 |
+| 4 | 2 | 5 | 4, 5 |
+| 5 | 4 | None | 5 |
+| 6 | 5 | None | Empty |
+
+The vertices come out in the order 0, 1, 3, 2, 4, 5: first the start, then everything one edge away (1 and 3), then everything two edges away (2 and 4), and finally 5, three edges away.
+
+A vertex is marked as visited when it's added to the queue, not when it's taken out. Otherwise the same vertex could be added more than once: 4 is a neighbor of both 1 and 3, and if 4 weren't marked when 1 found it, 3 would add it a second time.
+
+---
+
+## Shortest Paths with BFS
+
+Because BFS reaches vertices in order of distance, the first time it finds a vertex, it has found it along a shortest path, meaning one with the fewest edges. So BFS can record two things as it goes: each vertex's distance from the start, and its parent, the vertex it was found from. Walking the parents back from any vertex retraces a shortest path to it.
+
+In the example, 5 was found from 2, 2 from 1, and 1 from 0, so a shortest path from 0 to 5 is 0, 1, 2, 5. The distance array doubles as the visited array, with −1 meaning "not found yet":
+
+```typescript
+// TypeScript
+// distance in edges from start to every vertex (-1 if unreachable),
+// plus each vertex's parent on a shortest path
+function bfs(graph: number[][], start: number) {
+  const dist = new Array<number>(graph.length).fill(-1);
+  const parent = new Array<number>(graph.length).fill(-1);
+  dist[start] = 0;
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    for (const v of graph[u]) {
+      if (dist[v] === -1) {
+        // mark it now, so it's only enqueued once
+        dist[v] = dist[u] + 1;
+        parent[v] = u;
+        queue.push(v);
+      }
+    }
+  }
+  return { dist, parent };
+}
+
+// the vertices on a shortest path from start to target, or [] if none
+function pathTo(parent: number[], dist: number[], target: number): number[] {
+  if (dist[target] === -1) return [];
+  const path: number[] = [];
+  for (let v = target; v !== -1; v = parent[v]) path.push(v);
+  return path.reverse();
+}
+
+const graph = buildGraph(6, [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5],
+]);
+const { dist, parent } = bfs(graph, 0);
+console.log(dist);                    // [0, 1, 2, 1, 2, 3]
+console.log(pathTo(parent, dist, 5)); // [0, 1, 2, 5]
+```
+
+```python
+# Python
+from collections import deque
+
+
+# distance in edges from start to every vertex (-1 if unreachable),
+# plus each vertex's parent on a shortest path
+def bfs(graph: list[list[int]], start: int) -> tuple[list[int], list[int]]:
+    dist = [-1] * len(graph)
+    parent = [-1] * len(graph)
+    dist[start] = 0
+    queue = deque([start])
+    while queue:
+        u = queue.popleft()
+        for v in graph[u]:
+            if dist[v] == -1:
+                # mark it now, so it's only enqueued once
+                dist[v] = dist[u] + 1
+                parent[v] = u
+                queue.append(v)
+    return dist, parent
+
+
+# the vertices on a shortest path from start to target, or [] if none
+def path_to(parent: list[int], dist: list[int], target: int) -> list[int]:
+    if dist[target] == -1:
+        return []
+    path = []
+    v = target
+    while v != -1:
+        path.append(v)
+        v = parent[v]
+    return path[::-1]
+
+
+graph = build_graph(6, [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5)])
+dist, parent = bfs(graph, 0)
+print(dist)                      # [0, 1, 2, 1, 2, 3]
+print(path_to(parent, dist, 5))  # [0, 1, 2, 5]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.List;
+
+public class BreadthFirst {
+    record Result(int[] dist, int[] parent) {}
+
+    // distance in edges from start to every vertex (-1 if unreachable),
+    // plus each vertex's parent on a shortest path
+    static Result bfs(List<List<Integer>> graph, int start) {
+        int[] dist = new int[graph.size()];
+        int[] parent = new int[graph.size()];
+        Arrays.fill(dist, -1);
+        Arrays.fill(parent, -1);
+        dist[start] = 0;
+        Deque<Integer> queue = new ArrayDeque<>();
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            for (int v : graph.get(u)) {
+                if (dist[v] == -1) {
+                    // mark it now, so it's only enqueued once
+                    dist[v] = dist[u] + 1;
+                    parent[v] = u;
+                    queue.add(v);
+                }
+            }
+        }
+        return new Result(dist, parent);
+    }
+
+    // the vertices on a shortest path from start to target, or [] if none
+    static List<Integer> pathTo(Result result, int target) {
+        List<Integer> path = new ArrayList<>();
+        if (result.dist()[target] == -1) return path;
+        for (int v = target; v != -1; v = result.parent()[v]) path.add(v);
+        Collections.reverse(path);
+        return path;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        Result result = bfs(graph, 0);
+        // [0, 1, 2, 1, 2, 3]
+        System.out.println(Arrays.toString(result.dist()));
+        System.out.println(pathTo(result, 5)); // [0, 1, 2, 5]
+    }
+}
+```
+
+A few details:
+
+- The start's parent stays −1, which is how `pathTo` knows to stop. A target that was never reached keeps a distance of −1, so it has no path
+- The TypeScript version uses a plain array plus a moving `head` index as its queue, because `shift()` would move every remaining element each time (see [Understanding Stacks and Queues](/articles/stack-and-queue))
+- This only works when every edge counts the same. With weighted edges, the path with the fewest edges isn't necessarily the cheapest, and that's the job of [Dijkstra's Algorithm](/articles/dijkstra)
+
+---
+
+## Depth-First Search
+
+DFS goes deep first. From the current vertex, it moves on to the first neighbor it hasn't visited, then to that vertex's first unvisited neighbor, and so on. When it reaches a vertex with nothing new around it, it backs up to the previous vertex and tries that vertex's next neighbor. Recursion handles the backing up for free:
+
+```typescript
+// TypeScript
+// visits every vertex reachable from start, going deep first
+function dfs(graph: number[][], start: number): number[] {
+  const visited = new Array<boolean>(graph.length).fill(false);
+  const order: number[] = [];
+  const visit = (u: number): void => {
+    visited[u] = true;
+    order.push(u);
+    for (const v of graph[u]) {
+      if (!visited[v]) visit(v);
+    }
+  };
+  visit(start);
+  return order;
+}
+
+console.log(dfs(graph, 0)); // [0, 1, 2, 5, 4, 3]
+```
+
+```python
+# Python
+# visits every vertex reachable from start, going deep first
+def dfs(graph: list[list[int]], start: int) -> list[int]:
+    visited = [False] * len(graph)
+    order: list[int] = []
+
+    def visit(u: int) -> None:
+        visited[u] = True
+        order.append(u)
+        for v in graph[u]:
+            if not visited[v]:
+                visit(v)
+
+    visit(start)
+    return order
+
+
+print(dfs(graph, 0))  # [0, 1, 2, 5, 4, 3]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class DepthFirst {
+    // visits every vertex reachable from start, going deep first
+    static List<Integer> dfs(List<List<Integer>> graph, int start) {
+        boolean[] visited = new boolean[graph.size()];
+        List<Integer> order = new ArrayList<>();
+        visit(graph, start, visited, order);
+        return order;
+    }
+
+    private static void visit(List<List<Integer>> graph, int u,
+            boolean[] visited, List<Integer> order) {
+        visited[u] = true;
+        order.add(u);
+        for (int v : graph.get(u)) {
+            if (!visited[v]) visit(graph, v, visited, order);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        System.out.println(dfs(graph, 0)); // [0, 1, 2, 5, 4, 3]
+    }
+}
+```
+
+From 0, trying neighbors in the order they're listed:
+
+- 0 moves to its first neighbor, 1
+- 1 skips 0, which is visited, and moves to 2
+- 2 skips 1 and moves to 5. Vertex 5 has nothing new, so the search backs up to 2, which has nothing left either, and then to 1
+- 1 moves to its next neighbor, 4
+- 4 skips 1 and moves to 3. Both of 3's neighbors are visited, so the search backs up all the way to 0, which has nothing left
+
+The order is 0, 1, 2, 5, 4, 3. The search went three edges deep before it got to 4, even though 4 is a neighbor of 1, and it reached 3 last, even though 3 is a neighbor of the start.
+
+The recursion goes as deep as the current path is long, and on a graph shaped like one long chain, that's V levels. As [Binary Tree Traversal](/articles/binary-tree-traversal) explains, that's a problem past roughly 10,000 levels in JavaScript and Java, and past 1,000 in Python. The fix is the same as for trees: manage the stack yourself.
+
+---
+
+## Iterative DFS with a Stack
+
+Replacing the recursion with an explicit stack takes a little care to keep the same order:
+
+- Pop a vertex. If it's already visited, skip it. Otherwise, mark it and record it
+- Push its unvisited neighbors in reverse order, so that its first neighbor ends up on top and is popped next
+
+```typescript
+// TypeScript
+// the same order as the recursive version, without recursion
+function dfsIterative(graph: number[][], start: number): number[] {
+  const visited = new Array<boolean>(graph.length).fill(false);
+  const order: number[] = [];
+  const stack = [start];
+  while (stack.length > 0) {
+    const u = stack.pop()!;
+    if (visited[u]) continue; // reached again by another path
+    visited[u] = true;
+    order.push(u);
+    // push in reverse, so the first neighbor is popped first
+    for (let i = graph[u].length - 1; i >= 0; i--) {
+      const v = graph[u][i];
+      if (!visited[v]) stack.push(v);
+    }
+  }
+  return order;
+}
+
+console.log(dfsIterative(graph, 0)); // [0, 1, 2, 5, 4, 3]
+```
+
+```python
+# Python
+# the same order as the recursive version, without recursion
+def dfs_iterative(graph: list[list[int]], start: int) -> list[int]:
+    visited = [False] * len(graph)
+    order: list[int] = []
+    stack = [start]
+    while stack:
+        u = stack.pop()
+        if visited[u]:
+            continue  # reached again by another path
+        visited[u] = True
+        order.append(u)
+        # push in reverse, so the first neighbor is popped first
+        for v in reversed(graph[u]):
+            if not visited[v]:
+                stack.append(v)
+    return order
+
+
+print(dfs_iterative(graph, 0))  # [0, 1, 2, 5, 4, 3]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+public class IterativeDepthFirst {
+    // the same order as the recursive version, without recursion
+    static List<Integer> dfsIterative(List<List<Integer>> graph, int start) {
+        boolean[] visited = new boolean[graph.size()];
+        List<Integer> order = new ArrayList<>();
+        Deque<Integer> stack = new ArrayDeque<>();
+        stack.push(start);
+        while (!stack.isEmpty()) {
+            int u = stack.pop();
+            if (visited[u]) continue; // reached again by another path
+            visited[u] = true;
+            order.add(u);
+            // push in reverse, so the first neighbor is popped first
+            List<Integer> neighbors = graph.get(u);
+            for (int i = neighbors.size() - 1; i >= 0; i--) {
+                int v = neighbors.get(i);
+                if (!visited[v]) stack.push(v);
+            }
+        }
+        return order;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = GraphBasics.buildGraph(6, edges, false);
+        System.out.println(dfsIterative(graph, 0)); // [0, 1, 2, 5, 4, 3]
+    }
+}
+```
+
+A vertex can be pushed more than once, because another path may reach it before an earlier copy is popped. That's why the visited check happens when a vertex is popped rather than when it's pushed: each vertex is visited through the most recent path that reached it, just as in the recursive version. It also means the stack can hold up to O(E) entries rather than O(V).
+
+---
+
+## Connected Components
+
+Both searches only reach what's connected to the start. To cover a graph that comes in pieces, start a new search from each vertex that's still unvisited. Every new search sweeps up exactly one connected component. Here's the example with two more vertices, 6 and 7, joined only to each other:
+
+```text
+0 --- 1 --- 2     6
+|     |     |     |
+3 --- 4     5     7
+```
+
+This function labels every vertex with the number of its component, running a BFS from each vertex that doesn't have a label yet:
+
+```typescript
+// TypeScript
+// gives each vertex the number of its component: 0, 1, 2, ...
+function components(graph: number[][]): number[] {
+  const comp = new Array<number>(graph.length).fill(-1);
+  let count = 0;
+  for (let s = 0; s < graph.length; s++) {
+    if (comp[s] !== -1) continue; // already in a component
+    // a BFS from s labels everything it can reach
+    comp[s] = count;
+    const queue = [s];
+    for (let head = 0; head < queue.length; head++) {
+      for (const v of graph[queue[head]]) {
+        if (comp[v] === -1) {
+          comp[v] = count;
+          queue.push(v);
+        }
+      }
+    }
+    count++;
+  }
+  return comp;
+}
+
+const twoParts = buildGraph(8, [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5], [6, 7],
+]);
+console.log(components(twoParts)); // [0, 0, 0, 0, 0, 0, 1, 1]
+```
+
+```python
+# Python
+from collections import deque
+
+
+# gives each vertex the number of its component: 0, 1, 2, ...
+def components(graph: list[list[int]]) -> list[int]:
+    comp = [-1] * len(graph)
+    count = 0
+    for s in range(len(graph)):
+        if comp[s] != -1:
+            continue  # already in a component
+        # a BFS from s labels everything it can reach
+        comp[s] = count
+        queue = deque([s])
+        while queue:
+            for v in graph[queue.popleft()]:
+                if comp[v] == -1:
+                    comp[v] = count
+                    queue.append(v)
+        count += 1
+    return comp
+
+
+two_parts = build_graph(
+    8, [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5), (6, 7)]
+)
+print(components(two_parts))  # [0, 0, 0, 0, 0, 0, 1, 1]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
+
+public class Components {
+    // gives each vertex the number of its component: 0, 1, 2, ...
+    static int[] components(List<List<Integer>> graph) {
+        int[] comp = new int[graph.size()];
+        Arrays.fill(comp, -1);
+        int count = 0;
+        for (int s = 0; s < graph.size(); s++) {
+            if (comp[s] != -1) continue; // already in a component
+            // a BFS from s labels everything it can reach
+            comp[s] = count;
+            Deque<Integer> queue = new ArrayDeque<>();
+            queue.add(s);
+            while (!queue.isEmpty()) {
+                for (int v : graph.get(queue.poll())) {
+                    if (comp[v] == -1) {
+                        comp[v] = count;
+                        queue.add(v);
+                    }
+                }
+            }
+            count++;
+        }
+        return comp;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}, {6, 7},
+        };
+        List<List<Integer>> graph = GraphBasics.buildGraph(8, edges, false);
+        // [0, 0, 0, 0, 0, 0, 1, 1]
+        System.out.println(Arrays.toString(components(graph)));
+    }
+}
+```
+
+Two vertices are connected exactly when they got the same number, so "is there a path from u to v?" becomes a constant-time check. The total is still O(V + E), because every vertex and every edge is handled once across all the searches put together.
+
+This works for undirected graphs. In a directed graph, being able to get from u to v doesn't mean you can get back, so grouping vertices that can all reach each other, called strongly connected components, takes a more involved algorithm, such as Tarjan's or Kosaraju's. And for an undirected graph whose edges keep arriving over time, [Union-Find](/articles/union-find) tracks the components without rerunning a search.
+
+---
+
+## Time and Space Complexity
+
+| | BFS | DFS |
+| :--- | :--- | :--- |
+| Time, adjacency list | O(V + E) | O(V + E) |
+| Time, adjacency matrix | O(V²) | O(V²) |
+| Extra space | O(V) for the queue and the visited array | O(V) for the visited array and the recursion, or O(E) for an explicit stack |
+
+Each vertex is processed once, and its list of neighbors is scanned once, so the total work is V plus the sum of all the degrees. In an undirected graph that sum is 2E, which gives O(V + E). With an adjacency matrix, finding a vertex's neighbors means scanning a whole row of V cells, so the total becomes O(V²) no matter how few edges there are.
+
+---
+
+## BFS vs. DFS
+
+| | BFS | DFS |
+| :--- | :--- | :--- |
+| Order | Ring by ring, by distance from the start | One path as deep as it goes, then back up |
+| Data structure | A queue | A stack, or recursion |
+| Shortest paths in an unweighted graph | Yes | No |
+| Memory grows with | The widest ring | The longest path |
+| Typical uses | Fewest-edges routes, distances, finding the nearest match | Cycles, dependency order, exploring every branch |
+
+For questions like "can I get from here to there?" or "which vertices belong together?", either one works, and the choice comes down to convenience. When the order matters, it decides for you: BFS for anything about distance, and DFS for anything that depends on finishing one branch before starting the next, such as detecting cycles or the DFS-based topological sort in the next article.
+
+A graph doesn't even have to be stored to be searched. A grid, such as a maze or a game map, is a graph in which each cell's neighbors are the cells next to it, and both searches can compute those neighbors on the fly. The fill tool in an image editor works this way: a traversal from the clicked pixel through every neighboring pixel of the same color.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A graph traversal can skip the visited check, like a tree traversal. | Without it, a cycle makes the search go around forever, and even without cycles, a vertex reachable along two paths gets processed twice. |
+| BFS should mark a vertex as visited when it's taken out of the queue. | Marking it when it's added keeps each vertex in the queue once. Marking it on removal still gives correct distances, but the queue can fill up with duplicates. |
+| DFS finds shortest paths. | DFS finds a path, often a long one. In the example it reaches 3 last, by way of 1 and 4, even though 3 is a neighbor of the start. For the fewest edges, use BFS. |
+| One traversal visits the whole graph. | It visits only what can be reached from the start. To cover every vertex, start a new traversal from each vertex that's still unvisited. |
+| Recursive DFS is fine for any graph. | The recursion goes as deep as the current path, which can be V levels in a long chain. Large graphs need an explicit stack. |
+| BFS and DFS each have one correct order. | The order depends on how the neighbors are listed. A different neighbor order gives a different traversal that's just as valid. |
+
+---
+
+## Conclusion
+
+Graph traversal is tree traversal with two safeguards: a visited set, so cycles can't trap the search, and an outer loop over the vertices, so disconnected pieces don't get missed. With an adjacency list, BFS and DFS both handle every vertex and every edge a constant number of times, for O(V + E) in total.
+
+BFS uses a queue and spreads out ring by ring, which makes it the tool for shortest paths in unweighted graphs: record each vertex's parent, then walk back from the target. DFS uses recursion or a stack and follows each path to the end before backing up. Its real strength shows up in problems about structure, such as putting tasks in an order that respects their dependencies.
+
+The next article covers exactly that problem: topological sort, which orders the vertices of a directed acyclic graph so that every edge points forward, with one algorithm based on in-degrees and another based on DFS. See [Topological Sort](/articles/topological-sort).

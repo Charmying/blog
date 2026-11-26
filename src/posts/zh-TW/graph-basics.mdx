@@ -1,0 +1,376 @@
+export const metadata = {
+  title: '圖基礎與表示方式',
+  date: '2026-11-26',
+  excerpt: '圖是什麼，以及隨之而來的術語：從有向邊、加權邊，到度、路徑、環與連通分量；再加上在記憶體中儲存圖的三種標準方式，以及該如何選擇。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 圖基礎與表示方式
+
+樹是一種規則很嚴格的結構。除了根節點，每個節點都剛好有一個父節點，任兩個節點之間也永遠只有一條路徑。但很多現實中的關係並不符合這種形狀：道路會互相連成環狀，友誼是雙向的，一個網頁可以連結到任何其他網頁，一個軟體套件也可以同時依賴好幾個其他套件。
+
+圖 (graph) 拿掉了這些限制。它是一組由邊連接起來的頂點，怎麼連接都可以，也可以有環。樹和鏈結串列都只是多了額外規則的圖。正因為這麼通用，圖能描述的東西非常多：地圖、社群網路、全球資訊網、套件管理器與網路路由，說穿了都是頂點和邊。
+
+本文涵蓋這個系列接下來都會用到的術語、在記憶體中儲存圖的三種標準方式、如何在它們之間做選擇，以及如何建立最常用的那一種：鄰接串列。內容建立在 [樹與二元樹基礎](/articles/tree-and-binary-tree-basics) 之上。
+
+```mermaid
+mindmap
+    root((圖基礎))
+        頂點與邊
+        圖的種類
+            有向與無向
+            加權
+        術語
+            度
+            路徑與環
+            連通性
+        表示方式
+            鄰接矩陣
+            鄰接串列
+            邊串列
+        如何選擇表示方式
+        實作
+        實際應用
+        常見誤解
+```
+
+- [什麼是圖](#什麼是圖)
+- [有向圖與無向圖](#有向圖與無向圖)
+- [加權圖](#加權圖)
+- [圖的術語](#圖的術語)
+- [圖的表示方式](#圖的表示方式)
+- [如何選擇表示方式](#如何選擇表示方式)
+- [建立鄰接串列](#建立鄰接串列)
+- [圖的實際應用](#圖的實際應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 什麼是圖
+
+圖由兩樣東西組成：一組頂點 (vertex，也稱為節點)，以及一組邊 (edge)，每條邊連接一對頂點。下面這個圖有六個頂點與六條邊，本文接下來都用它當範例：
+
+```text
+0 --- 1 --- 2
+|     |     |
+3 --- 4     5
+```
+
+由一條邊連接的兩個頂點是相鄰的 (adjacent)，彼此互為鄰居 (neighbor)：1 的鄰居是 0、2 與 4。和樹不同，這裡沒有哪個頂點是根，也沒有誰在誰的上方或下方。而 0、1、4、3 首尾相連成了一個環，這是樹永遠不可能出現的。
+
+圖的大小用兩個數字描述：頂點數 V 與邊數 E。圖演算法的成本同時取決於這兩者，所以 O(V + E) 這樣的執行時間會在這個系列中不斷出現。嚴格來說，V 與 E 指的是集合本身，它們的大小應該寫成 |V| 與 |E|，但直接用 V 與 E 代表數量也很常見，這個系列就採用這種寫法。範例的 V = 6，E = 6。
+
+這個系列只討論簡單圖 (simple graph)：沒有從頂點連回自己的邊 (自環，self-loop)，任兩個頂點之間也最多只有一條邊。
+
+---
+
+## 有向圖與無向圖
+
+在無向圖 (undirected graph) 中，邊沒有方向。如果 0 連到 1，那 1 也連到 0，就像友誼是雙向的。在有向圖 (directed graph) 中，每條邊都從一個頂點指向另一個頂點，比較像在社群網路上追蹤某個帳號：你可以追蹤一個沒有追蹤你的人。有向邊畫成箭頭。下面是把範例的每條邊都加上方向的結果：
+
+```text
+0 --> 1 --> 2
+|     |     |
+v     v     v
+3 --> 4     5
+```
+
+現在可以從 0 走到 4，經由 1 或 3 都行，但沒有任何路能回到 0。在有向圖中，從 u 到 v 的邊和從 v 到 u 的邊是兩條不同的邊，任何一條都可以單獨存在。
+
+---
+
+## 加權圖
+
+邊上常常會帶著一個數字：道路的長度、機票的價格、網路連線的延遲。這樣的圖稱為加權圖 (weighted graph)，這個數字就是邊的權重 (weight)，也稱為成本 (cost)。有了權重，最短路徑才變得有意思，因為邊數最少的路線，總權重不一定最小。沒有權重的圖稱為無權圖，等同於每條邊的權重都是 1。
+
+權重也可以是負數，例如用來表示收益而不是成本。有些演算法假設權重不是負的，最有名的就是 Dijkstra 最短路徑演算法，而這個系列的最後一篇會說明權重為負時該怎麼辦。
+
+---
+
+## 圖的術語
+
+| 術語 | 意思 | 在範例中 |
+| :--- | :--- | :--- |
+| 相鄰、鄰居 (adjacent, neighbor) | 由一條邊連接的兩個頂點是相鄰的，彼此互為鄰居 | 1 的鄰居是 0、2 與 4 |
+| 度 (degree) | 連接到一個頂點的邊數 | 1 的度是 3，5 的度是 1 |
+| 入度、出度 (in-degree, out-degree) | 在有向圖中，指向一個頂點的邊數，以及從它出發的邊數 | 在有向的版本中，4 的入度是 2，出度是 0 |
+| 路徑 (path) | 一串頂點，其中每個頂點都有一條邊連到下一個 | 0、1、2、5 |
+| 環 (cycle) | 不重複使用任何一條邊、最後回到起點的路徑 | 0、1、4、3、0 |
+| 連通 (connected) | 如果無向圖中的每個頂點都能走到其他每個頂點，這個圖就是連通的 | 範例是連通的 |
+| 連通分量 (connected component) | 一群彼此都能互相走到、而且無法再擴大的頂點 | 範例只有一個。如果加上只彼此相連的頂點 6 與 7，就會變成兩個 |
+| 無環、DAG (acyclic, DAG) | 沒有環的圖是無環的。沒有環的有向圖稱為有向無環圖 (DAG) | 有向的版本是 DAG |
+| 稀疏、稠密 (sparse, dense) | 稀疏圖的邊數遠少於可能的上限，稠密圖則接近上限 | 範例在最多可能的 15 條邊中只有 6 條 |
+
+有一個術語在這裡的意思，和 [樹與二元樹基礎](/articles/tree-and-binary-tree-basics) 中稍有不同。在那篇文章裡，節點的度只計算它的子節點。圖沒有父節點和子節點之分，所以頂點的度計算的是連到它的每一條邊。
+
+有兩件事會一再出現。第一，在無向圖中，所有頂點的度加起來剛好是 2E，因為每條邊都連接兩個頂點：在範例中，2 + 3 + 2 + 2 + 2 + 1 = 12 = 2 × 6。第二，簡單的無向圖最多有 V(V − 1)/2 條邊，有向圖則最多有 V(V − 1) 條。所以 E 可以是 0 到大約 V² 之間的任何數字，而這個範圍正是表示方式的選擇如此重要的原因。
+
+樹也能用這套術語描述。它是連通、無環的無向圖，這也是為什麼 n 個節點的樹永遠剛好有 n − 1 條邊。
+
+---
+
+## 圖的表示方式
+
+儲存圖的標準方式有三種，每一種擅長回答的問題都不一樣。
+
+### 鄰接矩陣
+
+鄰接矩陣 (adjacency matrix) 是一個 V × V 的表格，第 u 列、第 v 行的格子記錄是否有一條從 u 到 v 的邊。範例圖的鄰接矩陣是：
+
+```text
+   0 1 2 3 4 5
+0  0 1 0 1 0 0
+1  1 0 1 0 1 0
+2  0 1 0 0 0 1
+3  1 0 0 0 1 0
+4  0 1 0 1 0 0
+5  0 0 1 0 0 0
+```
+
+無向圖的矩陣以對角線為軸對稱，因為每條邊都會出現在兩個格子裡。加權圖則在每個格子裡存放邊的權重，並用一個特殊值 (例如無限大) 表示「沒有邊」。
+
+檢查兩個頂點是否相鄰只要查一次表，O(1)。但不管邊有多少，矩陣都需要 V² 個格子，而列出一個頂點的鄰居，得掃過它的整列，O(V)。
+
+### 鄰接串列
+
+鄰接串列 (adjacency list) 為每個頂點存放一份它的鄰居清單：
+
+```text
+0: 1, 3
+1: 0, 2, 4
+2: 1, 5
+3: 0, 4
+4: 1, 3
+5: 2
+```
+
+每條無向邊都會出現在兩份清單裡，兩端各一次，所以所有清單加起來共有 2E 個項目，整個結構需要 O(V + E) 空間。列出一個頂點的鄰居，所需時間與它的度成正比，而這正是大多數圖演算法一再重複的操作。代價是要檢查某一條特定的邊，就得搜尋一份清單，需要 O(度) 時間。加權圖則把每個項目換成鄰居與權重的組合。
+
+### 邊串列
+
+邊串列 (edge list) 是三者中最簡單的，每條邊一筆資料：
+
+```text
+(0, 1)  (1, 2)  (0, 3)
+(1, 4)  (3, 4)  (2, 5)
+```
+
+它只需要 O(E) 空間，但幾乎什麼問題都無法快速回答：就連找出一個頂點的鄰居，都得把每條邊看過一遍。不過有些演算法本來就只會一條一條處理邊，對它們來說，邊串列是最自然的選擇。Kruskal 最小生成樹演算法會依權重排序所有的邊，Bellman-Ford 則在每一輪都把所有的邊走過一遍。圖也常常以這種形式存放在檔案或資料庫中，載入之後再轉成鄰接串列。
+
+---
+
+## 如何選擇表示方式
+
+| 操作 | 鄰接矩陣 | 鄰接串列 | 邊串列 |
+| :--- | :--- | :--- | :--- |
+| 空間 | O(V²) | O(V + E) | O(E) |
+| u 與 v 之間有邊嗎？ | O(1) | O(u 的度) | O(E) |
+| 列出 u 的鄰居 | O(V) | O(u 的度) | O(E) |
+| 走訪每條邊 | O(V²) | O(V + E) | O(E) |
+| 加入一條邊 | O(1) | O(1) | O(1) |
+
+現實中的圖大多是稀疏的。道路網有數百萬個路口，但每個路口只接著少數幾條路。社群網路有數十億個帳號，但每個帳號只和極少比例的其他帳號相連。這種圖的鄰接矩陣幾乎全是 0：一百萬個頂點就需要一兆個格子。這就是鄰接串列成為預設選擇的原因，這個系列接下來也都使用它。
+
+當圖很稠密，或是小到 V² 根本無所謂，而且需要快速查詢邊的時候，矩陣就派得上用場。這個系列最後介紹的 Floyd-Warshall，就是直接在矩陣上運作。
+
+---
+
+## 建立鄰接串列
+
+下面的函式從邊串列建立鄰接串列，頂點編號為 0 到 n − 1。在無向圖中，每條邊都要往兩個方向各加一次。
+
+```typescript
+// TypeScript
+// 頂點編號為 0 到 n - 1 的鄰接串列
+function buildGraph(
+  n: number,
+  edges: [number, number][],
+  directed = false,
+): number[][] {
+  const graph: number[][] = Array.from({ length: n }, () => []);
+  for (const [u, v] of edges) {
+    graph[u].push(v);
+    // 無向邊兩個方向都要加
+    if (!directed) graph[v].push(u);
+  }
+  return graph;
+}
+
+const edges: [number, number][] = [
+  [0, 1], [1, 2], [0, 3], [1, 4], [3, 4], [2, 5],
+];
+const graph = buildGraph(6, edges);
+console.log(graph[1]);        // [0, 2, 4]
+console.log(graph[1].length); // 3，也就是頂點 1 的度
+const directed = buildGraph(6, edges, true);
+console.log(directed[1]);     // [2, 4]
+```
+
+```python
+# Python
+# 頂點編號為 0 到 n - 1 的鄰接串列
+def build_graph(
+    n: int, edges: list[tuple[int, int]], directed: bool = False
+) -> list[list[int]]:
+    # 不能寫成 [[]] * n，那會讓 n 個位置都指向同一個 list
+    graph: list[list[int]] = [[] for _ in range(n)]
+    for u, v in edges:
+        graph[u].append(v)
+        # 無向邊兩個方向都要加
+        if not directed:
+            graph[v].append(u)
+    return graph
+
+
+edges = [(0, 1), (1, 2), (0, 3), (1, 4), (3, 4), (2, 5)]
+graph = build_graph(6, edges)
+print(graph[1])       # [0, 2, 4]
+print(len(graph[1]))  # 3，也就是頂點 1 的度
+directed = build_graph(6, edges, directed=True)
+print(directed[1])    # [2, 4]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class GraphBasics {
+    // 頂點編號為 0 到 n - 1 的鄰接串列
+    static List<List<Integer>> buildGraph(
+            int n, int[][] edges, boolean directed) {
+        List<List<Integer>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1];
+            graph.get(u).add(v);
+            // 無向邊兩個方向都要加
+            if (!directed) graph.get(v).add(u);
+        }
+        return graph;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1}, {1, 2}, {0, 3}, {1, 4}, {3, 4}, {2, 5}};
+        List<List<Integer>> graph = buildGraph(6, edges, false);
+        System.out.println(graph.get(1));        // [0, 2, 4]
+        System.out.println(graph.get(1).size()); // 3，也就是頂點 1 的度
+        List<List<Integer>> directed = buildGraph(6, edges, true);
+        System.out.println(directed.get(1));     // [2, 4]
+    }
+}
+```
+
+加權圖的每個項目，則存放一個鄰居，以及通往它的那條邊的權重。這個系列後面的 Prim 演算法與 Dijkstra 演算法，都用這個版本來建立圖：
+
+```typescript
+// TypeScript
+type Edge = [to: number, weight: number];
+
+// 從 [u, v, weight] 形式的邊建立加權鄰接串列
+function buildWeightedGraph(
+  n: number,
+  edges: [number, number, number][],
+  directed = false,
+): Edge[][] {
+  const graph: Edge[][] = Array.from({ length: n }, () => []);
+  for (const [u, v, w] of edges) {
+    graph[u].push([v, w]);
+    // 無向邊兩個方向都要加
+    if (!directed) graph[v].push([u, w]);
+  }
+  return graph;
+}
+
+const triangle = buildWeightedGraph(3, [[0, 1, 4], [0, 2, 1], [1, 2, 2]]);
+console.log(triangle[0]); // [[1, 4], [2, 1]]
+```
+
+```python
+# Python
+# 從 (u, v, weight) 形式的邊建立加權鄰接串列
+def build_weighted_graph(
+    n: int, edges: list[tuple[int, int, int]], directed: bool = False
+) -> list[list[tuple[int, int]]]:
+    graph: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+    for u, v, w in edges:
+        graph[u].append((v, w))
+        # 無向邊兩個方向都要加
+        if not directed:
+            graph[v].append((u, w))
+    return graph
+
+
+triangle = build_weighted_graph(3, [(0, 1, 4), (0, 2, 1), (1, 2, 2)])
+print(triangle[0])  # [(1, 4), (2, 1)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class WeightedGraph {
+    record Edge(int to, int weight) {}
+
+    // 從 {u, v, weight} 形式的邊建立加權鄰接串列
+    static List<List<Edge>> build(int n, int[][] edges, boolean directed) {
+        List<List<Edge>> graph = new ArrayList<>();
+        for (int i = 0; i < n; i++) graph.add(new ArrayList<>());
+        for (int[] edge : edges) {
+            int u = edge[0], v = edge[1], w = edge[2];
+            graph.get(u).add(new Edge(v, w));
+            // 無向邊兩個方向都要加
+            if (!directed) graph.get(v).add(new Edge(u, w));
+        }
+        return graph;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {{0, 1, 4}, {0, 2, 1}, {1, 2, 2}};
+        List<List<Edge>> triangle = build(3, edges, false);
+        // [Edge[to=1, weight=4], Edge[to=2, weight=1]]
+        System.out.println(triangle.get(0));
+    }
+}
+```
+
+如果頂點是名稱而不是數字，例如城市、使用者名稱或套件名稱，就改用雜湊表，把每個頂點對應到它的鄰居清單，而不是用陣列：TypeScript 用 `Map<string, string[]>`，Python 用 `dict[str, list[str]]`，Java 用 `Map<String, List<String>>`。演算法完全不變，只有查找的方式不同。
+
+---
+
+## 圖的實際應用
+
+| 系統 | 頂點 | 邊 | 圖的種類 |
+| :--- | :--- | :--- | :--- |
+| 地圖 | 路口 | 路段，權重是距離或行車時間 | 加權圖，有單行道的地方是有向的 |
+| 社群網路 | 人 | 好友關係或追蹤 | 好友關係是無向的，追蹤是有向的 |
+| 全球資訊網 | 網頁 | 連結 | 有向圖 |
+| 套件管理器 | 套件 | 「依賴於」 | 有向圖，通常沒有環 |
+| 電腦網路 | 路由器 | 連線，權重是成本 | 加權圖 |
+
+一旦把問題描述成圖，一整套工具就能派上用場。找出最快的路線是最短路徑問題，決定安裝順序是拓樸排序，確認兩個人之間到底有沒有關聯則是一次走訪。這個系列接下來會介紹這些演算法。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 圖和樹一樣有根節點。 | 圖沒有根，也沒有上下之分。任何一個頂點都可以當作演算法的起點。 |
+| 每個圖都是連通的。 | 圖可能分成好幾個互不相連的連通分量。從某個頂點出發的演算法，除非特地去找，否則永遠看不到其他部分。 |
+| 鄰接矩陣一定比較快。 | 它檢查單一條邊只要 O(1)，但列出鄰居需要 O(V)，而且永遠占用 O(V²) 空間。在稀疏圖上，幾乎其他所有操作都是鄰接串列比較快。 |
+| 無向邊只會存一次。 | 在鄰接串列中它會存兩次，兩端的清單各一次；在矩陣中則占兩個格子。漏掉另一個方向是很經典的 bug。 |
+| 有向圖和無向圖需要不同的演算法。 | 一條無向邊就相當於一對方向相反的有向邊，所以走訪與最短路徑演算法不需修改就能處理兩者。只有少數問題專屬於其中一種：拓樸順序只對有向圖有意義，最小生成樹則只對無向圖有意義。 |
+| 樹和圖是兩種不同的東西。 | 樹就是圖：連通、無向而且無環。這個系列的所有內容，也都適用於樹。 |
+
+---
+
+## 總結
+
+圖是一組由邊連接起來的頂點，形狀沒有任何限制。邊可以是有向或無向、加權或無權，圖也可以有環，或是分成好幾個互不相連的部分。它的大小由 V 與 E 決定，而 E 可以是 0 到大約 V² 之間的任何數字。
+
+這個範圍決定了該怎麼儲存圖。鄰接矩陣能在 O(1) 內回答「有沒有這條邊？」，但永遠需要 V² 的空間。鄰接串列只需要 O(V + E)，列出一個頂點的鄰居所需的時間與它的度成正比，而這正是大多數演算法需要的，所以面對現實問題中常見的稀疏圖，它是預設的選擇。邊串列則適合只需要一條一條處理邊的演算法。
+
+下一篇開始介紹演算法：廣度優先搜尋與深度優先搜尋，也就是從起點出發、走訪所有能抵達的頂點的兩種基本方式。詳見下一篇：[圖的遍歷 BFS / DFS](/articles/graph-traversal)。

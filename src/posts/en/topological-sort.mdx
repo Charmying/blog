@@ -1,0 +1,415 @@
+export const metadata = {
+  title: 'Topological Sort',
+  date: '2026-11-29',
+  excerpt: 'How to order the vertices of a directed graph so that every edge points forward: what a topological order is and when one exists, Kahn\'s algorithm with in-degrees and a queue, the DFS-based algorithm with finishing order, how both detect cycles, and where topological sorting shows up. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Topological Sort
+
+Some things have to happen in order. You can't take Algorithms before Data Structures, build a program before the libraries it uses, or put on your shoes before your socks. Write the tasks as vertices and each "has to come before" as a directed edge, and the question becomes: in what order can you list the vertices so that every edge points forward? Such an order is a topological order, and finding one is called topological sorting.
+
+An order like that exists only if the graph has no cycles. If A has to come before B and B before A, nothing works. So a topological sort is also a cycle detector, and that's often why it's used: package managers, build tools, and spreadsheets all need to catch circular dependencies.
+
+This article covers what a topological order is, Kahn's algorithm, which works with in-degrees and a queue, the algorithm based on depth-first search, how each one detects cycles, and where topological sorting shows up. It builds on [Graph Basics and Representation](/articles/graph-basics) and [Graph Traversal: BFS and DFS](/articles/graph-traversal).
+
+```mermaid
+mindmap
+    root((Topological Sort))
+        Topological Order
+            DAGs Only
+            Not Unique
+        Kahn's Algorithm
+            In-Degrees
+            Queue
+        DFS-Based Algorithm
+            Finishing Order
+        Cycle Detection
+        Complexity
+        Applications
+        Common Misconceptions
+```
+
+- [Topological Order](#topological-order)
+- [Kahn's Algorithm](#kahns-algorithm)
+- [The DFS-Based Algorithm](#the-dfs-based-algorithm)
+- [Detecting Cycles](#detecting-cycles)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Where Topological Sort Is Used](#where-topological-sort-is-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Topological Order
+
+Here's a small course catalog, used as the example for the rest of this article:
+
+| Vertex | Course |
+| :--- | :--- |
+| 0 | Intro to Programming |
+| 1 | Data Structures |
+| 2 | Discrete Math |
+| 3 | Algorithms |
+| 4 | Machine Learning |
+| 5 | Linear Algebra |
+
+Each edge points from a course to a course that requires it:
+
+```text
+0 --> 1 --> 3 --> 4
+|           ^     ^
+v           |     |
+2 ----------+     5
+```
+
+A topological order lists every vertex so that for every edge from u to v, u comes before v. One such order is 0, 5, 1, 2, 3, 4: Intro to Programming and Linear Algebra first, then Data Structures and Discrete Math, then Algorithms, and Machine Learning last. Another is 5, 0, 2, 1, 3, 4. There are usually several valid orders, because nothing says how unrelated vertices, like 1 and 2, should be ordered.
+
+Two facts are worth knowing:
+
+- A directed graph has a topological order if and only if it's a DAG. A cycle makes one impossible, since every vertex on the cycle would have to come before itself
+- Every DAG has at least one vertex with in-degree 0, meaning nothing has to come before it. Any such vertex can go first
+
+---
+
+## Kahn's Algorithm
+
+Kahn's algorithm, published by Arthur Kahn in 1962, builds the order from the front. A vertex with in-degree 0 can go next, because nothing has to come before it. Once it's placed, it no longer holds anything up, so each of its neighbors has one fewer prerequisite to wait for, and those that reach 0 are ready in turn:
+
+1. Count the in-degree of every vertex
+2. Put every vertex with in-degree 0 into a queue
+3. Take a vertex from the queue and add it to the order. For each edge leaving it, decrease the in-degree of the vertex at the other end, and if that reaches 0, add that vertex to the queue
+4. Repeat until the queue is empty
+
+The in-degrees start as 0, 1, 1, 2, 2, and 0 for vertices 0 through 5, so the queue starts with 0 and 5:
+
+| Take | In-Degree Changes | Queue Afterward |
+| :--- | :--- | :--- |
+| 0 | 1 drops to 0, 2 drops to 0 | 5, 1, 2 |
+| 5 | 4 drops to 1 | 1, 2 |
+| 1 | 3 drops to 1 | 2 |
+| 2 | 3 drops to 0 | 3 |
+| 3 | 4 drops to 0 | 4 |
+| 4 | None | Empty |
+
+The order is 0, 5, 1, 2, 3, 4. Nothing is ever deleted from the graph. The in-degree counts keep track of what's still waiting.
+
+```typescript
+// TypeScript
+// a topological order of a directed graph, or null if it has a cycle
+function topologicalSort(graph: number[][]): number[] | null {
+  const indegree = new Array<number>(graph.length).fill(0);
+  for (const neighbors of graph) {
+    for (const v of neighbors) indegree[v]++;
+  }
+  // start with every vertex that nothing has to come before
+  const queue: number[] = [];
+  for (let u = 0; u < graph.length; u++) {
+    if (indegree[u] === 0) queue.push(u);
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    for (const v of graph[u]) {
+      // u is placed, so v has one fewer vertex to wait for
+      indegree[v]--;
+      if (indegree[v] === 0) queue.push(v);
+    }
+  }
+  // vertices on a cycle never reach in-degree 0
+  return queue.length === graph.length ? queue : null;
+}
+
+const courses = buildGraph(6, [
+  [0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [5, 4],
+], true);
+console.log(topologicalSort(courses)); // [0, 5, 1, 2, 3, 4]
+const cycle = buildGraph(3, [[0, 1], [1, 2], [2, 0]], true);
+console.log(topologicalSort(cycle));   // null
+```
+
+```python
+# Python
+from collections import deque
+
+
+# a topological order of a directed graph, or None if it has a cycle
+def topological_sort(graph: list[list[int]]) -> list[int] | None:
+    indegree = [0] * len(graph)
+    for neighbors in graph:
+        for v in neighbors:
+            indegree[v] += 1
+    # start with every vertex that nothing has to come before
+    queue = deque(u for u in range(len(graph)) if indegree[u] == 0)
+    order: list[int] = []
+    while queue:
+        u = queue.popleft()
+        order.append(u)
+        for v in graph[u]:
+            # u is placed, so v has one fewer vertex to wait for
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                queue.append(v)
+    # vertices on a cycle never reach in-degree 0
+    return order if len(order) == len(graph) else None
+
+
+courses = build_graph(
+    6, [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (5, 4)], directed=True
+)
+print(topological_sort(courses))  # [0, 5, 1, 2, 3, 4]
+cycle = build_graph(3, [(0, 1), (1, 2), (2, 0)], directed=True)
+print(topological_sort(cycle))    # None
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+public class Kahn {
+    // a topological order of a directed graph, or null if it has a cycle
+    static List<Integer> topologicalSort(List<List<Integer>> graph) {
+        int n = graph.size();
+        int[] indegree = new int[n];
+        for (List<Integer> neighbors : graph) {
+            for (int v : neighbors) indegree[v]++;
+        }
+        // start with every vertex that nothing has to come before
+        Deque<Integer> queue = new ArrayDeque<>();
+        for (int u = 0; u < n; u++) {
+            if (indegree[u] == 0) queue.add(u);
+        }
+        List<Integer> order = new ArrayList<>();
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            order.add(u);
+            for (int v : graph.get(u)) {
+                // u is placed, so v has one fewer vertex to wait for
+                indegree[v]--;
+                if (indegree[v] == 0) queue.add(v);
+            }
+        }
+        // vertices on a cycle never reach in-degree 0
+        return order.size() == n ? order : null;
+    }
+
+    public static void main(String[] args) {
+        int[][] prerequisites = {
+            {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {5, 4},
+        };
+        int[][] cycleEdges = {{0, 1}, {1, 2}, {2, 0}};
+        List<List<Integer>> courses =
+                GraphBasics.buildGraph(6, prerequisites, true);
+        List<List<Integer>> cycle =
+                GraphBasics.buildGraph(3, cycleEdges, true);
+        System.out.println(topologicalSort(courses)); // [0, 5, 1, 2, 3, 4]
+        System.out.println(topologicalSort(cycle));   // null
+    }
+}
+```
+
+How it works out in code:
+
+- Counting the in-degrees takes one pass over every list of neighbors
+- In the TypeScript version, the queue doubles as the result. Vertices are never removed from it, only passed over by `head`, so once the loop ends, it holds every vertex that was placed, in order
+- When the graph has a cycle, the vertices on it never reach in-degree 0, so the order comes up short and the function returns null
+- With a priority queue in place of the plain queue, the algorithm always places the smallest ready vertex next and produces the lexicographically smallest topological order, at a cost of O(log V) per vertex
+
+---
+
+## The DFS-Based Algorithm
+
+Depth-first search gives a second way, and it builds the order from the back. In a DAG, a DFS finishes a vertex only after everything reachable from it has finished. So if you write down each vertex at the moment it finishes, every vertex lands after all the vertices that depend on it. Reverse that list, and every edge points forward.
+
+Running a DFS from each unvisited vertex, in order from 0 to 5:
+
+- The DFS from 0 goes to 1, then 3, then 4. Vertex 4 has no outgoing edges, so it finishes first, then 3, then 1
+- Back at 0, it tries 2. The only neighbor of 2, vertex 3, has already finished, so 2 finishes, and then 0
+- The DFS from 5 finds its only neighbor, 4, already finished, so 5 finishes
+
+The finishing order is 4, 3, 1, 2, 0, 5. Reversed, it's 5, 0, 2, 1, 3, 4, a different valid order from the one Kahn's algorithm produced.
+
+```typescript
+// TypeScript
+// like Kahn's algorithm, but built from the DFS finishing order
+function topologicalSortDfs(graph: number[][]): number[] | null {
+  // 0 = not visited, 1 = on the current path, 2 = finished
+  const state = new Array<number>(graph.length).fill(0);
+  const finished: number[] = [];
+  const visit = (u: number): boolean => {
+    state[u] = 1;
+    for (const v of graph[u]) {
+      // an edge back into the current path means a cycle
+      if (state[v] === 1) return false;
+      if (state[v] === 0 && !visit(v)) return false;
+    }
+    state[u] = 2;
+    finished.push(u);
+    return true;
+  };
+  for (let u = 0; u < graph.length; u++) {
+    if (state[u] === 0 && !visit(u)) return null;
+  }
+  return finished.reverse();
+}
+
+console.log(topologicalSortDfs(courses)); // [5, 0, 2, 1, 3, 4]
+console.log(topologicalSortDfs(cycle));   // null
+```
+
+```python
+# Python
+# like Kahn's algorithm, but built from the DFS finishing order
+def topological_sort_dfs(graph: list[list[int]]) -> list[int] | None:
+    # 0 = not visited, 1 = on the current path, 2 = finished
+    state = [0] * len(graph)
+    finished: list[int] = []
+
+    def visit(u: int) -> bool:
+        state[u] = 1
+        for v in graph[u]:
+            # an edge back into the current path means a cycle
+            if state[v] == 1:
+                return False
+            if state[v] == 0 and not visit(v):
+                return False
+        state[u] = 2
+        finished.append(u)
+        return True
+
+    for u in range(len(graph)):
+        if state[u] == 0 and not visit(u):
+            return None
+    return finished[::-1]
+
+
+print(topological_sort_dfs(courses))  # [5, 0, 2, 1, 3, 4]
+print(topological_sort_dfs(cycle))    # None
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class TopologicalDfs {
+    // like Kahn's algorithm, but built from the DFS finishing order
+    static List<Integer> topologicalSortDfs(List<List<Integer>> graph) {
+        // 0 = not visited, 1 = on the current path, 2 = finished
+        int[] state = new int[graph.size()];
+        List<Integer> finished = new ArrayList<>();
+        for (int u = 0; u < graph.size(); u++) {
+            if (state[u] == 0 && !visit(graph, u, state, finished)) {
+                return null;
+            }
+        }
+        Collections.reverse(finished);
+        return finished;
+    }
+
+    private static boolean visit(List<List<Integer>> graph, int u,
+            int[] state, List<Integer> finished) {
+        state[u] = 1;
+        for (int v : graph.get(u)) {
+            // an edge back into the current path means a cycle
+            if (state[v] == 1) return false;
+            if (state[v] == 0 && !visit(graph, v, state, finished)) {
+                return false;
+            }
+        }
+        state[u] = 2;
+        finished.add(u);
+        return true;
+    }
+
+    public static void main(String[] args) {
+        int[][] prerequisites = {
+            {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {5, 4},
+        };
+        int[][] cycleEdges = {{0, 1}, {1, 2}, {2, 0}};
+        List<List<Integer>> courses =
+                GraphBasics.buildGraph(6, prerequisites, true);
+        List<List<Integer>> cycle =
+                GraphBasics.buildGraph(3, cycleEdges, true);
+        System.out.println(topologicalSortDfs(courses)); // [5, 0, 2, 1, 3, 4]
+        System.out.println(topologicalSortDfs(cycle));   // null
+    }
+}
+```
+
+Like any recursive DFS, this one goes as deep as the longest path it follows, up to V levels. For very large graphs, Kahn's algorithm avoids the problem entirely, since it never recurses.
+
+---
+
+## Detecting Cycles
+
+Both algorithms notice a cycle on their own, in different ways.
+
+In Kahn's algorithm, each vertex on a cycle waits for another vertex on the same cycle, so none of them ever reaches in-degree 0. The order comes up shorter than V. The vertices left out are the ones on the cycle, plus anything that depends on them.
+
+In the DFS version, a cycle shows up as an edge to a vertex that's still on the current path, in state 1. Here's the cycle from the code above:
+
+```text
+0 --> 1
+^     |
+|     v
++---- 2
+```
+
+The DFS visits 0, then 1, then 2, and finds the edge from 2 back to 0 while 0 is still in progress. That edge closes the cycle. The DFS version can also report the cycle itself, by following the current path from 0 down to 2, while Kahn's algorithm only tells you that a cycle exists somewhere among the vertices it couldn't place.
+
+The third state is what makes this work. With only "visited" and "not visited", DFS can't tell an edge into a vertex that's still on the current path, which means a cycle, from an edge into a vertex that finished earlier, which is perfectly fine. In the course graph, the edge from 2 to 3 points to a vertex that has already finished, and there's no cycle anywhere.
+
+---
+
+## Time and Space Complexity
+
+| | Kahn's Algorithm | DFS-Based |
+| :--- | :--- | :--- |
+| Time | O(V + E) | O(V + E) |
+| Extra space | O(V), for the in-degrees and the queue | O(V), for the states and the recursion |
+| Builds the order | From the front | From the back |
+| Detects a cycle by | The order coming up short | An edge back into the current path |
+| Recursion | None | Up to V levels deep |
+
+Both run in linear time. Kahn's algorithm makes one pass over the edges to count in-degrees and then handles each vertex and edge once more, and the DFS version is an ordinary DFS.
+
+Kahn's algorithm is the safer default for large inputs, since it doesn't recurse, and it also shows which tasks become ready at the same time, which is what a scheduler running tasks in parallel needs. The DFS version is shorter if you already have a DFS, and it can point to the cycle that breaks things.
+
+---
+
+## Where Topological Sort Is Used
+
+- Build systems: tools like Make work out what to rebuild, and in what order, from the dependencies between files
+- Package managers: dependencies get installed before the packages that need them
+- Spreadsheets: a cell is recalculated after the cells its formula refers to, and formulas that refer to each other in a loop are reported as a circular reference
+- Task schedulers and data pipelines: tools like Apache Airflow describe a workflow as a DAG of tasks and run each task once everything it depends on has finished
+- Course planning, as in the example
+
+Python's standard library has one built in: `graphlib.TopologicalSorter`, added in Python 3.9. It raises a `CycleError` when the graph has a cycle, and it can hand out tasks as they become ready, for processing in parallel.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A graph has exactly one topological order. | It usually has several, because unrelated vertices can go in either order. The example has both 0, 5, 1, 2, 3, 4 and 5, 0, 2, 1, 3, 4, among others. |
+| Any directed graph can be sorted topologically. | Only a DAG can. A cycle rules out every order, which is why both algorithms double as cycle detectors. |
+| The order in which DFS visits vertices is a topological order. | Visiting order can put a vertex before one that has to come first. In the example, DFS from 0 visits 3 before 2, even though 2 has to come before 3. It's the reversed finishing order that works. |
+| Topological sort works on undirected graphs. | An undirected edge has no "before" and "after", so the idea doesn't apply. It's defined only for directed graphs. |
+| Two states, visited and not visited, are enough for DFS to detect a cycle. | An edge to a visited vertex may just lead to one that has already finished, which is fine. Only an edge to a vertex that's still on the current path means a cycle, and telling those apart takes a third state. |
+| Kahn's algorithm has to delete vertices and edges from the graph. | It only decrements counters. The graph itself never changes. |
+
+---
+
+## Conclusion
+
+A topological order lists the vertices of a directed graph so that every edge points forward. It exists exactly when the graph has no cycles, and most DAGs have several.
+
+Kahn's algorithm builds the order from the front, repeatedly placing a vertex with no remaining prerequisites and lowering the in-degrees of its neighbors. The DFS-based algorithm builds it from the back, by reversing the order in which vertices finish. Both run in O(V + E), and both detect cycles for free: Kahn's algorithm when the order comes up short, and DFS when an edge leads back into the current path.
+
+The next article introduces a data structure rather than a traversal: Union-Find, which keeps track of which vertices are connected as edges are added, in nearly constant time per operation. See [Union-Find](/articles/union-find).

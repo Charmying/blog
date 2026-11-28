@@ -1,0 +1,415 @@
+export const metadata = {
+  title: '拓樸排序',
+  date: '2026-11-29',
+  excerpt: '如何排列有向圖的頂點，讓每條邊都指向後面：什麼是拓樸順序、什麼時候存在、使用入度與佇列的 Kahn 演算法、使用 DFS 完成順序的演算法、兩者如何偵測環，以及拓樸排序的實際應用。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 拓樸排序
+
+有些事情必須照順序來。你不能在修資料結構之前就先修演算法，不能在程式用到的函式庫建置好之前就建置程式，也不能先穿鞋再穿襪子。把每件工作當成頂點，把每個「必須先於」當成一條有向邊，問題就變成：要怎麼排列這些頂點，才能讓每條邊都指向後面？這樣的順序稱為拓樸順序 (topological order)，而找出它的過程就叫拓樸排序 (topological sort)。
+
+只有圖中沒有環時，這樣的順序才存在。如果 A 必須在 B 之前，B 又必須在 A 之前，那怎麼排都不行。所以拓樸排序同時也是環的偵測器，而這往往正是使用它的原因：套件管理器、建置工具與試算表，都需要抓出循環依賴。
+
+本文涵蓋什麼是拓樸順序、使用入度與佇列的 Kahn 演算法、基於深度優先搜尋的演算法、兩者如何偵測環，以及拓樸排序出現在哪些地方。內容建立在 [圖基礎與表示方式](/articles/graph-basics) 與 [圖的遍歷 BFS / DFS](/articles/graph-traversal) 之上。
+
+```mermaid
+mindmap
+    root((拓樸排序))
+        拓樸順序
+            只適用於 DAG
+            不唯一
+        Kahn 演算法
+            入度
+            佇列
+        基於 DFS 的演算法
+            完成順序
+        偵測環
+        複雜度
+        實際應用
+        常見誤解
+```
+
+- [拓樸順序](#拓樸順序)
+- [Kahn 演算法](#kahn-演算法)
+- [基於 DFS 的演算法](#基於-dfs-的演算法)
+- [偵測環](#偵測環)
+- [時間與空間複雜度](#時間與空間複雜度)
+- [拓樸排序的應用](#拓樸排序的應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 拓樸順序
+
+下面是一份小型的課程表，本文接下來都用它當範例：
+
+| 頂點 | 課程 |
+| :--- | :--- |
+| 0 | 程式設計入門 |
+| 1 | 資料結構 |
+| 2 | 離散數學 |
+| 3 | 演算法 |
+| 4 | 機器學習 |
+| 5 | 線性代數 |
+
+每條邊都從一門課，指向需要先修它的另一門課：
+
+```text
+0 --> 1 --> 3 --> 4
+|           ^     ^
+v           |     |
+2 ----------+     5
+```
+
+拓樸順序會列出每個頂點，而且對於每條從 u 到 v 的邊，u 都排在 v 前面。0、5、1、2、3、4 就是一種拓樸順序：先修程式設計入門與線性代數，接著是資料結構與離散數學，然後是演算法，最後是機器學習。5、0、2、1、3、4 也是。合法的順序通常不只一種，因為沒有任何規則規定彼此無關的頂點 (例如 1 與 2) 該怎麼排。
+
+有兩件事值得知道：
+
+- 有向圖存在拓樸順序，若且唯若它是 DAG。有環就不可能存在，因為環上的每個頂點都必須排在自己前面
+- 每個 DAG 都至少有一個入度為 0 的頂點，也就是沒有任何頂點必須排在它前面。任何一個這樣的頂點都可以排第一個
+
+---
+
+## Kahn 演算法
+
+Kahn 演算法由 Arthur Kahn 在 1962 年發表，它從前面開始建立順序。入度為 0 的頂點可以排下一個，因為沒有任何頂點必須排在它前面。它一旦排好，就不再擋住任何頂點，所以它的每個鄰居要等的前置條件都少了一個，降到 0 的那些也就輪到可以排了：
+
+1. 計算每個頂點的入度
+2. 把所有入度為 0 的頂點放進佇列
+3. 從佇列取出一個頂點，加到順序中。對於從它出發的每條邊，把另一端頂點的入度減 1，如果降到 0，就把那個頂點放進佇列
+4. 重複直到佇列為空
+
+頂點 0 到 5 的入度一開始分別是 0、1、1、2、2、0，所以佇列一開始有 0 與 5：
+
+| 取出 | 入度的變化 | 之後的佇列 |
+| :--- | :--- | :--- |
+| 0 | 1 降到 0，2 降到 0 | 5、1、2 |
+| 5 | 4 降到 1 | 1、2 |
+| 1 | 3 降到 1 | 2 |
+| 2 | 3 降到 0 | 3 |
+| 3 | 4 降到 0 | 4 |
+| 4 | 無 | 空 |
+
+順序是 0、5、1、2、3、4。圖中的東西從來沒有被刪除過，入度的計數記錄著哪些頂點還在等。
+
+```typescript
+// TypeScript
+// 有向圖的一種拓樸順序；圖中有環時回傳 null
+function topologicalSort(graph: number[][]): number[] | null {
+  const indegree = new Array<number>(graph.length).fill(0);
+  for (const neighbors of graph) {
+    for (const v of neighbors) indegree[v]++;
+  }
+  // 先放入所有沒有前置條件的頂點
+  const queue: number[] = [];
+  for (let u = 0; u < graph.length; u++) {
+    if (indegree[u] === 0) queue.push(u);
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const u = queue[head];
+    for (const v of graph[u]) {
+      // u 已經排好，v 要等的頂點少了一個
+      indegree[v]--;
+      if (indegree[v] === 0) queue.push(v);
+    }
+  }
+  // 環上的頂點，入度永遠不會降到 0
+  return queue.length === graph.length ? queue : null;
+}
+
+const courses = buildGraph(6, [
+  [0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [5, 4],
+], true);
+console.log(topologicalSort(courses)); // [0, 5, 1, 2, 3, 4]
+const cycle = buildGraph(3, [[0, 1], [1, 2], [2, 0]], true);
+console.log(topologicalSort(cycle));   // null
+```
+
+```python
+# Python
+from collections import deque
+
+
+# 有向圖的一種拓樸順序；圖中有環時回傳 None
+def topological_sort(graph: list[list[int]]) -> list[int] | None:
+    indegree = [0] * len(graph)
+    for neighbors in graph:
+        for v in neighbors:
+            indegree[v] += 1
+    # 先放入所有沒有前置條件的頂點
+    queue = deque(u for u in range(len(graph)) if indegree[u] == 0)
+    order: list[int] = []
+    while queue:
+        u = queue.popleft()
+        order.append(u)
+        for v in graph[u]:
+            # u 已經排好，v 要等的頂點少了一個
+            indegree[v] -= 1
+            if indegree[v] == 0:
+                queue.append(v)
+    # 環上的頂點，入度永遠不會降到 0
+    return order if len(order) == len(graph) else None
+
+
+courses = build_graph(
+    6, [(0, 1), (0, 2), (1, 3), (2, 3), (3, 4), (5, 4)], directed=True
+)
+print(topological_sort(courses))  # [0, 5, 1, 2, 3, 4]
+cycle = build_graph(3, [(0, 1), (1, 2), (2, 0)], directed=True)
+print(topological_sort(cycle))    # None
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+
+public class Kahn {
+    // 有向圖的一種拓樸順序；圖中有環時回傳 null
+    static List<Integer> topologicalSort(List<List<Integer>> graph) {
+        int n = graph.size();
+        int[] indegree = new int[n];
+        for (List<Integer> neighbors : graph) {
+            for (int v : neighbors) indegree[v]++;
+        }
+        // 先放入所有沒有前置條件的頂點
+        Deque<Integer> queue = new ArrayDeque<>();
+        for (int u = 0; u < n; u++) {
+            if (indegree[u] == 0) queue.add(u);
+        }
+        List<Integer> order = new ArrayList<>();
+        while (!queue.isEmpty()) {
+            int u = queue.poll();
+            order.add(u);
+            for (int v : graph.get(u)) {
+                // u 已經排好，v 要等的頂點少了一個
+                indegree[v]--;
+                if (indegree[v] == 0) queue.add(v);
+            }
+        }
+        // 環上的頂點，入度永遠不會降到 0
+        return order.size() == n ? order : null;
+    }
+
+    public static void main(String[] args) {
+        int[][] prerequisites = {
+            {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {5, 4},
+        };
+        int[][] cycleEdges = {{0, 1}, {1, 2}, {2, 0}};
+        List<List<Integer>> courses =
+                GraphBasics.buildGraph(6, prerequisites, true);
+        List<List<Integer>> cycle =
+                GraphBasics.buildGraph(3, cycleEdges, true);
+        System.out.println(topologicalSort(courses)); // [0, 5, 1, 2, 3, 4]
+        System.out.println(topologicalSort(cycle));   // null
+    }
+}
+```
+
+實際寫成程式時：
+
+- 計算入度只需要把每份鄰居清單掃過一次
+- 在 TypeScript 版中，佇列同時就是結果。頂點從來不會從中移除，只會被 `head` 越過，所以迴圈結束時，它依序存放著所有排好的頂點
+- 圖中有環時，環上的頂點入度永遠不會降到 0，所以順序會少幾個頂點，函式就回傳 null
+- 把一般的佇列換成優先佇列，演算法每次都會排入編號最小的就緒頂點，得到字典序最小的拓樸順序，代價是每個頂點多花 O(log V)
+
+---
+
+## 基於 DFS 的演算法
+
+深度優先搜尋提供了第二種方法，而且它是從後面開始建立順序。在 DAG 中，DFS 一定要等到從某個頂點能抵達的一切都完成之後，才會完成那個頂點。所以如果在每個頂點完成的那一刻把它記下來，每個頂點都會排在所有依賴它的頂點之後。把這份清單反轉，每條邊就都指向後面了。
+
+依序從 0 到 5，對每個還沒走訪的頂點跑一次 DFS：
+
+- 從 0 開始的 DFS 走到 1，再到 3，再到 4。4 沒有往外的邊，所以它最先完成，接著是 3，然後是 1
+- 回到 0 之後，它嘗試 2。2 唯一的鄰居 3 已經完成了，所以 2 完成，接著 0 也完成
+- 從 5 開始的 DFS 發現它唯一的鄰居 4 已經完成，所以 5 完成
+
+完成順序是 4、3、1、2、0、5。反轉之後是 5、0、2、1、3、4，和 Kahn 演算法得到的順序不同，但同樣合法。
+
+```typescript
+// TypeScript
+// 和 Kahn 演算法的版本一樣，但改用 DFS 的完成順序來建立
+function topologicalSortDfs(graph: number[][]): number[] | null {
+  // 0 = 尚未走訪，1 = 在目前的路徑上，2 = 已完成
+  const state = new Array<number>(graph.length).fill(0);
+  const finished: number[] = [];
+  const visit = (u: number): boolean => {
+    state[u] = 1;
+    for (const v of graph[u]) {
+      // 有邊指回目前的路徑，代表有環
+      if (state[v] === 1) return false;
+      if (state[v] === 0 && !visit(v)) return false;
+    }
+    state[u] = 2;
+    finished.push(u);
+    return true;
+  };
+  for (let u = 0; u < graph.length; u++) {
+    if (state[u] === 0 && !visit(u)) return null;
+  }
+  return finished.reverse();
+}
+
+console.log(topologicalSortDfs(courses)); // [5, 0, 2, 1, 3, 4]
+console.log(topologicalSortDfs(cycle));   // null
+```
+
+```python
+# Python
+# 和 Kahn 演算法的版本一樣，但改用 DFS 的完成順序來建立
+def topological_sort_dfs(graph: list[list[int]]) -> list[int] | None:
+    # 0 = 尚未走訪，1 = 在目前的路徑上，2 = 已完成
+    state = [0] * len(graph)
+    finished: list[int] = []
+
+    def visit(u: int) -> bool:
+        state[u] = 1
+        for v in graph[u]:
+            # 有邊指回目前的路徑，代表有環
+            if state[v] == 1:
+                return False
+            if state[v] == 0 and not visit(v):
+                return False
+        state[u] = 2
+        finished.append(u)
+        return True
+
+    for u in range(len(graph)):
+        if state[u] == 0 and not visit(u):
+            return None
+    return finished[::-1]
+
+
+print(topological_sort_dfs(courses))  # [5, 0, 2, 1, 3, 4]
+print(topological_sort_dfs(cycle))    # None
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+public class TopologicalDfs {
+    // 和 Kahn 演算法的版本一樣，但改用 DFS 的完成順序來建立
+    static List<Integer> topologicalSortDfs(List<List<Integer>> graph) {
+        // 0 = 尚未走訪，1 = 在目前的路徑上，2 = 已完成
+        int[] state = new int[graph.size()];
+        List<Integer> finished = new ArrayList<>();
+        for (int u = 0; u < graph.size(); u++) {
+            if (state[u] == 0 && !visit(graph, u, state, finished)) {
+                return null;
+            }
+        }
+        Collections.reverse(finished);
+        return finished;
+    }
+
+    private static boolean visit(List<List<Integer>> graph, int u,
+            int[] state, List<Integer> finished) {
+        state[u] = 1;
+        for (int v : graph.get(u)) {
+            // 有邊指回目前的路徑，代表有環
+            if (state[v] == 1) return false;
+            if (state[v] == 0 && !visit(graph, v, state, finished)) {
+                return false;
+            }
+        }
+        state[u] = 2;
+        finished.add(u);
+        return true;
+    }
+
+    public static void main(String[] args) {
+        int[][] prerequisites = {
+            {0, 1}, {0, 2}, {1, 3}, {2, 3}, {3, 4}, {5, 4},
+        };
+        int[][] cycleEdges = {{0, 1}, {1, 2}, {2, 0}};
+        List<List<Integer>> courses =
+                GraphBasics.buildGraph(6, prerequisites, true);
+        List<List<Integer>> cycle =
+                GraphBasics.buildGraph(3, cycleEdges, true);
+        System.out.println(topologicalSortDfs(courses)); // [5, 0, 2, 1, 3, 4]
+        System.out.println(topologicalSortDfs(cycle));   // null
+    }
+}
+```
+
+和所有遞迴的 DFS 一樣，這個版本的深度等於它沿著走的最長路徑，最多 V 層。對於非常大的圖，Kahn 演算法完全不會遞迴，也就沒有這個問題。
+
+---
+
+## 偵測環
+
+兩種演算法都會自己發現環，只是方式不同。
+
+在 Kahn 演算法中，環上的每個頂點都在等同一個環上的另一個頂點，所以它們的入度都不會降到 0。最後的順序會少於 V 個頂點，被漏掉的就是環上的頂點，加上所有依賴它們的頂點。
+
+在 DFS 的版本中，環會以「一條邊指向仍在目前路徑上的頂點 (狀態 1)」的形式出現。下面是前面程式碼中的那個環：
+
+```text
+0 --> 1
+^     |
+|     v
++---- 2
+```
+
+DFS 依序走訪 0、1、2，然後在 0 還沒完成時，發現了從 2 指回 0 的邊。這條邊讓路徑首尾相連。DFS 的版本還能指出環本身：沿著目前的路徑從 0 走到 2 即可；Kahn 演算法則只能告訴你，在它排不進去的那些頂點中，某處有一個環。
+
+第三種狀態正是關鍵。如果只有「已走訪」與「未走訪」兩種狀態，DFS 就無法分辨一條邊指向的是仍在目前路徑上的頂點 (代表有環)，還是早就完成的頂點 (完全沒問題)。在課程圖中，從 2 到 3 的邊指向一個已經完成的頂點，而整個圖裡根本沒有環。
+
+---
+
+## 時間與空間複雜度
+
+| | Kahn 演算法 | 基於 DFS |
+| :--- | :--- | :--- |
+| 時間 | O(V + E) | O(V + E) |
+| 額外空間 | O(V)，用於入度與佇列 | O(V)，用於狀態與遞迴 |
+| 建立順序的方向 | 從前面 | 從後面 |
+| 偵測環的方式 | 順序少了頂點 | 有邊指回目前的路徑 |
+| 遞迴 | 無 | 最多 V 層 |
+
+兩者都是線性時間。Kahn 演算法先掃過所有的邊來計算入度，再把每個頂點與每條邊各處理一次；DFS 的版本就是一般的 DFS。
+
+面對大型輸入，Kahn 演算法是比較安全的預設選擇，因為它不會遞迴；它也能看出哪些工作會在同一時間就緒，而這正是要平行執行工作的排程器所需要的。如果手邊已經有 DFS，DFS 的版本寫起來比較短，而且能指出造成問題的那個環。
+
+---
+
+## 拓樸排序的應用
+
+- 建置系統：Make 這類工具會根據檔案之間的依賴關係，決定要重新建置哪些東西，以及按照什麼順序
+- 套件管理器：先安裝依賴的套件，再安裝需要它們的套件
+- 試算表：一個儲存格會在它的公式引用的儲存格之後才重新計算，而互相引用形成循環的公式，會被回報為循環參照
+- 工作排程器與資料管線：Apache Airflow 這類工具把工作流程描述成由工作組成的 DAG，等某個工作依賴的一切都完成後，才執行它
+- 課程規劃，就像本文的範例
+
+Python 的標準函式庫就內建了一個：Python 3.9 加入的 `graphlib.TopologicalSorter`。圖中有環時，它會拋出 `CycleError`，而且能在工作就緒時逐批交出，方便平行處理。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 一個圖只有一種拓樸順序。 | 通常有好幾種，因為彼此無關的頂點誰先誰後都可以。範例中就有 0、5、1、2、3、4 與 5、0、2、1、3、4 等等。 |
+| 任何有向圖都能做拓樸排序。 | 只有 DAG 可以。有環就不存在任何合法的順序，這也是兩種演算法都能兼作環偵測器的原因。 |
+| DFS 走訪頂點的順序就是拓樸順序。 | 走訪順序可能把一個頂點排在必須比它更早的頂點前面。在範例中，從 0 開始的 DFS 先走訪 3 才走訪 2，但 2 必須排在 3 前面。真正可行的是反轉後的完成順序。 |
+| 拓樸排序也適用於無向圖。 | 無向邊沒有「之前」與「之後」，所以這個概念不適用。它只對有向圖有定義。 |
+| DFS 只要「已走訪」與「未走訪」兩種狀態，就能偵測環。 | 指向已走訪頂點的邊，可能只是指向一個早就完成的頂點，這完全沒問題。只有指向仍在目前路徑上的頂點的邊才代表有環，要區分這兩者就需要第三種狀態。 |
+| Kahn 演算法必須從圖中刪除頂點與邊。 | 它只會把計數器減 1，圖本身從頭到尾都沒有改變。 |
+
+---
+
+## 總結
+
+拓樸順序把有向圖的頂點排好，讓每條邊都指向後面。只有在圖中沒有環時它才存在，而大多數 DAG 都有好幾種拓樸順序。
+
+Kahn 演算法從前面開始建立順序，反覆排入一個已經沒有前置條件的頂點，並降低它鄰居的入度。基於 DFS 的演算法則從後面開始，把頂點完成的順序反轉過來。兩者都是 O(V + E)，而且都能順便偵測環：Kahn 演算法看順序是否少了頂點，DFS 則看是否有邊指回目前的路徑。
+
+下一篇介紹的是一種資料結構，而不是走訪方式：並查集 Union-Find。它能在邊陸續加入時，追蹤哪些頂點彼此相連，每次操作幾乎只需要常數時間。詳見下一篇：[並查集 Union-Find](/articles/union-find)。

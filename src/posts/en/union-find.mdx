@@ -1,0 +1,353 @@
+export const metadata = {
+  title: 'Union-Find',
+  date: '2026-11-30',
+  excerpt: 'How Union-Find, also called a disjoint-set union, keeps track of which items belong together: each group stored as a tree, why union by size and path compression make every operation nearly constant time, a complete implementation, and where it\'s used, from Kruskal\'s algorithm to cycle detection. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Union-Find
+
+Suppose the edges of a graph arrive one at a time, and after each one you need to answer a question: are these two vertices connected yet? Running a BFS after every edge works, but it costs O(V + E) each time. Union-Find answers the same question in nearly constant time.
+
+It keeps track of a collection of disjoint sets, groups that never overlap, and supports two operations: find, which tells you which group an item belongs to, and union, which merges two groups into one. Two items are in the same group exactly when find gives the same answer for both. It's also known as a disjoint-set union, or DSU, and it's what makes Kruskal's minimum spanning tree algorithm fast.
+
+This article covers how Union-Find stores each group as a tree, why the simplest version gets slow, the two fixes, union by size and path compression, how fast the result is, a complete implementation, and where Union-Find shows up. It builds on [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics) and [Graph Traversal: BFS and DFS](/articles/graph-traversal).
+
+```mermaid
+mindmap
+    root((Union-Find))
+        Disjoint Sets
+        Operations
+            Find
+            Union
+        Groups as Trees
+        Optimizations
+            Union by Size
+            Path Compression
+        Complexity
+        Implementation
+        Applications
+        Limitations
+        Common Misconceptions
+```
+
+- [The Problem](#the-problem)
+- [Groups as Trees](#groups-as-trees)
+- [Union by Size](#union-by-size)
+- [Path Compression](#path-compression)
+- [How Fast It Is](#how-fast-it-is)
+- [Implementing Union-Find](#implementing-union-find)
+- [Where Union-Find Is Used](#where-union-find-is-used)
+- [Limitations](#limitations)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Problem
+
+Take eight items, numbered 0 to 7, each starting out in a group of its own. Then a series of statements arrives: 0 and 1 belong together, 2 and 3 belong together, and so on. At any point, someone may ask whether two particular items have ended up in the same group. The items could be computers on a network, people in a social graph, or pixels in an image. All that matters is that "belongs with" works both ways and carries over, so if a is with b and b is with c, then a is with c. Groups merge, but they never split.
+
+The obvious approach gives every item a group label. Checking two items is O(1), since you just compare their labels, but merging two groups means relabeling every member of one of them, which can take O(n). Union-Find makes both operations nearly constant time.
+
+---
+
+## Groups as Trees
+
+Union-Find stores each group as a tree, using a single array: `parent[x]` is the item directly above x. An item that's its own parent is the root of its tree, and the root serves as the group's representative.
+
+- find(x): follow the parent links up from x until reaching a root, and return that root
+- union(a, b): find the roots of a and b. If they're different, make one root the parent of the other, which merges the two trees
+
+Two items are in the same group exactly when find returns the same root for both.
+
+In the simplest version, union(a, b) just puts a's root under b's root. Starting from eight separate items, here's what union(0, 1), union(2, 3), union(4, 5), union(1, 3), and union(5, 6) produce:
+
+```text
+    3       6     7
+   / \      |
+  1   2     5
+  |         |
+  0         4
+```
+
+| Item | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Parent | 1 | 3 | 3 | 3 | 5 | 6 | 6 | 7 |
+
+To check whether 0 and 2 are in the same group, find(0) climbs from 0 to 1 to 3, and find(2) climbs from 2 to 3. Both reach 3, so they are. But find(4) reaches 6, so 4 is in a different group.
+
+The trouble is that nothing stops the trees from getting tall. Run union(0, 1), union(0, 2), union(0, 3), and so on, and each new item ends up on top of the old root:
+
+```text
+3
+|
+2
+|
+1
+|
+0
+```
+
+That's a linked list, and every find on 0 walks the whole thing: O(n) per operation, O(n²) for n unions.
+
+---
+
+## Union by Size
+
+The first fix is to choose which root goes on top. Keep a size for each root, the number of items in its tree, and always hang the smaller tree under the root of the larger one. On a tie, either way works.
+
+The same five unions now produce:
+
+```text
+    0       4     7
+   / \     / \
+  1   2   5   6
+      |
+      3
+```
+
+This keeps every tree shallow. An item gets one level deeper only when its tree is hung under another root, and that only happens when the other tree is at least as big, so the item's tree at least doubles in size each time. A tree can double at most log₂ n times before it holds all n items, so no item ever ends up more than log₂ n levels deep, and find takes O(log n).
+
+---
+
+## Path Compression
+
+The second fix makes trees even flatter, and it costs almost nothing. Once find(x) has located the root, it points every item it passed on the way straight at the root. The next find on any of those items takes a single step.
+
+Here's find(3) on the tree above. It climbs from 3 to 2 to 0, and on the way back, it points 3 directly at 0:
+
+```text
+    0              0
+   / \           / | \
+  1   2     →   1  2  3
+      |
+      3
+```
+
+Each find flattens whatever path it walks, so the paths that get used often stay short. Path compression doesn't update the sizes, and it doesn't need to: a root's size counts the items in its tree, and flattening the tree doesn't change which items those are.
+
+---
+
+## How Fast It Is
+
+With both fixes in place, any sequence of m operations on n items takes O(m α(n)) time. Here α is the inverse Ackermann function, which grows so slowly that α(n) is at most 4 for any n that could ever fit in a computer. For all practical purposes, each operation takes constant time. Robert Tarjan proved this bound in 1975, and later work showed that no data structure for this problem can do better.
+
+| Version | Cost of find |
+| :--- | :--- |
+| Simplest version | O(n) in the worst case |
+| Union by size | O(log n) in the worst case |
+| Path compression only | O(log n) amortized |
+| Union by size and path compression | O(α(n)) amortized |
+
+Amortized means that a single operation can occasionally take longer, but the average over any sequence of operations is never worse than that.
+
+---
+
+## Implementing Union-Find
+
+Here's a complete Union-Find with union by size and path compression. It also keeps a running count of how many separate groups there are.
+
+```typescript
+// TypeScript
+class UnionFind {
+  private parent: number[];
+  private size: number[];
+  private groups: number;
+
+  constructor(n: number) {
+    // everyone starts as the root of a group of one
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.size = new Array<number>(n).fill(1);
+    this.groups = n;
+  }
+
+  // the number of separate groups
+  get count(): number {
+    return this.groups;
+  }
+
+  // the root of x's tree, pointing every item on the way straight at it
+  find(x: number): number {
+    if (this.parent[x] !== x) this.parent[x] = this.find(this.parent[x]);
+    return this.parent[x];
+  }
+
+  // merges the groups of a and b; returns false if they were already one
+  union(a: number, b: number): boolean {
+    let ra = this.find(a);
+    let rb = this.find(b);
+    if (ra === rb) return false;
+    if (this.size[ra] < this.size[rb]) [ra, rb] = [rb, ra];
+    this.parent[rb] = ra; // the smaller tree goes under the larger one
+    this.size[ra] += this.size[rb];
+    this.groups--;
+    return true;
+  }
+
+  connected(a: number, b: number): boolean {
+    return this.find(a) === this.find(b);
+  }
+}
+
+const uf = new UnionFind(8);
+const pairs = [[0, 1], [2, 3], [4, 5], [1, 3], [5, 6]];
+for (const [a, b] of pairs) uf.union(a, b);
+console.log(uf.connected(0, 3)); // true
+console.log(uf.connected(0, 4)); // false
+console.log(uf.count);           // 3
+console.log(uf.union(2, 1));     // false, already in one group
+```
+
+```python
+# Python
+class UnionFind:
+    def __init__(self, n: int) -> None:
+        # everyone starts as the root of a group of one
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.count = n  # the number of separate groups
+
+    # the root of x's tree, pointing every item on the way straight at it
+    def find(self, x: int) -> int:
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    # merges the groups of a and b; returns False if they were already one
+    def union(self, a: int, b: int) -> bool:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra  # the smaller tree goes under the larger one
+        self.size[ra] += self.size[rb]
+        self.count -= 1
+        return True
+
+    def connected(self, a: int, b: int) -> bool:
+        return self.find(a) == self.find(b)
+
+
+uf = UnionFind(8)
+for a, b in [(0, 1), (2, 3), (4, 5), (1, 3), (5, 6)]:
+    uf.union(a, b)
+print(uf.connected(0, 3))  # True
+print(uf.connected(0, 4))  # False
+print(uf.count)            # 3
+print(uf.union(2, 1))      # False, already in one group
+```
+
+```java
+// Java
+public class UnionFind {
+    private final int[] parent;
+    private final int[] size;
+    private int groups;
+
+    public UnionFind(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i < n; i++) {
+            // everyone starts as the root of a group of one
+            parent[i] = i;
+            size[i] = 1;
+        }
+        groups = n;
+    }
+
+    // the number of separate groups
+    public int count() {
+        return groups;
+    }
+
+    // the root of x's tree, pointing every item on the way straight at it
+    public int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    // merges the groups of a and b; returns false if they were already one
+    public boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] < size[rb]) {
+            int tmp = ra;
+            ra = rb;
+            rb = tmp;
+        }
+        parent[rb] = ra; // the smaller tree goes under the larger one
+        size[ra] += size[rb];
+        groups--;
+        return true;
+    }
+
+    public boolean connected(int a, int b) {
+        return find(a) == find(b);
+    }
+
+    public static void main(String[] args) {
+        UnionFind uf = new UnionFind(8);
+        int[][] pairs = {{0, 1}, {2, 3}, {4, 5}, {1, 3}, {5, 6}};
+        for (int[] pair : pairs) uf.union(pair[0], pair[1]);
+        System.out.println(uf.connected(0, 3)); // true
+        System.out.println(uf.connected(0, 4)); // false
+        System.out.println(uf.count());         // 3
+        System.out.println(uf.union(2, 1));     // false, already in one group
+    }
+}
+```
+
+What each piece does:
+
+- `find` is recursive. It locates the root, and on the way back out it sets each item's parent to that root, which is path compression in a single line. The recursion is safe here, because union by size keeps every path at most log₂ n long
+- `union` finds both roots and, if they differ, hangs the smaller tree under the larger root
+- The group count starts at n and drops by one with every union that actually merges something, so the number of groups is always at hand
+- `union` reports whether it merged anything. That's exactly what Kruskal's algorithm in the next article relies on
+
+---
+
+## Where Union-Find Is Used
+
+- Kruskal's algorithm: deciding, in near constant time, whether an edge would join two separate trees or close a cycle
+- Connected components of a graph whose edges arrive over time, or that's too large to traverse again and again
+- Cycle detection in an undirected graph: add the edges one at a time, and if an edge's two endpoints are already connected, that edge closes a cycle
+- Merging records that describe the same thing, such as user accounts that share an email address
+- Image processing: grouping neighboring pixels of the same color into regions
+
+The cycle check takes one line once Union-Find is in place. For the edges 0–1, 1–2, and 2–0, the first two unions succeed, and the third returns false, because 2 and 0 are already connected through 1. That third edge closes the cycle.
+
+---
+
+## Limitations
+
+Union-Find does one job, on purpose:
+
+- Groups only merge. There's no efficient way to split a group or remove an item, so it can't handle edges being deleted
+- It tells you whether two items are connected, but not how. There's no path, only a shared root, and the shape of the trees has nothing to do with the original edges. To find an actual path, use BFS
+- Listing the members of a group isn't built in. You'd have to call find on every item, or keep separate lists alongside
+- It's for connectivity that works both ways. In a directed graph, being able to get from u to v doesn't mean you can get back, so it doesn't fit
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| `find` returns a permanent label for the group. | It returns the current root, which can change after a union. Only comparing two `find` results is meaningful. |
+| Path compression alone is enough. | On its own it gives O(log n) amortized. Combined with union by size, every operation becomes effectively constant time. |
+| Union-Find can tell you the path between two items. | It only knows whether they share a root. The trees it builds have nothing to do with the original edges. |
+| Union by size and union by rank are completely different. | Both hang the smaller tree under the larger one. Rank tracks an upper bound on a tree's height instead of its number of items, and either one, combined with path compression, gives the same O(α(n)) bound. |
+| A union can be undone. | Not efficiently. Merges are permanent, and problems that need groups to split need a different structure. |
+| Every single operation runs in O(α(n)) time. | That's the amortized cost. An individual find can take longer, but the average over any sequence of operations stays within the bound. |
+
+---
+
+## Conclusion
+
+Union-Find keeps track of groups that only ever merge. Each group is a tree stored in a parent array, find climbs to the root, and union hangs one root under another. Two items are in the same group exactly when they have the same root.
+
+Two small changes make it fast. Union by size always hangs the smaller tree under the larger root, which keeps every tree O(log n) tall, and path compression points every item that find passes straight at the root. Together they bring each operation down to O(α(n)) amortized, which is constant time for any input that could ever exist.
+
+The next article puts Union-Find to work. Kruskal's algorithm uses it to build a minimum spanning tree, the cheapest set of edges that connects every vertex, and Prim's algorithm builds the same kind of tree another way. See [Minimum Spanning Tree](/articles/minimum-spanning-tree).

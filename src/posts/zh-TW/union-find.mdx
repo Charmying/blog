@@ -1,0 +1,353 @@
+export const metadata = {
+  title: '並查集 Union-Find',
+  date: '2026-11-30',
+  excerpt: '並查集 (Union-Find，又稱不交集合併) 如何追蹤哪些項目屬於同一組：把每一組存成一棵樹、為什麼依大小合併與路徑壓縮能讓每個操作幾乎只需常數時間、一份完整的實作，以及它的應用，從 Kruskal 演算法到環的偵測。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 並查集 Union-Find
+
+假設圖的邊一條一條陸續加入，而每加入一條，你都需要回答一個問題：這兩個頂點現在相連了嗎？每加入一條邊就跑一次 BFS 雖然可行，但每次都要 O(V + E)。並查集 (Union-Find) 能在幾乎常數的時間內回答同樣的問題。
+
+它追蹤的是一群互不相交的集合，也就是彼此不重疊的群組，並支援兩種操作：find 告訴你一個項目屬於哪一組，union 則把兩組合併成一組。兩個項目屬於同一組，若且唯若 find 對兩者給出相同的答案。它在英文中也稱為 disjoint-set union，簡稱 DSU，而 Kruskal 最小生成樹演算法之所以快，靠的就是它。
+
+本文涵蓋並查集如何把每一組存成一棵樹、為什麼最簡單的版本會變慢、兩種修正方式 (依大小合併與路徑壓縮)、修正後有多快、一份完整的實作，以及並查集出現在哪些地方。內容建立在 [樹與二元樹基礎](/articles/tree-and-binary-tree-basics) 與 [圖的遍歷 BFS / DFS](/articles/graph-traversal) 之上。
+
+```mermaid
+mindmap
+    root((並查集))
+        互不相交的集合
+        操作
+            Find
+            Union
+        用樹表示群組
+        最佳化
+            依大小合併
+            路徑壓縮
+        複雜度
+        實作
+        實際應用
+        限制
+        常見誤解
+```
+
+- [問題](#問題)
+- [用樹表示群組](#用樹表示群組)
+- [依大小合併](#依大小合併)
+- [路徑壓縮](#路徑壓縮)
+- [有多快](#有多快)
+- [實作並查集](#實作並查集)
+- [並查集的應用](#並查集的應用)
+- [限制](#限制)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 問題
+
+假設有八個項目，編號 0 到 7，一開始各自自成一組。接著陸續收到一些陳述：0 和 1 屬於同一組、2 和 3 屬於同一組，依此類推。任何時候，都可能有人問兩個特定的項目是否已經在同一組。這些項目可以是網路上的電腦、社群關係中的人，或是影像中的像素。重點只在於「屬於同一組」是雙向的，而且會傳遞：如果 a 和 b 同組、b 和 c 同組，那 a 和 c 就同組。群組只會合併，永遠不會拆開。
+
+最直接的做法是幫每個項目貼上群組標籤。檢查兩個項目只要比較標籤，是 O(1)；但合併兩組時，得把其中一組的每個成員重新貼標籤，可能要 O(n)。並查集讓這兩種操作都幾乎只需要常數時間。
+
+---
+
+## 用樹表示群組
+
+並查集把每一組存成一棵樹，只用一個陣列：`parent[x]` 是 x 正上方的項目。父節點就是自己的項目，是那棵樹的根，而根就是這一組的代表。
+
+- find(x)：從 x 沿著父節點的連結往上走，直到抵達根，並回傳這個根
+- union(a, b)：找出 a 與 b 的根。如果兩者不同，就讓其中一個根成為另一個根的父節點，兩棵樹就合併了
+
+兩個項目屬於同一組，若且唯若 find 對兩者回傳相同的根。
+
+在最簡單的版本中，union(a, b) 直接把 a 的根接到 b 的根底下。從八個獨立的項目開始，依序執行 union(0, 1)、union(2, 3)、union(4, 5)、union(1, 3) 與 union(5, 6)，結果如下：
+
+```text
+    3       6     7
+   / \      |
+  1   2     5
+  |         |
+  0         4
+```
+
+| 項目 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 父節點 | 1 | 3 | 3 | 3 | 5 | 6 | 6 | 7 |
+
+要檢查 0 和 2 是否同組，find(0) 從 0 爬到 1 再到 3，find(2) 從 2 爬到 3。兩者都抵達 3，所以它們同組。但 find(4) 抵達的是 6，所以 4 在另一組。
+
+問題在於，沒有任何機制能阻止樹長得太高。依序執行 union(0, 1)、union(0, 2)、union(0, 3) 等等，每個新項目都會被放到舊的根上面：
+
+```text
+3
+|
+2
+|
+1
+|
+0
+```
+
+這就是一條鏈結串列，每次對 0 做 find 都得走完整條：每個操作 O(n)，n 次合併就是 O(n²)。
+
+---
+
+## 依大小合併
+
+第一個修正是決定哪個根要放在上面。為每個根記錄一個大小，也就是它的樹裡有幾個項目，並且永遠把比較小的樹接到比較大的樹的根底下。大小相同時，怎麼接都可以。
+
+同樣的五次合併，現在會得到：
+
+```text
+    0       4     7
+   / \     / \
+  1   2   5   6
+      |
+      3
+```
+
+這讓每棵樹都保持矮小。一個項目只有在它所在的樹被接到另一個根底下時，才會往下多一層，而只有在另一棵樹至少一樣大時才會發生這種事，所以每發生一次，這個項目所在的樹至少會變成兩倍大。一棵樹最多翻倍 log₂ n 次，就會包含全部 n 個項目，所以任何項目的深度都不會超過 log₂ n 層，find 也就是 O(log n)。
+
+---
+
+## 路徑壓縮
+
+第二個修正讓樹變得更扁，而且幾乎不花任何成本。find(x) 一找到根，就把沿路經過的每個項目都直接指向根。下次對這些項目做 find，只要一步就到。
+
+下面是在上面那棵樹上執行 find(3)。它從 3 爬到 2 再到 0，回程時把 3 直接指向 0：
+
+```text
+    0              0
+   / \           / | \
+  1   2     →   1  2  3
+      |
+      3
+```
+
+每次 find 都會把它走過的路徑壓平，所以常被走到的路徑會一直保持很短。路徑壓縮不會更新大小，也不需要更新：根的大小計算的是它的樹裡有幾個項目，而把樹壓平並不會改變裡面有哪些項目。
+
+---
+
+## 有多快
+
+兩種修正都用上之後，對 n 個項目做任何 m 次操作，總共需要 O(m α(n)) 時間。這裡的 α 是反 Ackermann 函數 (inverse Ackermann function)，它成長得極其緩慢，對於任何電腦裝得下的 n，α(n) 都不超過 4。實務上，每個操作都可以視為常數時間。Robert Tarjan 在 1975 年證明了這個上限，後來的研究也證明，這個問題不可能有更快的資料結構。
+
+| 版本 | find 的成本 |
+| :--- | :--- |
+| 最簡單的版本 | 最壞情況 O(n) |
+| 依大小合併 | 最壞情況 O(log n) |
+| 只用路徑壓縮 | 平攤 O(log n) |
+| 依大小合併加上路徑壓縮 | 平攤 O(α(n)) |
+
+平攤的意思是，單一操作偶爾可能花得比較久，但任何一連串操作的平均成本，都不會超過這個上限。
+
+---
+
+## 實作並查集
+
+下面是使用依大小合併與路徑壓縮的完整並查集，它還會隨時記錄目前有幾個獨立的群組。
+
+```typescript
+// TypeScript
+class UnionFind {
+  private parent: number[];
+  private size: number[];
+  private groups: number;
+
+  constructor(n: number) {
+    // 一開始，每個項目都自成一組，也是自己的根
+    this.parent = Array.from({ length: n }, (_, i) => i);
+    this.size = new Array<number>(n).fill(1);
+    this.groups = n;
+  }
+
+  // 目前有幾個獨立的群組
+  get count(): number {
+    return this.groups;
+  }
+
+  // 回傳 x 所在樹的根，並把沿路的每個項目都直接指向它
+  find(x: number): number {
+    if (this.parent[x] !== x) this.parent[x] = this.find(this.parent[x]);
+    return this.parent[x];
+  }
+
+  // 合併 a 與 b 所在的群組；如果原本就在同一組，回傳 false
+  union(a: number, b: number): boolean {
+    let ra = this.find(a);
+    let rb = this.find(b);
+    if (ra === rb) return false;
+    if (this.size[ra] < this.size[rb]) [ra, rb] = [rb, ra];
+    this.parent[rb] = ra; // 小的樹接到大的樹底下
+    this.size[ra] += this.size[rb];
+    this.groups--;
+    return true;
+  }
+
+  connected(a: number, b: number): boolean {
+    return this.find(a) === this.find(b);
+  }
+}
+
+const uf = new UnionFind(8);
+const pairs = [[0, 1], [2, 3], [4, 5], [1, 3], [5, 6]];
+for (const [a, b] of pairs) uf.union(a, b);
+console.log(uf.connected(0, 3)); // true
+console.log(uf.connected(0, 4)); // false
+console.log(uf.count);           // 3
+console.log(uf.union(2, 1));     // false，原本就在同一組
+```
+
+```python
+# Python
+class UnionFind:
+    def __init__(self, n: int) -> None:
+        # 一開始，每個項目都自成一組，也是自己的根
+        self.parent = list(range(n))
+        self.size = [1] * n
+        self.count = n  # 目前有幾個獨立的群組
+
+    # 回傳 x 所在樹的根，並把沿路的每個項目都直接指向它
+    def find(self, x: int) -> int:
+        if self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        return self.parent[x]
+
+    # 合併 a 與 b 所在的群組；如果原本就在同一組，回傳 False
+    def union(self, a: int, b: int) -> bool:
+        ra, rb = self.find(a), self.find(b)
+        if ra == rb:
+            return False
+        if self.size[ra] < self.size[rb]:
+            ra, rb = rb, ra
+        self.parent[rb] = ra  # 小的樹接到大的樹底下
+        self.size[ra] += self.size[rb]
+        self.count -= 1
+        return True
+
+    def connected(self, a: int, b: int) -> bool:
+        return self.find(a) == self.find(b)
+
+
+uf = UnionFind(8)
+for a, b in [(0, 1), (2, 3), (4, 5), (1, 3), (5, 6)]:
+    uf.union(a, b)
+print(uf.connected(0, 3))  # True
+print(uf.connected(0, 4))  # False
+print(uf.count)            # 3
+print(uf.union(2, 1))      # False，原本就在同一組
+```
+
+```java
+// Java
+public class UnionFind {
+    private final int[] parent;
+    private final int[] size;
+    private int groups;
+
+    public UnionFind(int n) {
+        parent = new int[n];
+        size = new int[n];
+        for (int i = 0; i < n; i++) {
+            // 一開始，每個項目都自成一組，也是自己的根
+            parent[i] = i;
+            size[i] = 1;
+        }
+        groups = n;
+    }
+
+    // 目前有幾個獨立的群組
+    public int count() {
+        return groups;
+    }
+
+    // 回傳 x 所在樹的根，並把沿路的每個項目都直接指向它
+    public int find(int x) {
+        if (parent[x] != x) parent[x] = find(parent[x]);
+        return parent[x];
+    }
+
+    // 合併 a 與 b 所在的群組；如果原本就在同一組，回傳 false
+    public boolean union(int a, int b) {
+        int ra = find(a), rb = find(b);
+        if (ra == rb) return false;
+        if (size[ra] < size[rb]) {
+            int tmp = ra;
+            ra = rb;
+            rb = tmp;
+        }
+        parent[rb] = ra; // 小的樹接到大的樹底下
+        size[ra] += size[rb];
+        groups--;
+        return true;
+    }
+
+    public boolean connected(int a, int b) {
+        return find(a) == find(b);
+    }
+
+    public static void main(String[] args) {
+        UnionFind uf = new UnionFind(8);
+        int[][] pairs = {{0, 1}, {2, 3}, {4, 5}, {1, 3}, {5, 6}};
+        for (int[] pair : pairs) uf.union(pair[0], pair[1]);
+        System.out.println(uf.connected(0, 3)); // true
+        System.out.println(uf.connected(0, 4)); // false
+        System.out.println(uf.count());         // 3
+        System.out.println(uf.union(2, 1));     // false，原本就在同一組
+    }
+}
+```
+
+各部分的作用：
+
+- `find` 是遞迴的。它找到根之後，在返回的途中把每個項目的父節點都設成那個根，一行就完成了路徑壓縮。這裡用遞迴是安全的，因為依大小合併讓每條路徑最多只有 log₂ n 長
+- `union` 找出兩個根，如果不同，就把比較小的樹接到比較大的根底下
+- 群組數一開始是 n，每次真正合併時減 1，所以隨時都知道目前有幾組
+- `union` 會回報它是否真的合併了東西。下一篇的 Kruskal 演算法正是靠這一點
+
+---
+
+## 並查集的應用
+
+- Kruskal 演算法：在幾乎常數的時間內，判斷一條邊是會連接兩棵不同的樹，還是會形成環
+- 邊會隨時間陸續加入，或是大到無法一再重新走訪的圖，它的連通分量
+- 無向圖的環偵測：把邊一條一條加入，如果某條邊的兩個端點早就相連，這條邊就會形成一個環
+- 合併描述同一件事物的紀錄，例如共用同一個電子郵件地址的使用者帳號
+- 影像處理：把相鄰且顏色相同的像素歸成同一個區域
+
+有了並查集，環的偵測只需要一行。對於 0–1、1–2、2–0 這三條邊，前兩次 union 都會成功，第三次則回傳 false，因為 2 和 0 已經透過 1 相連了。第三條邊形成了環。
+
+---
+
+## 限制
+
+並查集刻意只做一件事：
+
+- 群組只會合併。沒有有效率的方法能拆開一組或移除一個項目，所以它無法處理邊被刪除的情況
+- 它能告訴你兩個項目是否相連，但不能告訴你怎麼連。它沒有路徑，只有共同的根，而且樹的形狀和原本的邊毫無關係。要找出實際的路徑，請用 BFS
+- 它沒有內建列出一組所有成員的功能。你必須對每個項目呼叫 find，或是另外維護清單
+- 它處理的是雙向的連通關係。在有向圖中，能從 u 走到 v 不代表能走回來，所以並不適用
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| `find` 回傳的是群組永久不變的標籤。 | 它回傳的是目前的根，而根在 union 之後可能改變。只有比較兩次 `find` 的結果才有意義。 |
+| 只用路徑壓縮就夠了。 | 單獨使用時是平攤 O(log n)。和依大小合併一起用，每個操作才會變成實質上的常數時間。 |
+| 並查集能告訴你兩個項目之間的路徑。 | 它只知道兩者是否有共同的根。它建出來的樹，和原本的邊毫無關係。 |
+| 依大小合併與依秩合併 (union by rank) 完全不同。 | 兩者都把比較小的樹接到比較大的樹底下。秩記錄的是樹高的上限，而不是項目數；任何一種搭配路徑壓縮，都能得到相同的 O(α(n)) 上限。 |
+| union 可以復原。 | 無法有效率地復原。合併是永久的，需要拆開群組的問題，得改用其他資料結構。 |
+| 每一次操作都保證在 O(α(n)) 時間內完成。 | 那是平攤成本。單一次 find 可能花得比較久，但任何一連串操作的平均，都不會超過這個上限。 |
+
+---
+
+## 總結
+
+並查集追蹤的是只會合併的群組。每一組都是存在父節點陣列裡的一棵樹，find 爬到根，union 把一個根接到另一個根底下。兩個項目屬於同一組，若且唯若它們有相同的根。
+
+兩個小改變讓它變快。依大小合併永遠把比較小的樹接到比較大的根底下，讓每棵樹的高度維持在 O(log n)；路徑壓縮則把 find 經過的每個項目都直接指向根。兩者合起來，讓每個操作的平攤成本降到 O(α(n))，對於任何可能存在的輸入，都等同於常數時間。
+
+下一篇讓並查集派上用場。Kruskal 演算法用它來建立最小生成樹，也就是連接所有頂點、總權重最小的一組邊；Prim 演算法則用另一種方式建出這種樹。詳見下一篇：[最小生成樹](/articles/minimum-spanning-tree)。

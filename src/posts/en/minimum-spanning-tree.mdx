@@ -1,0 +1,442 @@
+export const metadata = {
+  title: 'Minimum Spanning Tree',
+  date: '2026-12-01',
+  excerpt: 'How to connect every vertex of a weighted graph as cheaply as possible: what a spanning tree is, the cut property that makes greedy choices safe, Kruskal\'s algorithm with Union-Find, Prim\'s algorithm with a priority queue, and how the two compare. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Data Structures'],
+};
+
+# Minimum Spanning Tree
+
+Suppose you need to connect a set of offices with network cable, and every possible link has a price. Every office has to be reachable from every other, but there's no point paying for redundant links: if the cables form a loop, one of them could be removed and everything would still be connected. What's the cheapest way to do it?
+
+That's the minimum spanning tree problem, and it comes up whenever things have to be connected at the lowest total cost: cable, pipes, and roads, circuit design, and even grouping data points into clusters. Two classic greedy algorithms solve it, and both are short. Kruskal's algorithm adds the cheapest edges first, wherever they are, and Prim's algorithm grows a single tree outward from one vertex.
+
+This article covers what a spanning tree is, the cut property that explains why greedy choices work here, both algorithms with complete code, and how they compare. It builds on [Union-Find](/articles/union-find) and [Heap and Priority Queue](/articles/heap-and-priority-queue).
+
+```mermaid
+mindmap
+    root((Minimum Spanning Tree))
+        Spanning Trees
+        Cut Property
+        Kruskal's Algorithm
+            Sorted Edges
+            Union-Find
+        Prim's Algorithm
+            Priority Queue
+        Kruskal vs Prim
+        Applications
+        Common Misconceptions
+```
+
+- [Spanning Trees](#spanning-trees)
+- [The Cut Property](#the-cut-property)
+- [Kruskal's Algorithm](#kruskals-algorithm)
+- [Prim's Algorithm](#prims-algorithm)
+- [Kruskal vs. Prim](#kruskal-vs-prim)
+- [Where Minimum Spanning Trees Are Used](#where-minimum-spanning-trees-are-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Spanning Trees
+
+A spanning tree of a connected, undirected graph is a subset of its edges that connects every vertex without forming a cycle. Since it's a tree on V vertices, it always has exactly V − 1 edges. A graph usually has many spanning trees, and a minimum spanning tree (MST) is one whose edge weights add up to the smallest possible total.
+
+Here's the example graph for this article, with each edge's weight in parentheses:
+
+```text
+   0 --(4)-- 1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2 --(8)-- 3
+    \       /
+    (9)   (3)
+      \   /
+        4
+```
+
+Its minimum spanning tree uses the edges 0–2, 1–2, 3–4, and 1–3, with a total weight of 1 + 2 + 3 + 5 = 11:
+
+```text
+   0         1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2         3
+            /
+          (3)
+          /
+        4
+```
+
+That's four edges for five vertices. Every vertex can reach every other, and removing any one of these edges would split the tree in two.
+
+When all the edge weights are different, as they are here, the minimum spanning tree is unique. With ties, there can be several, all with the same total weight. And a graph that isn't connected has no spanning tree at all. The best you can do is a minimum spanning forest, one tree per connected component.
+
+---
+
+## The Cut Property
+
+Both algorithms are greedy. They keep adding the cheapest edge they're allowed to, and they never undo a choice. Greedy choices are often wrong, but here they're guaranteed to work, and the cut property is why.
+
+A cut splits the vertices into two groups. The cut property says that for any cut, the lightest edge crossing it, with one end in each group, belongs to a minimum spanning tree. Suppose some MST left that edge out. Adding it to the MST would create a cycle, and that cycle has to cross the cut a second time, through some other edge that's at least as heavy. Swapping that edge out for the lighter one gives a spanning tree that costs no more, so the lightest crossing edge was safe to take.
+
+In the example, cut the graph into {0} and {1, 2, 3, 4}. Two edges cross it, 0–1 with weight 4 and 0–2 with weight 1, so 0–2 is in the MST. Each algorithm is a strategy for choosing a cut and taking its lightest edge, over and over.
+
+---
+
+## Kruskal's Algorithm
+
+Kruskal's algorithm, published by Joseph Kruskal in 1956, goes through the edges from lightest to heaviest and takes each one unless it would close a cycle:
+
+1. Sort the edges by weight
+2. Go through them in order. If an edge's two endpoints are in different trees so far, take the edge, which joins the two trees into one. If they're already in the same tree, skip it
+3. Stop once V − 1 edges have been taken
+
+Deciding whether two endpoints are already in the same tree is exactly the question [Union-Find](/articles/union-find) answers. On the example:
+
+| Edge | Weight | Action |
+| :--- | :--- | :--- |
+| 0–2 | 1 | Take it, joining 0 and 2 |
+| 1–2 | 2 | Take it, joining 1 to {0, 2} |
+| 3–4 | 3 | Take it, joining 3 and 4 |
+| 0–1 | 4 | Skip it: 0 and 1 are already connected |
+| 1–3 | 5 | Take it, joining {0, 1, 2} and {3, 4}. That makes four edges, so stop |
+
+Skipping 0–1 loses nothing. It would close the cycle 0, 1, 2, and the other two edges on that cycle are lighter, since the algorithm took them first. Every edge the algorithm does take is the lightest edge crossing the cut between one endpoint's tree and the rest of the graph, because every lighter edge has already been dealt with, so the cut property says it's safe.
+
+```typescript
+// TypeScript
+// the edges of a minimum spanning tree, given [u, v, weight] edges
+function kruskal(
+  n: number,
+  edges: [number, number, number][],
+): [number, number, number][] {
+  const sorted = [...edges].sort((a, b) => a[2] - b[2]);
+  const uf = new UnionFind(n);
+  const tree: [number, number, number][] = [];
+  for (const edge of sorted) {
+    // union returns false when the endpoints are already connected
+    if (uf.union(edge[0], edge[1])) {
+      tree.push(edge);
+      if (tree.length === n - 1) break; // every vertex is connected
+    }
+  }
+  return tree;
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 1], [1, 2, 2], [1, 3, 5], [2, 3, 8], [2, 4, 9], [3, 4, 3],
+];
+const mst = kruskal(5, edges);
+const total = mst.reduce((sum, edge) => sum + edge[2], 0);
+console.log(mst);   // [[0, 2, 1], [1, 2, 2], [3, 4, 3], [1, 3, 5]]
+console.log(total); // 11
+```
+
+```python
+# Python
+# the edges of a minimum spanning tree, given (u, v, weight) edges
+def kruskal(
+    n: int, edges: list[tuple[int, int, int]]
+) -> list[tuple[int, int, int]]:
+    uf = UnionFind(n)
+    tree: list[tuple[int, int, int]] = []
+    for u, v, w in sorted(edges, key=lambda edge: edge[2]):
+        # union returns False when the endpoints are already connected
+        if uf.union(u, v):
+            tree.append((u, v, w))
+            if len(tree) == n - 1:
+                break  # every vertex is connected
+    return tree
+
+
+edges = [
+    (0, 1, 4), (0, 2, 1), (1, 2, 2), (1, 3, 5),
+    (2, 3, 8), (2, 4, 9), (3, 4, 3),
+]
+mst = kruskal(5, edges)
+total = sum(w for _, _, w in mst)
+print(mst)    # [(0, 2, 1), (1, 2, 2), (3, 4, 3), (1, 3, 5)]
+print(total)  # 11
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class Kruskal {
+    // the edges of a minimum spanning tree, given {u, v, weight} edges
+    static List<int[]> kruskal(int n, int[][] edges) {
+        int[][] sorted = edges.clone();
+        Arrays.sort(sorted, Comparator.comparingInt(edge -> edge[2]));
+        UnionFind uf = new UnionFind(n);
+        List<int[]> tree = new ArrayList<>();
+        for (int[] edge : sorted) {
+            // union returns false when the endpoints are already connected
+            if (uf.union(edge[0], edge[1])) {
+                tree.add(edge);
+                if (tree.size() == n - 1) break; // every vertex is connected
+            }
+        }
+        return tree;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<int[]> mst = kruskal(5, edges);
+        int total = mst.stream().mapToInt(edge -> edge[2]).sum();
+        // [[0, 2, 1], [1, 2, 2], [3, 4, 3], [1, 3, 5]]
+        System.out.println(mst.stream().map(Arrays::toString).toList());
+        System.out.println(total); // 11
+    }
+}
+```
+
+The code uses the `UnionFind` class from [Union-Find](/articles/union-find), and the work splits into two parts. Sorting takes O(E log E), and the Union-Find calls add only O(E α(V)), so sorting dominates.
+
+---
+
+## Prim's Algorithm
+
+Prim's algorithm grows a single tree outward from a starting vertex. At each step, it adds the cheapest edge that connects a vertex inside the tree to a vertex outside it. Robert Prim published it in 1957, though Vojtěch Jarník had described the same algorithm in 1930.
+
+A priority queue keeps the candidate edges in order of weight. In the simple "lazy" version shown here, the queue can hold stale entries, edges leading to a vertex that joined the tree after the entry was pushed, and those are simply skipped when they come out:
+
+1. Start with vertex 0 in the tree, and push each of its edges into the queue
+2. Pop the cheapest edge. If it leads to a vertex already in the tree, skip it. Otherwise, add that vertex and the edge to the tree, and push the new vertex's edges to vertices still outside it
+3. Repeat until the queue is empty
+
+From 0 in the example:
+
+| Step | Cheapest Edge in the Queue | Action |
+| :--- | :--- | :--- |
+| 1 | 0–2 (1) | Add 2, then push 2–1 (2), 2–3 (8), and 2–4 (9) |
+| 2 | 2–1 (2) | Add 1, then push 1–3 (5) |
+| 3 | 0–1 (4) | Skip it: 1 is already in the tree |
+| 4 | 1–3 (5) | Add 3, then push 3–4 (3) |
+| 5 | 3–4 (3) | Add 4. All five vertices are in the tree, and the entries left in the queue are all stale |
+
+The result is the same tree Kruskal's algorithm found. Only the order is different: the edges joined in the order of weights 1, 2, 5, 3 instead of 1, 2, 3, 5.
+
+TypeScript has no built-in priority queue, so here's the `MinHeap` from [Heap and Priority Queue](/articles/heap-and-priority-queue) again, made generic: instead of comparing numbers, it takes a function that decides which of two items comes first. The article on Dijkstra's algorithm uses it too.
+
+```typescript
+// TypeScript
+// the MinHeap from the heap article, generic over a comparison function
+class MinHeap<T> {
+  private items: T[] = [];
+
+  constructor(private readonly less: (a: T, b: T) => boolean) {}
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  push(item: T): void {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (!this.less(this.items[i], this.items[parent])) break;
+      this.swap(i, parent);
+      i = parent;
+    }
+  }
+
+  // removes and returns the smallest item; the heap must not be empty
+  pop(): T {
+    const top = this.items[0];
+    const last = this.items.pop()!;
+    if (this.items.length > 0) {
+      this.items[0] = last;
+      this.siftDown(0);
+    }
+    return top;
+  }
+
+  private siftDown(i: number): void {
+    const n = this.items.length;
+    while (true) {
+      const left = 2 * i + 1;
+      const right = left + 1;
+      let smallest = i;
+      if (left < n && this.less(this.items[left], this.items[smallest])) {
+        smallest = left;
+      }
+      if (right < n && this.less(this.items[right], this.items[smallest])) {
+        smallest = right;
+      }
+      if (smallest === i) return;
+      this.swap(i, smallest);
+      i = smallest;
+    }
+  }
+
+  private swap(i: number, j: number): void {
+    [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+  }
+}
+```
+
+With that in place, Prim's algorithm takes a weighted adjacency list, built with `buildWeightedGraph` from [Graph Basics and Representation](/articles/graph-basics):
+
+```typescript
+// TypeScript
+// the edges of a minimum spanning tree of a connected graph
+function prim(graph: Edge[][]): [number, number, number][] {
+  const inTree = new Array<boolean>(graph.length).fill(false);
+  const tree: [number, number, number][] = [];
+  // candidate edges as [weight, from, to], cheapest first
+  const queue = new MinHeap<[number, number, number]>((a, b) => a[0] < b[0]);
+  queue.push([0, -1, 0]); // vertex 0 joins first, with no edge
+  while (queue.size > 0) {
+    const [w, u, v] = queue.pop();
+    if (inTree[v]) continue; // stale: v is already in the tree
+    inTree[v] = true;
+    if (u !== -1) tree.push([u, v, w]);
+    for (const [next, weight] of graph[v]) {
+      if (!inTree[next]) queue.push([weight, v, next]);
+    }
+  }
+  return tree;
+}
+
+const weighted = buildWeightedGraph(5, edges);
+console.log(prim(weighted)); // [[0, 2, 1], [2, 1, 2], [1, 3, 5], [3, 4, 3]]
+```
+
+```python
+# Python
+import heapq
+
+
+# the edges of a minimum spanning tree of a connected graph
+def prim(graph: list[list[tuple[int, int]]]) -> list[tuple[int, int, int]]:
+    in_tree = [False] * len(graph)
+    tree: list[tuple[int, int, int]] = []
+    # candidate edges as (weight, from, to), cheapest first
+    queue = [(0, -1, 0)]  # vertex 0 joins first, with no edge
+    while queue:
+        w, u, v = heapq.heappop(queue)
+        if in_tree[v]:
+            continue  # stale: v is already in the tree
+        in_tree[v] = True
+        if u != -1:
+            tree.append((u, v, w))
+        for nxt, weight in graph[v]:
+            if not in_tree[nxt]:
+                heapq.heappush(queue, (weight, v, nxt))
+    return tree
+
+
+weighted = build_weighted_graph(5, edges)
+print(prim(weighted))  # [(0, 2, 1), (2, 1, 2), (1, 3, 5), (3, 4, 3)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class Prim {
+    // the edges of a minimum spanning tree of a connected graph
+    static List<int[]> prim(List<List<WeightedGraph.Edge>> graph) {
+        boolean[] inTree = new boolean[graph.size()];
+        List<int[]> tree = new ArrayList<>();
+        // candidate edges as {weight, from, to}, cheapest first
+        PriorityQueue<int[]> queue =
+                new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
+        queue.add(new int[] {0, -1, 0}); // vertex 0 joins first, with no edge
+        while (!queue.isEmpty()) {
+            int[] top = queue.poll();
+            int w = top[0], u = top[1], v = top[2];
+            if (inTree[v]) continue; // stale: v is already in the tree
+            inTree[v] = true;
+            if (u != -1) tree.add(new int[] {u, v, w});
+            for (WeightedGraph.Edge edge : graph.get(v)) {
+                if (!inTree[edge.to()]) {
+                    queue.add(new int[] {edge.weight(), v, edge.to()});
+                }
+            }
+        }
+        return tree;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<List<WeightedGraph.Edge>> graph =
+                WeightedGraph.build(5, edges, false);
+        List<int[]> tree = prim(graph);
+        // [[0, 2, 1], [2, 1, 2], [1, 3, 5], [3, 4, 3]]
+        System.out.println(tree.stream().map(Arrays::toString).toList());
+    }
+}
+```
+
+A few details:
+
+- The queue starts with a pseudo-entry for vertex 0, with weight 0 and −1 in place of a from vertex, so vertex 0 joins the tree the same way every other vertex does, just without an edge
+- Stale entries are skipped rather than removed. A heap can't cheaply find and delete an arbitrary entry, and skipping one costs only a pop
+- Each edge is pushed at most once, from whichever end joins the tree first, so the queue never holds more than E entries
+
+---
+
+## Kruskal vs. Prim
+
+| | Kruskal's Algorithm | Prim's Algorithm |
+| :--- | :--- | :--- |
+| Strategy | Cheapest edges first, anywhere in the graph | Grow one tree from a start vertex |
+| Main tool | Sorting and Union-Find | A priority queue |
+| Time | O(E log E) | O(E log V) with a binary heap |
+| Natural input | An edge list | An adjacency list |
+| Disconnected graph | Builds a minimum spanning forest | Covers only the start vertex's component |
+
+The two running times are really the same. E is at most V², so log E is at most 2 log V, and O(E log E) is O(E log V).
+
+Both produce a minimum spanning tree, and on a graph with distinct weights, the very same one. Kruskal's algorithm is the natural choice when the edges arrive as a list, and it's short to write once Union-Find is available. Prim's algorithm fits a graph that's already an adjacency list, and it has the advantage on dense graphs: a version that scans an array of best-known edge weights instead of using a heap runs in O(V²), which beats both bounds above when E is close to V².
+
+---
+
+## Where Minimum Spanning Trees Are Used
+
+- Network design: connecting offices, towns, or data centers with cable, pipes, or roads for the lowest total cost
+- Clustering: build an MST over a set of data points and remove its k − 1 heaviest edges, and the points fall into k groups. This is called single-linkage clustering
+- Approximation: for the traveling salesman problem on distances that obey the triangle inequality, walking around an MST and skipping vertices already visited gives a tour at most twice as long as the best one
+- Image segmentation: treating pixels as vertices, with edge weights that measure how different neighboring pixels look, and merging the most similar regions first
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A minimum spanning tree contains the shortest path between any two vertices. | It minimizes the total weight of the whole tree, not individual routes. In the example, the tree's path from 0 to 4 is 0, 2, 1, 3, 4, with weight 11, while the direct route 0, 2, 4 costs only 10. Shortest paths are a different problem. |
+| A graph has exactly one minimum spanning tree. | Only when all the weights are different. With ties, there can be several, all with the same total weight. |
+| Taking the cheapest edge every time can't produce the best tree. | Here it can, and the cut property proves it: the lightest edge crossing any cut always belongs to some minimum spanning tree. |
+| Kruskal's and Prim's algorithms can produce trees of different total weight. | Both always find the minimum total weight. Their trees can differ only when there are ties, and only in which of the equally cheap edges they pick. |
+| Every graph has a minimum spanning tree. | Only connected, undirected graphs do. A disconnected graph has a minimum spanning forest instead, and directed graphs call for a different problem, the minimum spanning arborescence. |
+| Negative weights break minimum spanning tree algorithms. | Unlike shortest-path algorithms, they only ever compare edge weights, so negative weights work fine. |
+
+---
+
+## Conclusion
+
+A minimum spanning tree connects every vertex of a weighted, undirected graph using V − 1 edges and the smallest possible total weight. The cut property, which says the lightest edge across any cut is always safe to take, is what lets simple greedy algorithms find it.
+
+Kruskal's algorithm sorts the edges and takes each one that doesn't close a cycle, with Union-Find making that check nearly free. Prim's algorithm grows one tree from a start vertex, always adding the cheapest edge leading out of it, with a priority queue keeping the candidates in order. Both run in O(E log V).
+
+A minimum spanning tree makes the whole network cheap, but it says nothing about the cheapest route between two particular vertices. That's the shortest-path problem, and the next article covers the standard algorithm for it. See [Dijkstra's Algorithm](/articles/dijkstra).

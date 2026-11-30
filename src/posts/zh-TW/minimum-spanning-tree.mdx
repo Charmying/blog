@@ -1,0 +1,442 @@
+export const metadata = {
+  title: '最小生成樹',
+  date: '2026-12-01',
+  excerpt: '如何用最低的成本連接加權圖的所有頂點：什麼是生成樹、讓貪婪選擇成立的切割性質、使用並查集的 Kruskal 演算法、使用優先佇列的 Prim 演算法，以及兩者的比較。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['資料結構'],
+};
+
+# 最小生成樹
+
+假設你要用網路線連接一群辦公室，而每一條可能的線路都有價格。每間辦公室都必須能連到其他每一間，但花錢拉多餘的線路沒有意義：如果線路繞成一個環，就可以拿掉其中一條，所有地方依然是相連的。最便宜的做法是什麼？
+
+這就是最小生成樹 (minimum spanning tree) 問題。只要需要用最低的總成本把東西連起來，它就會出現：網路線、管線與道路、電路設計，甚至是把資料點分群。兩個經典的貪婪演算法都能解決它，而且都很短。Kruskal 演算法不管邊在哪裡，先加入最便宜的；Prim 演算法則從一個頂點出發，讓一棵樹逐步向外長大。
+
+本文涵蓋什麼是生成樹、說明貪婪選擇為什麼在這裡行得通的切割性質、兩種演算法的完整程式碼，以及兩者的比較。內容建立在 [並查集 Union-Find](/articles/union-find) 與 [堆積與優先佇列 Heap & Priority Queue](/articles/heap-and-priority-queue) 之上。
+
+```mermaid
+mindmap
+    root((最小生成樹))
+        生成樹
+        切割性質
+        Kruskal 演算法
+            排序後的邊
+            並查集
+        Prim 演算法
+            優先佇列
+        Kruskal vs Prim
+        實際應用
+        常見誤解
+```
+
+- [生成樹](#生成樹)
+- [切割性質](#切割性質)
+- [Kruskal 演算法](#kruskal-演算法)
+- [Prim 演算法](#prim-演算法)
+- [Kruskal vs. Prim](#kruskal-vs-prim)
+- [最小生成樹的應用](#最小生成樹的應用)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 生成樹
+
+連通無向圖的生成樹 (spanning tree)，是它的一部分邊，能連接每個頂點，又不形成任何環。因為它是一棵有 V 個頂點的樹，所以永遠剛好有 V − 1 條邊。一個圖通常有很多種生成樹，而最小生成樹 (MST) 是其中邊權重總和最小的那一種。
+
+下面是本文的範例圖，括號裡是每條邊的權重：
+
+```text
+   0 --(4)-- 1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2 --(8)-- 3
+    \       /
+    (9)   (3)
+      \   /
+        4
+```
+
+它的最小生成樹使用 0–2、1–2、3–4 與 1–3 這四條邊，總權重是 1 + 2 + 3 + 5 = 11：
+
+```text
+   0         1
+   |       / |
+(1)|    (2)  |(5)
+   |   /     |
+   2         3
+            /
+          (3)
+          /
+        4
+```
+
+五個頂點用了四條邊。每個頂點都能抵達其他每個頂點，而拿掉其中任何一條邊，樹都會分成兩半。
+
+當所有邊的權重都不同時，就像這裡，最小生成樹是唯一的。有權重相同時，可能會有好幾棵，總權重都一樣。而不連通的圖根本沒有生成樹，最多只能做到最小生成森林 (minimum spanning forest)，每個連通分量一棵樹。
+
+---
+
+## 切割性質
+
+兩種演算法都是貪婪的。它們不斷加入目前允許的最便宜的邊，而且從不反悔。貪婪的選擇常常是錯的，但在這裡保證行得通，原因就是切割性質 (cut property)。
+
+切割 (cut) 把頂點分成兩群。切割性質說：對於任何一個切割，橫跨它 (兩端分屬兩群) 的最輕的邊，一定屬於某棵最小生成樹。假設有一棵最小生成樹沒有用到這條邊。把它加進這棵最小生成樹會形成一個環，而這個環一定會經由另一條至少一樣重的邊，再次橫跨這個切割。把那條邊換成比較輕的這條，得到的生成樹成本不會更高，所以選用橫跨切割的最輕的邊是安全的。
+
+在範例中，把圖切成 {0} 與 {1, 2, 3, 4}。橫跨這個切割的邊有兩條：權重 4 的 0–1，以及權重 1 的 0–2，所以 0–2 在最小生成樹中。每種演算法都只是一種策略：選定一個切割，選用它最輕的邊，一再重複。
+
+---
+
+## Kruskal 演算法
+
+Kruskal 演算法由 Joseph Kruskal 在 1956 年發表。它從最輕到最重依序檢查每條邊，只要不會形成環就選用：
+
+1. 依權重排序所有的邊
+2. 依序檢查。如果一條邊的兩個端點目前屬於不同的樹，就選用這條邊，把兩棵樹合併成一棵；如果已經在同一棵樹裡，就跳過
+3. 選滿 V − 1 條邊就停止
+
+判斷兩個端點是否已經在同一棵樹裡，正是 [並查集 Union-Find](/articles/union-find) 回答的問題。在範例上：
+
+| 邊 | 權重 | 動作 |
+| :--- | :--- | :--- |
+| 0–2 | 1 | 選用，連接 0 與 2 |
+| 1–2 | 2 | 選用，把 1 接上 {0, 2} |
+| 3–4 | 3 | 選用，連接 3 與 4 |
+| 0–1 | 4 | 跳過：0 與 1 已經相連 |
+| 1–3 | 5 | 選用，連接 {0, 1, 2} 與 {3, 4}。已經有四條邊，停止 |
+
+跳過 0–1 不會有任何損失。它會形成 0、1、2 這個環，而這個環上的另外兩條邊都比較輕，因為演算法先選用了它們。演算法選用的每一條邊，都是橫跨「其中一個端點所在的樹」與「圖的其餘部分」這個切割的最輕的邊，因為所有更輕的邊都已經處理過了，所以根據切割性質，它是安全的。
+
+```typescript
+// TypeScript
+// 給定 [u, v, weight] 形式的邊，回傳最小生成樹的邊
+function kruskal(
+  n: number,
+  edges: [number, number, number][],
+): [number, number, number][] {
+  const sorted = [...edges].sort((a, b) => a[2] - b[2]);
+  const uf = new UnionFind(n);
+  const tree: [number, number, number][] = [];
+  for (const edge of sorted) {
+    // 兩個端點已經相連時，union 會回傳 false
+    if (uf.union(edge[0], edge[1])) {
+      tree.push(edge);
+      if (tree.length === n - 1) break; // 所有頂點都已相連
+    }
+  }
+  return tree;
+}
+
+const edges: [number, number, number][] = [
+  [0, 1, 4], [0, 2, 1], [1, 2, 2], [1, 3, 5], [2, 3, 8], [2, 4, 9], [3, 4, 3],
+];
+const mst = kruskal(5, edges);
+const total = mst.reduce((sum, edge) => sum + edge[2], 0);
+console.log(mst);   // [[0, 2, 1], [1, 2, 2], [3, 4, 3], [1, 3, 5]]
+console.log(total); // 11
+```
+
+```python
+# Python
+# 給定 (u, v, weight) 形式的邊，回傳最小生成樹的邊
+def kruskal(
+    n: int, edges: list[tuple[int, int, int]]
+) -> list[tuple[int, int, int]]:
+    uf = UnionFind(n)
+    tree: list[tuple[int, int, int]] = []
+    for u, v, w in sorted(edges, key=lambda edge: edge[2]):
+        # 兩個端點已經相連時，union 會回傳 False
+        if uf.union(u, v):
+            tree.append((u, v, w))
+            if len(tree) == n - 1:
+                break  # 所有頂點都已相連
+    return tree
+
+
+edges = [
+    (0, 1, 4), (0, 2, 1), (1, 2, 2), (1, 3, 5),
+    (2, 3, 8), (2, 4, 9), (3, 4, 3),
+]
+mst = kruskal(5, edges)
+total = sum(w for _, _, w in mst)
+print(mst)    # [(0, 2, 1), (1, 2, 2), (3, 4, 3), (1, 3, 5)]
+print(total)  # 11
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class Kruskal {
+    // 給定 {u, v, weight} 形式的邊，回傳最小生成樹的邊
+    static List<int[]> kruskal(int n, int[][] edges) {
+        int[][] sorted = edges.clone();
+        Arrays.sort(sorted, Comparator.comparingInt(edge -> edge[2]));
+        UnionFind uf = new UnionFind(n);
+        List<int[]> tree = new ArrayList<>();
+        for (int[] edge : sorted) {
+            // 兩個端點已經相連時，union 會回傳 false
+            if (uf.union(edge[0], edge[1])) {
+                tree.add(edge);
+                if (tree.size() == n - 1) break; // 所有頂點都已相連
+            }
+        }
+        return tree;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<int[]> mst = kruskal(5, edges);
+        int total = mst.stream().mapToInt(edge -> edge[2]).sum();
+        // [[0, 2, 1], [1, 2, 2], [3, 4, 3], [1, 3, 5]]
+        System.out.println(mst.stream().map(Arrays::toString).toList());
+        System.out.println(total); // 11
+    }
+}
+```
+
+程式碼使用 [並查集 Union-Find](/articles/union-find) 中的 `UnionFind` 類別，工作可以分成兩部分。排序需要 O(E log E)，並查集的呼叫只增加 O(E α(V))，所以主要的成本在排序。
+
+---
+
+## Prim 演算法
+
+Prim 演算法從一個起始頂點出發，讓一棵樹逐步向外長大。每一步，它都在連接樹內頂點與樹外頂點的邊中，加入最便宜的那一條。Robert Prim 在 1957 年發表了這個演算法，不過 Vojtěch Jarník 早在 1930 年就描述過同樣的演算法。
+
+優先佇列依權重排列候選的邊。在這裡展示的簡單「惰性」(lazy) 版本中，佇列裡可能有過期的項目，也就是在項目推入之後，它通往的頂點才加入了樹。這些項目被取出時，直接跳過即可：
+
+1. 從頂點 0 開始，把它的每條邊推入佇列
+2. 取出最便宜的邊。如果它通往的頂點已經在樹中，就跳過；否則把那個頂點與這條邊加入樹，再把新頂點通往樹外頂點的邊推入佇列
+3. 重複直到佇列為空
+
+從範例中的 0 出發：
+
+| 步驟 | 佇列中最便宜的邊 | 動作 |
+| :--- | :--- | :--- |
+| 1 | 0–2 (1) | 加入 2，再推入 2–1 (2)、2–3 (8) 與 2–4 (9) |
+| 2 | 2–1 (2) | 加入 1，再推入 1–3 (5) |
+| 3 | 0–1 (4) | 跳過：1 已經在樹中 |
+| 4 | 1–3 (5) | 加入 3，再推入 3–4 (3) |
+| 5 | 3–4 (3) | 加入 4。五個頂點都已經在樹中，佇列裡剩下的項目也都過期了 |
+
+結果和 Kruskal 演算法找到的是同一棵樹，只有順序不同：邊是依照權重 1、2、5、3 的順序加入，而不是 1、2、3、5。
+
+TypeScript 沒有內建的優先佇列，所以這裡再次使用 [堆積與優先佇列 Heap & Priority Queue](/articles/heap-and-priority-queue) 中的 `MinHeap`，並改成泛型：它不再比較數字，而是接受一個函式，由這個函式決定兩個項目誰先誰後。介紹 Dijkstra 演算法的文章也會用到它。
+
+```typescript
+// TypeScript
+// 堆積一文中的 MinHeap，改成由比較函式決定順序的泛型版本
+class MinHeap<T> {
+  private items: T[] = [];
+
+  constructor(private readonly less: (a: T, b: T) => boolean) {}
+
+  get size(): number {
+    return this.items.length;
+  }
+
+  push(item: T): void {
+    this.items.push(item);
+    let i = this.items.length - 1;
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+      if (!this.less(this.items[i], this.items[parent])) break;
+      this.swap(i, parent);
+      i = parent;
+    }
+  }
+
+  // 移除並回傳最小的項目；呼叫時堆積不能是空的
+  pop(): T {
+    const top = this.items[0];
+    const last = this.items.pop()!;
+    if (this.items.length > 0) {
+      this.items[0] = last;
+      this.siftDown(0);
+    }
+    return top;
+  }
+
+  private siftDown(i: number): void {
+    const n = this.items.length;
+    while (true) {
+      const left = 2 * i + 1;
+      const right = left + 1;
+      let smallest = i;
+      if (left < n && this.less(this.items[left], this.items[smallest])) {
+        smallest = left;
+      }
+      if (right < n && this.less(this.items[right], this.items[smallest])) {
+        smallest = right;
+      }
+      if (smallest === i) return;
+      this.swap(i, smallest);
+      i = smallest;
+    }
+  }
+
+  private swap(i: number, j: number): void {
+    [this.items[i], this.items[j]] = [this.items[j], this.items[i]];
+  }
+}
+```
+
+有了它，Prim 演算法就能處理加權鄰接串列，這個串列用 [圖基礎與表示方式](/articles/graph-basics) 中的 `buildWeightedGraph` 建立：
+
+```typescript
+// TypeScript
+// 回傳連通圖的最小生成樹的邊
+function prim(graph: Edge[][]): [number, number, number][] {
+  const inTree = new Array<boolean>(graph.length).fill(false);
+  const tree: [number, number, number][] = [];
+  // 候選邊以 [weight, from, to] 存放，最便宜的優先
+  const queue = new MinHeap<[number, number, number]>((a, b) => a[0] < b[0]);
+  queue.push([0, -1, 0]); // 頂點 0 最先加入，不帶任何邊
+  while (queue.size > 0) {
+    const [w, u, v] = queue.pop();
+    if (inTree[v]) continue; // 過期的項目：v 已經在樹中
+    inTree[v] = true;
+    if (u !== -1) tree.push([u, v, w]);
+    for (const [next, weight] of graph[v]) {
+      if (!inTree[next]) queue.push([weight, v, next]);
+    }
+  }
+  return tree;
+}
+
+const weighted = buildWeightedGraph(5, edges);
+console.log(prim(weighted)); // [[0, 2, 1], [2, 1, 2], [1, 3, 5], [3, 4, 3]]
+```
+
+```python
+# Python
+import heapq
+
+
+# 回傳連通圖的最小生成樹的邊
+def prim(graph: list[list[tuple[int, int]]]) -> list[tuple[int, int, int]]:
+    in_tree = [False] * len(graph)
+    tree: list[tuple[int, int, int]] = []
+    # 候選邊以 (weight, from, to) 存放，最便宜的優先
+    queue = [(0, -1, 0)]  # 頂點 0 最先加入，不帶任何邊
+    while queue:
+        w, u, v = heapq.heappop(queue)
+        if in_tree[v]:
+            continue  # 過期的項目：v 已經在樹中
+        in_tree[v] = True
+        if u != -1:
+            tree.append((u, v, w))
+        for nxt, weight in graph[v]:
+            if not in_tree[nxt]:
+                heapq.heappush(queue, (weight, v, nxt))
+    return tree
+
+
+weighted = build_weighted_graph(5, edges)
+print(prim(weighted))  # [(0, 2, 1), (2, 1, 2), (1, 3, 5), (3, 4, 3)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.PriorityQueue;
+
+public class Prim {
+    // 回傳連通圖的最小生成樹的邊
+    static List<int[]> prim(List<List<WeightedGraph.Edge>> graph) {
+        boolean[] inTree = new boolean[graph.size()];
+        List<int[]> tree = new ArrayList<>();
+        // 候選邊以 {weight, from, to} 存放，最便宜的優先
+        PriorityQueue<int[]> queue =
+                new PriorityQueue<>((a, b) -> Integer.compare(a[0], b[0]));
+        queue.add(new int[] {0, -1, 0}); // 頂點 0 最先加入，不帶任何邊
+        while (!queue.isEmpty()) {
+            int[] top = queue.poll();
+            int w = top[0], u = top[1], v = top[2];
+            if (inTree[v]) continue; // 過期的項目：v 已經在樹中
+            inTree[v] = true;
+            if (u != -1) tree.add(new int[] {u, v, w});
+            for (WeightedGraph.Edge edge : graph.get(v)) {
+                if (!inTree[edge.to()]) {
+                    queue.add(new int[] {edge.weight(), v, edge.to()});
+                }
+            }
+        }
+        return tree;
+    }
+
+    public static void main(String[] args) {
+        int[][] edges = {
+            {0, 1, 4}, {0, 2, 1}, {1, 2, 2}, {1, 3, 5},
+            {2, 3, 8}, {2, 4, 9}, {3, 4, 3},
+        };
+        List<List<WeightedGraph.Edge>> graph =
+                WeightedGraph.build(5, edges, false);
+        List<int[]> tree = prim(graph);
+        // [[0, 2, 1], [2, 1, 2], [1, 3, 5], [3, 4, 3]]
+        System.out.println(tree.stream().map(Arrays::toString).toList());
+    }
+}
+```
+
+幾個細節：
+
+- 佇列一開始放的是頂點 0 的虛擬項目，權重為 0，出發頂點的位置則是 −1，這樣頂點 0 加入樹的方式就和其他頂點一樣，只是不帶任何邊
+- 過期的項目是跳過，而不是移除。堆積無法便宜地找到並刪除任意一個項目，而跳過一個項目只需要一次取出
+- 每條邊最多只會推入一次，從它兩端中先加入樹的那一端推入，所以佇列裡最多只有 E 個項目
+
+---
+
+## Kruskal vs. Prim
+
+| | Kruskal 演算法 | Prim 演算法 |
+| :--- | :--- | :--- |
+| 策略 | 不管在圖中何處，先選最便宜的邊 | 從起始頂點讓一棵樹長大 |
+| 主要工具 | 排序與並查集 | 優先佇列 |
+| 時間 | O(E log E) | 使用二元堆積時為 O(E log V) |
+| 自然的輸入 | 邊串列 | 鄰接串列 |
+| 不連通的圖 | 建出最小生成森林 | 只涵蓋起始頂點所在的連通分量 |
+
+這兩個執行時間其實相同。E 最多是 V²，所以 log E 最多是 2 log V，O(E log E) 也就是 O(E log V)。
+
+兩者都會找出最小生成樹，而在權重都不相同的圖上，找出的是完全相同的那一棵。邊以清單的形式給定時，Kruskal 演算法是自然的選擇，而且有了並查集之後寫起來很短。Prim 演算法適合已經是鄰接串列的圖，而且在稠密圖上更有優勢：不用堆積、改為掃描一個記錄目前最佳邊權重的陣列，這個版本的執行時間是 O(V²)，當 E 接近 V² 時，比上面兩個上限都快。
+
+---
+
+## 最小生成樹的應用
+
+- 網路設計：用網路線、管線或道路連接辦公室、城鎮或資料中心，讓總成本最低
+- 分群：對一組資料點建立最小生成樹，再拿掉其中最重的 k − 1 條邊，這些點就會分成 k 群。這種做法稱為單一連結分群 (single-linkage clustering)
+- 近似演算法：對於距離符合三角不等式的旅行推銷員問題，沿著最小生成樹繞一圈、跳過已經走過的頂點，得到的路線長度最多是最佳路線的兩倍
+- 影像分割：把像素當成頂點，用邊的權重衡量相鄰像素看起來有多不同，再優先合併最相似的區域
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 最小生成樹包含任兩個頂點之間的最短路徑。 | 它讓整棵樹的總權重最小，而不是每一條路線。在範例中，樹上從 0 到 4 的路徑是 0、2、1、3、4，權重 11，而直接走 0、2、4 只要 10。最短路徑是另一個問題。 |
+| 一個圖只有一棵最小生成樹。 | 只有在所有權重都不同時才是。有權重相同時，可能有好幾棵，總權重都一樣。 |
+| 每次都選最便宜的邊，不可能得到最好的樹。 | 在這裡可以，而切割性質證明了這一點：橫跨任何切割的最輕的邊，一定屬於某棵最小生成樹。 |
+| Kruskal 與 Prim 演算法可能找出總權重不同的樹。 | 兩者一定都找出最小的總權重。只有在權重相同時，它們的樹才可能不同，而且只差在從同樣便宜的邊中選了哪幾條。 |
+| 每個圖都有最小生成樹。 | 只有連通的無向圖才有。不連通的圖只有最小生成森林，有向圖則是另一個問題：最小樹形圖 (minimum spanning arborescence)。 |
+| 負的權重會讓最小生成樹演算法出錯。 | 和最短路徑演算法不同，它們只會比較邊的權重，所以負的權重完全沒問題。 |
+
+---
+
+## 總結
+
+最小生成樹用 V − 1 條邊、以最小的總權重，連接加權無向圖的每個頂點。切割性質說，橫跨任何切割的最輕的邊永遠可以安全選用，這正是簡單的貪婪演算法能找到它的原因。
+
+Kruskal 演算法排序所有的邊，選用每一條不會形成環的邊，並查集讓這項檢查幾乎不花成本。Prim 演算法從起始頂點讓一棵樹長大，每次都加入從樹往外的最便宜的邊，並由優先佇列維持候選邊的順序。兩者的執行時間都是 O(E log V)。
+
+最小生成樹讓整個網路的成本最低，卻完全不管兩個特定頂點之間最便宜的路線。那是最短路徑問題，下一篇介紹解決它的標準演算法。詳見下一篇：[Dijkstra 演算法](/articles/dijkstra)。

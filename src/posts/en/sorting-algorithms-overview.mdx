@@ -1,0 +1,256 @@
+export const metadata = {
+  title: 'Sorting Algorithms: An Overview',
+  date: '2026-12-04',
+  excerpt: 'What it means to sort, the properties that set sorting algorithms apart (stability, in-place sorting, and adaptivity), why no comparison sort can beat O(n log n) in the worst case, how the classic algorithms compare, what standard libraries actually use, and how to sort correctly with them. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Sorting Algorithms: An Overview
+
+Sorting puts items in order: numbers from smallest to largest, names alphabetically, orders by date. It's one of the most common things a program does, and a lot of other work gets easier once data is sorted. Binary search needs a sorted array, duplicates end up next to each other, two sorted lists can be merged in a single pass, and the median is right there in the middle.
+
+There are dozens of sorting algorithms, and they make different trade-offs. Some are short but slow, some are fast but need extra memory, some keep equal items in their original order and some don't, and a few never compare items at all. This series covers the ones worth knowing: bubble, selection, and insertion sort, merge sort, quicksort, heapsort, counting sort, and radix sort, followed by binary search and other ways to search.
+
+This article covers what sorting means, the properties that set sorting algorithms apart, why no comparison sort can beat O(n log n) in the worst case, how the algorithms in this series compare, what standard libraries actually use, and how to sort correctly with them. It builds on [Understanding Big O Notation](/articles/big-o-notation).
+
+```mermaid
+mindmap
+    root((Sorting Algorithms))
+        Keys and Comparators
+        Properties
+            Stability
+            In-Place Sorting
+            Adaptivity
+        Lower Bound
+        Comparison Sorts
+        Non-Comparison Sorts
+        Library Sorts
+        Sorting in Practice
+        Choosing a Sort
+        Common Misconceptions
+```
+
+- [What Sorting Means](#what-sorting-means)
+- [Properties That Matter](#properties-that-matter)
+- [The O(n log n) Barrier](#the-on-log-n-barrier)
+- [The Algorithms at a Glance](#the-algorithms-at-a-glance)
+- [What Standard Libraries Use](#what-standard-libraries-use)
+- [Sorting Correctly in Practice](#sorting-correctly-in-practice)
+- [Choosing a Sort](#choosing-a-sort)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## What Sorting Means
+
+To sort a list, you need a way to decide which of two items comes first. Numbers and strings have a natural order, but often you sort records by one of their fields, called the key: people by age, files by size, orders by date. The order can be ascending or descending, and when the key alone can't decide, a second key breaks the tie, such as last name and then first name.
+
+Most sorting algorithms only ever ask one question: does a come before b? A function that answers it is called a comparator, and it has to be consistent. If a comes before b and b comes before c, then a must come before c, and no item can come before itself. A comparator that breaks these rules doesn't just produce an odd order. It can make the sort fail outright: Java's sort throws an exception when it notices, and other languages can return an order that isn't sorted by any measure.
+
+To keep the code short, most examples in this series sort arrays of integers in ascending order. Every comparison sort works the same way with any key and any consistent comparator.
+
+---
+
+## Properties That Matter
+
+Running time isn't the only thing that separates sorting algorithms. Three other properties come up again and again.
+
+### Stability
+
+A sort is stable if items with equal keys keep the order they had before sorting. Here are four people, sorted by age:
+
+| Before | Sorted by Age, Stable | A Possible Unstable Result |
+| :--- | :--- | :--- |
+| Cy, 30 | Ben, 25 | Dee, 25 |
+| Ben, 25 | Dee, 25 | Ben, 25 |
+| Ana, 30 | Cy, 30 | Cy, 30 |
+| Dee, 25 | Ana, 30 | Ana, 30 |
+
+Both results are sorted by age, but only the stable one keeps Ben before Dee and Cy before Ana, as in the original list. An unstable sort may happen to keep that order, but it doesn't promise to.
+
+With plain numbers, stability is invisible, since two equal numbers can't be told apart. With records, it lets you sort by one key and then by another: sort people by name, then stably by age, and you get them ordered by age, with names in alphabetical order within each age.
+
+### In-Place Sorting
+
+An in-place sort rearranges the items within the array itself, using only a small amount of extra memory: O(1), or O(log n) for a recursion stack. The three basic sorts, quicksort, and heapsort all work in place. Merge sort, in its usual form, needs a second array as large as the input.
+
+### Adaptivity
+
+An adaptive sort runs faster when the input is already partly in order. Insertion sort handles a nearly sorted array in close to O(n) time, while heapsort takes O(n log n) no matter what. Real data is often partly sorted, such as a log that's mostly in time order, or a list that was sorted yesterday and has had a few items added since, so adaptivity pays off in practice.
+
+---
+
+## The O(n log n) Barrier
+
+Bubble sort, selection sort, insertion sort, merge sort, quicksort, and heapsort are all comparison sorts: all they ever learn about the items is the outcome of comparing two of them. That puts a hard limit on how fast they can be.
+
+Take n distinct items. They can arrive in any of n! orders, and each order needs a different rearrangement to become sorted, so a correct sort has to tell all n! of them apart. Each comparison has two outcomes, so k comparisons can tell apart at most 2ᵏ orders. To cover all n!, a sort needs at least log₂(n!) comparisons on some input, and log₂(n!) grows like n log₂ n. With 10 items, there are 3,628,800 possible orders, so every comparison sort needs at least 22 comparisons on some of them.
+
+So O(n log n) is the best a comparison sort can do in the worst case, and merge sort and heapsort reach it. The same bound holds for the average case. Counting sort and radix sort get around it by never comparing items. They use the keys directly, as array indexes or one digit at a time, which only works when the keys are integers or can be split into small pieces.
+
+---
+
+## The Algorithms at a Glance
+
+| Algorithm | Best | Average | Worst | Extra Space | Stable |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Bubble sort | O(n) | O(n²) | O(n²) | O(1) | Yes |
+| Selection sort | O(n²) | O(n²) | O(n²) | O(1) | No |
+| Insertion sort | O(n) | O(n²) | O(n²) | O(1) | Yes |
+| Merge sort | O(n log n) | O(n log n) | O(n log n) | O(n) | Yes |
+| Quicksort | O(n log n) | O(n log n) | O(n²) | O(log n) | No |
+| Heapsort | O(n log n) | O(n log n) | O(n log n) | O(1) | No |
+| Counting sort | O(n + k) | O(n + k) | O(n + k) | O(n + k) | Yes |
+| Radix sort | O(d(n + b)) | O(d(n + b)) | O(d(n + b)) | O(n + b) | Yes |
+
+Here k is the size of the key range, d is the number of digits, and b is the base. Bubble sort's O(n) best case assumes it stops after a pass with no swaps. Quicksort's worst case is very unlikely with a random pivot, and its O(log n) extra space is for the recursion.
+
+In short:
+
+- The three basic sorts are O(n²) and only worth using on small or nearly sorted inputs, where insertion sort is genuinely fast
+- Merge sort guarantees O(n log n) and is stable, at the cost of O(n) extra memory
+- Quicksort is usually the fastest in practice, thanks to its tight inner loop and good cache behavior, but its worst case is O(n²)
+- Heapsort guarantees O(n log n) in place, but it isn't stable and is usually slower than quicksort
+- Counting sort and radix sort run in linear time when the keys are small integers or fixed-width values
+
+---
+
+## What Standard Libraries Use
+
+You'll rarely need to write a sort yourself. Standard library sorts are hybrids of the algorithms in this series, each one covering for another's weakness:
+
+| Language | Function | Algorithm | Stable |
+| :--- | :--- | :--- | :--- |
+| Python | `sorted`, `list.sort` | Timsort | Yes |
+| Java | `Arrays.sort` on primitives | Dual-pivot quicksort | No |
+| Java | `Arrays.sort` on objects, `List.sort` | Timsort | Yes |
+| JavaScript | `Array.prototype.sort` | Timsort in V8 (Chrome and Node.js) | Yes, required since ES2019 |
+| C++ | `std::sort` | Introsort | No |
+| C++ | `std::stable_sort` | Merge sort | Yes |
+
+Timsort, designed by Tim Peters for Python in 2002, is a merge sort that looks for runs already in order and uses insertion sort to extend short ones, so it's stable and close to O(n) on nearly sorted data. Introsort starts as quicksort, switches to heapsort if the recursion gets too deep, and finishes small ranges with insertion sort, so its worst case stays O(n log n). Java can sort primitives with an unstable quicksort because two equal ints are indistinguishable, but objects need a stable sort.
+
+---
+
+## Sorting Correctly in Practice
+
+Library sorts are fast and well tested, but they're easy to misuse. Here's how to sort numbers, sort records by a key, and break ties with a second key in each language:
+
+```typescript
+// TypeScript
+const nums = [10, 9, 1, 100];
+console.log([...nums].sort());                // [1, 10, 100, 9]
+console.log([...nums].sort((a, b) => a - b)); // [1, 9, 10, 100]
+
+type Person = { name: string; age: number };
+const people: Person[] = [
+  { name: 'Cy', age: 30 },
+  { name: 'Ben', age: 25 },
+  { name: 'Ana', age: 30 },
+  { name: 'Dee', age: 25 },
+];
+// sort is stable, so people of the same age keep their original order
+const byAge = [...people].sort((a, b) => a.age - b.age);
+console.log(byAge.map((p) => p.name)); // ['Ben', 'Dee', 'Cy', 'Ana']
+// oldest first, and by name within the same age
+const byAgeDesc = [...people].sort(
+  (a, b) => b.age - a.age || a.name.localeCompare(b.name),
+);
+console.log(byAgeDesc.map((p) => p.name)); // ['Ana', 'Cy', 'Ben', 'Dee']
+```
+
+```python
+# Python
+nums = [10, 9, 1, 100]
+print(sorted(nums))  # [1, 9, 10, 100]
+
+people = [("Cy", 30), ("Ben", 25), ("Ana", 30), ("Dee", 25)]
+# sorted is stable, so people of the same age keep their original order
+by_age = sorted(people, key=lambda p: p[1])
+print([name for name, _ in by_age])  # ['Ben', 'Dee', 'Cy', 'Ana']
+# oldest first, and by name within the same age
+by_age_desc = sorted(people, key=lambda p: (-p[1], p[0]))
+print([name for name, _ in by_age_desc])  # ['Ana', 'Cy', 'Ben', 'Dee']
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class SortingInPractice {
+    record Person(String name, int age) {}
+
+    public static void main(String[] args) {
+        int[] nums = {10, 9, 1, 100};
+        Arrays.sort(nums);
+        System.out.println(Arrays.toString(nums)); // [1, 9, 10, 100]
+
+        List<Person> people = new ArrayList<>(List.of(
+                new Person("Cy", 30), new Person("Ben", 25),
+                new Person("Ana", 30), new Person("Dee", 25)));
+        // List.sort is stable, so people of the same age keep their order
+        people.sort(Comparator.comparingInt(Person::age));
+        System.out.println(names(people)); // [Ben, Dee, Cy, Ana]
+        // oldest first, and by name within the same age
+        people.sort(Comparator.comparingInt(Person::age).reversed()
+                .thenComparing(Person::name));
+        System.out.println(names(people)); // [Ana, Cy, Ben, Dee]
+    }
+
+    static List<String> names(List<Person> people) {
+        return people.stream().map(Person::name).toList();
+    }
+}
+```
+
+A few details:
+
+- Without a comparator, JavaScript's `sort()` converts the items to strings and compares those, so 100 comes before 9. Always pass a comparator when sorting numbers
+- JavaScript's `sort()` and Python's `list.sort()` sort in place. Copying first, as with `[...nums]`, keeps the original intact. So do JavaScript's `toSorted()` (ES2023) and Python's `sorted()`, which return a sorted copy
+- Python takes a key function instead of a comparator. A tuple key sorts by its first element, then its second, and negating a number reverses its order
+- In Java, the comparator `(a, b) -> a - b` can overflow when the values are far apart and give the wrong sign. `Integer.compare` and `Comparator.comparingInt` don't have that problem
+
+---
+
+## Choosing a Sort
+
+Most of the time, the answer is the library sort. When it isn't:
+
+| Situation | Good Choice |
+| :--- | :--- |
+| Small or nearly sorted input | Insertion sort |
+| Stability, or a guaranteed O(n log n) | Merge sort |
+| A guaranteed O(n log n) with O(1) extra memory | Heapsort |
+| The fastest average case for data in memory | Quicksort |
+| Integer keys in a small range | Counting sort |
+| Fixed-width integers or strings | Radix sort |
+| Only the k smallest items, or the median | A heap or quickselect, without sorting everything |
+
+Sometimes you don't need to sort at all. To find a single item, a linear scan in O(n) beats sorting first in O(n log n). Sorting pays off when you'll search the same data many times, or when the order itself is what you need.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Quicksort is always the fastest sort. | It's usually fastest on random data, but its worst case is O(n²). On nearly sorted data, an adaptive sort like Timsort wins, and on small arrays, insertion sort does. |
+| No sort can beat O(n log n). | That limit applies only to comparison sorts. Counting sort and radix sort run in linear time when the keys are suitable integers. |
+| Stability doesn't matter. | It doesn't for plain numbers, but it does for records. It's what makes sorting by one key and then another work. |
+| JavaScript's `sort()` sorts numbers numerically. | Without a comparator, it compares them as strings, so `[10, 9, 1].sort()` gives `[1, 10, 9]`. |
+| Sorting before searching always pays off. | For a single search, a linear scan is O(n), while sorting costs O(n log n). Sorting pays off when the same data is searched many times. |
+| An O(n²) sort is never the right choice. | Insertion sort is the fastest option for small arrays, which is why library sorts use it on short runs. On nearly sorted data, it runs in close to linear time. |
+
+---
+
+## Conclusion
+
+Sorting puts items in order by a key, and sorting algorithms differ not just in speed but also in stability, memory use, and how well they handle input that's already partly sorted. Comparison sorts can't beat O(n log n) in the worst case, because they have to tell n! possible orders apart. Counting sort and radix sort never compare items, and they can do better when the keys allow it.
+
+In real code, the library sort is almost always the right call. Library sorts are hybrids: Timsort combines merge sort with insertion sort, and introsort combines quicksort, heapsort, and insertion sort. Knowing the parts tells you what a library sort guarantees, and when something else is worth reaching for.
+
+The next article starts with the three simplest sorts, bubble sort, selection sort, and insertion sort, and shows why insertion sort still turns up inside the fastest hybrids. See [Basic Sorting: Bubble, Selection, and Insertion Sort](/articles/basic-sorting).

@@ -380,7 +380,7 @@ const journey: JourneyItem[] = [
 
 const STATIC_CONTACTS = [
   { href: "mailto:charmytseng0118@gmail.com", label: "Email", icon: "✉️" },
-  { href: "https://github.com/Charmying", label: "GitHub", icon: "🐈" },
+  { href: "https://github.com/Charmying", label: "GitHub", icon: "🐙" },
 ];
 
 const LINKEDIN_URLS: Record<string, string> = {

@@ -74,7 +74,7 @@ const timeline: TimelineItem[] = [
     orgEn: 'Deployment Team',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
-    skills: ['HTML5', 'CSS3', 'SCSS', 'Tailwind CSS', 'JavaScript', 'TypeScript', 'Angular', 'React', 'Electron', 'SEO', 'Git'],
+    skills: ['HTML5', 'CSS3', 'SCSS', 'JavaScript', 'TypeScript', 'Angular', 'React', 'Electron', 'SEO', 'Git'],
     summaryZh: '負責金融相關網站 SEO 與效能優化，包含技術分析、自動化工具開發、優化策略制定及內部 AI 系統開發。',
     summaryEn: 'Responsible for SEO and performance optimization of financial-related websites, including technical analysis, automation tooling, optimization strategy planning, and internal AI application development.',
     highlightsZh: [
@@ -88,10 +88,11 @@ const timeline: TimelineItem[] = [
           '使用 JMeter 執行網站壓力測試',
           '旅遊險流程功能全新開發',
           '部落格文章後台全新開發 (含 API 規格設計)',
+          '汽機車險續保功能全新開發',
         ],
       },
       {
-        title: '內部 AI Agent 應用專案',
+        title: '金融保險內部 AI Agent 應用專案',
         items: [
           '使用 React 開發與維護內部 AI 應用系統，協作串接 AI 服務並參與功能開發',
           '配合資訊安全需求進行第三方套件升級與弱點修補',
@@ -108,12 +109,13 @@ const timeline: TimelineItem[] = [
           'Developed a React + Electron-based Lighthouse auditing tool that generates batch performance reports and Excel-based analysis, significantly improving reporting efficiency',
           'Defined and prioritized SEO and performance optimization initiatives based on technical impact and business value',
           'Conducted website load and performance testing using JMeter to identify bottlenecks and support optimization efforts',
-          'Developed new travel insurance application flow',
+          'Developed a new travel insurance application flow from scratch',
           'Developed a new blog article management backend, including API specification design',
+          'Developed a new auto and motorcycle insurance renewal flow from scratch',
         ],
       },
       {
-        title: 'Internal AI Agent Application',
+        title: 'Financial Insurance Internal AI Agent Application',
         items: [
           'Developed and maintained internal AI applications using React, collaborating with cross-functional teams to integrate AI services and implement new features',
           'Performed third-party dependency upgrades and security vulnerability remediation to meet information security compliance requirements',

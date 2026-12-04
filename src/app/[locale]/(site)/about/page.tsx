@@ -378,16 +378,25 @@ const journey: JourneyItem[] = [
   },
 ];
 
-const contacts = [
+const STATIC_CONTACTS = [
   { href: "mailto:charmytseng0118@gmail.com", label: "Email", icon: "✉️" },
   { href: "https://github.com/Charmying", label: "GitHub", icon: "🐈" },
 ];
+
+const LINKEDIN_URLS: Record<string, string> = {
+  "zh-TW": "https://www.linkedin.com/in/charmytseng/?locale=zh-TW",
+  en: "https://www.linkedin.com/in/charmytseng/?locale=en-US",
+};
 
 export default function AboutPage({ params }: { params: Promise<{ locale: string }>; }) {
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("AboutPage");
   const isZh = locale === "zh-TW";
+  const contacts = [
+    ...STATIC_CONTACTS,
+    { href: LINKEDIN_URLS[locale] ?? LINKEDIN_URLS["en"], label: "LinkedIn", icon: "💼" },
+  ];
 
   const graph = generateSchemaGraph({
     locale,

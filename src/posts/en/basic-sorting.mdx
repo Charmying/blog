@@ -1,0 +1,357 @@
+export const metadata = {
+  title: 'Basic Sorting: Bubble, Selection, and Insertion Sort',
+  date: '2026-12-05',
+  excerpt: 'The three simplest sorting algorithms, step by step: how bubble sort, selection sort, and insertion sort work, complete code for each, how inversions explain their running times, how they compare on comparisons, swaps, and stability, and why insertion sort still turns up inside the fastest library sorts. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Basic Sorting: Bubble, Selection, and Insertion Sort
+
+Bubble sort, selection sort, and insertion sort are the first sorting algorithms most people learn, and for good reason. Each one fits in a few lines, and each one is a different idea of how to sort. Bubble sort fixes neighbors that are out of order, selection sort keeps picking the smallest item that's left, and insertion sort builds a sorted prefix one item at a time.
+
+All three take O(n²) time in the worst case, so none of them suits large inputs. But they aren't equally useless. Insertion sort is fast on small and nearly sorted arrays, fast enough that Timsort and introsort use it for short ranges, and selection sort never makes more than n − 1 swaps.
+
+This article walks through each algorithm on the same small array, with complete code. It then uses inversions to explain their running times and compares how many comparisons and swaps they make, whether they're stable, and where each one still makes sense. It builds on [Sorting Algorithms: An Overview](/articles/sorting-algorithms-overview).
+
+```mermaid
+mindmap
+    root((Basic Sorting))
+        Bubble Sort
+            Adjacent Swaps
+            Early Exit
+        Selection Sort
+            Smallest Remaining Item
+            Few Swaps
+        Insertion Sort
+            Sorted Prefix
+            Adaptive
+        Inversions
+        Comparison
+        Where Insertion Sort Wins
+        Common Misconceptions
+```
+
+- [Bubble Sort](#bubble-sort)
+- [Selection Sort](#selection-sort)
+- [Insertion Sort](#insertion-sort)
+- [Inversions: A Measure of Disorder](#inversions-a-measure-of-disorder)
+- [Comparing the Three](#comparing-the-three)
+- [Where Insertion Sort Still Wins](#where-insertion-sort-still-wins)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Bubble Sort
+
+Bubble sort walks through the array comparing neighbors and swaps any pair that's out of order. After one pass, the largest item has moved all the way to the end, rising like a bubble, and the rest of the work is on the items before it. Each pass puts one more item in its final place, so n − 1 passes are always enough.
+
+On [5, 1, 4, 2, 3]:
+
+| Pass | Array Afterward | Swaps |
+| :--- | :--- | :--- |
+| 1 | 1, 4, 2, 3, 5 | 4 |
+| 2 | 1, 2, 3, 4, 5 | 2 |
+| 3 | 1, 2, 3, 4, 5 | 0, so stop |
+
+The first pass carries 5 from the front to the end, swapping it past every smaller item. The second pass carries 4 into place and leaves the array sorted, but bubble sort can't know that until a pass makes no swaps at all. Pass 3 is that check, and it lets the algorithm stop instead of running a fourth pass.
+
+```typescript
+// TypeScript
+function bubbleSort(a: number[]): void {
+  for (let end = a.length - 1; end > 0; end--) {
+    let swapped = false;
+    // after this pass, the largest item in a[0..end] is at a[end]
+    for (let i = 0; i < end; i++) {
+      if (a[i] > a[i + 1]) {
+        [a[i], a[i + 1]] = [a[i + 1], a[i]];
+        swapped = true;
+      }
+    }
+    if (!swapped) return; // a pass with no swaps means it's sorted
+  }
+}
+
+const nums = [5, 1, 4, 2, 3];
+bubbleSort(nums);
+console.log(nums); // [1, 2, 3, 4, 5]
+```
+
+```python
+# Python
+def bubble_sort(a: list[int]) -> None:
+    for end in range(len(a) - 1, 0, -1):
+        swapped = False
+        # after this pass, the largest item in a[0..end] is at a[end]
+        for i in range(end):
+            if a[i] > a[i + 1]:
+                a[i], a[i + 1] = a[i + 1], a[i]
+                swapped = True
+        if not swapped:
+            return  # a pass with no swaps means it's sorted
+
+
+nums = [5, 1, 4, 2, 3]
+bubble_sort(nums)
+print(nums)  # [1, 2, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class BubbleSort {
+    static void bubbleSort(int[] a) {
+        for (int end = a.length - 1; end > 0; end--) {
+            boolean swapped = false;
+            // after this pass, the largest item in a[0..end] is at a[end]
+            for (int i = 0; i < end; i++) {
+                if (a[i] > a[i + 1]) {
+                    int tmp = a[i];
+                    a[i] = a[i + 1];
+                    a[i + 1] = tmp;
+                    swapped = true;
+                }
+            }
+            if (!swapped) return; // a pass with no swaps means it's sorted
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 1, 4, 2, 3};
+        bubbleSort(nums);
+        System.out.println(Arrays.toString(nums)); // [1, 2, 3, 4, 5]
+    }
+}
+```
+
+A few details:
+
+- Each pass stops one position earlier than the last, since the items after `end` are already in their final places
+- Without the early exit, bubble sort always makes n(n − 1)/2 comparisons, even on sorted input. With it, a sorted array takes a single pass: n − 1 comparisons and no swaps
+- It swaps only when `a[i] > a[i + 1]`, never when two items are equal, so equal items never pass each other, and the sort is stable
+
+---
+
+## Selection Sort
+
+Selection sort splits the array into a sorted part on the left and an unsorted part on the right. Each round, it scans the unsorted part for the smallest item and swaps it into the first unsorted position:
+
+| Round | Smallest Remaining | Array Afterward |
+| :--- | :--- | :--- |
+| 1 | 1 | 1, 5, 4, 2, 3 |
+| 2 | 2 | 1, 2, 4, 5, 3 |
+| 3 | 3 | 1, 2, 3, 5, 4 |
+| 4 | 4 | 1, 2, 3, 4, 5 |
+
+After round i, the first i positions hold the i smallest items, in order. The last item needs no round of its own, since it's whatever is left.
+
+```typescript
+// TypeScript
+function selectionSort(a: number[]): void {
+  for (let i = 0; i < a.length - 1; i++) {
+    // find the smallest item in a[i..]
+    let min = i;
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[j] < a[min]) min = j;
+    }
+    if (min !== i) [a[i], a[min]] = [a[min], a[i]];
+  }
+}
+
+const values = [5, 1, 4, 2, 3];
+selectionSort(values);
+console.log(values); // [1, 2, 3, 4, 5]
+```
+
+```python
+# Python
+def selection_sort(a: list[int]) -> None:
+    for i in range(len(a) - 1):
+        # find the smallest item in a[i:]
+        smallest = i
+        for j in range(i + 1, len(a)):
+            if a[j] < a[smallest]:
+                smallest = j
+        if smallest != i:
+            a[i], a[smallest] = a[smallest], a[i]
+
+
+values = [5, 1, 4, 2, 3]
+selection_sort(values)
+print(values)  # [1, 2, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class SelectionSort {
+    static void selectionSort(int[] a) {
+        for (int i = 0; i < a.length - 1; i++) {
+            // find the smallest item in a[i..]
+            int min = i;
+            for (int j = i + 1; j < a.length; j++) {
+                if (a[j] < a[min]) min = j;
+            }
+            if (min != i) {
+                int tmp = a[i];
+                a[i] = a[min];
+                a[min] = tmp;
+            }
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] values = {5, 1, 4, 2, 3};
+        selectionSort(values);
+        System.out.println(Arrays.toString(values)); // [1, 2, 3, 4, 5]
+    }
+}
+```
+
+A few details:
+
+- Selection sort makes n(n − 1)/2 comparisons no matter what, even on sorted input, so it isn't adaptive. But it makes at most n − 1 swaps, while the other two can make up to n(n − 1)/2. That can matter when moving an item costs much more than comparing two
+- It isn't stable. A long-distance swap can carry an item past an equal one: sorting [2a, 2b, 1] swaps 1 with 2a and gives [1, 2b, 2a], so the two 2s trade places
+
+---
+
+## Insertion Sort
+
+Insertion sort works the way many people sort a hand of cards. It keeps a sorted prefix on the left, and each step takes the next item, shifts the larger items in the prefix one place to the right, and drops the item into the gap:
+
+| Insert | Array Afterward | Items Shifted |
+| :--- | :--- | :--- |
+| 1 | 1, 5, 4, 2, 3 | 5 |
+| 4 | 1, 4, 5, 2, 3 | 5 |
+| 2 | 1, 2, 4, 5, 3 | 4, 5 |
+| 3 | 1, 2, 3, 4, 5 | 4, 5 |
+
+A single item is already a sorted prefix, so the work starts with the second item. A shift is cheaper than a swap: the item being inserted waits in a variable while the larger items slide right, and it's written only once, into the gap they leave.
+
+```typescript
+// TypeScript
+function insertionSort(a: number[]): void {
+  for (let i = 1; i < a.length; i++) {
+    const x = a[i];
+    let j = i - 1;
+    // shift larger items one place right to open a gap for x
+    while (j >= 0 && a[j] > x) {
+      a[j + 1] = a[j];
+      j--;
+    }
+    a[j + 1] = x;
+  }
+}
+
+const hand = [5, 1, 4, 2, 3];
+insertionSort(hand);
+console.log(hand); // [1, 2, 3, 4, 5]
+```
+
+```python
+# Python
+def insertion_sort(a: list[int]) -> None:
+    for i in range(1, len(a)):
+        x = a[i]
+        j = i - 1
+        # shift larger items one place right to open a gap for x
+        while j >= 0 and a[j] > x:
+            a[j + 1] = a[j]
+            j -= 1
+        a[j + 1] = x
+
+
+hand = [5, 1, 4, 2, 3]
+insertion_sort(hand)
+print(hand)  # [1, 2, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class InsertionSort {
+    static void insertionSort(int[] a) {
+        for (int i = 1; i < a.length; i++) {
+            int x = a[i];
+            int j = i - 1;
+            // shift larger items one place right to open a gap for x
+            while (j >= 0 && a[j] > x) {
+                a[j + 1] = a[j];
+                j--;
+            }
+            a[j + 1] = x;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] hand = {5, 1, 4, 2, 3};
+        insertionSort(hand);
+        System.out.println(Arrays.toString(hand)); // [1, 2, 3, 4, 5]
+    }
+}
+```
+
+A few details:
+
+- The inner loop stops at the first item that isn't larger than `x`. On sorted input, that happens right away, so each item costs one comparison and the whole sort takes O(n)
+- Stopping at an equal item, instead of moving past it, keeps the sort stable
+- Insertion sort can sort items as they arrive, since each step only needs the items seen so far. An algorithm that works this way is called online
+
+---
+
+## Inversions: A Measure of Disorder
+
+An inversion is a pair of items in the wrong order relative to each other: a larger item before a smaller one. [5, 1, 4, 2, 3] has six of them: (5, 1), (5, 4), (5, 2), (5, 3), (4, 2), and (4, 3). A sorted array has none, and a reversed one has the most possible, n(n − 1)/2, since every pair is out of order.
+
+Each swap in bubble sort fixes exactly one inversion: it swaps two neighbors that are out of order, and that doesn't change the relative order of any other pair. Each shift in insertion sort does the same. So both make exactly one swap or shift per inversion, six on the example, as the tables above show. Insertion sort runs in O(n + I) time, where I is the number of inversions, which is why it's so fast on nearly sorted data: few inversions mean little work.
+
+Inversions also explain why these sorts are slow on average. A random array has n(n − 1)/4 inversions on average, half of all pairs, so any algorithm that only swaps neighbors needs about n²/4 swaps to sort it. Faster sorts move items across long distances, and one long move can fix many inversions at once.
+
+---
+
+## Comparing the Three
+
+| | Bubble Sort | Selection Sort | Insertion Sort |
+| :--- | :--- | :--- | :--- |
+| Comparisons, best case | n − 1 | n(n − 1)/2 | n − 1 |
+| Comparisons, worst case | n(n − 1)/2 | n(n − 1)/2 | n(n − 1)/2 |
+| Swaps or shifts | One per inversion | At most n − 1 | One per inversion |
+| Stable | Yes | No | Yes |
+| Adaptive | Yes | No | Yes |
+| Extra space | O(1) | O(1) | O(1) |
+
+All three are O(n²) on average and in the worst case, and all three sort in place. Insertion sort is the one worth keeping. It's stable and adaptive like bubble sort, but a shift is a single write where a swap takes three, and its inner loop stops the moment the item is in place, so in practice it's clearly the fastest of the three. Selection sort is the choice only when writes are expensive. Bubble sort's main strength is that it's easy to explain.
+
+---
+
+## Where Insertion Sort Still Wins
+
+- Small arrays: for a few dozen items, insertion sort's tiny inner loop beats the overhead of merge sort and quicksort. Hybrids take advantage of this. GCC's introsort, for example, leaves ranges of 16 items or fewer to insertion sort, and Timsort uses binary insertion sort to extend short runs to a few dozen items before merging
+- Nearly sorted data: with few inversions, it runs in close to linear time, which is often faster than a sort that always takes O(n log n)
+- Items that arrive one at a time: as an online algorithm, it keeps a sorted list up to date without starting over
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| The three basic sorts are equally slow. | All three are O(n²) in the worst case, but insertion sort takes O(n) on sorted input and is fast on nearly sorted data, while selection sort always makes n(n − 1)/2 comparisons. |
+| Bubble sort is O(n) on sorted input. | Only with the early exit. Without it, bubble sort makes every comparison anyway. |
+| Selection sort is stable. | Its long-distance swaps can reorder equal items: [2a, 2b, 1] becomes [1, 2b, 2a]. |
+| A sorted array is the worst case for insertion sort. | It's the best case, at O(n). The worst case is a reversed array, where every item has to move all the way to the front. |
+| Swapping equal neighbors in bubble sort is harmless. | Swapping when `a[i] >= a[i + 1]` breaks stability, since equal items pass each other, and it adds swaps that do nothing useful. |
+| O(n²) sorts are only good for teaching. | Insertion sort runs inside Timsort and introsort, which use it to sort short ranges. |
+
+---
+
+## Conclusion
+
+Bubble sort swaps neighbors until a pass finds nothing to fix. Selection sort picks the smallest remaining item each round, which costs n(n − 1)/2 comparisons every time but at most n − 1 swaps. Insertion sort grows a sorted prefix by shifting larger items aside, and it's stable, adaptive, and online.
+
+Inversions tie them together. Bubble sort and insertion sort both fix exactly one inversion per step, and a random array has about n²/4 of them, which is why neighbor-by-neighbor sorting can't beat O(n²) on average. It's also why insertion sort shines on nearly sorted data, and why fast library sorts still use it for short ranges.
+
+The next article breaks through the O(n²) barrier with merge sort, which splits the array in half, sorts each half, and merges the results in linear time. See [Merge Sort](/articles/merge-sort).

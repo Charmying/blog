@@ -1,0 +1,263 @@
+export const metadata = {
+  title: 'Merge Sort',
+  date: '2026-12-06',
+  excerpt: 'How merge sort splits an array in half, sorts each half, and merges the results: merging two sorted halves step by step, a complete implementation with a single auxiliary array, why it takes O(n log n) on every input, what makes it stable, the bottom-up version, and where it\'s used, from Timsort to external sorting. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Merge Sort
+
+Merge sort is the simplest way to beat O(n²). Split the array in half, sort each half, and merge the two sorted halves into one. Merging is fast and easy, and since each half is sorted the same way, the whole algorithm is a few lines of recursion. John von Neumann described it in 1945, and it's still at the heart of Timsort, the sort built into Python and the one Java uses for objects.
+
+It guarantees O(n log n) on every input, it's stable, and it works just as well on linked lists and on data too large to fit in memory. The price is O(n) extra memory for merging.
+
+This article covers how merging works, a complete implementation, how the recursion unfolds, why it always takes O(n log n), a bottom-up version without recursion, and where merge sort is used. It builds on [Divide and Conquer (with Master Theorem)](/articles/divide-and-conquer) and [Basic Sorting: Bubble, Selection, and Insertion Sort](/articles/basic-sorting).
+
+```mermaid
+mindmap
+    root((Merge Sort))
+        Divide and Conquer
+        Merging
+            Two Sorted Halves
+            Auxiliary Array
+        Implementation
+        Recursion Levels
+        Complexity
+        Stability
+        Bottom-Up Version
+        Applications
+            Linked Lists
+            External Sorting
+            Counting Inversions
+        Common Misconceptions
+```
+
+- [The Idea](#the-idea)
+- [Merging Two Sorted Halves](#merging-two-sorted-halves)
+- [Implementing Merge Sort](#implementing-merge-sort)
+- [How the Recursion Unfolds](#how-the-recursion-unfolds)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Bottom-Up Merge Sort](#bottom-up-merge-sort)
+- [Where Merge Sort Is Used](#where-merge-sort-is-used)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Idea
+
+Merge sort follows the divide-and-conquer pattern:
+
+1. Split the array into two halves
+2. Sort each half, recursively
+3. Merge the two sorted halves into one sorted array
+
+An array with zero items or one item is already sorted, and that's where the recursion stops. Splitting takes no work at all, so everything happens in the merge.
+
+---
+
+## Merging Two Sorted Halves
+
+Merging two sorted lists takes a single pass. Compare the first remaining item of each, take the smaller one, and repeat. When one list runs out, take the rest of the other. Here's [3, 4, 5, 8] merged with [1, 2, 6, 7]:
+
+| Compare | Take | Merged So Far |
+| :--- | :--- | :--- |
+| 3 vs. 1 | 1 | 1 |
+| 3 vs. 2 | 2 | 1, 2 |
+| 3 vs. 6 | 3 | 1, 2, 3 |
+| 4 vs. 6 | 4 | 1, 2, 3, 4 |
+| 5 vs. 6 | 5 | 1, 2, 3, 4, 5 |
+| 8 vs. 6 | 6 | 1, 2, 3, 4, 5, 6 |
+| 8 vs. 7 | 7 | 1, 2, 3, 4, 5, 6, 7 |
+| Right side empty | 8 | 1, 2, 3, 4, 5, 6, 7, 8 |
+
+Each comparison places one item, and the last item is placed without one, so merging m items takes at most m − 1 comparisons and O(m) time. Because both lists are already sorted, the smallest remaining item is always at the front of one of them, and the merge never has to look further.
+
+---
+
+## Implementing Merge Sort
+
+Merging two halves within the same array is hard to do without overwriting items that haven't been placed yet, so the code uses a second array, `aux`, as large as the input. It's allocated once and reused by every merge, instead of creating new arrays at every level. The ranges are half-open: sorting [lo, hi) covers lo up to but not including hi, so its two halves are simply [lo, mid) and [mid, hi).
+
+```typescript
+// TypeScript
+function mergeSort(a: number[]): void {
+  const aux = new Array<number>(a.length);
+
+  // merges the sorted ranges a[lo..mid) and a[mid..hi)
+  const merge = (lo: number, mid: number, hi: number): void => {
+    for (let k = lo; k < hi; k++) aux[k] = a[k];
+    let i = lo;
+    let j = mid;
+    for (let k = lo; k < hi; k++) {
+      // on a tie, take from the left, which keeps the sort stable
+      if (j >= hi || (i < mid && aux[i] <= aux[j])) a[k] = aux[i++];
+      else a[k] = aux[j++];
+    }
+  };
+
+  // sorts a[lo..hi)
+  const sort = (lo: number, hi: number): void => {
+    if (hi - lo < 2) return; // zero or one item is already sorted
+    const mid = Math.floor((lo + hi) / 2);
+    sort(lo, mid);
+    sort(mid, hi);
+    merge(lo, mid, hi);
+  };
+
+  sort(0, a.length);
+}
+
+const nums = [5, 3, 8, 4, 2, 7, 1, 6];
+mergeSort(nums);
+console.log(nums); // [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```python
+# Python
+def merge_sort(a: list[int]) -> None:
+    aux = [0] * len(a)
+
+    # merges the sorted ranges a[lo:mid] and a[mid:hi]
+    def merge(lo: int, mid: int, hi: int) -> None:
+        aux[lo:hi] = a[lo:hi]
+        i, j = lo, mid
+        for k in range(lo, hi):
+            # on a tie, take from the left, which keeps the sort stable
+            if j >= hi or (i < mid and aux[i] <= aux[j]):
+                a[k] = aux[i]
+                i += 1
+            else:
+                a[k] = aux[j]
+                j += 1
+
+    # sorts a[lo:hi]
+    def sort(lo: int, hi: int) -> None:
+        if hi - lo < 2:
+            return  # zero or one item is already sorted
+        mid = (lo + hi) // 2
+        sort(lo, mid)
+        sort(mid, hi)
+        merge(lo, mid, hi)
+
+    sort(0, len(a))
+
+
+nums = [5, 3, 8, 4, 2, 7, 1, 6]
+merge_sort(nums)
+print(nums)  # [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class MergeSort {
+    static void mergeSort(int[] a) {
+        int[] aux = new int[a.length];
+        sort(a, aux, 0, a.length);
+    }
+
+    // sorts a[lo..hi)
+    private static void sort(int[] a, int[] aux, int lo, int hi) {
+        if (hi - lo < 2) return; // zero or one item is already sorted
+        int mid = lo + (hi - lo) / 2;
+        sort(a, aux, lo, mid);
+        sort(a, aux, mid, hi);
+        merge(a, aux, lo, mid, hi);
+    }
+
+    // merges the sorted ranges a[lo..mid) and a[mid..hi)
+    private static void merge(int[] a, int[] aux, int lo, int mid, int hi) {
+        System.arraycopy(a, lo, aux, lo, hi - lo);
+        int i = lo, j = mid;
+        for (int k = lo; k < hi; k++) {
+            // on a tie, take from the left, which keeps the sort stable
+            if (j >= hi || (i < mid && aux[i] <= aux[j])) a[k] = aux[i++];
+            else a[k] = aux[j++];
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 3, 8, 4, 2, 7, 1, 6};
+        mergeSort(nums);
+        System.out.println(Arrays.toString(nums)); // [1, 2, 3, 4, 5, 6, 7, 8]
+    }
+}
+```
+
+A few details:
+
+- The merge copies the range into `aux` first, then reads from `aux` and writes to `a`, so it can overwrite `a` freely
+- The condition takes from the left half when `j` has run out, or when the left item is no larger than the right one. Taking the left item on a tie keeps equal items in their original order, since everything in the left half came first. That's what makes merge sort stable. With `<` instead of `<=`, it wouldn't be
+- The Java version computes the midpoint as `lo + (hi - lo) / 2`, because `lo + hi` can overflow an `int` on arrays of more than about a billion items
+
+---
+
+## How the Recursion Unfolds
+
+On [5, 3, 8, 4, 2, 7, 1, 6], the splits go down to pairs, and the merges build the sorted array back up:
+
+```text
+5 3 8 4 2 7 1 6
+5 3 8 4 | 2 7 1 6
+5 3 | 8 4 | 2 7 | 1 6
+3 5 | 4 8 | 2 7 | 1 6
+3 4 5 8 | 1 2 6 7
+1 2 3 4 5 6 7 8
+```
+
+The first three lines show the splits. Each pair then splits into two single items, which are sorted by definition, and each line after that is one level of merging: single items into sorted pairs, pairs into sorted groups of four, and the two groups of four into the sorted array. The last merge is the one from the table above.
+
+The code doesn't actually go level by level. It finishes the whole left half before starting on the right. But the merges it performs are exactly these.
+
+---
+
+## Time and Space Complexity
+
+Each level of merging handles every item once, so it costs O(n). Halving the array again and again reaches single items after about log₂ n levels, so the total is O(n log n). In the terms of the [Master Theorem](/articles/divide-and-conquer), the running time is T(n) = 2T(n/2) + O(n), which solves to O(n log n).
+
+That bound doesn't depend on the input. The number of comparisons varies a little: merging [1, 2, 3, 4] with [5, 6, 7, 8] takes only four, because the left side runs out first. But the splitting and copying happen regardless, so merge sort takes Θ(n log n) on sorted, reversed, and random input alike. That makes it predictable, but not adaptive.
+
+The extra space is O(n) for `aux`, plus O(log n) for the recursion, since each call halves the range.
+
+---
+
+## Bottom-Up Merge Sort
+
+Merge sort doesn't need recursion. The bottom-up version starts with ranges of width 1 and merges each neighboring pair, then does the same with width 2, then 4, doubling until a single range covers the whole array. On the example, it performs exactly the merges in the diagram above, one level at a time.
+
+It runs in the same O(n log n) time and needs no recursion stack. A variation called natural merge sort starts from the runs that are already in order instead of from single items, so it does less work on partly sorted input. Timsort takes that idea much further.
+
+---
+
+## Where Merge Sort Is Used
+
+- Stable library sorts: Timsort, which Python, Java's object sorts, and V8 all use, is a merge sort at heart, and C++'s `std::stable_sort` is a merge sort too
+- Linked lists: merging two lists just relinks their nodes, so no `aux` array is needed. Merge sort also reads every list from front to back, so it never needs the random access that heapsort depends on and a linked list can't provide
+- External sorting: when the data is too large for memory, sort it in chunks that fit, write each chunk out as a sorted run, then merge the runs. Every run is read from start to finish, which suits disks and network storage
+- Counting inversions: during a merge, taking an item from the right half means it was smaller than every item still left in the left half, so it forms an [inversion](/articles/basic-sorting) with each of them. Adding up `mid - i` at each such step counts all the inversions in O(n log n)
+- Parallel sorting: the two halves are independent, so they can be sorted on different cores. Java's `Arrays.parallelSort` works this way
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Merge sort is faster on nearly sorted data. | Plain merge sort does the same splits and merges whatever the input, so it isn't adaptive. Natural merge sort and Timsort are. |
+| Merge sort needs a new array at every level of recursion. | A single `aux` array, allocated once, is enough for every merge. Implementations that create new arrays in every call work too, but they spend much more time allocating. |
+| Merge sort can't sort in place. | In-place merging is possible, but it's complicated and slower in practice. On linked lists, merge sort needs no extra array at all. |
+| Merge sort is automatically stable. | Only if a tie takes the item from the left half. Using `<` instead of `<=` in the merge breaks stability. |
+| Deep recursion makes merge sort risky on large arrays. | The recursion is only about log₂ n levels deep: 30 levels for a billion items. |
+| Merge sort is slower than quicksort, so it's rarely used. | It's the foundation of Timsort, the standard sort in Python and for objects in Java, and of `std::stable_sort` in C++. |
+
+---
+
+## Conclusion
+
+Merge sort splits the array in half, sorts each half, and merges them. Merging takes one pass, because the smallest remaining item is always at the front of one of the two sorted halves. With log₂ n levels of O(n) merging, it runs in O(n log n) on every input.
+
+It's stable as long as ties take from the left half, it needs O(n) extra memory for the merge, and it's at its best where other sorts struggle: on linked lists, on data that doesn't fit in memory, and in the stable sorts that standard libraries rely on.
+
+The next article covers quicksort, which also divides and conquers but does its work before the recursive calls rather than after, and sorts in place. See [Quicksort](/articles/quicksort).

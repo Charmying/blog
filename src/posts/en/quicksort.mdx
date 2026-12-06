@@ -1,0 +1,431 @@
+export const metadata = {
+  title: 'Quicksort',
+  date: '2026-12-07',
+  excerpt: 'How quicksort partitions an array around a pivot and sorts each side: partitioning step by step, a complete implementation with a random pivot, why the pivot decides between O(n log n) and O(n²), three-way partitioning for duplicates, quickselect for finding the k-th smallest item, and how libraries make quicksort safe. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Quicksort
+
+Quicksort picks one item, the pivot, and partitions the array around it: smaller items go to its left, the rest to its right, and the pivot lands in its final place. Then it sorts each side the same way. Tony Hoare came up with it in 1959, and more than sixty years later, its descendants are still how C++ and Java sort arrays of numbers.
+
+Like mergesort, it divides and conquers, but the work happens before the recursive calls instead of after: once both sides are sorted, there's nothing left to combine. It sorts in place, its inner loop is tiny, and on random data it's usually the fastest comparison sort there is. The catch is the pivot. Pivots that split the array evenly give O(n log n), and pivots that don't can give O(n²).
+
+This article covers partitioning step by step, a complete implementation with a random pivot, why the pivot matters so much, three-way partitioning for arrays with many duplicates, quickselect for finding the k-th smallest item without sorting, and how libraries make quicksort safe. It builds on [Divide and Conquer (with Master Theorem)](/articles/divide-and-conquer) and [Merge Sort](/articles/merge-sort).
+
+```mermaid
+mindmap
+    root((Quicksort))
+        Pivot
+        Partitioning
+            Lomuto Scheme
+            Three-Way Partitioning
+        Implementation
+        Complexity
+            Average Case
+            Worst Case
+        Random Pivots
+        Quickselect
+        Introsort
+        Common Misconceptions
+```
+
+- [The Idea](#the-idea)
+- [Partitioning](#partitioning)
+- [Implementing Quicksort](#implementing-quicksort)
+- [Why the Pivot Matters](#why-the-pivot-matters)
+- [Many Duplicates: Three-Way Partitioning](#many-duplicates-three-way-partitioning)
+- [Quickselect](#quickselect)
+- [Quicksort in Practice](#quicksort-in-practice)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Idea
+
+Quicksort follows the divide-and-conquer pattern too, with the work at the start:
+
+1. Pick a pivot
+2. Partition the range, so that items smaller than the pivot come before it and the rest come after it. The pivot is now in its final position
+3. Sort the two sides, recursively
+
+There's no merge step. Every item on the left is smaller than every item on the right, so once both sides are sorted, the whole range is sorted.
+
+---
+
+## Partitioning
+
+The simplest way to partition is the Lomuto scheme. The pivot sits at the end of the range, and a boundary called `store` marks where the next small item will go, so everything before `store` is smaller than the pivot. A scan goes through the other items, and each one that's smaller than the pivot is swapped to position `store`, which then moves one place right. At the end, the pivot is swapped into position `store`, between the two groups.
+
+Here's [5, 3, 8, 4, 2, 7, 1, 6] partitioned around its last item, 6:
+
+| Index | Item | Action | Array Afterward |
+| :--- | :--- | :--- | :--- |
+| 0 | 5 | Smaller: swap into position 0 | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 1 | 3 | Smaller: swap into position 1 | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 2 | 8 | Not smaller: skip | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 3 | 4 | Smaller: swap into position 2 | 5, 3, 4, 8, 2, 7, 1, 6 |
+| 4 | 2 | Smaller: swap into position 3 | 5, 3, 4, 2, 8, 7, 1, 6 |
+| 5 | 7 | Not smaller: skip | 5, 3, 4, 2, 8, 7, 1, 6 |
+| 6 | 1 | Smaller: swap into position 4 | 5, 3, 4, 2, 1, 7, 8, 6 |
+| End | 6 | Swap the pivot into position 5 | 5, 3, 4, 2, 1, 6, 8, 7 |
+
+The first two swaps exchange an item with itself, since no larger item has turned up yet. In the end, 6 sits at index 5, its place in the sorted array, with the five smaller items to its left and the two larger ones to its right. Neither side is sorted yet, but no item will ever need to cross the pivot again. Partitioning makes one pass, with n − 1 comparisons for n items.
+
+---
+
+## Implementing Quicksort
+
+The code picks a random pivot, swaps it to the end of the range, and then partitions exactly as above. Unlike in the merge sort code, ranges here include both ends, which is how quicksort is usually written: the pivot's final index p splits [lo, hi] into [lo, p − 1] and [p + 1, hi].
+
+```typescript
+// TypeScript
+// partitions a[lo..hi] around a random pivot and returns its final index
+function partition(a: number[], lo: number, hi: number): number {
+  const r = lo + Math.floor(Math.random() * (hi - lo + 1));
+  [a[r], a[hi]] = [a[hi], a[r]]; // move the pivot to the end
+  const pivot = a[hi];
+  let store = lo; // a[lo..store) holds the smaller items
+  for (let i = lo; i < hi; i++) {
+    if (a[i] < pivot) {
+      [a[i], a[store]] = [a[store], a[i]];
+      store++;
+    }
+  }
+  // put the pivot between the two groups
+  [a[store], a[hi]] = [a[hi], a[store]];
+  return store;
+}
+
+// sorts a[lo..hi], both ends included
+function quicksort(a: number[], lo = 0, hi = a.length - 1): void {
+  if (lo >= hi) return;
+  const p = partition(a, lo, hi);
+  quicksort(a, lo, p - 1);
+  quicksort(a, p + 1, hi);
+}
+
+const nums = [5, 3, 8, 4, 2, 7, 1, 6];
+quicksort(nums);
+console.log(nums); // [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```python
+# Python
+import random
+
+
+# partitions a[lo..hi] around a random pivot and returns its final index
+def partition(a: list[int], lo: int, hi: int) -> int:
+    r = random.randint(lo, hi)
+    a[r], a[hi] = a[hi], a[r]  # move the pivot to the end
+    pivot = a[hi]
+    store = lo  # a[lo..store) holds the smaller items
+    for i in range(lo, hi):
+        if a[i] < pivot:
+            a[i], a[store] = a[store], a[i]
+            store += 1
+    # put the pivot between the two groups
+    a[store], a[hi] = a[hi], a[store]
+    return store
+
+
+# sorts a[lo..hi], both ends included
+def quicksort(a: list[int], lo: int = 0, hi: int | None = None) -> None:
+    if hi is None:
+        hi = len(a) - 1
+    if lo >= hi:
+        return
+    p = partition(a, lo, hi)
+    quicksort(a, lo, p - 1)
+    quicksort(a, p + 1, hi)
+
+
+nums = [5, 3, 8, 4, 2, 7, 1, 6]
+quicksort(nums)
+print(nums)  # [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```java
+// Java
+import java.util.Arrays;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class Quicksort {
+    // partitions a[lo..hi] around a random pivot and returns its final index
+    static int partition(int[] a, int lo, int hi) {
+        int r = ThreadLocalRandom.current().nextInt(lo, hi + 1);
+        swap(a, r, hi); // move the pivot to the end
+        int pivot = a[hi];
+        int store = lo; // a[lo..store) holds the smaller items
+        for (int i = lo; i < hi; i++) {
+            if (a[i] < pivot) swap(a, i, store++);
+        }
+        // put the pivot between the two groups
+        swap(a, store, hi);
+        return store;
+    }
+
+    // sorts a[lo..hi], both ends included
+    static void quicksort(int[] a, int lo, int hi) {
+        if (lo >= hi) return;
+        int p = partition(a, lo, hi);
+        quicksort(a, lo, p - 1);
+        quicksort(a, p + 1, hi);
+    }
+
+    static void swap(int[] a, int i, int j) {
+        int tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 3, 8, 4, 2, 7, 1, 6};
+        quicksort(nums, 0, nums.length - 1);
+        System.out.println(Arrays.toString(nums)); // [1, 2, 3, 4, 5, 6, 7, 8]
+    }
+}
+```
+
+A few details:
+
+- Swapping the random pivot to the end turns it into the simple last-item case, so the partition loop doesn't care how the pivot was chosen
+- After partitioning, the pivot is never looked at again. Each recursive call handles one side, and a range with fewer than two items is already sorted
+- Partitioning swaps items across long distances, past others with equal keys, so quicksort isn't stable
+
+---
+
+## Why the Pivot Matters
+
+Each level of partitioning costs O(n) in total, so the running time depends on how many levels there are, and that depends on how evenly the pivots split their ranges.
+
+- When the pivot lands near the middle, each side is about half the size, the ranges shrink to single items after about log₂ n levels, and the sort takes O(n log n)
+- When the pivot is always the smallest or largest item, one side is empty and the other has everything else. That takes n levels and n(n − 1)/2 comparisons, which is O(n²)
+
+The split doesn't have to be perfect. Even if every pivot split its range 1 to 9, there would still be only O(log n) levels, and the sort would still be O(n log n). Only consistently lopsided splits are a problem.
+
+With a fixed rule such as "the last item is the pivot", the worst case happens on input that's already sorted, where the last item is always the largest. That's an unlucky input to fail on, since sorted and nearly sorted data is common. A random pivot fixes it. The order of the input no longer matters: as long as the keys are distinct, the expected running time is O(n log n). Many duplicate keys are a separate problem, covered below. The average number of comparisons grows like 2n ln n, which is about 1.39 n log₂ n. That's more comparisons than merge sort needs, but quicksort moves far less data, which is why it usually wins.
+
+A random pivot makes the worst case extremely unlikely, not impossible. The recursion depth follows the same rule: O(log n) in expectation, but O(n) in the worst case. The usual fix is to recurse into the smaller side and loop on the larger one. The smaller side is at most half the range, so the stack never gets deeper than log₂ n.
+
+---
+
+## Many Duplicates: Three-Way Partitioning
+
+The Lomuto scheme splits a range into items smaller than the pivot and everything else, so items equal to the pivot all land on one side. With many duplicates, that's a problem. On an array where every item is the same, every partition puts all the other items on the right, and quicksort takes O(n²). A random pivot doesn't help, because every choice of pivot is the same.
+
+Three-way partitioning splits the range into three groups instead: smaller than the pivot, equal to it, and larger. The equal group is already in its final place, so only the other two need sorting. The scan keeps three boundaries, `lt`, `i`, and `gt`, so that at every step:
+
+- `a[lo..lt)` holds items smaller than the pivot
+- `a[lt..i)` holds items equal to the pivot
+- `a[i..gt]` hasn't been examined yet
+- `a(gt..hi]` holds items larger than the pivot
+
+The next unexamined item, `a[i]`, goes to one of three places. A smaller item is swapped to `lt`, and both boundaries move right. A larger item is swapped to `gt`, and `gt` moves left, while `i` stays put, because the item that just arrived from `gt` hasn't been examined. An equal item stays where it is, and `i` moves on. The scan ends when `i` passes `gt`.
+
+On [3, 1, 3, 5, 2, 3, 4, 3] with pivot 3, partitioning gives [1, 2, 3, 3, 3, 3, 4, 5]. The four 3s end up together in the middle, and the recursion only has [1, 2] and [4, 5] left to sort. On an array of identical items, one pass finishes the job, in O(n).
+
+```typescript
+// TypeScript
+// sorts a[lo..hi], doing no more work on items equal to the pivot
+function threeWayQuicksort(a: number[], lo = 0, hi = a.length - 1): void {
+  if (lo >= hi) return;
+  const pivot = a[lo + Math.floor(Math.random() * (hi - lo + 1))];
+  // a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+  let lt = lo;
+  let i = lo;
+  let gt = hi;
+  while (i <= gt) {
+    if (a[i] < pivot) {
+      [a[lt], a[i]] = [a[i], a[lt]];
+      lt++;
+      i++;
+    } else if (a[i] > pivot) {
+      [a[i], a[gt]] = [a[gt], a[i]];
+      gt--;
+    } else {
+      i++;
+    }
+  }
+  threeWayQuicksort(a, lo, lt - 1);
+  threeWayQuicksort(a, gt + 1, hi);
+}
+
+const dups = [3, 1, 3, 5, 2, 3, 4, 3];
+threeWayQuicksort(dups);
+console.log(dups); // [1, 2, 3, 3, 3, 3, 4, 5]
+```
+
+```python
+# Python
+import random
+
+
+# sorts a[lo..hi], doing no more work on items equal to the pivot
+def three_way_quicksort(
+    a: list[int], lo: int = 0, hi: int | None = None
+) -> None:
+    if hi is None:
+        hi = len(a) - 1
+    if lo >= hi:
+        return
+    pivot = a[random.randint(lo, hi)]
+    # a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+    lt, i, gt = lo, lo, hi
+    while i <= gt:
+        if a[i] < pivot:
+            a[lt], a[i] = a[i], a[lt]
+            lt += 1
+            i += 1
+        elif a[i] > pivot:
+            a[i], a[gt] = a[gt], a[i]
+            gt -= 1
+        else:
+            i += 1
+    three_way_quicksort(a, lo, lt - 1)
+    three_way_quicksort(a, gt + 1, hi)
+
+
+dups = [3, 1, 3, 5, 2, 3, 4, 3]
+three_way_quicksort(dups)
+print(dups)  # [1, 2, 3, 3, 3, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class ThreeWayQuicksort {
+    // sorts a[lo..hi], doing no more work on items equal to the pivot
+    static void threeWayQuicksort(int[] a, int lo, int hi) {
+        if (lo >= hi) return;
+        int pivot = a[ThreadLocalRandom.current().nextInt(lo, hi + 1)];
+        // a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+        int lt = lo, i = lo, gt = hi;
+        while (i <= gt) {
+            if (a[i] < pivot) Quicksort.swap(a, lt++, i++);
+            else if (a[i] > pivot) Quicksort.swap(a, i, gt--);
+            else i++;
+        }
+        threeWayQuicksort(a, lo, lt - 1);
+        threeWayQuicksort(a, gt + 1, hi);
+    }
+
+    public static void main(String[] args) {
+        int[] dups = {3, 1, 3, 5, 2, 3, 4, 3};
+        threeWayQuicksort(dups, 0, dups.length - 1);
+        System.out.println(Arrays.toString(dups)); // [1, 2, 3, 3, 3, 3, 4, 5]
+    }
+}
+```
+
+This idea is often called the Dutch national flag problem, after Edsger Dijkstra's version of it with red, white, and blue items. Three-way quicksort costs a little more per item than the plain version, so it pays off when keys repeat often, such as sorting records by country or by status.
+
+---
+
+## Quickselect
+
+Sometimes you don't need the whole array sorted, just one item from it, such as the median or the 90th percentile. Partitioning already does most of that work. After a partition, the pivot sits at the index it would have in the sorted array. If that's the index you want, you're done. If not, the item you want is on one side, and the other side can be ignored.
+
+That's quickselect, which Hoare published alongside quicksort. Because it follows only one side, the work shrinks every round. With pivots near the middle, it's n + n/2 + n/4 and so on, which adds up to less than 2n, and random pivots keep the total O(n) on average. Like quicksort, it can take O(n²) with consistently bad pivots, which random pivots make extremely unlikely. This version reuses `partition` from above:
+
+```typescript
+// TypeScript
+// the k-th smallest item (k = 0 is the smallest); rearranges a
+function quickselect(a: number[], k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (true) {
+    const p = partition(a, lo, hi);
+    if (p === k) return a[p];
+    // keep only the side that contains index k
+    if (k < p) hi = p - 1;
+    else lo = p + 1;
+  }
+}
+
+console.log(quickselect([5, 3, 8, 4, 2, 7, 1, 6], 3)); // 4
+```
+
+```python
+# Python
+# the k-th smallest item (k = 0 is the smallest); rearranges a
+def quickselect(a: list[int], k: int) -> int:
+    lo, hi = 0, len(a) - 1
+    while True:
+        p = partition(a, lo, hi)
+        if p == k:
+            return a[p]
+        # keep only the side that contains index k
+        if k < p:
+            hi = p - 1
+        else:
+            lo = p + 1
+
+
+print(quickselect([5, 3, 8, 4, 2, 7, 1, 6], 3))  # 4
+```
+
+```java
+// Java
+public class Quickselect {
+    // the k-th smallest item (k = 0 is the smallest); rearranges a
+    static int quickselect(int[] a, int k) {
+        int lo = 0, hi = a.length - 1;
+        while (true) {
+            int p = Quicksort.partition(a, lo, hi);
+            if (p == k) return a[p];
+            // keep only the side that contains index k
+            if (k < p) hi = p - 1;
+            else lo = p + 1;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 3, 8, 4, 2, 7, 1, 6};
+        System.out.println(quickselect(nums, 3)); // 4
+    }
+}
+```
+
+The fourth smallest item, at index 3 in the sorted array, is 4. C++'s `std::nth_element` is a quickselect, and NumPy's `partition` uses one too. When a guaranteed O(n) worst case matters, the median-of-medians algorithm picks a pivot that's always reasonably central, at the cost of a larger constant.
+
+---
+
+## Quicksort in Practice
+
+Library quicksorts add a few refinements to the version above:
+
+- A better pivot: instead of one random item, take the median of several, such as the first, middle, and last items. Splits get more even, and sorted input becomes a good case instead of a bad one
+- An insertion sort cutoff: on ranges of a few dozen items or fewer, partitioning costs more than it saves, so those ranges go to [insertion sort](/articles/basic-sorting)
+- A bounded stack: recurse into the smaller side and loop on the larger one, as described above
+- A fallback for bad luck: introsort tracks the recursion depth, and if it passes about 2 log₂ n, it switches that range to heapsort. That guarantees O(n log n) and protects against inputs crafted to defeat a fixed pivot rule. C++'s `std::sort` works this way
+- Two pivots: Java's `Arrays.sort` for primitive types uses dual-pivot quicksort, which splits each range into three parts around two pivots
+
+Why is quicksort so fast in the first place? Partitioning scans the array sequentially, which suits CPU caches. Its inner loop is a comparison, an increment, and an occasional swap. And it sorts in place, with no copying into a second array.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Quicksort is O(n log n). | On average. Its worst case is O(n²). A random pivot makes the worst case extremely unlikely, and introsort removes it entirely. |
+| A random pivot guarantees O(n log n). | It makes O(n log n) the expected time for every input with distinct keys, but an unlucky run is still possible, just extremely improbable on large arrays. |
+| Sorted input is always the easiest case. | With the first or last item as the pivot, sorted input is the worst case, since every pivot is the smallest or largest item. |
+| Quicksort is stable. | Partitioning moves items across long distances, past others with equal keys, so their order isn't preserved. |
+| Quicksort needs no extra memory. | It needs a recursion stack: O(log n) if it always recurses into the smaller side, and up to O(n) otherwise. |
+| Duplicates don't affect quicksort. | With two-way partitioning, many equal keys push it toward O(n²). Three-way partitioning sets every copy of the pivot aside in one pass, so duplicates end up making it faster. |
+
+---
+
+## Conclusion
+
+Quicksort partitions a range around a pivot, which puts the pivot in its final place with smaller items to its left and the rest to its right, then sorts each side. It needs no merge step and sorts in place, and its sequential, tight inner loop usually makes it the fastest comparison sort in practice.
+
+Everything depends on the pivot. Even splits give O(n log n), and consistently lopsided ones give O(n²), which a fixed pivot rule hits on sorted input. A random pivot makes good splits the norm, three-way partitioning handles duplicates, and quickselect uses the same partition to find the k-th smallest item in O(n) on average.
+
+The next article covers heapsort, the algorithm introsort falls back on. It guarantees O(n log n) in place, using the max-heap from [Heap and Priority Queue](/articles/heap-and-priority-queue). See [Heapsort](/articles/heapsort).

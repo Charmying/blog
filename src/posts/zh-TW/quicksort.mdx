@@ -1,0 +1,431 @@
+export const metadata = {
+  title: '快速排序 Quick Sort',
+  date: '2026-12-07',
+  excerpt: '快速排序如何以基準分割陣列，再把兩邊各自排好：一步步示範分割、使用隨機基準的完整實作、為什麼基準決定了 O(n log n) 與 O(n²) 之間的差別、處理重複項目的三向分割、找出第 k 小項目的快速選擇，以及函式庫如何讓快速排序變得安全。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 快速排序 Quick Sort
+
+快速排序挑出一個項目當作基準 (pivot)，再以它為中心分割陣列：比較小的項目放到它左邊，其餘的放到右邊，而基準本身就落在最終的位置上。接著再用同樣的方法排序兩邊。Tony Hoare 在 1959 年想出了這個演算法，六十多年後的今天，C++ 與 Java 排序數字陣列的方法，仍然是它的後代。
+
+它和合併排序一樣採用分治法，但工作是在遞迴呼叫之前完成，而不是之後：兩邊都排好之後，就沒有任何東西需要合併了。它是原地排序，內層迴圈非常精簡，在隨機資料上通常是最快的比較排序。問題出在基準：能把陣列分得平均的基準會得到 O(n log n)，分不平均的則可能得到 O(n²)。
+
+本文涵蓋一步步示範分割、使用隨機基準的完整實作、基準為什麼如此重要、處理大量重複項目的三向分割、不必排序就能找出第 k 小項目的快速選擇，以及函式庫如何讓快速排序變得安全。內容建立在 [分治法 (含 Master Theorem)](/articles/divide-and-conquer) 與 [合併排序 Merge Sort](/articles/merge-sort) 之上。
+
+```mermaid
+mindmap
+    root((快速排序))
+        基準
+        分割
+            Lomuto 分割法
+            三向分割
+        實作
+        複雜度
+            平均情況
+            最壞情況
+        隨機基準
+        快速選擇
+        內省排序
+        常見誤解
+```
+
+- [基本概念](#基本概念)
+- [分割](#分割)
+- [實作快速排序](#實作快速排序)
+- [基準為什麼重要](#基準為什麼重要)
+- [大量重複項目：三向分割](#大量重複項目三向分割)
+- [快速選擇](#快速選擇)
+- [實務上的快速排序](#實務上的快速排序)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 基本概念
+
+快速排序同樣遵循分治法的模式，只是把工作放在一開始：
+
+1. 挑出一個基準
+2. 分割範圍，讓比基準小的項目排在它前面，其餘的排在它後面。這時基準就已經在它的最終位置上
+3. 用遞迴把兩邊各自排好
+
+這裡沒有合併的步驟。左邊的每個項目都比右邊的每個項目小，所以兩邊都排好之後，整個範圍也就排好了。
+
+---
+
+## 分割
+
+最簡單的分割方法是 Lomuto 分割法。基準放在範圍的最後面，一個稱為 `store` 的邊界標示下一個小項目要放的位置，所以 `store` 之前的每個項目都比基準小。接著依序掃過其他項目，每遇到一個比基準小的項目，就把它交換到 `store` 的位置，再把 `store` 往右移一格。最後，把基準交換到 `store` 的位置，夾在兩群項目之間。
+
+下面是以最後一個項目 6 為基準，分割 [5, 3, 8, 4, 2, 7, 1, 6] 的過程：
+
+| 索引 | 項目 | 動作 | 之後的陣列 |
+| :--- | :--- | :--- | :--- |
+| 0 | 5 | 比較小：交換到位置 0 | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 1 | 3 | 比較小：交換到位置 1 | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 2 | 8 | 不比較小：跳過 | 5, 3, 8, 4, 2, 7, 1, 6 |
+| 3 | 4 | 比較小：交換到位置 2 | 5, 3, 4, 8, 2, 7, 1, 6 |
+| 4 | 2 | 比較小：交換到位置 3 | 5, 3, 4, 2, 8, 7, 1, 6 |
+| 5 | 7 | 不比較小：跳過 | 5, 3, 4, 2, 8, 7, 1, 6 |
+| 6 | 1 | 比較小：交換到位置 4 | 5, 3, 4, 2, 1, 7, 8, 6 |
+| 結束 | 6 | 把基準交換到位置 5 | 5, 3, 4, 2, 1, 6, 8, 7 |
+
+前兩次交換都是項目和自己交換，因為還沒遇到任何比較大的項目。最後，6 落在索引 5，也就是它在排好的陣列中的位置，左邊是五個比較小的項目，右邊是兩個比較大的項目。兩邊都還沒排好，但從此不會再有任何項目需要越過基準。分割只需要掃過一遍，n 個項目需要 n − 1 次比較。
+
+---
+
+## 實作快速排序
+
+程式碼隨機挑出一個基準，把它交換到範圍的最後面，接著就照上面的方法分割。和合併排序的程式碼不同，這裡的範圍包含兩端，這也是快速排序一般的寫法：基準的最終索引 p，會把 [lo, hi] 分成 [lo, p − 1] 與 [p + 1, hi]。
+
+```typescript
+// TypeScript
+// 以隨機基準分割 a[lo..hi]，並回傳基準的最終索引
+function partition(a: number[], lo: number, hi: number): number {
+  const r = lo + Math.floor(Math.random() * (hi - lo + 1));
+  [a[r], a[hi]] = [a[hi], a[r]]; // 把基準移到最後面
+  const pivot = a[hi];
+  let store = lo; // a[lo..store) 存放比較小的項目
+  for (let i = lo; i < hi; i++) {
+    if (a[i] < pivot) {
+      [a[i], a[store]] = [a[store], a[i]];
+      store++;
+    }
+  }
+  // 把基準放到兩群項目之間
+  [a[store], a[hi]] = [a[hi], a[store]];
+  return store;
+}
+
+// 排序 a[lo..hi]，包含兩端
+function quicksort(a: number[], lo = 0, hi = a.length - 1): void {
+  if (lo >= hi) return;
+  const p = partition(a, lo, hi);
+  quicksort(a, lo, p - 1);
+  quicksort(a, p + 1, hi);
+}
+
+const nums = [5, 3, 8, 4, 2, 7, 1, 6];
+quicksort(nums);
+console.log(nums); // [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```python
+# Python
+import random
+
+
+# 以隨機基準分割 a[lo..hi]，並回傳基準的最終索引
+def partition(a: list[int], lo: int, hi: int) -> int:
+    r = random.randint(lo, hi)
+    a[r], a[hi] = a[hi], a[r]  # 把基準移到最後面
+    pivot = a[hi]
+    store = lo  # a[lo..store) 存放比較小的項目
+    for i in range(lo, hi):
+        if a[i] < pivot:
+            a[i], a[store] = a[store], a[i]
+            store += 1
+    # 把基準放到兩群項目之間
+    a[store], a[hi] = a[hi], a[store]
+    return store
+
+
+# 排序 a[lo..hi]，包含兩端
+def quicksort(a: list[int], lo: int = 0, hi: int | None = None) -> None:
+    if hi is None:
+        hi = len(a) - 1
+    if lo >= hi:
+        return
+    p = partition(a, lo, hi)
+    quicksort(a, lo, p - 1)
+    quicksort(a, p + 1, hi)
+
+
+nums = [5, 3, 8, 4, 2, 7, 1, 6]
+quicksort(nums)
+print(nums)  # [1, 2, 3, 4, 5, 6, 7, 8]
+```
+
+```java
+// Java
+import java.util.Arrays;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class Quicksort {
+    // 以隨機基準分割 a[lo..hi]，並回傳基準的最終索引
+    static int partition(int[] a, int lo, int hi) {
+        int r = ThreadLocalRandom.current().nextInt(lo, hi + 1);
+        swap(a, r, hi); // 把基準移到最後面
+        int pivot = a[hi];
+        int store = lo; // a[lo..store) 存放比較小的項目
+        for (int i = lo; i < hi; i++) {
+            if (a[i] < pivot) swap(a, i, store++);
+        }
+        // 把基準放到兩群項目之間
+        swap(a, store, hi);
+        return store;
+    }
+
+    // 排序 a[lo..hi]，包含兩端
+    static void quicksort(int[] a, int lo, int hi) {
+        if (lo >= hi) return;
+        int p = partition(a, lo, hi);
+        quicksort(a, lo, p - 1);
+        quicksort(a, p + 1, hi);
+    }
+
+    static void swap(int[] a, int i, int j) {
+        int tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 3, 8, 4, 2, 7, 1, 6};
+        quicksort(nums, 0, nums.length - 1);
+        System.out.println(Arrays.toString(nums)); // [1, 2, 3, 4, 5, 6, 7, 8]
+    }
+}
+```
+
+幾個細節：
+
+- 把隨機挑出的基準交換到最後面，就變成了以最後一個項目為基準的簡單情況，所以分割的迴圈完全不必在意基準是怎麼選的
+- 分割之後，基準就再也不會被看到。每個遞迴呼叫各自處理一邊，而少於兩個項目的範圍本身就已經排好
+- 分割會讓項目做長距離的交換，越過鍵相等的其他項目，所以快速排序不穩定
+
+---
+
+## 基準為什麼重要
+
+每一層分割的總成本是 O(n)，所以執行時間取決於總共有幾層，而這又取決於基準能把範圍分得多平均。
+
+- 基準落在中間附近時，兩邊大約各占一半，範圍大約在 log₂ n 層之後就會縮小到單一項目，整個排序需要 O(n log n)
+- 基準永遠是最小或最大的項目時，一邊是空的，另一邊則是其餘所有項目。這需要 n 層與 n(n − 1)/2 次比較，也就是 O(n²)
+
+分割不必完美。即使每個基準都把範圍分成 1 比 9，層數仍然只有 O(log n)，排序也仍然是 O(n log n)。只有持續嚴重失衡的分割才會造成問題。
+
+如果採用「以最後一個項目為基準」這種固定的規則，最壞情況就會發生在已經排好的輸入上，因為最後一個項目永遠是最大的。偏偏在這種輸入上變慢特別麻煩，因為排好與幾乎排好的資料非常常見。隨機基準解決了這個問題。輸入的順序不再有影響：只要鍵互不相同，期望的執行時間就是 O(n log n)。大量重複的鍵則是另一個問題，後面會介紹。平均比較次數的成長速度和 2n ln n 相同，大約是 1.39 n log₂ n。這比合併排序需要的比較次數多，但快速排序搬動的資料少得多，這就是它通常比較快的原因。
+
+隨機基準讓最壞情況極不可能發生，但並非不可能。遞迴深度也一樣：期望值是 O(log n)，最壞情況卻是 O(n)。常見的解法是遞迴處理比較小的一邊，再用迴圈處理比較大的一邊。比較小的一邊最多只有範圍的一半，所以堆疊的深度永遠不會超過 log₂ n。
+
+---
+
+## 大量重複項目：三向分割
+
+Lomuto 分割法把範圍分成「比基準小」與「其餘」兩部分，所以和基準相等的項目全都會落在同一邊。重複的項目很多時，這就成了問題。在每個項目都相同的陣列上，每次分割都會把其他所有項目放到右邊，快速排序就需要 O(n²)。隨機基準也幫不上忙，因為不管選哪個當基準都一樣。
+
+三向分割 (three-way partitioning) 則把範圍分成三群：比基準小、和基準相等，以及比基準大。相等的那一群已經在最終位置上，所以只有另外兩群需要排序。掃描時維持三個邊界 `lt`、`i` 與 `gt`，讓每一步都滿足：
+
+- `a[lo..lt)` 存放比基準小的項目
+- `a[lt..i)` 存放和基準相等的項目
+- `a[i..gt]` 還沒檢查過
+- `a(gt..hi]` 存放比基準大的項目
+
+下一個還沒檢查的項目 `a[i]`，會被送到三個地方之一。比較小的項目交換到 `lt`，兩個邊界都往右移。比較大的項目交換到 `gt`，`gt` 往左移，而 `i` 留在原地，因為剛從 `gt` 換過來的項目還沒檢查過。相等的項目留在原處，`i` 繼續往前。當 `i` 越過 `gt` 時，掃描就結束了。
+
+以 3 為基準分割 [3, 1, 3, 5, 2, 3, 4, 3]，會得到 [1, 2, 3, 3, 3, 3, 4, 5]。四個 3 聚集在中間，遞迴只剩下 [1, 2] 與 [4, 5] 需要排序。在所有項目都相同的陣列上，掃一遍就完成了，只要 O(n)。
+
+```typescript
+// TypeScript
+// 排序 a[lo..hi]，和基準相等的項目不再多做任何工作
+function threeWayQuicksort(a: number[], lo = 0, hi = a.length - 1): void {
+  if (lo >= hi) return;
+  const pivot = a[lo + Math.floor(Math.random() * (hi - lo + 1))];
+  // a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+  let lt = lo;
+  let i = lo;
+  let gt = hi;
+  while (i <= gt) {
+    if (a[i] < pivot) {
+      [a[lt], a[i]] = [a[i], a[lt]];
+      lt++;
+      i++;
+    } else if (a[i] > pivot) {
+      [a[i], a[gt]] = [a[gt], a[i]];
+      gt--;
+    } else {
+      i++;
+    }
+  }
+  threeWayQuicksort(a, lo, lt - 1);
+  threeWayQuicksort(a, gt + 1, hi);
+}
+
+const dups = [3, 1, 3, 5, 2, 3, 4, 3];
+threeWayQuicksort(dups);
+console.log(dups); // [1, 2, 3, 3, 3, 3, 4, 5]
+```
+
+```python
+# Python
+import random
+
+
+# 排序 a[lo..hi]，和基準相等的項目不再多做任何工作
+def three_way_quicksort(
+    a: list[int], lo: int = 0, hi: int | None = None
+) -> None:
+    if hi is None:
+        hi = len(a) - 1
+    if lo >= hi:
+        return
+    pivot = a[random.randint(lo, hi)]
+    # a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+    lt, i, gt = lo, lo, hi
+    while i <= gt:
+        if a[i] < pivot:
+            a[lt], a[i] = a[i], a[lt]
+            lt += 1
+            i += 1
+        elif a[i] > pivot:
+            a[i], a[gt] = a[gt], a[i]
+            gt -= 1
+        else:
+            i += 1
+    three_way_quicksort(a, lo, lt - 1)
+    three_way_quicksort(a, gt + 1, hi)
+
+
+dups = [3, 1, 3, 5, 2, 3, 4, 3]
+three_way_quicksort(dups)
+print(dups)  # [1, 2, 3, 3, 3, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+import java.util.concurrent.ThreadLocalRandom;
+
+public class ThreeWayQuicksort {
+    // 排序 a[lo..hi]，和基準相等的項目不再多做任何工作
+    static void threeWayQuicksort(int[] a, int lo, int hi) {
+        if (lo >= hi) return;
+        int pivot = a[ThreadLocalRandom.current().nextInt(lo, hi + 1)];
+        // a[lo..lt) < pivot, a[lt..i) == pivot, a(gt..hi] > pivot
+        int lt = lo, i = lo, gt = hi;
+        while (i <= gt) {
+            if (a[i] < pivot) Quicksort.swap(a, lt++, i++);
+            else if (a[i] > pivot) Quicksort.swap(a, i, gt--);
+            else i++;
+        }
+        threeWayQuicksort(a, lo, lt - 1);
+        threeWayQuicksort(a, gt + 1, hi);
+    }
+
+    public static void main(String[] args) {
+        int[] dups = {3, 1, 3, 5, 2, 3, 4, 3};
+        threeWayQuicksort(dups, 0, dups.length - 1);
+        System.out.println(Arrays.toString(dups)); // [1, 2, 3, 3, 3, 3, 4, 5]
+    }
+}
+```
+
+這個概念通常稱為荷蘭國旗問題 (Dutch national flag problem)，名稱來自 Edsger Dijkstra 以紅、白、藍三種顏色的項目所描述的版本。三向快速排序處理每個項目的成本比一般版本稍高，所以在鍵經常重複時最划算，例如依國家或狀態排序紀錄。
+
+---
+
+## 快速選擇
+
+有時候你不需要把整個陣列排好，只需要其中一個項目，例如中位數或第 90 百分位數。分割已經完成了大部分的工作。分割之後，基準所在的索引，就是它在排好的陣列中的索引。如果那正是你要的索引，就完成了；如果不是，你要的項目一定在其中一邊，另一邊可以直接忽略。
+
+這就是快速選擇 (quickselect)，Hoare 和快速排序一起發表了它。因為它只沿著一邊繼續，每一輪的工作量都會縮小。如果基準都落在中間附近，就是 n + n/2 + n/4，依此類推，加起來少於 2n；而隨機基準讓總工作量平均維持在 O(n)。和快速排序一樣，持續拿到很差的基準時，它也可能需要 O(n²)，而隨機基準讓這種情況極不可能發生。下面的版本重複使用上面的 `partition`：
+
+```typescript
+// TypeScript
+// 第 k 小的項目 (k = 0 是最小的)；會重新排列 a
+function quickselect(a: number[], k: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (true) {
+    const p = partition(a, lo, hi);
+    if (p === k) return a[p];
+    // 只保留包含索引 k 的那一邊
+    if (k < p) hi = p - 1;
+    else lo = p + 1;
+  }
+}
+
+console.log(quickselect([5, 3, 8, 4, 2, 7, 1, 6], 3)); // 4
+```
+
+```python
+# Python
+# 第 k 小的項目 (k = 0 是最小的)；會重新排列 a
+def quickselect(a: list[int], k: int) -> int:
+    lo, hi = 0, len(a) - 1
+    while True:
+        p = partition(a, lo, hi)
+        if p == k:
+            return a[p]
+        # 只保留包含索引 k 的那一邊
+        if k < p:
+            hi = p - 1
+        else:
+            lo = p + 1
+
+
+print(quickselect([5, 3, 8, 4, 2, 7, 1, 6], 3))  # 4
+```
+
+```java
+// Java
+public class Quickselect {
+    // 第 k 小的項目 (k = 0 是最小的)；會重新排列 a
+    static int quickselect(int[] a, int k) {
+        int lo = 0, hi = a.length - 1;
+        while (true) {
+            int p = Quicksort.partition(a, lo, hi);
+            if (p == k) return a[p];
+            // 只保留包含索引 k 的那一邊
+            if (k < p) hi = p - 1;
+            else lo = p + 1;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {5, 3, 8, 4, 2, 7, 1, 6};
+        System.out.println(quickselect(nums, 3)); // 4
+    }
+}
+```
+
+第四小的項目，也就是排好的陣列中索引 3 的項目，是 4。C++ 的 `std::nth_element` 就是一種快速選擇，NumPy 的 `partition` 也使用它。如果需要保證最壞情況也是 O(n)，中位數的中位數 (median of medians) 演算法挑出的基準永遠都相當居中，代價是常數比較大。
+
+---
+
+## 實務上的快速排序
+
+函式庫中的快速排序，會在上面的版本之外加上幾項改良：
+
+- 更好的基準：不只隨機挑一個項目，而是取好幾個項目的中位數，例如第一個、中間與最後一個項目。分割會更平均，排好的輸入也從壞的情況變成好的情況
+- 改用插入排序的門檻：範圍只有幾十個項目或更少時，分割的成本大於它省下的成本，所以這些範圍交給 [插入排序](/articles/basic-sorting) 處理
+- 有上限的堆疊：如前面所說，遞迴處理比較小的一邊，再用迴圈處理比較大的一邊
+- 運氣不好時的備案：內省排序會追蹤遞迴深度，一旦超過大約 2 log₂ n，就把那個範圍改用堆積排序處理。這保證了 O(n log n)，也能防範專門設計來擊敗固定基準規則的輸入。C++ 的 `std::sort` 就是這樣運作的
+- 兩個基準：Java 對基本型別使用的 `Arrays.sort` 採用雙基準快速排序，以兩個基準把每個範圍分成三部分
+
+快速排序為什麼這麼快？分割是依序掃過陣列，這很適合 CPU 的快取。它的內層迴圈只有一次比較、一次遞增，以及偶爾的一次交換。而且它是原地排序，不需要把資料複製到第二個陣列。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 快速排序是 O(n log n)。 | 那是平均情況，它的最壞情況是 O(n²)。隨機基準讓最壞情況極不可能發生，內省排序則徹底消除了它。 |
+| 隨機基準保證 O(n log n)。 | 只要鍵互不相同，它就讓每一種輸入的期望時間都是 O(n log n)，但運氣不好的執行仍然可能發生，只是在大型陣列上機率極低。 |
+| 排好的輸入永遠是最簡單的情況。 | 以第一個或最後一個項目為基準時，排好的輸入反而是最壞情況，因為每個基準都是最小或最大的項目。 |
+| 快速排序是穩定的。 | 分割會讓項目做長距離的移動，越過鍵相等的其他項目，所以它們的順序無法維持。 |
+| 快速排序完全不需要額外的記憶體。 | 它需要遞迴堆疊：如果總是遞迴處理比較小的一邊，需要 O(log n)，否則最多需要 O(n)。 |
+| 重複的項目不會影響快速排序。 | 使用雙向分割時，大量相等的鍵會讓它趨近 O(n²)。三向分割一次掃描就能把基準的所有副本放到定位，所以重複的項目反而讓它更快。 |
+
+---
+
+## 總結
+
+快速排序以基準分割一個範圍，讓基準落在最終的位置上，左邊是比較小的項目，右邊是其餘的項目，接著再把兩邊各自排好。它不需要合併的步驟，又是原地排序，依序掃描而精簡的內層迴圈，讓它在實務上通常是最快的比較排序。
+
+一切都取決於基準。平均的分割得到 O(n log n)，持續失衡的分割則得到 O(n²)，而固定的基準規則在排好的輸入上就會遇到這種情況。隨機基準讓好的分割成為常態，三向分割處理重複的項目，快速選擇則用同樣的分割，平均在 O(n) 內找出第 k 小的項目。
+
+下一篇介紹堆積排序，也就是內省排序的備案。它利用 [堆積與優先佇列 Heap & Priority Queue](/articles/heap-and-priority-queue) 中的最大堆積，保證原地完成的 O(n log n)。詳見下一篇：[堆積排序 Heap Sort](/articles/heapsort)。

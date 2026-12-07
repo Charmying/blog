@@ -1,0 +1,270 @@
+export const metadata = {
+  title: 'Heapsort',
+  date: '2026-12-08',
+  excerpt: 'How heapsort turns an array into a max-heap and then removes the largest item again and again: why it uses a max-heap, building the heap in O(n), the sorting phase step by step, a complete implementation, why it guarantees O(n log n) with O(1) extra memory but isn\'t stable, and where it\'s used. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Heapsort
+
+Heapsort sorts an array by turning it into a max-heap and then removing the largest item again and again. Each removal moves the largest remaining item to the end of the heap, which is exactly where it belongs in the sorted array, and the heap shrinks by one. The same array holds both the heap and the sorted part, so heapsort needs no extra memory. J. W. J. Williams published it in 1964, introducing the binary heap to make it work, and Robert Floyd found the faster way to build the heap the same year.
+
+Among the comparison sorts in this series, heapsort is the only one that guarantees O(n log n) and also sorts in place. It isn't stable, and on real hardware it's usually slower than quicksort, so it's most often used as a safety net: introsort switches to it when quicksort's recursion gets too deep.
+
+This article covers why heapsort uses a max-heap, building the heap in O(n), the sorting phase step by step, a complete implementation, its running time, why it isn't stable, and where it's used. It builds on [Heap and Priority Queue](/articles/heap-and-priority-queue), which covers the heap property, the array layout, and sifting down in detail.
+
+```mermaid
+mindmap
+    root((Heapsort))
+        Max-Heap
+        Building the Heap
+            Bottom Up
+            Linear Time
+        Sorting Phase
+            Root to the End
+            Sift Down
+        Implementation
+        Complexity
+        Stability
+        Heapsort in Practice
+        Common Misconceptions
+```
+
+- [The Idea](#the-idea)
+- [Building a Max-Heap](#building-a-max-heap)
+- [The Sorting Phase](#the-sorting-phase)
+- [Implementing Heapsort](#implementing-heapsort)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Why Heapsort Isn't Stable](#why-heapsort-isnt-stable)
+- [Heapsort in Practice](#heapsort-in-practice)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Idea
+
+A max-heap stored in an array keeps its largest item at index 0, and the item at index i has its children at indexes 2i + 1 and 2i + 2. Heapsort works in two phases:
+
+1. Rearrange the array into a max-heap
+2. Swap the root, the largest item in the heap, with the last item in the heap. Shrink the heap by one, so the old root is now outside it, and sift the new root down to restore the heap. Repeat until one item is left
+
+During the second phase, the array is split in two: a heap on the left that keeps shrinking, and a sorted part on the right that keeps growing. When the heap is down to a single item, the whole array is sorted.
+
+Why a max-heap, when the result is in ascending order? The largest item belongs at the end, and the end of the heap is exactly the slot that frees up each time the heap shrinks. A min-heap would hand out the smallest item first, but there'd be no free slot at the front to put it in.
+
+---
+
+## Building a Max-Heap
+
+Here's [4, 10, 3, 5, 1, 8] drawn as a tree, with index 0 at the root and each level filled from left to right:
+
+```text
+      4
+    /   \
+   10    3
+  / \   /
+ 5   1 8
+```
+
+The leaves, 5, 1, and 8, are already heaps of one item each. The build works from the bottom up: starting from the last item that has a child, at index n/2 − 1, it sifts each item down until it's no smaller than its children, then moves back toward the root.
+
+- Index 2, item 3: its child 8 is larger, so they swap, giving [4, 10, 8, 5, 1, 3]
+- Index 1, item 10: its children 5 and 1 are both smaller, so it stays
+- Index 0, item 4: its larger child, 10, moves up. At index 1, 4's larger child is now 5, which moves up too. That gives [10, 5, 8, 4, 1, 3]
+
+```text
+      10
+    /   \
+   5     8
+  / \   /
+ 4   1 3
+```
+
+Every parent is now at least as large as its children, and the largest item, 10, is at the root. Building a heap this way takes O(n) time, not O(n log n): most items are near the bottom and can only sift down a short way. [Heap and Priority Queue](/articles/heap-and-priority-queue) has the full argument.
+
+---
+
+## The Sorting Phase
+
+Each step swaps the root with the last item in the heap, shrinks the heap by one, and sifts the new root down:
+
+| Step | Moved to the End | Heap Afterward | Sorted Part |
+| :--- | :--- | :--- | :--- |
+| 1 | 10 | 8, 5, 3, 4, 1 | 10 |
+| 2 | 8 | 5, 4, 3, 1 | 8, 10 |
+| 3 | 5 | 4, 1, 3 | 5, 8, 10 |
+| 4 | 4 | 3, 1 | 4, 5, 8, 10 |
+| 5 | 3 | 1 | 3, 4, 5, 8, 10 |
+
+In step 1, 10 swaps places with 3, the last item in the heap, and the heap shrinks to five items. Then 3 sifts down: its larger child is 8, so they swap. At index 2, 3 has no children left inside the heap, and it stops there. The heap's largest item, 8, is at the root again, ready for step 2.
+
+After five steps, the heap holds only 1, and the array is [1, 3, 4, 5, 8, 10].
+
+---
+
+## Implementing Heapsort
+
+```typescript
+// TypeScript
+function heapsort(a: number[]): void {
+  const n = a.length;
+  // build a max-heap, sifting down every item that has a child
+  for (let i = Math.floor(n / 2) - 1; i >= 0; i--) siftDown(a, i, n);
+  for (let end = n - 1; end > 0; end--) {
+    [a[0], a[end]] = [a[end], a[0]]; // the largest item goes to a[end]
+    siftDown(a, 0, end); // restore the heap in a[0..end)
+  }
+}
+
+// moves a[i] down until it's no smaller than its children in a[0..n)
+function siftDown(a: number[], i: number, n: number): void {
+  while (true) {
+    const left = 2 * i + 1;
+    if (left >= n) return; // no children
+    const right = left + 1;
+    const larger = right < n && a[right] > a[left] ? right : left;
+    if (a[i] >= a[larger]) return;
+    [a[i], a[larger]] = [a[larger], a[i]];
+    i = larger;
+  }
+}
+
+const nums = [4, 10, 3, 5, 1, 8];
+heapsort(nums);
+console.log(nums); // [1, 3, 4, 5, 8, 10]
+```
+
+```python
+# Python
+def heapsort(a: list[int]) -> None:
+    n = len(a)
+    # build a max-heap, sifting down every item that has a child
+    for i in range(n // 2 - 1, -1, -1):
+        sift_down(a, i, n)
+    for end in range(n - 1, 0, -1):
+        a[0], a[end] = a[end], a[0]  # the largest item goes to a[end]
+        sift_down(a, 0, end)  # restore the heap in a[0:end]
+
+
+# moves a[i] down until it's no smaller than its children in a[0:n]
+def sift_down(a: list[int], i: int, n: int) -> None:
+    while True:
+        left = 2 * i + 1
+        if left >= n:
+            return  # no children
+        right = left + 1
+        larger = right if right < n and a[right] > a[left] else left
+        if a[i] >= a[larger]:
+            return
+        a[i], a[larger] = a[larger], a[i]
+        i = larger
+
+
+nums = [4, 10, 3, 5, 1, 8]
+heapsort(nums)
+print(nums)  # [1, 3, 4, 5, 8, 10]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class Heapsort {
+    static void heapsort(int[] a) {
+        int n = a.length;
+        // build a max-heap, sifting down every item that has a child
+        for (int i = n / 2 - 1; i >= 0; i--) siftDown(a, i, n);
+        for (int end = n - 1; end > 0; end--) {
+            swap(a, 0, end); // the largest item goes to a[end]
+            siftDown(a, 0, end); // restore the heap in a[0..end)
+        }
+    }
+
+    // moves a[i] down until it's no smaller than its children in a[0..n)
+    static void siftDown(int[] a, int i, int n) {
+        while (true) {
+            int left = 2 * i + 1;
+            if (left >= n) return; // no children
+            int right = left + 1;
+            int larger = right < n && a[right] > a[left] ? right : left;
+            if (a[i] >= a[larger]) return;
+            swap(a, i, larger);
+            i = larger;
+        }
+    }
+
+    static void swap(int[] a, int i, int j) {
+        int tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {4, 10, 3, 5, 1, 8};
+        heapsort(nums);
+        System.out.println(Arrays.toString(nums)); // [1, 3, 4, 5, 8, 10]
+    }
+}
+```
+
+A few details:
+
+- `siftDown` takes the heap's size as a parameter, so during the sorting phase it never looks at the sorted part, even though it's in the same array
+- The build loop starts at index n/2 − 1, the last item with a child. Every item after it is a leaf, which has nothing to sift down past
+- Nothing is recursive, so heapsort needs only O(1) extra memory
+
+---
+
+## Time and Space Complexity
+
+| Phase | Work | Time |
+| :--- | :--- | :--- |
+| Build the heap | One sift-down per item with a child | O(n) |
+| Sort | n − 1 swaps, each followed by a sift-down | O(n log n) |
+| Total | | O(n log n) |
+
+A sift-down goes at most from the root to a leaf, about log₂ n levels, and the sorting phase does n − 1 of them. That's O(n log n) in the worst case, and also on average, since most sift-downs go nearly all the way: the item swapped to the root came from the bottom of the heap and tends to be small. At each level, a sift-down compares the two children and then the larger child with the item, so heapsort makes up to about 2n log₂ n comparisons, roughly twice as many as merge sort.
+
+Heapsort isn't adaptive. Even an array that's already sorted gets rearranged into a heap first, which scrambles it, and then it's sorted again. The only extra memory is a few variables, O(1).
+
+---
+
+## Why Heapsort Isn't Stable
+
+The swap in the sorting phase moves the root straight to the end of the heap, jumping over everything in between, including items with equal keys. Even two items are enough to show it. Sorting [2a, 2b]: the build changes nothing, since 2a is no smaller than its child. The first and only step then swaps the root with the last item, which gives [2b, 2a], and the two 2s have traded places.
+
+There's no cheap fix. Heapsort's long jumps are what let it work in place, and they're also what break stability.
+
+---
+
+## Heapsort in Practice
+
+- Introsort's fallback: introsort, the algorithm behind `std::sort` in C++, starts with quicksort and switches to heapsort for any range where the recursion gets too deep, which guarantees O(n log n) without an extra array
+- Tight memory and hard limits: heapsort needs O(1) extra memory, no recursion, and has no bad inputs, which suits embedded systems and kernels. The Linux kernel's general-purpose `sort()` function is a heapsort for these reasons
+- Partial sorting: stopping the sorting phase after k steps leaves the k largest items, in order, at the end of the array, in O(n + k log n) time. C++'s `std::partial_sort` is built on a heap
+
+On typical hardware, heapsort is slower than quicksort even though both are O(n log n). A sift-down jumps from index i to 2i + 1, so after the first few levels, every step lands in a different part of memory, which defeats the CPU cache. It also makes more comparisons than quicksort or merge sort. That's why heapsort usually serves as a guarantee rather than as the first choice.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Heapsort needs a separate heap. | It builds the heap inside the array it's sorting, so it needs only O(1) extra memory. |
+| Building the heap takes O(n log n). | Building it bottom-up takes O(n). Only the sorting phase takes O(n log n). |
+| Heapsort uses a min-heap to sort in ascending order. | It uses a max-heap, so each step can move the largest remaining item into the slot the shrinking heap just gave up. |
+| Heapsort is stable. | The swap to the end jumps over equal items. Sorting [2a, 2b] gives [2b, 2a]. |
+| Heapsort is as fast as quicksort, since both are O(n log n). | It's usually slower. Its jumps through the array are hard on the CPU cache, and it makes more comparisons. |
+| Heapsort is faster on sorted input. | It isn't adaptive. Building the heap scrambles sorted input, and the sorting phase does about as much work as on any other input. |
+
+---
+
+## Conclusion
+
+Heapsort builds a max-heap in the array it's sorting, in O(n), then repeatedly swaps the largest item to the end and sifts the new root down, which takes O(n log n). It guarantees O(n log n) on every input, sorts in place with O(1) extra memory, and never recurses.
+
+It pays for that with stability and speed. The long jumps that let it work in place also let equal items pass each other, and they make poor use of the CPU cache. So heapsort is rarely the first choice, but it's the one introsort relies on when quicksort runs into trouble.
+
+The next article leaves comparisons behind. Counting sort sorts integers in a small range by counting how many times each value appears, in O(n + k) time. See [Counting Sort](/articles/counting-sort).

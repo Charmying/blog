@@ -1,0 +1,336 @@
+export const metadata = {
+  title: 'Counting Sort',
+  date: '2026-12-09',
+  excerpt: 'How counting sort sorts integers without comparing them: counting how often each value appears, a simple version for plain integers, the stable version that places records by their keys, why it runs in O(n + k), and when the size of the key range makes it the right tool or the wrong one. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Counting Sort
+
+Every sort so far has worked by comparing items, and none of them can beat O(n log n) in the worst case. Counting sort doesn't compare items at all. When the keys are integers in a small range, it counts how many times each value appears, then uses those counts to put everything in order, in O(n + k) time, where k is the size of the range. Harold Seward described it in 1954.
+
+That speed comes with conditions. The keys have to be integers, or something that maps to integers, and the range can't be much larger than the number of items, because counting sort needs an array with a slot for every possible value. When those conditions hold, it's hard to beat, and its stable form is the building block of radix sort.
+
+This article covers the counting idea, a simple version for plain integers, the stable version that sorts records by their keys, its running time and memory use, and when it fits. It builds on [Sorting Algorithms: An Overview](/articles/sorting-algorithms-overview).
+
+```mermaid
+mindmap
+    root((Counting Sort))
+        No Comparisons
+        Counting Values
+        Simple Version
+        Stable Version
+            Starting Positions
+            Sorting Records
+        Complexity
+        Size of the Key Range
+        Common Misconceptions
+```
+
+- [The Idea](#the-idea)
+- [Sorting Plain Integers](#sorting-plain-integers)
+- [The Stable Version](#the-stable-version)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [When Counting Sort Fits](#when-counting-sort-fits)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Idea
+
+Say you need to sort [3, 1, 4, 1, 5, 2, 0, 3], and you know every value is between 0 and 5. There's no need to compare anything. Just count how many times each value appears:
+
+| Value | 0 | 1 | 2 | 3 | 4 | 5 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Count | 1 | 2 | 1 | 2 | 1 | 1 |
+
+Then write each value out as many times as it was counted, from the smallest value up: one 0, two 1s, one 2, two 3s, one 4, and one 5. That's [0, 1, 1, 2, 3, 3, 4, 5].
+
+The counts array has one slot per possible value, and the value itself is the index into it. That's what lets counting sort skip comparisons, and it's also why the range of values has to be small.
+
+---
+
+## Sorting Plain Integers
+
+The simplest version works on an array of integers. It finds the smallest and largest values, lo and hi, so the counts array only needs to cover that range, and it stores the count for value v at index v − lo. That also takes care of negative numbers.
+
+```typescript
+// TypeScript
+// sorts integers by counting how many times each value appears
+function countingSort(a: number[]): void {
+  if (a.length === 0) return;
+  let lo = a[0];
+  let hi = a[0];
+  for (const x of a) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  // count[j] is how many times the value lo + j appears
+  const count = new Array<number>(hi - lo + 1).fill(0);
+  for (const x of a) count[x - lo]++;
+  // write each value back as many times as it was counted
+  let i = 0;
+  for (let j = 0; j < count.length; j++) {
+    for (let c = 0; c < count[j]; c++) a[i++] = lo + j;
+  }
+}
+
+const nums = [3, 1, 4, 1, 5, 2, 0, 3];
+countingSort(nums);
+console.log(nums); // [0, 1, 1, 2, 3, 3, 4, 5]
+```
+
+```python
+# Python
+# sorts integers by counting how many times each value appears
+def counting_sort(a: list[int]) -> None:
+    if not a:
+        return
+    lo, hi = min(a), max(a)
+    # count[j] is how many times the value lo + j appears
+    count = [0] * (hi - lo + 1)
+    for x in a:
+        count[x - lo] += 1
+    # write each value back as many times as it was counted
+    i = 0
+    for j, c in enumerate(count):
+        for _ in range(c):
+            a[i] = lo + j
+            i += 1
+
+
+nums = [3, 1, 4, 1, 5, 2, 0, 3]
+counting_sort(nums)
+print(nums)  # [0, 1, 1, 2, 3, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class CountingSort {
+    // sorts integers by counting how many times each value appears
+    static void countingSort(int[] a) {
+        if (a.length == 0) return;
+        int lo = a[0], hi = a[0];
+        for (int x : a) {
+            lo = Math.min(lo, x);
+            hi = Math.max(hi, x);
+        }
+        // count[j] is how many times the value lo + j appears
+        int[] count = new int[hi - lo + 1];
+        for (int x : a) count[x - lo]++;
+        // write each value back as many times as it was counted
+        int i = 0;
+        for (int j = 0; j < count.length; j++) {
+            for (int c = 0; c < count[j]; c++) a[i++] = lo + j;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {3, 1, 4, 1, 5, 2, 0, 3};
+        countingSort(nums);
+        System.out.println(Arrays.toString(nums)); // [0, 1, 1, 2, 3, 3, 4, 5]
+    }
+}
+```
+
+This version doesn't move the original items. It writes new values based on the counts, which works for plain integers, since two equal integers can't be told apart. It can't sort records, though: a count of two 3s doesn't say which two records had the key 3.
+
+---
+
+## The Stable Version
+
+To sort records by an integer key, counting sort has to move the records themselves, and the usual way keeps it stable. It turns the counts into starting positions: the first item with key v goes at the index equal to the number of items with smaller keys. Then it goes through the input in order and puts each item at its key's next free position.
+
+Here are eight students, sorted by quiz scores from 0 to 5. Their scores are the same values as before:
+
+| Score | 0 | 1 | 2 | 3 | 4 | 5 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Count | 1 | 2 | 1 | 2 | 1 | 1 |
+| Starting position | 0 | 1 | 3 | 4 | 6 | 7 |
+
+Each starting position is the sum of all the counts before it. Score 3 starts at 4, for example, because 1 + 2 + 1 = 4 students scored lower. Placing the students in their original order, Ann, Bo, Cal, Di, Ed, Fay, Gus, and Hal:
+
+| Student | Score | Placed At | Next Free Position for That Score |
+| :--- | :--- | :--- | :--- |
+| Ann | 3 | 4 | 5 |
+| Bo | 1 | 1 | 2 |
+| Cal | 4 | 6 | 7 |
+| Di | 1 | 2 | 3 |
+| Ed | 5 | 7 | 8 |
+| Fay | 2 | 3 | 4 |
+| Gus | 0 | 0 | 1 |
+| Hal | 3 | 5 | 6 |
+
+The result is Gus, Bo, Di, Fay, Ann, Hal, Cal, Ed. Bo comes before Di and Ann comes before Hal, just as in the input, because items with the same key are placed in the order they're read. That's what makes this version stable.
+
+```typescript
+// TypeScript
+// sorts items by an integer key from 0 to k - 1, keeping ties in order
+function countingSortBy<T>(
+  items: T[],
+  key: (item: T) => number,
+  k: number,
+): T[] {
+  const pos = new Array<number>(k).fill(0);
+  for (const item of items) pos[key(item)]++;
+  // turn each count into the position of that key's first item
+  let total = 0;
+  for (let v = 0; v < k; v++) {
+    const count = pos[v];
+    pos[v] = total;
+    total += count;
+  }
+  const out = new Array<T>(items.length);
+  for (const item of items) out[pos[key(item)]++] = item;
+  return out;
+}
+
+type Student = { name: string; score: number };
+const students: Student[] = [
+  { name: 'Ann', score: 3 }, { name: 'Bo', score: 1 },
+  { name: 'Cal', score: 4 }, { name: 'Di', score: 1 },
+  { name: 'Ed', score: 5 }, { name: 'Fay', score: 2 },
+  { name: 'Gus', score: 0 }, { name: 'Hal', score: 3 },
+];
+const byScore = countingSortBy(students, (s) => s.score, 6);
+// ['Gus', 'Bo', 'Di', 'Fay', 'Ann', 'Hal', 'Cal', 'Ed']
+console.log(byScore.map((s) => s.name));
+```
+
+```python
+# Python
+from collections.abc import Callable
+from typing import TypeVar
+
+T = TypeVar("T")
+
+
+# sorts items by an integer key from 0 to k - 1, keeping ties in order
+def counting_sort_by(
+    items: list[T], key: Callable[[T], int], k: int
+) -> list[T]:
+    pos = [0] * k
+    for item in items:
+        pos[key(item)] += 1
+    # turn each count into the position of that key's first item
+    total = 0
+    for v in range(k):
+        count = pos[v]
+        pos[v] = total
+        total += count
+    # a list of the right size; every slot gets overwritten
+    out = list(items)
+    for item in items:
+        out[pos[key(item)]] = item
+        pos[key(item)] += 1
+    return out
+
+
+students = [
+    ("Ann", 3), ("Bo", 1), ("Cal", 4), ("Di", 1),
+    ("Ed", 5), ("Fay", 2), ("Gus", 0), ("Hal", 3),
+]
+by_score = counting_sort_by(students, lambda s: s[1], 6)
+# ['Gus', 'Bo', 'Di', 'Fay', 'Ann', 'Hal', 'Cal', 'Ed']
+print([name for name, _ in by_score])
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
+
+public class StableCountingSort {
+    record Student(String name, int score) {}
+
+    // sorts items by an integer key from 0 to k - 1, keeping ties in order
+    static <T> List<T> countingSortBy(
+            List<T> items, ToIntFunction<T> key, int k) {
+        int[] pos = new int[k];
+        for (T item : items) pos[key.applyAsInt(item)]++;
+        // turn each count into the position of that key's first item
+        int total = 0;
+        for (int v = 0; v < k; v++) {
+            int count = pos[v];
+            pos[v] = total;
+            total += count;
+        }
+        // a list of the right size; every slot gets overwritten
+        List<T> out = new ArrayList<>(items);
+        for (T item : items) out.set(pos[key.applyAsInt(item)]++, item);
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<Student> students = List.of(
+                new Student("Ann", 3), new Student("Bo", 1),
+                new Student("Cal", 4), new Student("Di", 1),
+                new Student("Ed", 5), new Student("Fay", 2),
+                new Student("Gus", 0), new Student("Hal", 3));
+        List<Student> byScore = countingSortBy(students, Student::score, 6);
+        // [Gus, Bo, Di, Fay, Ann, Hal, Cal, Ed]
+        System.out.println(byScore.stream().map(Student::name).toList());
+    }
+}
+```
+
+A few details:
+
+- The same array, `pos`, first holds the counts and then the positions. After an item is placed, its key's position moves up by one, so the next item with that key goes right after it
+- Keys must be between 0 and k − 1. For other ranges, subtract the smallest key first, as the simple version does
+
+---
+
+## Time and Space Complexity
+
+| Step | Time |
+| :--- | :--- |
+| Count the keys | O(n) |
+| Turn the counts into positions | O(k) |
+| Place every item | O(n) |
+| Total | O(n + k) |
+
+The running time is the same for every input order, sorted or not. When k is no larger than about n, it's O(n), which no comparison sort can guarantee. The O(n log n) bound doesn't apply, because counting sort never compares two items. It uses each key as an array index, which is something a comparison sort isn't allowed to do.
+
+Memory is the catch. The counts take O(k), and the stable version also needs an O(n) output array, so the total is O(n + k).
+
+---
+
+## When Counting Sort Fits
+
+Counting sort is the right tool when the key range is small compared with the number of items:
+
+- Ages, quiz scores, ratings from 1 to 5, bytes from 0 to 255, or letters of an alphabet
+- A million exam scores from 0 to 100 need a counts array of only 101 slots, and the sort takes a few quick passes over the data
+- Grouping records by a small integer field, such as priority or day of the week, where stability keeps the records in each group in their original order
+
+It's the wrong tool when the range is large. Sorting ten numbers between 0 and a billion would need a billion counters, almost all of them zero. It also can't sort floating-point numbers or strings directly, since there's no small set of integer slots to count them in.
+
+For large integers, the answer is to apply counting sort to one digit at a time, with a small range for each digit. That's radix sort, and it depends on the stable version from this article.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Counting sort breaks the O(n log n) lower bound. | That bound covers only comparison sorts. Counting sort uses each key as an array index, which a comparison sort can't do. |
+| Counting sort is always faster than quicksort. | Only when the key range k is small compared with n. With a huge range, the counts array dominates both the time and the memory. |
+| Counting sort only works on non-negative integers. | Subtracting the smallest key handles negative numbers, and any key that maps to a small integer range works. |
+| Counting sort is automatically stable. | The simple version rebuilds values from the counts, which is fine only for plain integers. Sorting records stably takes the version that places items at their starting positions, in input order. |
+| The stable version has to go through the input backward. | Going backward works when each key's slots are filled from the end. Going forward from the starting positions is just as stable. |
+| Counting sort needs only O(n) extra memory. | It needs O(k) for the counts, which can be far larger than n. |
+
+---
+
+## Conclusion
+
+Counting sort counts how many times each key appears and uses the counts to put items in order, without a single comparison. That takes O(n + k) time, which is linear when the key range k is no bigger than about n.
+
+The simple version writes integers back from their counts. The stable version turns the counts into starting positions and places each item in input order, which keeps equal keys in their original order and works for any records with small integer keys. Either way, the size of the range decides everything: small ranges make counting sort hard to beat, and large ones make it impractical.
+
+The next article uses the stable version as a building block. Radix sort sorts large integers by running counting sort on one digit at a time, starting with the last digit. See [Radix Sort](/articles/radix-sort).

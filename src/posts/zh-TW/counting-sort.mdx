@@ -1,0 +1,336 @@
+export const metadata = {
+  title: '計數排序 Counting Sort',
+  date: '2026-12-09',
+  excerpt: '計數排序如何不經比較就把整數排好：計算每個值出現的次數、處理單純整數的簡單版本、依鍵放置紀錄的穩定版本、為什麼它的執行時間是 O(n + k)，以及鍵的範圍大小如何決定它是正確還是錯誤的工具。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 計數排序 Counting Sort
+
+到目前為止的每一種排序，都是靠比較項目來運作，而在最壞情況下，它們沒有一個能快過 O(n log n)。計數排序完全不比較項目。當鍵是範圍很小的整數時，它計算每個值出現的次數，再用這些次數把所有項目排好，時間是 O(n + k)，其中 k 是範圍的大小。Harold Seward 在 1954 年描述了這個演算法。
+
+這樣的速度是有條件的。鍵必須是整數，或是能對應到整數的東西，而且範圍不能比項目數大太多，因為計數排序需要一個陣列，為每個可能的值都準備一格。只要這些條件成立，它就很難被打敗，而它的穩定版本，正是基數排序的基本元件。
+
+本文涵蓋計數的概念、處理單純整數的簡單版本、依鍵排序紀錄的穩定版本、它的執行時間與記憶體用量，以及它適合用在什麼時候。內容建立在 [排序演算法總覽](/articles/sorting-algorithms-overview) 之上。
+
+```mermaid
+mindmap
+    root((計數排序))
+        不需要比較
+        計算出現次數
+        簡單版本
+        穩定版本
+            起始位置
+            排序紀錄
+        複雜度
+        鍵的範圍大小
+        常見誤解
+```
+
+- [基本概念](#基本概念)
+- [排序單純的整數](#排序單純的整數)
+- [穩定的版本](#穩定的版本)
+- [時間與空間複雜度](#時間與空間複雜度)
+- [計數排序適合的場合](#計數排序適合的場合)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 基本概念
+
+假設你要排序 [3, 1, 4, 1, 5, 2, 0, 3]，而且知道每個值都在 0 到 5 之間。那就完全不需要比較任何東西，只要計算每個值出現了幾次：
+
+| 值 | 0 | 1 | 2 | 3 | 4 | 5 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 次數 | 1 | 2 | 1 | 2 | 1 | 1 |
+
+接著從最小的值開始，把每個值依它出現的次數寫回去：一個 0、兩個 1、一個 2、兩個 3、一個 4，以及一個 5。結果就是 [0, 1, 1, 2, 3, 3, 4, 5]。
+
+計數陣列為每個可能的值準備一格，而值本身就是索引。這正是計數排序能跳過比較的原因，也是值的範圍必須很小的原因。
+
+---
+
+## 排序單純的整數
+
+最簡單的版本處理整數陣列。它先找出最小值 lo 與最大值 hi，讓計數陣列只需要涵蓋這個範圍，並把值 v 的次數存在索引 v − lo。這樣也順便處理了負數。
+
+```typescript
+// TypeScript
+// 計算每個值出現的次數，藉此排序整數
+function countingSort(a: number[]): void {
+  if (a.length === 0) return;
+  let lo = a[0];
+  let hi = a[0];
+  for (const x of a) {
+    if (x < lo) lo = x;
+    if (x > hi) hi = x;
+  }
+  // count[j] 是值 lo + j 出現的次數
+  const count = new Array<number>(hi - lo + 1).fill(0);
+  for (const x of a) count[x - lo]++;
+  // 依照次數把每個值寫回去
+  let i = 0;
+  for (let j = 0; j < count.length; j++) {
+    for (let c = 0; c < count[j]; c++) a[i++] = lo + j;
+  }
+}
+
+const nums = [3, 1, 4, 1, 5, 2, 0, 3];
+countingSort(nums);
+console.log(nums); // [0, 1, 1, 2, 3, 3, 4, 5]
+```
+
+```python
+# Python
+# 計算每個值出現的次數，藉此排序整數
+def counting_sort(a: list[int]) -> None:
+    if not a:
+        return
+    lo, hi = min(a), max(a)
+    # count[j] 是值 lo + j 出現的次數
+    count = [0] * (hi - lo + 1)
+    for x in a:
+        count[x - lo] += 1
+    # 依照次數把每個值寫回去
+    i = 0
+    for j, c in enumerate(count):
+        for _ in range(c):
+            a[i] = lo + j
+            i += 1
+
+
+nums = [3, 1, 4, 1, 5, 2, 0, 3]
+counting_sort(nums)
+print(nums)  # [0, 1, 1, 2, 3, 3, 4, 5]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class CountingSort {
+    // 計算每個值出現的次數，藉此排序整數
+    static void countingSort(int[] a) {
+        if (a.length == 0) return;
+        int lo = a[0], hi = a[0];
+        for (int x : a) {
+            lo = Math.min(lo, x);
+            hi = Math.max(hi, x);
+        }
+        // count[j] 是值 lo + j 出現的次數
+        int[] count = new int[hi - lo + 1];
+        for (int x : a) count[x - lo]++;
+        // 依照次數把每個值寫回去
+        int i = 0;
+        for (int j = 0; j < count.length; j++) {
+            for (int c = 0; c < count[j]; c++) a[i++] = lo + j;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {3, 1, 4, 1, 5, 2, 0, 3};
+        countingSort(nums);
+        System.out.println(Arrays.toString(nums)); // [0, 1, 1, 2, 3, 3, 4, 5]
+    }
+}
+```
+
+這個版本不會搬動原本的項目，而是依照次數寫入新的值。這對單純的整數沒問題，因為兩個相等的整數無從分辨。但它無法排序紀錄：兩個 3 的次數，並不會告訴你是哪兩筆紀錄的鍵是 3。
+
+---
+
+## 穩定的版本
+
+要依整數鍵排序紀錄，計數排序就必須搬動紀錄本身，而常見的做法能讓它維持穩定。它把次數轉換成起始位置：鍵為 v 的第一個項目，放在「鍵比 v 小的項目數量」這個索引上。接著依序走過輸入，把每個項目放到它的鍵下一個空著的位置。
+
+下面是八個學生，依 0 到 5 分的小考成績排序。他們的分數，就是前面那組值：
+
+| 分數 | 0 | 1 | 2 | 3 | 4 | 5 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 次數 | 1 | 2 | 1 | 2 | 1 | 1 |
+| 起始位置 | 0 | 1 | 3 | 4 | 6 | 7 |
+
+每個起始位置，都是它前面所有次數的總和。例如分數 3 從 4 開始，因為有 1 + 2 + 1 = 4 個學生分數比較低。依照原本的順序 Ann、Bo、Cal、Di、Ed、Fay、Gus、Hal 放置學生：
+
+| 學生 | 分數 | 放在 | 這個分數下一個空著的位置 |
+| :--- | :--- | :--- | :--- |
+| Ann | 3 | 4 | 5 |
+| Bo | 1 | 1 | 2 |
+| Cal | 4 | 6 | 7 |
+| Di | 1 | 2 | 3 |
+| Ed | 5 | 7 | 8 |
+| Fay | 2 | 3 | 4 |
+| Gus | 0 | 0 | 1 |
+| Hal | 3 | 5 | 6 |
+
+結果是 Gus、Bo、Di、Fay、Ann、Hal、Cal、Ed。Bo 排在 Di 前面，Ann 排在 Hal 前面，和輸入中的順序一樣，因為鍵相同的項目，是依照讀取的順序放置的。這正是這個版本穩定的原因。
+
+```typescript
+// TypeScript
+// 依 0 到 k - 1 的整數鍵排序項目，鍵相同時維持原本的順序
+function countingSortBy<T>(
+  items: T[],
+  key: (item: T) => number,
+  k: number,
+): T[] {
+  const pos = new Array<number>(k).fill(0);
+  for (const item of items) pos[key(item)]++;
+  // 把每個次數轉換成該鍵第一個項目的位置
+  let total = 0;
+  for (let v = 0; v < k; v++) {
+    const count = pos[v];
+    pos[v] = total;
+    total += count;
+  }
+  const out = new Array<T>(items.length);
+  for (const item of items) out[pos[key(item)]++] = item;
+  return out;
+}
+
+type Student = { name: string; score: number };
+const students: Student[] = [
+  { name: 'Ann', score: 3 }, { name: 'Bo', score: 1 },
+  { name: 'Cal', score: 4 }, { name: 'Di', score: 1 },
+  { name: 'Ed', score: 5 }, { name: 'Fay', score: 2 },
+  { name: 'Gus', score: 0 }, { name: 'Hal', score: 3 },
+];
+const byScore = countingSortBy(students, (s) => s.score, 6);
+// ['Gus', 'Bo', 'Di', 'Fay', 'Ann', 'Hal', 'Cal', 'Ed']
+console.log(byScore.map((s) => s.name));
+```
+
+```python
+# Python
+from collections.abc import Callable
+from typing import TypeVar
+
+T = TypeVar("T")
+
+
+# 依 0 到 k - 1 的整數鍵排序項目，鍵相同時維持原本的順序
+def counting_sort_by(
+    items: list[T], key: Callable[[T], int], k: int
+) -> list[T]:
+    pos = [0] * k
+    for item in items:
+        pos[key(item)] += 1
+    # 把每個次數轉換成該鍵第一個項目的位置
+    total = 0
+    for v in range(k):
+        count = pos[v]
+        pos[v] = total
+        total += count
+    # 大小正確的清單；每一格都會被覆寫
+    out = list(items)
+    for item in items:
+        out[pos[key(item)]] = item
+        pos[key(item)] += 1
+    return out
+
+
+students = [
+    ("Ann", 3), ("Bo", 1), ("Cal", 4), ("Di", 1),
+    ("Ed", 5), ("Fay", 2), ("Gus", 0), ("Hal", 3),
+]
+by_score = counting_sort_by(students, lambda s: s[1], 6)
+# ['Gus', 'Bo', 'Di', 'Fay', 'Ann', 'Hal', 'Cal', 'Ed']
+print([name for name, _ in by_score])
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.ToIntFunction;
+
+public class StableCountingSort {
+    record Student(String name, int score) {}
+
+    // 依 0 到 k - 1 的整數鍵排序項目，鍵相同時維持原本的順序
+    static <T> List<T> countingSortBy(
+            List<T> items, ToIntFunction<T> key, int k) {
+        int[] pos = new int[k];
+        for (T item : items) pos[key.applyAsInt(item)]++;
+        // 把每個次數轉換成該鍵第一個項目的位置
+        int total = 0;
+        for (int v = 0; v < k; v++) {
+            int count = pos[v];
+            pos[v] = total;
+            total += count;
+        }
+        // 大小正確的清單；每一格都會被覆寫
+        List<T> out = new ArrayList<>(items);
+        for (T item : items) out.set(pos[key.applyAsInt(item)]++, item);
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<Student> students = List.of(
+                new Student("Ann", 3), new Student("Bo", 1),
+                new Student("Cal", 4), new Student("Di", 1),
+                new Student("Ed", 5), new Student("Fay", 2),
+                new Student("Gus", 0), new Student("Hal", 3));
+        List<Student> byScore = countingSortBy(students, Student::score, 6);
+        // [Gus, Bo, Di, Fay, Ann, Hal, Cal, Ed]
+        System.out.println(byScore.stream().map(Student::name).toList());
+    }
+}
+```
+
+幾個細節：
+
+- 同一個陣列 `pos` 先存放次數，接著存放位置。放好一個項目之後，它的鍵的位置就往後移一格，所以下一個相同鍵的項目會緊接在它後面
+- 鍵必須介於 0 到 k − 1 之間。如果是其他範圍，就先減去最小的鍵，就像簡單版本那樣
+
+---
+
+## 時間與空間複雜度
+
+| 步驟 | 時間 |
+| :--- | :--- |
+| 計算每個鍵的次數 | O(n) |
+| 把次數轉換成位置 | O(k) |
+| 放置每個項目 | O(n) |
+| 總計 | O(n + k) |
+
+不論輸入是什麼順序，排好的或沒排好的，執行時間都一樣。當 k 不超過 n 太多時，時間就是 O(n)，這是任何比較排序都無法保證的。O(n log n) 的下限在這裡不適用，因為計數排序從不比較兩個項目。它把每個鍵當成陣列索引，而這是比較排序不被允許做的事。
+
+問題出在記憶體。計數需要 O(k)，穩定的版本還需要 O(n) 的輸出陣列，所以總共是 O(n + k)。
+
+---
+
+## 計數排序適合的場合
+
+當鍵的範圍相對於項目數很小時，計數排序就是正確的工具：
+
+- 年齡、小考成績、1 到 5 分的評分、0 到 255 的位元組，或是字母表中的字母
+- 一百萬份 0 到 100 分的考試成績，計數陣列只需要 101 格，排序也只要快速掃過資料幾遍
+- 依一個範圍很小的整數欄位將紀錄分組，例如優先順序或星期幾，穩定性讓每一組中的紀錄維持原本的順序
+
+當範圍很大時，它就是錯誤的工具。排序 0 到十億之間的十個數字，需要十億個計數器，而且幾乎全都是 0。它也無法直接排序浮點數或字串，因為沒有一小組整數格子可以計數。
+
+對於很大的整數，解法是一次只對一位數做計數排序，每一位數的範圍都很小。這就是基數排序，而它依靠的正是本文的穩定版本。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 計數排序打破了 O(n log n) 的下限。 | 那個下限只適用於比較排序。計數排序把每個鍵當成陣列索引，這是比較排序做不到的。 |
+| 計數排序永遠比快速排序快。 | 只有在鍵的範圍 k 相對於 n 很小時才是如此。範圍很大時，計數陣列會主導時間與記憶體。 |
+| 計數排序只能處理非負整數。 | 減去最小的鍵就能處理負數，而任何能對應到小範圍整數的鍵都可以。 |
+| 計數排序天生就是穩定的。 | 簡單版本依照次數重建值，這只適用於單純的整數。要穩定地排序紀錄，必須用依輸入順序把項目放到起始位置的那個版本。 |
+| 穩定的版本必須從後往前走過輸入。 | 如果每個鍵的位置是從尾端往前填，就要從後往前走。從前往後走過輸入、從起始位置開始依序放置，同樣是穩定的。 |
+| 計數排序只需要 O(n) 的額外記憶體。 | 它需要 O(k) 的空間來計數，而 k 可能遠大於 n。 |
+
+---
+
+## 總結
+
+計數排序計算每個鍵出現的次數，再用這些次數把項目排好，完全不需要任何比較。這需要 O(n + k) 的時間，當鍵的範圍 k 不超過 n 太多時，就是線性時間。
+
+簡單版本依照次數把整數寫回去。穩定版本把次數轉換成起始位置，再依輸入順序放置每個項目，讓相等的鍵維持原本的順序，也適用於任何鍵是小範圍整數的紀錄。不論哪一種，範圍的大小決定了一切：範圍小時，計數排序很難被打敗；範圍大時，它就不切實際。
+
+下一篇以穩定版本為基本元件。基數排序從最後一位數開始，一次對一位數做計數排序，藉此排序很大的整數。詳見下一篇：[基數排序 Radix Sort](/articles/radix-sort)。

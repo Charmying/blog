@@ -1,0 +1,252 @@
+export const metadata = {
+  title: 'Radix Sort',
+  date: '2026-12-10',
+  excerpt: 'How radix sort sorts integers one digit at a time: the least-significant-digit method step by step, why every pass must be stable, a complete implementation built on counting sort, how the number of digits and the choice of base set its running time, handling negative numbers and strings, and when it beats comparison sorts. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Radix Sort
+
+Counting sort is fast when the key range is small, but a number with up to nine digits has a billion possible values. Radix sort gets around that by sorting one digit at a time. Each digit has only ten possible values, so each pass is a quick counting sort, and after one pass per digit, the whole array is sorted.
+
+The surprising part is the order. The most common version starts with the least significant digit, the ones place, and works up to the most significant. That only works because every pass is stable. Radix sort is older than computers: it goes back to Herman Hollerith's punched-card machines of the late 1880s, which sorted a deck of cards by one column at a time.
+
+This article covers sorting digit by digit, why each pass must be stable, a complete implementation, its running time and how the choice of base affects it, negative numbers and strings, and how radix sort compares with comparison sorts. It builds on [Counting Sort](/articles/counting-sort).
+
+```mermaid
+mindmap
+    root((Radix Sort))
+        Digits
+        LSD Radix Sort
+            Least Significant First
+            Stable Passes
+        Implementation
+        Complexity
+            Number of Digits
+            Choice of Base
+        Negative Numbers
+        MSD Radix Sort
+        When It Wins
+        Common Misconceptions
+```
+
+- [Sorting Digit by Digit](#sorting-digit-by-digit)
+- [Why Each Pass Must Be Stable](#why-each-pass-must-be-stable)
+- [Implementing Radix Sort](#implementing-radix-sort)
+- [Time and Space Complexity](#time-and-space-complexity)
+- [Negative Numbers, Strings, and MSD Radix Sort](#negative-numbers-strings-and-msd-radix-sort)
+- [Radix Sort vs. Comparison Sorts](#radix-sort-vs-comparison-sorts)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Sorting Digit by Digit
+
+Least-significant-digit (LSD) radix sort makes one pass per digit, starting from the ones place. Each pass sorts the whole array by that one digit, and it has to be stable. Here's [53, 9, 418, 27, 305, 61, 182, 74]. The largest value, 418, has three digits, so there are three passes. Shorter numbers simply have 0 in the missing places, and 9 is treated as 009:
+
+| Pass | Sorted By | Array Afterward |
+| :--- | :--- | :--- |
+| 1 | Ones digit | 61, 182, 53, 74, 305, 27, 418, 9 |
+| 2 | Tens digit | 305, 9, 418, 27, 53, 61, 74, 182 |
+| 3 | Hundreds digit | 9, 27, 53, 61, 74, 182, 305, 418 |
+
+After pass 1, the array is in order of the last digit: 1, 2, 3, 4, 5, 7, 8, 9. After pass 2, it's in order of the last two digits: 05, 09, 18, 27, 53, 61, 74, 82. After pass 3, it's in order of all three digits, which means it's sorted.
+
+That's the pattern: after pass p, the array is sorted by its last p digits. Each pass sorts by one more digit, the new most important one, and the items that tie on it stay in the order the earlier passes gave them.
+
+---
+
+## Why Each Pass Must Be Stable
+
+Look at pass 3. Five values have 0 in the hundreds place: 9, 27, 53, 61, and 74. Sorting by the hundreds digit can't tell them apart, so their relative order after pass 3 comes entirely from pass 2, which left them sorted by their last two digits. A stable pass keeps that order, and they come out right.
+
+An unstable pass could put those five in any order, such as 74, 9, 61, 27, 53. It would still be sorted by the hundreds digit, but everything the first two passes did would be lost. The same thing happens in pass 2: 305 and 9 both have a tens digit of 0, and only stability keeps 305, with its ones digit of 5, ahead of 9.
+
+That's why each pass is a counting sort, and specifically the stable version that places items in input order. That version also handles each pass in linear time, since a digit has only ten possible values.
+
+---
+
+## Implementing Radix Sort
+
+This version sorts non-negative integers in base 10. Each pass is the stable counting sort from [Counting Sort](/articles/counting-sort), using one digit as the key. It writes into a second array and copies the result back, ready for the next pass.
+
+```typescript
+// TypeScript
+// the decimal digit of x at place value exp (1, 10, 100, ...)
+function digit(x: number, exp: number): number {
+  return Math.floor(x / exp) % 10;
+}
+
+// sorts non-negative integers, one decimal digit at a time
+function radixSort(a: number[]): void {
+  let max = 0;
+  for (const x of a) max = Math.max(max, x);
+  const out = new Array<number>(a.length);
+  // one stable counting sort pass per digit, ones place first
+  for (let exp = 1; Math.floor(max / exp) > 0; exp *= 10) {
+    const pos = new Array<number>(10).fill(0);
+    for (const x of a) pos[digit(x, exp)]++;
+    // turn each count into the position of that digit's first item
+    let total = 0;
+    for (let d = 0; d < 10; d++) {
+      const count = pos[d];
+      pos[d] = total;
+      total += count;
+    }
+    for (const x of a) out[pos[digit(x, exp)]++] = x;
+    for (let i = 0; i < a.length; i++) a[i] = out[i];
+  }
+}
+
+const nums = [53, 9, 418, 27, 305, 61, 182, 74];
+radixSort(nums);
+console.log(nums); // [9, 27, 53, 61, 74, 182, 305, 418]
+```
+
+```python
+# Python
+# the decimal digit of x at place value exp (1, 10, 100, ...)
+def digit(x: int, exp: int) -> int:
+    return x // exp % 10
+
+
+# sorts non-negative integers, one decimal digit at a time
+def radix_sort(a: list[int]) -> None:
+    largest = max(a, default=0)
+    out = [0] * len(a)
+    exp = 1
+    # one stable counting sort pass per digit, ones place first
+    while largest // exp > 0:
+        pos = [0] * 10
+        for x in a:
+            pos[digit(x, exp)] += 1
+        # turn each count into the position of that digit's first item
+        total = 0
+        for d in range(10):
+            count = pos[d]
+            pos[d] = total
+            total += count
+        for x in a:
+            out[pos[digit(x, exp)]] = x
+            pos[digit(x, exp)] += 1
+        a[:] = out
+        exp *= 10
+
+
+nums = [53, 9, 418, 27, 305, 61, 182, 74]
+radix_sort(nums)
+print(nums)  # [9, 27, 53, 61, 74, 182, 305, 418]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class RadixSort {
+    // the decimal digit of x at place value exp (1, 10, 100, ...)
+    static int digit(int x, long exp) {
+        return (int) (x / exp % 10);
+    }
+
+    // sorts non-negative integers, one decimal digit at a time
+    static void radixSort(int[] a) {
+        int max = 0;
+        for (int x : a) max = Math.max(max, x);
+        int[] out = new int[a.length];
+        // one stable counting sort pass per digit, ones place first
+        for (long exp = 1; max / exp > 0; exp *= 10) {
+            int[] pos = new int[10];
+            for (int x : a) pos[digit(x, exp)]++;
+            // turn each count into the position of that digit's first item
+            int total = 0;
+            for (int d = 0; d < 10; d++) {
+                int count = pos[d];
+                pos[d] = total;
+                total += count;
+            }
+            for (int x : a) out[pos[digit(x, exp)]++] = x;
+            System.arraycopy(out, 0, a, 0, a.length);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {53, 9, 418, 27, 305, 61, 182, 74};
+        radixSort(nums);
+        // [9, 27, 53, 61, 74, 182, 305, 418]
+        System.out.println(Arrays.toString(nums));
+    }
+}
+```
+
+A few details:
+
+- The loop runs once per digit of the largest value. A smaller number just has a digit of 0 in the higher places, so it lands in the 0 group in those passes
+- The Java version keeps `exp` in a `long`. An `int` would overflow when `exp` is multiplied past 1,000,000,000, which happens whenever the largest value has 10 digits
+- Copying `out` back into `a` after each pass keeps the input array as the place where each pass starts. Swapping the roles of the two arrays instead would save the copy, at the cost of a little more bookkeeping
+
+---
+
+## Time and Space Complexity
+
+Each pass is a counting sort with b possible digit values, so it takes O(n + b), and there are d passes, one per digit. That makes O(d(n + b)) in total, with O(n + b) extra space for the output array and the counts.
+
+When the keys have a fixed width, such as 32-bit integers, d is a constant, and radix sort runs in O(n): linear time, with no comparisons. The number of digits still matters, though. Keys wide enough to hold n different values need at least log n / log b digits, so radix sort doesn't escape the logarithm entirely. It wins in practice because each pass is a short, simple loop, and with a large base, even 64-bit keys need only a handful of passes.
+
+The base doesn't have to be 10. A larger base means fewer passes but a larger counts array:
+
+| Base | Passes for 32-bit Integers | Counts per Pass |
+| :--- | :--- | :--- |
+| 10 | 10 | 10 |
+| 256 | 4 | 256 |
+| 65,536 | 2 | 65,536 |
+
+Real implementations usually work on bytes, base 256, which gives four passes for a 32-bit integer and a counts array small enough to stay in the CPU cache. The digit becomes `(x >> (8 * p)) & 255` for pass p, a shift and a mask instead of a division. Base 10 is the easiest to follow by hand, but fast implementations don't use it.
+
+---
+
+## Negative Numbers, Strings, and MSD Radix Sort
+
+- Negative numbers: the version above handles only non-negative integers. The simplest fix is to subtract the minimum from every value before sorting and add it back afterward, which shifts everything into the non-negative range. Byte-based implementations flip the sign bit of each number instead, so negative numbers sort before positive ones
+- Fixed-length strings: dates written as 2026-12-10, product codes, or anything else where every key has the same length can be sorted with LSD radix sort, one character per pass from the last character to the first
+- Variable-length strings: most-significant-digit (MSD) radix sort works from the first character instead. It splits the items into groups by their first character, then sorts each group by its second character, and so on, recursively. It stops working on a group as soon as the group has only one item, so it reads only as many characters as it needs to tell the strings apart. Each group is like a node in a [trie](/articles/trie), and each character like a branch
+
+MSD radix sort creates many small groups near the bottom of the recursion, so practical versions hand small groups to insertion sort, just as quicksort does with small ranges.
+
+---
+
+## Radix Sort vs. Comparison Sorts
+
+Radix sort is at its best on large arrays of fixed-width keys: 32-bit or 64-bit integers, IP addresses, timestamps, or fixed-length strings. It's also the standard way to sort numeric keys on GPUs, where its passes over the data split well across thousands of threads.
+
+Comparison sorts win in the other cases:
+
+- Small arrays, where the fixed cost of the passes outweighs the O(n log n) of a comparison sort
+- Keys with many digits compared with the number of items, where d passes cost more than log₂ n comparisons per item
+- Keys that don't split into digits naturally, or any order that's defined by a comparator function, which radix sort can't use at all
+- Tight memory, since radix sort needs an O(n) output array
+
+The point about comparators is why standard libraries use comparison sorts: a library sort has to work with any comparator, and radix sort only works when the key itself can be broken into digits.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Radix sort is always O(n). | It's O(d(n + b)). That's linear only when the number of digits d is a fixed constant, as it is for 32-bit or 64-bit integers. |
+| LSD radix sort can start from either end. | Starting from the most significant digit doesn't work this way, because later passes would scramble the order the earlier ones set. That needs the recursive MSD approach. |
+| Any sort will do for each pass. | Each pass must be stable. An unstable pass throws away the order the earlier passes set up. |
+| Radix sort only works on integers. | It works on any key that splits into digits: fixed-length strings, and floating-point numbers with a little bit manipulation. |
+| Base 10 is the natural choice. | It's the easiest to follow by hand. Fast implementations use base 256 or larger, with shifts and masks instead of division. |
+| Radix sort beats quicksort everywhere. | It wins on large arrays of short fixed-width keys. On small arrays, on long keys, or when memory is tight, a comparison sort is usually better. |
+
+---
+
+## Conclusion
+
+Radix sort sorts one digit at a time. LSD radix sort goes from the least significant digit to the most, using a stable counting sort for each pass, so that after p passes the array is sorted by its last p digits. Stability is what carries the earlier passes' work forward.
+
+It takes O(d(n + b)) time, which is linear for fixed-width keys, and it never compares two items. The base trades the number of passes against the size of the counts array, and real implementations usually sort by bytes. MSD radix sort works from the other end and suits variable-length strings. Comparison sorts still win on small arrays, long keys, and anything defined by a comparator.
+
+Sorting is often just the first step, and the most common next step is searching. The final article in this series covers binary search, how to get its boundaries right, and the other search algorithms worth knowing. See [Binary Search and Other Search Algorithms](/articles/binary-search).

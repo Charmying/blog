@@ -1,0 +1,369 @@
+export const metadata = {
+  title: '二分搜尋與其他搜尋演算法',
+  date: '2026-12-11',
+  excerpt: '二分搜尋如何在每一步把範圍減半，從排好的陣列中找出項目：逐步示範、如何把邊界處理正確、下界與上界、對答案做二分搜尋，以及其他值得認識的搜尋演算法 (線性、跳躍、內插、指數與三分搜尋)，還有標準函式庫提供了什麼。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 二分搜尋與其他搜尋演算法
+
+排序的回報，就在搜尋上。資料一旦排好，你就能在每一步把範圍減半，找出其中的任何項目：看看中間的項目，再丟掉不可能包含目標的那一半。這就是二分搜尋 (binary search)，它在十億個項目中找出一個，大約只需要 30 步。
+
+這個概念一句話就能說完，但程式碼出了名地容易寫錯。Jon Bentley 請專業程式設計師寫一個二分搜尋時，大約十個人裡有九個寫錯，而 Java 標準函式庫中的二分搜尋，也藏了一個溢位的 bug 長達九年都沒人發現。只要知道陷阱在哪裡，修正的方法其實很簡單。
+
+本文涵蓋作為基準的線性搜尋、逐步示範的二分搜尋、如何把邊界處理正確、找出項目所在或應在位置的下界與上界、對答案做二分搜尋、其他值得認識的搜尋演算法，以及標準函式庫提供了什麼。內容建立在 [排序演算法總覽](/articles/sorting-algorithms-overview) 之上，而 [分治法 (含 Master Theorem)](/articles/divide-and-conquer) 中有遞迴的版本。
+
+```mermaid
+mindmap
+    root((搜尋))
+        線性搜尋
+        二分搜尋
+            排好的資料
+            範圍減半
+        邊界
+            不變條件
+            溢位
+        下界與上界
+        對答案搜尋
+        其他搜尋
+            跳躍搜尋
+            內插搜尋
+            指數搜尋
+            三分搜尋
+        函式庫中的函式
+        常見誤解
+```
+
+- [線性搜尋](#線性搜尋)
+- [二分搜尋](#二分搜尋)
+- [把邊界處理正確](#把邊界處理正確)
+- [下界與上界](#下界與上界)
+- [對答案做二分搜尋](#對答案做二分搜尋)
+- [其他搜尋演算法](#其他搜尋演算法)
+- [標準函式庫中的二分搜尋](#標準函式庫中的二分搜尋)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 線性搜尋
+
+最簡單的搜尋，從頭開始檢查每一個項目，直到找到目標，或是走到尾端都沒找到。這需要 O(n) 時間，但它對資料沒有任何要求：不必排序，不必能隨機存取，甚至不必是陣列。它能用在鏈結串列上，也能用在只能讀取一次的資料流上。
+
+線性搜尋的執行時間看起來不怎麼樣，但它是正確選擇的時候，其實比想像中多。在只有幾十個項目的小陣列上，它常常比任何更聰明的方法都快。而如果只需要搜尋未排序的資料一次，O(n) 的線性掃描也比先花 O(n log n) 排序更快。JavaScript 的 `indexOf`、Python 的 `list.index` 與 Java 的 `List.indexOf`，都是線性搜尋。
+
+---
+
+## 二分搜尋
+
+二分搜尋需要排好的陣列。它維持一個範圍 [lo, hi]，並遵守一條規則：只要目標在陣列裡，它就一定在這個範圍之中。每一步都拿中間的項目 a[mid] 和目標比較：
+
+- 兩者相等時，搜尋就完成了
+- a[mid] 比目標小時，目標只可能在右邊，所以 lo 移到 mid + 1
+- a[mid] 比目標大時，目標只可能在左邊，所以 hi 移到 mid − 1
+
+當範圍變成空的，也就是 lo 越過 hi 時，就代表目標不在陣列裡。在 [3, 8, 11, 15, 21, 26, 30, 42, 47, 55] 中搜尋 42：
+
+| 步驟 | lo | hi | mid | a[mid] | 動作 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 0 | 9 | 4 | 21 | 21 < 42，所以 lo 變成 5 |
+| 2 | 5 | 9 | 7 | 42 | 在索引 7 找到 |
+
+再在同一個陣列中搜尋不存在的 20：
+
+| 步驟 | lo | hi | mid | a[mid] | 動作 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 0 | 9 | 4 | 21 | 21 > 20，所以 hi 變成 3 |
+| 2 | 0 | 3 | 1 | 8 | 8 < 20，所以 lo 變成 2 |
+| 3 | 2 | 3 | 2 | 11 | 11 < 20，所以 lo 變成 3 |
+| 4 | 3 | 3 | 3 | 15 | 15 < 20，所以 lo 變成 4 |
+| 結束 | 4 | 3 | | | 範圍是空的，所以 20 不在陣列裡 |
+
+每一步都至少把範圍減半，所以二分搜尋需要 O(log n) 時間：這 10 個項目最多 4 步，十億個項目最多 30 步。目標不存在時，lo 最後停在 4，而那正是要讓陣列維持排好的狀態時，20 應該放的位置。這一點其實非常有用，下界那一節會說明。
+
+```typescript
+// TypeScript
+// target 在排好的陣列 a 中的索引；不存在則回傳 -1
+function binarySearch(a: number[], target: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  // 只要 target 在 a 裡，它就在 a[lo..hi] 之中
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+const nums = [3, 8, 11, 15, 21, 26, 30, 42, 47, 55];
+console.log(binarySearch(nums, 42)); // 7
+console.log(binarySearch(nums, 20)); // -1
+```
+
+```python
+# Python
+# target 在排好的清單 a 中的索引；不存在則回傳 -1
+def binary_search(a: list[int], target: int) -> int:
+    lo, hi = 0, len(a) - 1
+    # 只要 target 在 a 裡，它就在 a[lo..hi] 之中
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+
+nums = [3, 8, 11, 15, 21, 26, 30, 42, 47, 55]
+print(binary_search(nums, 42))  # 7
+print(binary_search(nums, 20))  # -1
+```
+
+```java
+// Java
+public class BinarySearch {
+    // target 在排好的陣列 a 中的索引；不存在則回傳 -1
+    static int binarySearch(int[] a, int target) {
+        int lo = 0, hi = a.length - 1;
+        // 只要 target 在 a 裡，它就在 a[lo..hi] 之中
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] == target) return mid;
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {3, 8, 11, 15, 21, 26, 30, 42, 47, 55};
+        System.out.println(binarySearch(nums, 42)); // 7
+        System.out.println(binarySearch(nums, 20)); // -1
+    }
+}
+```
+
+---
+
+## 把邊界處理正確
+
+二分搜尋的 bug，幾乎都是邊界出錯。這個版本遵守幾條規則，每一條都有它的理由：
+
+- 迴圈在 `lo <= hi` 時繼續執行。lo 等於 hi 時還剩一個項目，它仍然需要檢查。如果寫成 `lo < hi`，在 [3] 中搜尋 3 時，就永遠不會看到那個 3
+- 更新時用 `mid + 1` 與 `mid - 1`，而不是 `mid`。mid 上的項目已經檢查過，把它排除在外，才能保證範圍每一步都會縮小。如果改成 `lo = mid`，就可能陷入無窮迴圈：一旦 hi 等於 lo + 1，mid 就會等於 lo，範圍永遠不會改變
+- 中點用 `lo + (hi - lo) / 2` 計算，而不是 `(lo + hi) / 2`。在整數大小固定的語言中，例如 Java、C 與 C++，`lo + hi` 在大型陣列上可能溢位，產生負的索引。這正是 Java 的 `Arrays.binarySearch` 直到 2006 年都還存在的 bug。JavaScript 的數字與 Python 的整數在這裡不會溢位，但安全的寫法也不需要任何代價
+- 如果目標出現不只一次，這個版本會回傳減半過程剛好落在的那一個。在 [10, 20, 20, 20, 30] 中搜尋 20 時，它回傳索引 2，而不是索引 1 的第一個 20。要找出第一個或最後一個，就需要下界或上界
+
+這些規則的共通點是不變條件 (invariant)：只要目標在陣列裡，它就在 a[lo..hi] 之中。每次更新都必須讓這件事維持成立，而每一步都必須讓範圍縮小。每次修改二分搜尋時都檢查這兩點，差一錯誤 (off-by-one error) 就會消失。
+
+---
+
+## 下界與上界
+
+很多時候，有用的問題不是「它在不在這裡？」，而是「它應該放在哪裡？」。目標的下界 (lower bound)，是第一個項目大於或等於目標的索引。如果目標在陣列裡，那就是它第一次出現的位置；如果不在，那就是要讓陣列維持排好時，它應該插入的位置。上界 (upper bound) 則是第一個項目嚴格大於目標的索引。
+
+當沒有任何項目夠大時，兩者都可能是 n，也就是尾端之後的位置，所以這個版本使用從 [0, n) 開始的半開區間 [lo, hi)：
+
+```typescript
+// TypeScript
+// 第一個 >= target 的項目的索引 (沒有的話就是 a.length)
+function lowerBound(a: number[], target: number): number {
+  let lo = 0;
+  let hi = a.length;
+  // 答案永遠介於 lo 與 hi 之間，包含兩端
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid; // a[mid] 可能就是答案，所以保留它
+  }
+  return lo;
+}
+
+const scores = [10, 20, 20, 20, 30];
+console.log(lowerBound(scores, 20)); // 1
+console.log(lowerBound(scores, 25)); // 4
+console.log(lowerBound(scores, 99)); // 5
+```
+
+```python
+# Python
+# 第一個 >= target 的項目的索引 (沒有的話就是 len(a))
+def lower_bound(a: list[int], target: int) -> int:
+    lo, hi = 0, len(a)
+    # 答案永遠介於 lo 與 hi 之間，包含兩端
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid  # a[mid] 可能就是答案，所以保留它
+    return lo
+
+
+scores = [10, 20, 20, 20, 30]
+print(lower_bound(scores, 20))  # 1
+print(lower_bound(scores, 25))  # 4
+print(lower_bound(scores, 99))  # 5
+```
+
+```java
+// Java
+public class LowerBound {
+    // 第一個 >= target 的項目的索引 (沒有的話就是 a.length)
+    static int lowerBound(int[] a, int target) {
+        int lo = 0, hi = a.length;
+        // 答案永遠介於 lo 與 hi 之間，包含兩端
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid; // a[mid] 可能就是答案，所以保留它
+        }
+        return lo;
+    }
+
+    public static void main(String[] args) {
+        int[] scores = {10, 20, 20, 20, 30};
+        System.out.println(lowerBound(scores, 20)); // 1
+        System.out.println(lowerBound(scores, 25)); // 4
+        System.out.println(lowerBound(scores, 99)); // 5
+    }
+}
+```
+
+幾個細節：
+
+- `hi = mid` 這個更新讓 a[mid] 留在範圍內，因為它可能就是答案。迴圈仍然會結束，因為 mid 永遠小於 hi，所以範圍每一步都會縮小
+- 迴圈結束時，lo 等於 hi，那就是答案。這裡沒有另外一個「找到了」的情況
+- 把 `a[mid] < target` 改成 `a[mid] <= target`，就得到上界。上界減去下界，就是目標出現的次數，以上面的 20 為例，是 4 − 1 = 3 次
+- 精確搜尋就是下界再加一次檢查：只有在下界小於 n，而且那裡的項目等於目標時，目標才在陣列裡
+
+---
+
+## 對答案做二分搜尋
+
+二分搜尋不只能用在陣列上。只要一個是非題的答案，會隨著輸入變大而剛好翻轉一次：否、否、否、是、是，二分搜尋就能派上用場。如果能快速檢查一個候選值，二分搜尋就能用 O(log r) 次檢查找出答案翻轉的地方，其中 r 是候選值範圍的大小。
+
+整數平方根是一個小例子。n 的整數平方根，是滿足 x² ≤ n 的最大 x。「x² > n 嗎？」這個問題，在 x 很小時答案是否，從某一點開始就變成是，而答案就是那一點之前的最後一個 x：
+
+```typescript
+// TypeScript
+// 滿足 x * x <= n 的最大 x，其中 n >= 0
+function isqrt(n: number): number {
+  // 找出第一個滿足 x * x > n 的 x；答案就是它的前一個
+  let lo = 0;
+  let hi = n + 1; // 對每個 n >= 0，(n + 1) * (n + 1) > n 都成立
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (mid * mid > n) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo - 1;
+}
+
+console.log(isqrt(10)); // 3
+console.log(isqrt(16)); // 4
+```
+
+```python
+# Python
+# 滿足 x * x <= n 的最大 x，其中 n >= 0
+def isqrt(n: int) -> int:
+    # 找出第一個滿足 x * x > n 的 x；答案就是它的前一個
+    lo = 0
+    hi = n + 1  # 對每個 n >= 0，(n + 1) * (n + 1) > n 都成立
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if mid * mid > n:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo - 1
+
+
+print(isqrt(10))  # 3
+print(isqrt(16))  # 4
+```
+
+```java
+// Java
+public class IntegerSquareRoot {
+    // 滿足 x * x <= n 的最大 x，其中 n >= 0
+    static int isqrt(int n) {
+        // 找出第一個滿足 x * x > n 的 x；答案就是它的前一個
+        long lo = 0;
+        long hi = (long) n + 1; // 對每個 n >= 0，(n + 1) * (n + 1) > n 都成立
+        while (lo < hi) {
+            long mid = lo + (hi - lo) / 2;
+            if (mid * mid > n) hi = mid;
+            else lo = mid + 1;
+        }
+        return (int) (lo - 1);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isqrt(10)); // 3
+        System.out.println(isqrt(16)); // 4
+    }
+}
+```
+
+這個搜尋其實就是換了個樣子的下界：它找出答案第一次變成「是」的 x。Java 版用 `long` 做運算，因為 `mid * mid` 可能遠超過 `int` 能容納的範圍。Python 已經內建了 `math.isqrt`，但這個模式的用途遠不止於此。它能找出讓卡車在期限內送完所有包裹的最小載重，而 `git bisect` 也用它在專案歷史中，找出 bug 第一次出現的那個 commit。
+
+---
+
+## 其他搜尋演算法
+
+| 演算法 | 需要 | 時間 | 適合 |
+| :--- | :--- | :--- | :--- |
+| 線性搜尋 | 沒有任何要求 | O(n) | 未排序或很小的資料，或只搜尋一次 |
+| 二分搜尋 | 能隨機存取的排序資料 | O(log n) | 一般情況下搜尋排好的陣列 |
+| 跳躍搜尋 | 能隨機存取的排序資料 | O(√n) | 往回移動成本很高的儲存媒體 |
+| 內插搜尋 | 排好、而且分布均勻的數值鍵 | 平均 O(log log n)，最壞 O(n) | 鍵分布均勻的超大陣列 |
+| 指數搜尋 | 能隨機存取的排序資料 | O(log i)，i 是目標的位置 | 沒有上限的清單，或目標在前段時 |
+| 三分搜尋 | 先上升後下降的函式 | O(log n) | 找出這種函式的峰值 |
+
+- 跳躍搜尋 (jump search) 每隔 √n 個項目檢查一次，直到越過目標，再從最後一個區塊中逐一往回掃。這需要 O(√n) 步，比二分搜尋慢，但它只會在一個區塊內往回走，這在往回移動很慢的儲存媒體上可能很重要
+- 內插搜尋 (interpolation search) 依目標的值猜測它的位置，就像要找 S 開頭的名字時，你會直接翻到電話簿的後段。當鍵均勻分布在第一個與最後一個項目之間時，它平均只需要 O(log log n) 步，但在分布不均的資料上，它可能退化成 O(n)
+- 指數搜尋 (exponential search) 依序檢查索引 1、2、4、8，依此類推，直到越過目標，再對最後跨過的範圍做二分搜尋。這需要 O(log i) 時間，其中 i 是目標的索引，所以目標在前段時特別快，而且即使不知道清單的長度也能使用
+- 三分搜尋 (ternary search) 用來找出先上升後下降的函式的峰值，做法是比較距離兩端各三分之一的兩個點，再丟掉不可能包含峰值的那三分之一。在排好的陣列上，它並不比二分搜尋快：它每一步要做兩次比較，總比較次數也比較多
+
+並不是每一種搜尋都需要排好的資料。如果只需要精確比對、不在乎順序，[雜湊表 Hash Table](/articles/hash-table) 平均 O(1) 就能回答。如果資料不斷變動，而順序又很重要，平衡的 [二元搜尋樹 BST](/articles/binary-search-tree) 能讓搜尋維持 O(log n)，不必在每次插入之後重新排序。
+
+---
+
+## 標準函式庫中的二分搜尋
+
+| 語言 | 函式 | 回傳什麼 |
+| :--- | :--- | :--- |
+| Python | `bisect.bisect_left`、`bisect.bisect_right` | 下界與上界 |
+| Java | `Arrays.binarySearch`、`Collections.binarySearch` | 找到時回傳索引，否則回傳 −(插入位置) − 1 |
+| C++ | `std::lower_bound`、`std::upper_bound`、`std::binary_search` | 兩種界限，以及目標是否存在 |
+| JavaScript | 沒有內建 | 自己寫，或使用函式庫 |
+
+Java 的負數回傳值，把插入位置包含在結果裡。例如回傳值 −5，代表目標不存在，而它應該放在索引 4。遇到重複的項目時，Java 的方法會回傳任何一個相符的索引，不一定是第一個。Python 的 `bisect` 函式從 Python 3.10 起接受 `key` 參數，而 `bisect.insort` 能把項目插入到它排序後應在的位置。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 二分搜尋能用在任何陣列上。 | 只能用在能隨機存取的排序資料上。在鏈結串列上，光是走到中間就需要 O(n)。 |
+| 二分搜尋會找到第一次出現的位置。 | 基本版本會回傳它剛好落在的那一個。要找到第一個，需要下界。 |
+| `(lo + hi) / 2` 是安全的中點。 | 整數大小固定時，`lo + hi` 可能溢位。`lo + (hi - lo) / 2` 則不會。 |
+| 二分搜尋永遠比線性搜尋快。 | 在小陣列上不一定，而只搜尋一次未排序的資料時也不是，因為先排序要花 O(n log n)。 |
+| 三分搜尋分成三份，所以比較快。 | 它每一步要比較兩次，所以在排好的資料上，它需要的比較次數比二分搜尋多。它是用來找出函式的峰值的。 |
+| 內插搜尋需要 O(log log n)。 | 那只是平均情況，而且只在鍵分布均勻時成立。在分布不均的資料上，它的最壞情況是 O(n)。 |
+
+---
+
+## 總結
+
+二分搜尋在每一步把範圍減半，在 O(log n) 時間內從排好的陣列中找出項目。要把它寫對，關鍵在於一個不變條件：目標只可能在目前的範圍之中，再加上三個習慣：範圍不是空的就繼續、每一步都讓範圍縮小，以及計算中點時避免溢位。下界與上界回答了「項目應該放在哪裡」這個更有用的問題，而同樣的概念，也能搜尋任何答案只翻轉一次的是非題，這就是二分搜尋的用途遠遠超出排好的陣列的原因。
+
+這個系列也到此告一段落。排序讓資料井然有序，從簡單的 O(n²) 排序，到合併排序、快速排序與堆積排序，再到完全不用比較的計數排序與基數排序。而搜尋正是這些工作得到回報的地方：資料一旦排好，十億個項目也只需要大約 30 步就能搜尋完畢。

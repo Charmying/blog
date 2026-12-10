@@ -1,0 +1,369 @@
+export const metadata = {
+  title: 'Binary Search and Other Search Algorithms',
+  date: '2026-12-11',
+  excerpt: 'How binary search finds an item in a sorted array by halving the range at each step: a walkthrough, how to get the boundaries right, lower and upper bounds, binary search on the answer, the other search algorithms worth knowing (linear, jump, interpolation, exponential, and ternary search), and what standard libraries provide. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Binary Search and Other Search Algorithms
+
+Searching is where sorting pays off. Once data is sorted, you can find anything in it by halving the range at each step: look at the middle item, and throw away whichever half can't contain the target. That's binary search, and it finds one item among a billion in about 30 steps.
+
+The idea fits in a sentence, but the code is famously easy to get wrong. When Jon Bentley asked professional programmers to write one, about nine in ten got it wrong, and the binary search in Java's standard library had an overflow bug that went unnoticed for nine years. The fixes are simple once you know where the traps are.
+
+This article covers linear search as a baseline, binary search with a walkthrough, how to get the boundaries right, lower and upper bounds for finding where an item is or would go, binary search on the answer, the other search algorithms worth knowing, and what standard libraries provide. It builds on [Sorting Algorithms: An Overview](/articles/sorting-algorithms-overview), and [Divide and Conquer (with Master Theorem)](/articles/divide-and-conquer) shows a recursive version.
+
+```mermaid
+mindmap
+    root((Searching))
+        Linear Search
+        Binary Search
+            Sorted Data
+            Halving the Range
+        Boundaries
+            Invariants
+            Overflow
+        Lower and Upper Bounds
+        Searching the Answer
+        Other Searches
+            Jump Search
+            Interpolation Search
+            Exponential Search
+            Ternary Search
+        Library Functions
+        Common Misconceptions
+```
+
+- [Linear Search](#linear-search)
+- [Binary Search](#binary-search)
+- [Getting the Boundaries Right](#getting-the-boundaries-right)
+- [Lower and Upper Bounds](#lower-and-upper-bounds)
+- [Binary Search on the Answer](#binary-search-on-the-answer)
+- [Other Search Algorithms](#other-search-algorithms)
+- [Binary Search in Standard Libraries](#binary-search-in-standard-libraries)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## Linear Search
+
+The simplest search checks every item from the start until it finds the target, or reaches the end without finding it. That takes O(n) time, but it needs nothing from the data: no sorting, no random access, not even an array. It works on linked lists and on streams that can only be read once.
+
+Linear search is the right choice more often than its running time suggests. On small arrays of a few dozen items, it's often faster than anything cleverer. And if you need to search unsorted data just once, a linear scan in O(n) beats sorting first in O(n log n). JavaScript's `indexOf`, Python's `list.index`, and Java's `List.indexOf` are all linear searches.
+
+---
+
+## Binary Search
+
+Binary search needs a sorted array. It keeps a range, [lo, hi], with one rule: if the target is in the array at all, it's somewhere in that range. Each step compares the middle item, a[mid], with the target:
+
+- If they're equal, the search is done
+- If a[mid] is smaller than the target, the target can only be to the right, so lo moves to mid + 1
+- If a[mid] is larger, the target can only be to the left, so hi moves to mid − 1
+
+When the range is empty, with lo past hi, the target isn't there. Searching for 42 in [3, 8, 11, 15, 21, 26, 30, 42, 47, 55]:
+
+| Step | lo | hi | mid | a[mid] | Action |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 0 | 9 | 4 | 21 | 21 < 42, so lo becomes 5 |
+| 2 | 5 | 9 | 7 | 42 | Found at index 7 |
+
+And searching the same array for 20, which isn't there:
+
+| Step | lo | hi | mid | a[mid] | Action |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | 0 | 9 | 4 | 21 | 21 > 20, so hi becomes 3 |
+| 2 | 0 | 3 | 1 | 8 | 8 < 20, so lo becomes 2 |
+| 3 | 2 | 3 | 2 | 11 | 11 < 20, so lo becomes 3 |
+| 4 | 3 | 3 | 3 | 15 | 15 < 20, so lo becomes 4 |
+| End | 4 | 3 | | | The range is empty, so 20 isn't there |
+
+Each step at least halves the range, so binary search takes O(log n) time: at most 4 steps for these 10 items, and at most 30 for a billion. When the target is missing, lo ends at 4, which is exactly where 20 would have to go to keep the array sorted. That turns out to be very useful, as the section on lower bounds shows.
+
+```typescript
+// TypeScript
+// the index of target in the sorted array a, or -1 if it isn't there
+function binarySearch(a: number[], target: number): number {
+  let lo = 0;
+  let hi = a.length - 1;
+  // if target is in a, it's in a[lo..hi]
+  while (lo <= hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+const nums = [3, 8, 11, 15, 21, 26, 30, 42, 47, 55];
+console.log(binarySearch(nums, 42)); // 7
+console.log(binarySearch(nums, 20)); // -1
+```
+
+```python
+# Python
+# the index of target in the sorted list a, or -1 if it isn't there
+def binary_search(a: list[int], target: int) -> int:
+    lo, hi = 0, len(a) - 1
+    # if target is in a, it's in a[lo..hi]
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] == target:
+            return mid
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+
+nums = [3, 8, 11, 15, 21, 26, 30, 42, 47, 55]
+print(binary_search(nums, 42))  # 7
+print(binary_search(nums, 20))  # -1
+```
+
+```java
+// Java
+public class BinarySearch {
+    // the index of target in the sorted array a, or -1 if it isn't there
+    static int binarySearch(int[] a, int target) {
+        int lo = 0, hi = a.length - 1;
+        // if target is in a, it's in a[lo..hi]
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] == target) return mid;
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return -1;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {3, 8, 11, 15, 21, 26, 30, 42, 47, 55};
+        System.out.println(binarySearch(nums, 42)); // 7
+        System.out.println(binarySearch(nums, 20)); // -1
+    }
+}
+```
+
+---
+
+## Getting the Boundaries Right
+
+Nearly every binary search bug is a boundary mistake. This version follows a few rules, and each one has a reason:
+
+- The loop runs while `lo <= hi`. When lo equals hi, one item is left, and it still has to be checked. With `lo < hi`, searching [3] for 3 would never look at the 3
+- The updates are `mid + 1` and `mid - 1`, not `mid`. The item at mid has already been checked, so leaving it out guarantees that the range shrinks every step. Setting `lo = mid` instead can loop forever: once hi is lo + 1, mid equals lo, and the range never changes
+- The midpoint is `lo + (hi - lo) / 2`, not `(lo + hi) / 2`. In languages with fixed-size integers, such as Java, C, and C++, `lo + hi` can overflow on a large array and produce a negative index. That's the bug that sat in Java's `Arrays.binarySearch` until 2006. JavaScript numbers and Python integers don't overflow here, but the safe form costs nothing
+- If the target appears more than once, this version returns whichever copy the halving happens to land on. In [10, 20, 20, 20, 30], it returns index 2 for 20, not the first 20 at index 1. Finding the first or last copy takes a lower or upper bound
+
+The common thread is the invariant: if the target is in the array, it's in a[lo..hi]. Every update has to keep that true, and every step has to make the range smaller. Check both whenever you change a binary search, and the off-by-one errors go away.
+
+---
+
+## Lower and Upper Bounds
+
+Often the useful question isn't "is it here?" but "where does it go?" The lower bound of a target is the first index whose item is greater than or equal to it. If the target is in the array, that's its first occurrence. If it isn't, that's where it would have to be inserted to keep the array sorted. The upper bound is the first index whose item is strictly greater than the target.
+
+Both can be n, one past the end, when no item is large enough, so this version uses a half-open range, [lo, hi), that starts as [0, n):
+
+```typescript
+// TypeScript
+// the first index whose item is >= target (a.length if there's none)
+function lowerBound(a: number[], target: number): number {
+  let lo = 0;
+  let hi = a.length;
+  // the answer is always between lo and hi, inclusive
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid; // a[mid] could be the answer, so keep it
+  }
+  return lo;
+}
+
+const scores = [10, 20, 20, 20, 30];
+console.log(lowerBound(scores, 20)); // 1
+console.log(lowerBound(scores, 25)); // 4
+console.log(lowerBound(scores, 99)); // 5
+```
+
+```python
+# Python
+# the first index whose item is >= target (len(a) if there's none)
+def lower_bound(a: list[int], target: int) -> int:
+    lo, hi = 0, len(a)
+    # the answer is always between lo and hi, inclusive
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if a[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid  # a[mid] could be the answer, so keep it
+    return lo
+
+
+scores = [10, 20, 20, 20, 30]
+print(lower_bound(scores, 20))  # 1
+print(lower_bound(scores, 25))  # 4
+print(lower_bound(scores, 99))  # 5
+```
+
+```java
+// Java
+public class LowerBound {
+    // the first index whose item is >= target (a.length if there's none)
+    static int lowerBound(int[] a, int target) {
+        int lo = 0, hi = a.length;
+        // the answer is always between lo and hi, inclusive
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (a[mid] < target) lo = mid + 1;
+            else hi = mid; // a[mid] could be the answer, so keep it
+        }
+        return lo;
+    }
+
+    public static void main(String[] args) {
+        int[] scores = {10, 20, 20, 20, 30};
+        System.out.println(lowerBound(scores, 20)); // 1
+        System.out.println(lowerBound(scores, 25)); // 4
+        System.out.println(lowerBound(scores, 99)); // 5
+    }
+}
+```
+
+A few details:
+
+- The update `hi = mid` keeps a[mid] in the range, because it might be the answer. The loop still ends, because mid is always less than hi, so the range shrinks every step
+- When the loop ends, lo equals hi, and that's the answer. There's no separate "found" case
+- Changing `a[mid] < target` to `a[mid] <= target` gives the upper bound. The upper bound minus the lower bound counts the copies of the target, which is 4 − 1 = 3 for the 20s above
+- Exact search is a lower bound plus one check: the target is there exactly when the lower bound is less than n and the item there equals the target
+
+---
+
+## Binary Search on the Answer
+
+Binary search isn't limited to arrays. It works on any yes-or-no question whose answer flips exactly once as the input grows: no, no, no, yes, yes. If you can check a candidate quickly, binary search finds where the answers flip with O(log r) checks, where r is the size of the range of candidates.
+
+The integer square root is a small example. The integer square root of n is the largest x with x² ≤ n. The question "is x² > n?" is no for small x and yes from some point on, and the answer is the last x before that point:
+
+```typescript
+// TypeScript
+// the largest x with x * x <= n, for n >= 0
+function isqrt(n: number): number {
+  // find the first x with x * x > n; the answer is just below it
+  let lo = 0;
+  let hi = n + 1; // (n + 1) * (n + 1) > n for every n >= 0
+  while (lo < hi) {
+    const mid = lo + Math.floor((hi - lo) / 2);
+    if (mid * mid > n) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo - 1;
+}
+
+console.log(isqrt(10)); // 3
+console.log(isqrt(16)); // 4
+```
+
+```python
+# Python
+# the largest x with x * x <= n, for n >= 0
+def isqrt(n: int) -> int:
+    # find the first x with x * x > n; the answer is just below it
+    lo = 0
+    hi = n + 1  # (n + 1) * (n + 1) > n for every n >= 0
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if mid * mid > n:
+            hi = mid
+        else:
+            lo = mid + 1
+    return lo - 1
+
+
+print(isqrt(10))  # 3
+print(isqrt(16))  # 4
+```
+
+```java
+// Java
+public class IntegerSquareRoot {
+    // the largest x with x * x <= n, for n >= 0
+    static int isqrt(int n) {
+        // find the first x with x * x > n; the answer is just below it
+        long lo = 0;
+        long hi = (long) n + 1; // (n + 1) * (n + 1) > n for every n >= 0
+        while (lo < hi) {
+            long mid = lo + (hi - lo) / 2;
+            if (mid * mid > n) hi = mid;
+            else lo = mid + 1;
+        }
+        return (int) (lo - 1);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(isqrt(10)); // 3
+        System.out.println(isqrt(16)); // 4
+    }
+}
+```
+
+The search is a lower bound in disguise: it finds the first x where the answer turns to yes. The Java version does its arithmetic in `long`, since `mid * mid` can be far larger than an `int` can hold. Python has this function built in as `math.isqrt`, but the pattern goes much further. It finds the smallest capacity that lets a truck deliver every package within a deadline, and with `git bisect`, the first commit in a project's history where a bug appears.
+
+---
+
+## Other Search Algorithms
+
+| Algorithm | Needs | Time | Good For |
+| :--- | :--- | :--- | :--- |
+| Linear search | Nothing | O(n) | Unsorted or small data, or a single search |
+| Binary search | Sorted data with random access | O(log n) | Searching sorted arrays in general |
+| Jump search | Sorted data with random access | O(√n) | Storage where moving backward is expensive |
+| Interpolation search | Sorted, evenly spread numeric keys | O(log log n) on average, O(n) in the worst case | Very large arrays of evenly distributed keys |
+| Exponential search | Sorted data with random access | O(log i), where i is the target's position | Unbounded lists, or targets near the front |
+| Ternary search | A function that rises and then falls | O(log n) | Finding the peak of such a function |
+
+- Jump search checks every √n-th item until it passes the target, then scans back through the last block one item at a time. That takes O(√n) steps, slower than binary search, but it only ever steps backward through one block, which can matter on storage where moving backward is slow
+- Interpolation search guesses where the target should be from its value, the way you'd open a phone book near the back to find a name starting with S. On keys spread evenly between the first and last item, it takes O(log log n) steps on average, but on skewed data it can fall to O(n)
+- Exponential search checks indexes 1, 2, 4, 8, and so on until it passes the target, then runs a binary search on the last range it stepped over. That takes O(log i) time, where i is the target's index, so it's fast when the target is near the front, and it works even when the length of the list isn't known
+- Ternary search finds the peak of a function that rises and then falls, by comparing two points a third of the way from each end and discarding the third that can't contain the peak. On a sorted array, it's no faster than binary search: it makes two comparisons per step, and more comparisons in total
+
+Not every search needs sorted data at all. For exact-match lookups where order doesn't matter, a [hash table](/articles/hash-table) answers in O(1) on average. When the data keeps changing and order matters, a balanced [binary search tree](/articles/binary-search-tree) keeps searches at O(log n) without re-sorting after every insert.
+
+---
+
+## Binary Search in Standard Libraries
+
+| Language | Function | What It Returns |
+| :--- | :--- | :--- |
+| Python | `bisect.bisect_left`, `bisect.bisect_right` | The lower bound and the upper bound |
+| Java | `Arrays.binarySearch`, `Collections.binarySearch` | The index if found, and otherwise −(insertion point) − 1 |
+| C++ | `std::lower_bound`, `std::upper_bound`, `std::binary_search` | The two bounds, and whether the target is there |
+| JavaScript | None built in | Write your own, or use a library |
+
+Java's negative return value packs the insertion point into the result. A return value of −5, for example, means the target isn't there and would go at index 4. With duplicates, Java's methods return any matching index, not necessarily the first. Python's `bisect` functions take a `key` argument since Python 3.10, and `bisect.insort` inserts an item at its sorted position.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Binary search works on any array. | Only on sorted data with random access. On a linked list, just reaching the middle takes O(n). |
+| Binary search finds the first occurrence. | The basic version returns whichever copy it lands on. Finding the first takes a lower bound. |
+| `(lo + hi) / 2` is a safe midpoint. | With fixed-size integers, `lo + hi` can overflow. `lo + (hi - lo) / 2` can't. |
+| Binary search is always faster than linear search. | Not on small arrays, and not for a single search of unsorted data, where sorting first costs O(n log n). |
+| Ternary search is faster because it splits into three. | It makes two comparisons per step, so on sorted data it needs more comparisons than binary search. It's meant for finding the peak of a function. |
+| Interpolation search takes O(log log n). | Only on average, and only on evenly distributed keys. On skewed data, its worst case is O(n). |
+
+---
+
+## Conclusion
+
+Binary search finds an item in a sorted array by halving the range at each step, in O(log n) time. Getting it right comes down to an invariant, that the target can only be in the current range, plus three habits: loop while the range is non-empty, always shrink it, and compute the midpoint without overflow. Lower and upper bounds answer the more useful question of where an item goes, and the same idea searches any yes-or-no question that flips once, which is why binary search turns up far beyond sorted arrays.
+
+That also wraps up this series. Sorting puts data in order, from the simple O(n²) sorts through merge sort, quicksort, and heapsort to counting sort and radix sort, which skip comparisons entirely. Searching is where much of that work pays off: once data is sorted, a billion items take only about 30 steps to search.

@@ -6,6 +6,12 @@ export const profile = {
   fullName: "Charmy Tseng",
   fullNameZh: "曾韋翰",
   handle: "charmying",
+  email: "charmytseng0118@gmail.com",
+  githubUrl: "https://github.com/Charmying",
+  linkedinUrl: {
+    "zh-TW": "https://www.linkedin.com/in/charmytseng/?locale=zh-TW",
+    en: "https://www.linkedin.com/in/charmytseng/?locale=en-US",
+  } satisfies Record<Locale, string>,
   alternateNames: [
     "曾韋翰",
     "Charmy",
@@ -52,3 +58,18 @@ export const profile = {
     "前端技術",
   ],
 } as const;
+
+export type ContactLink = {
+  id: "email" | "github" | "linkedin";
+  label: string;
+  href: string;
+  isExternal: boolean;
+};
+
+export function getContactLinks(locale: Locale): ContactLink[] {
+  return [
+    { id: "email", label: "Email", href: `mailto:${profile.email}`, isExternal: false },
+    { id: "github", label: "GitHub", href: profile.githubUrl, isExternal: true },
+    { id: "linkedin", label: "LinkedIn", href: profile.linkedinUrl[locale], isExternal: true },
+  ];
+}

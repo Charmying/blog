@@ -17,6 +17,10 @@
     "switchToDark": "切換至深色模式",
     "switchLocale": "切換語言至 {locale}"
   },
+  "Footer": {
+    "contact": "聯絡方式",
+    "copyright": "© {year} 曾韋翰"
+  },
   "HomePage": {
     "title": "曾韋翰 (Charmy)｜前端工程師部落格 | Charmy's Lab",
     "description": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 的前端工程師技術部落格。以繁體中文與英文分享 JavaScript、Angular、設計模式、網路與 Web 技術的學習筆記，適合學習前端與網站開發。",

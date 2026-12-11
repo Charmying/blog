@@ -91,12 +91,13 @@ blog/
 │   │   │   ├── main-nav.tsx          # 主導航列
 │   │   │   ├── mobile-menu.tsx       # 行動版選單
 │   │   │   ├── search-modal.tsx      # 搜尋彈窗
+│   │   │   ├── site-footer.tsx       # 網站頁尾 (聯絡連結、版權)
 │   │   │   └── site-title.tsx        # 網站標題
 │   │   ├── json-ld.tsx               # JSON-LD 結構化資料
 │   │   ├── locale-switcher.tsx       # 語言切換器
 │   │   └── theme-toggle.tsx          # 主題切換器
 │   ├── config/                       # 設定檔
-│   │   ├── profile.ts                # 作者身分與名稱變體
+│   │   ├── profile.ts                # 作者身分、名稱變體與聯絡方式
 │   │   ├── site.ts                   # 網站設定 (導航項目等)
 │   │   └── theme.ts                  # 主題設定
 │   ├── i18n/                         # 國際化設定
@@ -165,6 +166,7 @@ messages/
 翻譯鍵遵循結構化模式：
 - `Site.*` — 網站層級資訊 (標題、描述)
 - `Nav.*` — 導航項目
+- `Footer.*` — 網站頁尾
 - `HomePage.*` — 首頁內容
 - `AboutPage.*` — 關於頁面內容
 - `ArticlesPage.*` — 文章頁面內容

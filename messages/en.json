@@ -17,6 +17,10 @@
     "switchToDark": "Switch to dark mode",
     "switchLocale": "Switch language to {locale}"
   },
+  "Footer": {
+    "contact": "Contact",
+    "copyright": "© {year} Charmy Tseng"
+  },
   "HomePage": {
     "title": "Charmy Tseng (曾韋翰) — Frontend Developer Blog | Charmy's Lab",
     "description": "Charmy Tseng (曾韋翰, aka Charmying) is a frontend developer from Taiwan writing about JavaScript, Angular, design patterns, networking and web development.",

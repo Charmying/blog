@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SiteTitle } from "@/components/layout/site-title";
 import { SearchModal } from "@/components/layout/search-modal";
+import { SiteFooter } from "@/components/layout/site-footer";
 import { BackToTop } from "@/components/back-to-top";
 import { getAllPosts, getAllTags, getAllPostSlugs } from "@/lib/posts";
 import { routing, type Locale } from "@/i18n/routing";
@@ -22,7 +23,7 @@ export default async function SiteLayout({ children, params }: Readonly<{ childr
 
   return (
     <MobileMenuProvider>
-      <div className="min-h-screen">
+      <div className="flex min-h-screen flex-col">
         <a href="#main-content" className="skip-link">
           {locale === "zh-TW" ? "跳至主要內容" : "Skip to main content"}
         </a>
@@ -38,7 +39,8 @@ export default async function SiteLayout({ children, params }: Readonly<{ childr
           </div>
         </header>
         <MobileMenu />
-        <main id="main-content" className="mx-auto max-w-xl px-4 py-6">{children}</main>
+        <main id="main-content" className="mx-auto w-full max-w-xl flex-1 px-4 py-6">{children}</main>
+        <SiteFooter />
         <BackToTop />
       </div>
     </MobileMenuProvider>

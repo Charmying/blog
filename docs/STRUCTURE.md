@@ -172,6 +172,7 @@ components/
 │   ├── mobile-menu.tsx            # Mobile menu
 │   ├── mobile-menu-context.tsx    # Menu state management
 │   ├── search-modal.tsx           # Search modal
+│   ├── site-footer.tsx            # Site footer (contact links, copyright)
 │   └── site-title.tsx             # Site title
 ├── json-ld.tsx                    # JSON-LD structured data
 ├── locale-switcher.tsx            # Language switcher
@@ -203,7 +204,7 @@ components/
 **Structure:**
 ```
 config/
-├── profile.ts        # Author identity and name variants
+├── profile.ts        # Author identity, name variants and contact links
 ├── site.ts           # Site config (nav items, metadata, etc.)
 └── theme.ts          # Theme config (storage key, default theme)
 ```

@@ -91,12 +91,13 @@ blog/
 │   │   │   ├── main-nav.tsx          # Main navigation
 │   │   │   ├── mobile-menu.tsx       # Mobile menu
 │   │   │   ├── search-modal.tsx      # Search modal
+│   │   │   ├── site-footer.tsx       # Site footer (contact links, copyright)
 │   │   │   └── site-title.tsx        # Site title
 │   │   ├── json-ld.tsx               # JSON-LD structured data
 │   │   ├── locale-switcher.tsx       # Language switcher
 │   │   └── theme-toggle.tsx          # Theme toggle
 │   ├── config/                       # Configuration files
-│   │   ├── profile.ts                # Author identity and name variants
+│   │   ├── profile.ts                # Author identity, name variants and contact links
 │   │   ├── site.ts                   # Site config (nav items, etc.)
 │   │   └── theme.ts                  # Theme configuration
 │   ├── i18n/                         # Internationalization setup
@@ -165,6 +166,7 @@ messages/
 Translation keys follow a structured pattern:
 - `Site.*` — Site-level information (title, description)
 - `Nav.*` — Navigation items
+- `Footer.*` — Site footer
 - `HomePage.*` — Home page content
 - `AboutPage.*` — About page content
 - `ArticlesPage.*` — Articles page content

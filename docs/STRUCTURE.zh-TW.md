@@ -172,6 +172,7 @@ components/
 │   ├── mobile-menu.tsx            # 行動版選單
 │   ├── mobile-menu-context.tsx    # 選單狀態管理
 │   ├── search-modal.tsx           # 搜尋彈窗
+│   ├── site-footer.tsx            # 網站頁尾 (聯絡連結、版權)
 │   └── site-title.tsx             # 網站標題
 ├── json-ld.tsx                    # JSON-LD 結構化資料
 ├── locale-switcher.tsx            # 語言切換器
@@ -203,7 +204,7 @@ components/
 **結構：**
 ```
 config/
-├── profile.ts        # 作者身分與名稱變體
+├── profile.ts        # 作者身分、名稱變體與聯絡方式
 ├── site.ts           # 網站設定 (導航項目、metadata 等)
 └── theme.ts          # 主題設定 (storage key、預設主題)
 ```

@@ -4,6 +4,8 @@ import { setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
+import { getContactLinks, type ContactLink } from "@/config/profile";
+import type { Locale } from "@/i18n/routing";
 import { generatePageMetadata } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
 
@@ -378,14 +380,10 @@ const journey: JourneyItem[] = [
   },
 ];
 
-const STATIC_CONTACTS = [
-  { href: "mailto:charmytseng0118@gmail.com", label: "Email", icon: "✉️" },
-  { href: "https://github.com/Charmying", label: "GitHub", icon: "🐙" },
-];
-
-const LINKEDIN_URLS: Record<string, string> = {
-  "zh-TW": "https://www.linkedin.com/in/charmytseng/?locale=zh-TW",
-  en: "https://www.linkedin.com/in/charmytseng/?locale=en-US",
+const CONTACT_ICONS: Record<ContactLink["id"], string> = {
+  email: "✉️",
+  github: "🐙",
+  linkedin: "💼",
 };
 
 export default function AboutPage({ params }: { params: Promise<{ locale: string }>; }) {
@@ -393,10 +391,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
   setRequestLocale(locale);
   const t = useTranslations("AboutPage");
   const isZh = locale === "zh-TW";
-  const contacts = [
-    ...STATIC_CONTACTS,
-    { href: LINKEDIN_URLS[locale] ?? LINKEDIN_URLS["en"], label: "LinkedIn", icon: "💼" },
-  ];
+  const contacts = getContactLinks(locale as Locale);
 
   const graph = generateSchemaGraph({
     locale,
@@ -691,8 +686,8 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               {contacts.map((contact) => (
-                <a key={contact.href} href={contact.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 rounded-full px-8 py-4 font-medium no-underline transition-all duration-300 hover:opacity-80 hover:scale-[1.02] active:scale-[0.98]" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
-                  <span className="text-xl">{contact.icon}</span>
+                <a key={contact.id} href={contact.href} target={contact.isExternal ? "_blank" : undefined} rel={contact.isExternal ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-3 rounded-full px-8 py-4 font-medium no-underline transition-all duration-300 hover:opacity-80 hover:scale-[1.02] active:scale-[0.98]" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
+                  <span className="text-xl">{CONTACT_ICONS[contact.id]}</span>
                   {contact.label}
                 </a>
               ))}

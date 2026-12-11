@@ -33,6 +33,7 @@ npm run dev
 - **搜尋功能** — 即時搜尋文章與標籤
 - **閱讀時間** — 自動計算文章閱讀時間
 - **留言系統** — 基於 GitHub Discussions 的 Giscus 留言功能
+- **RSS 訂閱** — 每種語言各一個 RSS 2.0 feed，頁尾有連結，每一頁都能自動探索
 
 ---
 
@@ -75,7 +76,9 @@ blog/
 │   │   │   │   ├── articles/         # 文章列表與詳情
 │   │   │   │   ├── layout.tsx        # 網站佈局
 │   │   │   │   └── page.tsx          # 首頁
+│   │   │   ├── feed.xml/             # 其他語言的 RSS feed (/en/feed.xml)
 │   │   │   └── layout.tsx            # 語言層級佈局
+│   │   ├── feed.xml/                 # 預設語言的 RSS feed (/feed.xml)
 │   │   ├── llms.txt/                 # 給 LLM 的 Markdown 索引
 │   │   ├── globals.css               # 全域樣式與設計 tokens
 │   │   ├── layout.tsx                # 根佈局
@@ -91,7 +94,7 @@ blog/
 │   │   │   ├── main-nav.tsx          # 主導航列
 │   │   │   ├── mobile-menu.tsx       # 行動版選單
 │   │   │   ├── search-modal.tsx      # 搜尋彈窗
-│   │   │   ├── site-footer.tsx       # 網站頁尾 (聯絡連結、版權)
+│   │   │   ├── site-footer.tsx       # 網站頁尾 (聯絡連結、RSS、版權)
 │   │   │   └── site-title.tsx        # 網站標題
 │   │   ├── json-ld.tsx               # JSON-LD 結構化資料
 │   │   ├── locale-switcher.tsx       # 語言切換器
@@ -105,6 +108,7 @@ blog/
 │   │   ├── request.ts                # 請求層級 i18n
 │   │   └── routing.ts                # 路由與語言設定
 │   ├── lib/                          # 工具函式
+│   │   ├── feed.ts                   # RSS feed 產生
 │   │   ├── posts.ts                  # 文章處理邏輯
 │   │   └── schema.ts                 # JSON-LD 結構化資料圖
 │   ├── posts/                        # MDX 文章內容

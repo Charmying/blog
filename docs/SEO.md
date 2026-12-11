@@ -21,10 +21,11 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO) 
 
 | Concern | Where |
 |---|---|
-| Title, description, canonical, hreflang, Open Graph, Twitter | `generatePageMetadata()` in `src/lib/seo.ts`. Every page calls it, because Next.js replaces (not merges) `alternates` and `openGraph` from parent layouts |
+| Title, description, canonical, hreflang, Open Graph, Twitter, RSS autodiscovery | `generatePageMetadata()` in `src/lib/seo.ts`. Every page calls it, because Next.js replaces (not merges) `alternates` and `openGraph` from parent layouts |
 | Structured data (JSON-LD) | `generateSchemaGraph()` in `src/lib/schema.ts`, rendered by `<JsonLd />`. One `@graph` per page: Person → WebSite → page → BreadcrumbList → BlogPosting, linked by stable `@id`s |
 | Author identity and name variants | `src/config/profile.ts` |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/llms.txt/route.ts` |
+| `feed.xml` (RSS 2.0, one per language) | `src/lib/feed.ts`, served at `/feed.xml` by `src/app/feed.xml/route.ts` and at `/en/feed.xml` by `src/app/[locale]/feed.xml/route.ts`. Linked from the site footer |
 
 ---
 
@@ -34,12 +35,13 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO) 
 - **One URL, one language.** In `src/i18n/routing.ts`, `localeDetection: false` stops `Accept-Language` redirects, so every crawler and AI fetcher gets the same page at each URL (Google advises against redirecting by language). `alternateLinks: false` keeps the proxy from adding its own host-derived `Link` hreflang header, so hreflang comes only from the metadata and the sitemap and stays correct for an article that has not been translated yet
 - **The article list is in the HTML.** `useSearchParams` is isolated in a component that renders nothing inside `<Suspense>`, so crawlers receive every article link
 - **Code blocks are escaped in the HTML** (`code-block.tsx`), so crawlers receive the complete code text. Highlighting is applied in the browser
+- **Feeds stay out of search results.** `next.config.ts` overrides the site-wide `X-Robots-Tag` with `noindex, follow` for `/feed.xml` and `/en/feed.xml`, so the feed XML never competes with the articles while its links stay crawlable. Feeds are served as `application/xml` so browsers display them instead of downloading them
 
 ---
 
 ## Authoring Rules
 
-- A new article needs nothing besides its frontmatter. Metadata, JSON-LD, sitemap and `llms.txt` are derived from `title`, `excerpt`, `date` and `tags`
+- A new article needs nothing besides its frontmatter. Metadata, JSON-LD, sitemap, RSS and `llms.txt` are derived from `title`, `excerpt`, `date` and `tags`
 - `excerpt` becomes the meta description and the Open Graph description. Make the first sentence stand on its own
 - Link to other articles with `[text](/articles/<slug>)`. The link keeps the reader's language, so the target article must exist in both languages
 

@@ -123,7 +123,11 @@ app/
 │   │   │   └── page.tsx         # Article list
 │   │   ├── layout.tsx           # Site layout (nav, etc.)
 │   │   └── page.tsx             # Home page
+│   ├── feed.xml/                # RSS feed for other languages (/en/feed.xml)
+│   │   └── route.ts
 │   └── layout.tsx               # Language-level layout (HTML, metadata, i18n provider)
+├── feed.xml/                    # RSS feed for the default language (/feed.xml)
+│   └── route.ts
 ├── llms.txt/                    # Markdown index for LLMs
 │   └── route.ts
 ├── globals.css                  # Global styles
@@ -172,7 +176,7 @@ components/
 │   ├── mobile-menu.tsx            # Mobile menu
 │   ├── mobile-menu-context.tsx    # Menu state management
 │   ├── search-modal.tsx           # Search modal
-│   ├── site-footer.tsx            # Site footer (contact links, copyright)
+│   ├── site-footer.tsx            # Site footer (contact links, RSS, copyright)
 │   └── site-title.tsx             # Site title
 ├── json-ld.tsx                    # JSON-LD structured data
 ├── locale-switcher.tsx            # Language switcher
@@ -266,6 +270,7 @@ export const routing = defineRouting({
 **Structure:**
 ```
 lib/
+├── feed.ts     # RSS feed generation
 ├── posts.ts    # Article processing logic
 └── schema.ts   # JSON-LD structured data graph
 ```

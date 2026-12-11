@@ -26,6 +26,11 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: securityHeaders,
       },
+      {
+        // Overrides the site-wide value above: feeds serve subscribers, not search results, and "follow" keeps their links crawlable.
+        source: "/:locale?/feed.xml",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      },
     ];
   },
 };

@@ -18,7 +18,6 @@
     "switchLocale": "Switch language to {locale}"
   },
   "Footer": {
-    "contact": "Contact",
     "copyright": "© {year} Charmy Tseng"
   },
   "HomePage": {

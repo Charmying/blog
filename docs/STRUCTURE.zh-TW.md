@@ -123,7 +123,11 @@ app/
 │   │   │   └── page.tsx         # 文章列表
 │   │   ├── layout.tsx           # 網站佈局 (導航列等)
 │   │   └── page.tsx             # 首頁
+│   ├── feed.xml/                # 其他語言的 RSS feed (/en/feed.xml)
+│   │   └── route.ts
 │   └── layout.tsx               # 語言層級佈局 (HTML、metadata、i18n provider)
+├── feed.xml/                    # 預設語言的 RSS feed (/feed.xml)
+│   └── route.ts
 ├── llms.txt/                    # 給 LLM 的 Markdown 索引
 │   └── route.ts
 ├── globals.css                  # 全域樣式
@@ -172,7 +176,7 @@ components/
 │   ├── mobile-menu.tsx            # 行動版選單
 │   ├── mobile-menu-context.tsx    # 選單狀態管理
 │   ├── search-modal.tsx           # 搜尋彈窗
-│   ├── site-footer.tsx            # 網站頁尾 (聯絡連結、版權)
+│   ├── site-footer.tsx            # 網站頁尾 (聯絡連結、RSS、版權)
 │   └── site-title.tsx             # 網站標題
 ├── json-ld.tsx                    # JSON-LD 結構化資料
 ├── locale-switcher.tsx            # 語言切換器
@@ -266,6 +270,7 @@ export const routing = defineRouting({
 **結構：**
 ```
 lib/
+├── feed.ts     # RSS feed 產生
 ├── posts.ts    # 文章處理邏輯
 └── schema.ts   # JSON-LD 結構化資料圖
 ```

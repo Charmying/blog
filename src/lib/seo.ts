@@ -53,6 +53,10 @@ export function getCanonicalUrl(path: string, locale: string): string {
   return `${seoConfig.siteUrl}${localePath}`;
 }
 
+export function getFeedUrl(locale: string): string {
+  return getCanonicalUrl('/feed.xml', locale);
+}
+
 export function getAlternateLanguages(path: string, locales: readonly string[] = routing.locales): Record<string, string> {
   return {
     ...Object.fromEntries(locales.map((locale) => [locale, getCanonicalUrl(path, locale)])),
@@ -78,6 +82,7 @@ export function generatePageMetadata({
     alternates: {
       canonical: url,
       languages: getAlternateLanguages(path, availableLocales),
+      types: { 'application/rss+xml': [{ url: getFeedUrl(locale), title: seoConfig.siteName }] },
     },
     openGraph: {
       type,

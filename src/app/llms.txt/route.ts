@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 import { profile } from "@/config/profile";
 import { getAllPosts } from "@/lib/posts";
-import { getCanonicalUrl, getSEOConfig } from "@/lib/seo";
+import { getCanonicalUrl, getFeedUrl, getSEOConfig } from "@/lib/seo";
 
 export const dynamic = "force-static";
 
@@ -35,6 +35,8 @@ export function GET() {
     "## Optional",
     "",
     `- [Sitemap](${siteUrl}/sitemap.xml)`,
+    `- [RSS (English)](${getFeedUrl("en")})`,
+    `- [RSS (繁體中文)](${getFeedUrl("zh-TW")})`,
     "",
   ];
 

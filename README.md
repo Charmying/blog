@@ -33,6 +33,7 @@ npm run dev
 - **Search Functionality** — Real-time article and tag search
 - **Reading Time** — Automatic article reading time calculation
 - **Comments System** — Giscus-powered comments based on GitHub Discussions
+- **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
 
 ---
 
@@ -75,7 +76,9 @@ blog/
 │   │   │   │   ├── articles/         # Article list and details
 │   │   │   │   ├── layout.tsx        # Site layout
 │   │   │   │   └── page.tsx          # Home page
+│   │   │   ├── feed.xml/             # RSS feed for other languages (/en/feed.xml)
 │   │   │   └── layout.tsx            # Language-level layout
+│   │   ├── feed.xml/                 # RSS feed for the default language (/feed.xml)
 │   │   ├── llms.txt/                 # Markdown index for LLMs
 │   │   ├── globals.css               # Global styles and design tokens
 │   │   ├── layout.tsx                # Root layout
@@ -91,7 +94,7 @@ blog/
 │   │   │   ├── main-nav.tsx          # Main navigation
 │   │   │   ├── mobile-menu.tsx       # Mobile menu
 │   │   │   ├── search-modal.tsx      # Search modal
-│   │   │   ├── site-footer.tsx       # Site footer (contact links, copyright)
+│   │   │   ├── site-footer.tsx       # Site footer (contact links, RSS, copyright)
 │   │   │   └── site-title.tsx        # Site title
 │   │   ├── json-ld.tsx               # JSON-LD structured data
 │   │   ├── locale-switcher.tsx       # Language switcher
@@ -105,6 +108,7 @@ blog/
 │   │   ├── request.ts                # Request-level i18n
 │   │   └── routing.ts                # Routing and language config
 │   ├── lib/                          # Utility functions
+│   │   ├── feed.ts                   # RSS feed generation
 │   │   ├── posts.ts                  # Article processing logic
 │   │   └── schema.ts                 # JSON-LD structured data graph
 │   ├── posts/                        # MDX article content

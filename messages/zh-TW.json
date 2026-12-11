@@ -18,7 +18,6 @@
     "switchLocale": "切換語言至 {locale}"
   },
   "Footer": {
-    "contact": "聯絡方式",
     "copyright": "© {year} 曾韋翰"
   },
   "HomePage": {

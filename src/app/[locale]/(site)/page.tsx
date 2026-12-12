@@ -3,6 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { ArticlePreviewList } from "@/components/article/article-preview-list";
 import { JsonLd } from "@/components/json-ld";
 import { PageHero } from "@/components/page-hero";
 import { ProjectCard } from "@/components/projects/project-card";
@@ -16,14 +17,6 @@ function ArrowIcon() {
   return (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-    </svg>
-  );
-}
-
-function ChevronRightIcon() {
-  return (
-    <svg className="home-article-item__chevron-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 18l6-6-6-6" />
     </svg>
   );
 }
@@ -82,36 +75,7 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
               <ArrowIcon />
             </Link>
           </div>
-          <div className="home-article-list">
-            {recentPosts.map((post) => (
-              <Link
-                key={post.slug}
-                href={`/articles/${post.slug}`}
-                className="home-article-item"
-              >
-                <div className="home-article-item__content">
-                  <div className="home-article-item__header">
-                    <div className="home-article-item__tags">
-                      {post.tags.slice(0, 2).map((tag) => (
-                        <span key={tag} className="home-article-item__tag">{tag}</span>
-                      ))}
-                    </div>
-                    <time className="home-article-item__date" dateTime={post.date}>{post.date}</time>
-                  </div>
-                  <h3 className="home-article-item__title">{post.title}</h3>
-                  {post.excerpt && (
-                    <div className="home-article-item__footer">
-                      <p className="home-article-item__excerpt">{post.excerpt}</p>
-                      <span className="home-article-item__reading-time">
-                        {t("readingTime", { time: post.readingTime })}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                <ChevronRightIcon />
-              </Link>
-            ))}
-          </div>
+          <ArticlePreviewList posts={recentPosts} />
         </div>
       </section>
     </>

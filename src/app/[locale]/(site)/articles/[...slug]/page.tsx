@@ -3,11 +3,12 @@ import { setRequestLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
 import { compileMDX } from "next-mdx-remote/rsc";
 import { Link } from "@/i18n/navigation";
-import { getAllPostSlugs, getPostMetadata, getPostContent } from "@/lib/posts";
+import { getAllPostSlugs, getPostMetadata, getPostContent, getRelatedPosts } from "@/lib/posts";
 import { rehypeCollectHeadings, type Heading } from "@/lib/headings";
 import { getSeriesName } from "@/lib/series-utils";
 import { routing, type Locale } from "@/i18n/routing";
 import { mdxComponents } from "@/components/article/mdx-components";
+import { ArticlePreviewList } from "@/components/article/article-preview-list";
 import { Comments } from "@/components/article/comments";
 import { TableOfContents } from "@/components/article/table-of-contents";
 import { JsonLd } from "@/components/json-ld";
@@ -114,6 +115,7 @@ export default async function ArticlePage({ params }: {
     },
   });
 
+  const relatedPosts = getRelatedPosts(locale as Locale, decodedSlug);
   const articlesLabel = t("title");
 
   const seriesBreadcrumbs = post.series
@@ -199,6 +201,14 @@ export default async function ArticlePage({ params }: {
         <TableOfContents headings={headings} />
         <div className="px-4 py-12 xs:py-14 sm:py-16 prose-custom">{content}</div>
       </div>
+
+      {/* ── Related articles ── */}
+      {relatedPosts.length > 0 && (
+        <section className="mx-auto max-w-3xl px-4">
+          <h2 className="text-2xl font-semibold tracking-[-0.02em] mb-6">{t("relatedTitle")}</h2>
+          <ArticlePreviewList posts={relatedPosts} />
+        </section>
+      )}
 
       {/* ── Comments ── */}
       <div className="mx-auto max-w-3xl px-4">

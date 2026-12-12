@@ -84,6 +84,7 @@ messages/
   "Site": { ... },           // 網站層級
   "Nav": { ... },            // 導覽
   "HomePage": { ... },       // 首頁
+  "ArticlePreview": { ... }, // 文章列表項目
   "AboutPage": { ... },      // 關於頁面
   "ProjectPage": { ... },    // 作品頁面
   "UsesPage": { ... },       // 工具與設備頁面
@@ -182,6 +183,7 @@ app/
 ```
 components/
 ├── article/                        # 文章相關元件
+│   ├── article-preview-list.tsx    # 文章列表項目，用於首頁與延伸閱讀
 │   ├── code-block.tsx              # 程式碼區塊
 │   ├── mdx-components.tsx          # MDX 自訂元件
 │   ├── mermaid-chart.tsx           # Mermaid 圖表元件
@@ -337,6 +339,7 @@ lib/
 - 計算閱讀時間
 - 聚合標籤
 - 排序與過濾
+- 挑選延伸閱讀的文章
 
 ---
 

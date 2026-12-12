@@ -10,6 +10,7 @@
 
 - [核心依賴](#核心依賴)
 - [內容處理](#內容處理)
+- [圖片處理](#圖片處理)
 - [國際化](#國際化)
 - [網站分析](#網站分析)
 - [開發工具](#開發工具)
@@ -37,10 +38,10 @@
 
 | 項目 | 內容 |
 |------|------|
-| **套件名稱** | `react`, `react-dom` |
+| **套件名稱** | `react`、`react-dom` |
 | **版本** | `19.2.3` |
 | **用途** | UI 函式庫，建構使用者介面 |
-| **為什麼選擇** | • 最成熟的 UI 函式庫<br>• 龐大的生態系統<br>• React 19 引入 Compiler 自動優化<br>• Server Components 提升效能 |
+| **為什麼選擇** | • 最成熟的 UI 函式庫<br>• 龐大的生態系統<br>• 可搭配 React Compiler 自動 memoization<br>• Server Components 提升效能 |
 | **替代方案** | • Vue — 更簡單但生態系統較小<br>• Svelte — 更輕量但社群較小<br>• Solid — 效能更好但生態系統不成熟 |
 | **核心功能** | • 元件化開發<br>• Virtual DOM<br>• Hooks<br>• Server Components |
 
@@ -55,8 +56,8 @@
 | **套件名稱** | `next-mdx-remote` |
 | **版本** | `^6.0.0` |
 | **用途** | 在 Next.js 中渲染 MDX 內容 |
-| **為什麼選擇** | • 支援 Server Components<br>• 可自訂 MDX 元件<br>• 效能優異 (伺服器端編譯) <br>• 與 Next.js 整合良好 |
-| **替代方案** | • @next/mdx — 需要在 next.config 設定，較不靈活<br>• mdx-bundler — 功能強大但設定複雜<br>• contentlayer — 功能完整但過於重量級 |
+| **為什麼選擇** | • 支援 Server Components<br>• 可自訂 MDX 元件<br>• 效能優異 (伺服器端編譯)<br>• 與 Next.js 整合良好 |
+| **替代方案** | • @next/mdx — 需要在 next.config 設定，較不靈活<br>• mdx-bundler — 功能強大但設定複雜<br>• contentlayer — 已停止維護 |
 | **使用情境** | • 部落格文章渲染<br>• 在 MDX 中嵌入 React 元件<br>• 自訂程式碼區塊樣式 |
 
 ---
@@ -81,9 +82,9 @@
 | **套件名稱** | `rehype-slug` |
 | **版本** | `^6.0.0` |
 | **用途** | 為標題自動加入 id |
-| **為什麼選擇** | • 支援錨點連結<br>• 改善文章導航體驗<br>• 輕量且無副作用 |
+| **為什麼選擇** | • 支援錨點連結<br>• 改善文章導覽體驗<br>• 輕量且無副作用 |
 | **替代方案** | • 手動加入 id — 維護成本高 |
-| **使用情境** | • 文章內部連結<br>• 目錄導航<br>• 分享特定段落 |
+| **使用情境** | • 文章內部連結<br>• 目錄導覽<br>• 分享特定段落 |
 
 ---
 
@@ -96,7 +97,7 @@
 | **用途** | 為標題加入可點擊的連結 |
 | **為什麼選擇** | • 改善使用者體驗<br>• 方便分享特定段落<br>• 可自訂連結樣式 |
 | **替代方案** | • 手動實作 — 維護成本高 |
-| **使用情境** | • 標題懸停顯示連結圖示<br>• 點擊複製連結<br>• 分享文章特定段落 |
+| **使用情境** | • 直接連結到特定段落<br>• 分享文章特定段落 |
 
 ---
 
@@ -120,9 +121,37 @@
 | **套件名稱** | `mermaid` |
 | **版本** | `^11.13.0` |
 | **用途** | 在瀏覽器端將 Mermaid 圖表語法渲染為 SVG |
-| **為什麼選擇** | • 官方 Mermaid 函式庫，語法支援最完整<br>• 客戶端 SVG 渲染，無需建置時依賴<br>• 內建主題系統 (default / dark)<br>• 活躍維護，社群龐大 |
+| **為什麼選擇** | • 官方 Mermaid 函式庫，語法支援最完整<br>• 用戶端 SVG 渲染，無需建置時依賴<br>• 內建主題系統 (default / dark)<br>• 活躍維護，社群龐大 |
 | **替代方案** | • rehype-mermaid — 伺服器端渲染但需要 Playwright/Puppeteer<br>• mermaid-js/mermaid-live-editor — 線上工具，無法嵌入 |
-| **使用情境** | • 文章中的流程圖、時序圖、類別圖<br>• 自動跟隨明暗主題切換<br>• 渲染失敗時優雅退化 |
+| **使用情境** | • 文章中的流程圖、時序圖、類別圖<br>• 隨淺色或深色主題自動切換<br>• 渲染失敗時優雅退化 |
+
+---
+
+### remark-math 與 rehype-katex
+
+| 項目 | 內容 |
+|------|------|
+| **套件名稱** | `remark-math`、`rehype-katex` |
+| **版本** | `^6.0.0`、`^7.0.1` |
+| **用途** | 在文章中渲染 LaTeX 數學式 |
+| **為什麼選擇** | • `remark-math` 解析 `$...$` 與 `$$...$$`，再由 `rehype-katex` 以 KaTeX 渲染<br>• 數學式在伺服器端渲染，不需要用戶端 JavaScript<br>• KaTeX 比 MathJax 更快、更輕量 |
+| **替代方案** | • MathJax — LaTeX 支援更廣，但較重也較慢 |
+| **使用情境** | • 演算法文章中的時間複雜度與公式<br>• KaTeX 樣式表在 `src/app/root-document.tsx` 匯入 |
+
+---
+
+## 圖片處理
+
+### sharp
+
+| 項目 | 內容 |
+|------|------|
+| **套件名稱** | `sharp` |
+| **版本** | `^0.34.5` |
+| **用途** | 產生作品頁面的分享圖 |
+| **為什麼選擇** | • 縮放截圖、加上圓角與陰影，再輸出成 JPEG<br>• Next.js 本身就用它做圖片最佳化<br>• 只在建置時執行，不會增加用戶端的打包體積 |
+| **替代方案** | • `next/og` (`ImageResponse`) — 只能輸出 PNG，截圖檔案會大很多 |
+| **使用情境** | • 由 `/og/projects/[locale]/[image]` 提供的 1200×630 分享圖 |
 
 ---
 
@@ -152,7 +181,7 @@
 | **用途** | 透過 Vercel Web Analytics 統計頁面瀏覽，不使用 cookie |
 | **為什麼選擇** | • 部署在 Vercel 上零設定，只需在根 layout 加入一個元件<br>• 不使用 cookie，不需要同意橫幅<br>• 儀表板可快速查看熱門頁面、來源與國家 |
 | **替代方案** | • Google Analytics 4 — 歷史資料較長，但依賴 cookie<br>• Plausible / Umami — 注重隱私，但需付費或自行架設<br>• Cloudflare Web Analytics — 免費，但保留期限較短 |
-| **限制** | • Hobby 方案只保留 1 個月資料，每月上限 50,000 events<br>• 長期趨勢交由 GA4 負責 |
+| **限制** | • Hobby 方案只保留 1 個月資料，每月上限 50,000 個事件<br>• 長期趨勢交由 GA4 負責 |
 
 ---
 
@@ -178,9 +207,9 @@
 | **套件名稱** | `typescript` |
 | **版本** | `^5` |
 | **用途** | JavaScript 的型別超集 |
-| **為什麼選擇** | • 型別安全<br>• 更好的開發體驗 (自動完成、重構) <br>• 減少 runtime 錯誤<br>• 業界標準 |
+| **為什麼選擇** | • 型別安全<br>• 更好的開發體驗 (自動完成、重構)<br>• 減少 runtime 錯誤<br>• 業界標準 |
 | **替代方案** | • JavaScript — 無型別檢查<br>• Flow — 社群較小 |
-| **設定重點** | • `strict: true` — 啟用嚴格模式<br>• `paths` — 路徑別名 (`@/*`) <br>• `jsx: "react-jsx"` — 新版 JSX 轉換 |
+| **設定重點** | • `strict: true` — 啟用嚴格模式<br>• `paths` — 路徑別名 (`@/*`)<br>• `jsx: "react-jsx"` — 新版 JSX 轉換 |
 
 ---
 
@@ -188,12 +217,12 @@
 
 | 項目 | 內容 |
 |------|------|
-| **套件名稱** | `eslint`, `eslint-config-next` |
-| **版本** | `^9`, `16.1.6` |
+| **套件名稱** | `eslint`、`eslint-config-next` |
+| **版本** | `^9`、`16.1.6` |
 | **用途** | JavaScript/TypeScript 程式碼檢查 |
 | **為什麼選擇** | • 統一程式碼風格<br>• 提早發現潛在問題<br>• Next.js 官方設定<br>• 支援 TypeScript |
 | **替代方案** | • Biome — 更快但生態系統較小<br>• TSLint — 已棄用 |
-| **設定重點** | • 使用 Next.js 官方設定<br>• 支援 TypeScript<br>• 自訂 ignore 規則 |
+| **設定重點** | • 使用 Next.js 官方設定<br>• 支援 TypeScript<br>• 自訂忽略規則 |
 
 ---
 
@@ -203,10 +232,10 @@
 |------|------|
 | **套件名稱** | `babel-plugin-react-compiler` |
 | **版本** | `1.0.0` |
-| **用途** | React 19 編譯器，自動優化元件 |
+| **用途** | React Compiler，自動為元件做 memoization |
 | **為什麼選擇** | • 自動 memoization<br>• 減少不必要的重新渲染<br>• 無需手動優化<br>• React 官方工具 |
 | **替代方案** | • 手動使用 useMemo/useCallback — 維護成本高<br>• 不使用 — 效能較差 |
-| **效能提升** | • 自動優化元件渲染<br>• 減少 bundle size<br>• 改善執行時效能 |
+| **效能提升** | • 不必手寫 memoization 也能減少重新渲染<br>• 改善執行階段效能 |
 
 ---
 
@@ -216,11 +245,11 @@
 
 | 項目 | 內容 |
 |------|------|
-| **套件名稱** | `tailwindcss`, `@tailwindcss/postcss` |
+| **套件名稱** | `tailwindcss`、`@tailwindcss/postcss` |
 | **版本** | `^4` |
 | **用途** | Utility-first CSS 框架 |
-| **為什麼選擇** | • 快速開發<br>• 一致的設計系統<br>• 優秀的 tree-shaking<br>• v4 效能大幅提升<br>• 支援 CSS 變數整合 |
-| **替代方案** | • CSS Modules — 更傳統但開發較慢<br>• styled-components — runtime overhead<br>• UnoCSS — 更快但生態系統較小 |
+| **為什麼選擇** | • 快速開發<br>• 一致的設計系統<br>• 優秀的 tree-shaking<br>• v4 效能大幅提升<br>• 能與 CSS 變數整合 |
+| **替代方案** | • CSS Modules — 更傳統但開發較慢<br>• styled-components — 有執行階段開銷<br>• UnoCSS — 更快但生態系統較小 |
 | **v4 新特性** | • `@theme` 語法<br>• 更快的編譯速度<br>• 更好的 CSS 變數支援<br>• 簡化的設定 |
 
 ---
@@ -266,8 +295,10 @@ Next.js
     ├─ next-intl (i18n)
     ├─ @vercel/analytics (Vercel Web Analytics)
     ├─ @next/third-parties (Google Analytics 4)
+    ├─ sharp (作品分享圖)
     └─ next-mdx-remote (MDX)
         ├─ remark-gfm (Markdown 擴充)
+        ├─ remark-math + rehype-katex (數學式)
         ├─ rehype-slug (標題 id)
         ├─ rehype-autolink-headings (標題連結)
         ├─ highlight.js (程式碼語法高亮)
@@ -298,13 +329,13 @@ Tailwind CSS
 **原則：** 優先使用框架官方推薦的套件
 
 **範例：**
-- ✅ next-intl (Next.js 官方推薦)
+- ✅ next-intl (列於 Next.js 國際化文件)
 - ✅ eslint-config-next (Next.js 官方設定)
 
 **理由：**
 - 更好的整合
 - 更及時的更新
-- 更好的文檔支援
+- 更好的文件支援
 
 ---
 
@@ -319,7 +350,7 @@ Tailwind CSS
 - 下載量
 
 **範例：**
-- ✅ highlight.js (活躍維護，每月更新)
+- ✅ highlight.js (活躍維護)
 - ❌ 已棄用的套件
 
 ---
@@ -359,13 +390,13 @@ Tailwind CSS
 
 **評估問題：**
 1. 這個功能是否必需？
-2. 能否用現有套件實現？
+2. 能否用現有套件實作？
 3. 能否自己實作 (成本合理的情況下)？
 4. 長期維護成本如何？
 
 **範例：**
 - ✅ highlight.js (語法高亮複雜，值得引入)
-- ❌ lodash (大部分功能可用原生 JS 實現)
+- ❌ lodash (大部分功能可用原生 JS 實作)
 
 ---
 
@@ -385,7 +416,7 @@ Tailwind CSS
 ```
 
 **策略：**
-- **核心框架** (Next.js, React) — 固定版本，手動更新
+- **核心框架** (Next.js、React) — 固定版本，手動更新
 - **工具套件** — 允許 minor 更新 (`^`)
 - **開發工具** — 允許 minor 更新 (`^`)
 
@@ -461,17 +492,8 @@ Tailwind CSS
 
 | 套件 | 用途 | 引入時機 |
 |------|------|----------|
-| contentlayer | 內容管理 | 當內容變得複雜時 |
+| Content Collections | 有型別的內容集合 | 當內容變得複雜時 |
 | gray-matter | Frontmatter 解析 | 當需要更複雜的 metadata 時 |
-
----
-
-### SEO 優化
-
-| 套件 | 用途 | 引入時機 |
-|------|------|----------|
-| next-sitemap | 生成 sitemap | 當需要 SEO 優化時 |
-| next-seo | SEO 管理 | 當需要更細緻的 SEO 控制時 |
 
 ---
 
@@ -504,13 +526,13 @@ Tailwind CSS
     - 搜尋所有使用處
     - 評估替代方案
 
-2. **實作替代**
+2. **替換**
     - 自行實作功能
     - 或引入替代套件
 
-3. **測試驗證**
+3. **測試**
     - 確保功能正常
-    - 檢查 build 成功
+    - 確認 build 成功
 
 4. **移除套件**
     ```bash
@@ -545,7 +567,7 @@ Tailwind CSS
 - 每季評估套件狀態
 - 每年重新評估技術選型
 
-### 文檔維護
+### 文件維護
 
 - 新增套件時更新此文件
 - 記錄選擇理由

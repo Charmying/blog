@@ -2,7 +2,7 @@
 
 [English](./README.md) | **繁體中文**
 
-現代化的個人技術部落格平台，採用 Next.js 16+ 與 React 19 構建，支援多語言與深色模式，專注於提供優雅的閱讀體驗與高效的內容管理。
+Charmy's Lab 的原始碼：以 Next.js 16 與 React 19 打造的個人技術部落格，提供繁體中文與英文版本，以及淺色與深色主題。
 
 ---
 
@@ -18,40 +18,41 @@ npm run dev
 ## ✨ 核心特色
 
 ### 技術亮點
-- **Next.js 16+ App Router** — 採用最新 App Router 架構與 React Server Components
-- **React 19 Compiler** — 啟用 React Compiler 自動優化效能
-- **MDX 內容系統** — 基於檔案的 MDX 文章管理，支援豐富的互動元件
-- **多語言支援** — 完整的 i18n 實作 (繁體中文 / English)
-- **深色模式** — 精心設計的明暗主題切換系統
-- **語法高亮** — 整合 highlight.js 提供專業的程式碼展示
-- **Mermaid 圖表** — 在文章中直接渲染流程圖與架構圖，自動跟隨明暗主題切換
+- **Next.js 16+ App Router** — 採用 App Router 架構與 React Server Components
+- **React Compiler** — 自動為元件做 memoization
+- **MDX 內容系統** — 以檔案管理 MDX 文章，可嵌入 React 元件
+- **多語言支援** — 繁體中文與英文的 i18n 實作
+- **深色模式** — 可切換淺色與深色主題
+- **語法高亮** — 以 highlight.js 標示程式碼語法
+- **Mermaid 圖表** — 在文章中直接渲染流程圖與架構圖，並隨淺色或深色主題自動切換
 
 ### 使用者體驗
-- **響應式設計** — 完整支援桌面、平板與行動裝置
-- **流暢動畫** — 細膩的過場動畫與互動回饋
+- **響應式設計** — 支援桌面、平板與行動裝置的版面
+- **動畫** — 過場動畫與互動回饋
 - **閱讀優化** — 針對長文閱讀優化的排版與字體系統
-- **搜尋功能** — 即時搜尋文章與標籤
+- **搜尋** — 即時搜尋文章與標籤
 - **閱讀時間** — 自動計算文章閱讀時間
-- **留言系統** — 基於 GitHub Discussions 的 Giscus 留言功能
+- **留言** — 以 GitHub Discussions 為後端的 Giscus 留言
 - **RSS 訂閱** — 每種語言各一個 RSS 2.0 feed，頁尾有連結，每一頁都能自動探索
+- **作品集** — 首頁的作品區塊，每個作品都有自己的頁面，介紹功能重點、技術決策與已知限制
 
 ---
 
 ## 🏗️ 架構特點
 
-### 現代化 Next.js 模式
-- **App Router** — 基於檔案系統的路由與佈局
-- **Server Components** — 預設使用 RSC 提升效能
-- **Route Groups** — 使用 `(site)` 組織路由結構
-- **Dynamic Routes** — 動態語言路由 `[locale]`
+### Next.js 模式
+- **App Router** — 以檔案系統定義路由與版面
+- **Server Components** — 頁面預設以 React Server Components 渲染
+- **Route Groups** — `(site)` 群組讓頁面共用同一個版面
+- **Dynamic Routes** — 以 `[locale]` 區段處理語言路由
 - **Metadata API** — SEO 友善的 metadata 管理
 
 ### 內容管理系統
-- **檔案式 CMS** — MDX 檔案直接作為內容來源
-- **Metadata 提取** — 自動解析文章 metadata
-- **多語言內容** — 按語言分離的文章目錄結構
+- **檔案式 CMS** — 內容來源就是 MDX 檔案
+- **Metadata 擷取** — 自動解析文章 metadata
+- **多語言內容** — 每種語言各有一個文章目錄
 - **標籤系統** — 自動聚合與分類標籤
-- **閱讀時間計算** — 智慧計算中英文混合內容
+- **閱讀時間計算** — 英文以字數、中文以字元分開計算，並加計程式碼區塊
 
 ---
 
@@ -59,7 +60,7 @@ npm run dev
 
 ```
 blog/
-├── docs/                             # 專案文檔
+├── docs/                             # 專案文件
 │   ├── STRUCTURE.md                  # 架構說明與設計決策
 │   ├── DEPENDENCIES.md               # 套件清單與選擇理由
 │   ├── DEVELOPMENT.md                # 開發環境與規範
@@ -74,16 +75,21 @@ blog/
 │   │   │   ├── (site)/               # 網站主要頁面群組
 │   │   │   │   ├── about/            # 關於頁面
 │   │   │   │   ├── articles/         # 文章列表與詳情
+│   │   │   │   ├── projects/[slug]/  # 作品頁面
 │   │   │   │   ├── layout.tsx        # 網站佈局
 │   │   │   │   └── page.tsx          # 首頁
 │   │   │   ├── feed.xml/             # 其他語言的 RSS feed (/en/feed.xml)
 │   │   │   └── layout.tsx            # 語言層級佈局
 │   │   ├── feed.xml/                 # 預設語言的 RSS feed (/feed.xml)
 │   │   ├── llms.txt/                 # 給 LLM 的 Markdown 索引
-│   │   ├── globals.css               # 全域樣式與設計 tokens
+│   │   ├── og/projects/              # 作品頁的分享預覽圖
+│   │   ├── globals.css               # 全域樣式與設計 token
 │   │   ├── layout.tsx                # 根佈局
 │   │   ├── not-found.tsx             # 404 頁面
 │   │   └── root-document.tsx         # HTML 文件外殼 (全域樣式、主題 script、analytics)
+│   ├── assets/                       # 隨網站打包的圖片
+│   │   ├── images/                   # 文章圖片，由 /images 提供
+│   │   └── projects/                 # 作品截圖，每種語言一個資料夾
 │   ├── components/                   # React 元件
 │   │   ├── article/                  # 文章相關元件
 │   │   │   ├── code-block.tsx        # 程式碼區塊
@@ -91,30 +97,36 @@ blog/
 │   │   │   ├── mdx-components.tsx    # MDX 自訂元件
 │   │   │   └── mermaid-chart.tsx     # Mermaid 圖表元件
 │   │   ├── layout/                   # 佈局元件
-│   │   │   ├── main-nav.tsx          # 主導航列
+│   │   │   ├── main-nav.tsx          # 主導覽列
 │   │   │   ├── mobile-menu.tsx       # 行動版選單
-│   │   │   ├── search-modal.tsx      # 搜尋彈窗
+│   │   │   ├── search-modal.tsx      # 搜尋視窗
 │   │   │   ├── site-footer.tsx       # 網站頁尾 (聯絡連結、RSS、版權)
 │   │   │   └── site-title.tsx        # 網站標題
+│   │   ├── projects/                 # 作品相關元件
+│   │   │   ├── project-card.tsx      # 首頁的作品卡片
+│   │   │   └── project-screenshot.tsx # 放在中性背景上的截圖
 │   │   ├── json-ld.tsx               # JSON-LD 結構化資料
+│   │   ├── labeled-list.tsx          # 標題與內容並排的列表
 │   │   ├── locale-switcher.tsx       # 語言切換器
 │   │   └── theme-toggle.tsx          # 主題切換器
 │   ├── config/                       # 設定檔
 │   │   ├── profile.ts                # 作者身分、名稱變體與聯絡方式
-│   │   ├── site.ts                   # 網站設定 (導航項目等)
+│   │   ├── site.ts                   # 網站設定 (導覽項目等)
 │   │   └── theme.ts                  # 主題設定
+│   ├── content/                      # 中英並列的型別化頁面內容
+│   │   └── projects.ts               # 作品與作品頁內容
 │   ├── i18n/                         # 國際化設定
-│   │   ├── navigation.ts             # i18n 導航工具
+│   │   ├── navigation.ts             # i18n 導覽工具
 │   │   ├── request.ts                # 請求層級 i18n
 │   │   └── routing.ts                # 路由與語言設定
 │   ├── lib/                          # 工具函式
 │   │   ├── feed.ts                   # RSS feed 產生
 │   │   ├── posts.ts                  # 文章處理邏輯
+│   │   ├── project-share-image.ts    # 作品分享預覽圖的尺寸與網址
 │   │   └── schema.ts                 # JSON-LD 結構化資料圖
-│   ├── posts/                        # MDX 文章內容
-│   │   ├── en/                       # 英文文章
-│   │   └── zh-TW/                    # 繁體中文文章
-│   └── types/                        # TypeScript 型別定義
+│   └── posts/                        # MDX 文章內容
+│       ├── en/                       # 英文文章
+│       └── zh-TW/                    # 繁體中文文章
 ├── .gitignore                        # Git 忽略清單
 ├── eslint.config.mjs                 # ESLint 設定
 ├── next.config.ts                    # Next.js 設定
@@ -131,22 +143,22 @@ blog/
 ### 語意化色彩系統
 專案採用 CSS 變數驅動的語意化色彩系統，定義於 `src/app/globals.css`：
 
-- **Surface Tokens** — 背景色階層 (background, card-bg, nav-bg)
-- **Text Tokens** — 文字色階層 (foreground, secondary)
-- **Interactive Tokens** — 互動元素 (accent, button-bg, button-hover)
-- **Border Tokens** — 邊框與分隔線 (border, divider)
-- **Shadow Tokens** — 陰影層級 (shadow-sm, shadow, shadow-lg)
+- **Surface Tokens** — 背景色階層 (background、card-bg、nav-bg)
+- **Text Tokens** — 文字色階層 (foreground、secondary)
+- **Interactive Tokens** — 互動元素 (accent、button-bg、button-hover)
+- **Border Tokens** — 邊框與分隔線 (border、divider)
+- **Shadow Tokens** — 陰影層級 (shadow-sm、shadow、shadow-lg)
 
 ### 主題實作
-- **明暗主題** — 完整的 light/dark 主題支援
-- **即時切換** — 無閃爍的主題切換體驗
-- **持久化** — localStorage 儲存使用者偏好
+- **淺色與深色主題** — 支援淺色與深色兩種主題
+- **無閃爍** — 頁面繪製前就套用已儲存的主題
+- **記住偏好** — 以 localStorage 儲存使用者偏好
 - **CSS Variables** — 所有主題值由 CSS 自訂屬性驅動
 
 ### 樣式架構
-- **Tailwind CSS v4** — 採用最新 Tailwind v4 與 `@theme` 語法
-- **Fluid Typography** — 使用 clamp() 實現響應式字體
-- **Custom Breakpoints** — 自訂斷點系統 (xs, sm, md, lg, xl, 2xl)
+- **Tailwind CSS v4** — 採用 Tailwind v4 與 `@theme` 語法
+- **Fluid Typography** — 使用 clamp() 實作響應式字體
+- **Custom Breakpoints** — 自訂斷點系統 (xs、sm、md、lg、xl、2xl)
 - **Design Tokens** — 統一的設計 token 管理
 
 ---
@@ -154,10 +166,10 @@ blog/
 ## 🌍 國際化 (i18n)
 
 ### 翻譯系統
-- **next-intl** — 基於 next-intl 的完整 i18n 方案
-- **結構化 Keys** — 語意化的翻譯鍵組織
-- **語言持久化** — 使用者語言偏好自動儲存
-- **Fallback 支援** — 優雅的預設語言回退
+- **next-intl** — 以 next-intl 實作 i18n
+- **結構化翻譯鍵** — 依語意組織翻譯鍵
+- **以網址區分語言** — 繁體中文在根路徑，英文在 `/en` 底下
+- **預設語言** — 無法辨識的語言會改用繁體中文
 
 ### 翻譯資源
 ```
@@ -166,13 +178,14 @@ messages/
 └── zh-TW.json    # 繁體中文翻譯
 ```
 
-### Key 組織結構
-翻譯鍵遵循結構化模式：
+### 翻譯鍵結構
+翻譯鍵依頁面或功能分組：
 - `Site.*` — 網站層級資訊 (標題、描述)
-- `Nav.*` — 導航項目
+- `Nav.*` — 導覽項目
 - `Footer.*` — 網站頁尾
 - `HomePage.*` — 首頁內容
 - `AboutPage.*` — 關於頁面內容
+- `ProjectPage.*` — 作品頁面
 - `ArticlesPage.*` — 文章頁面內容
 - `Search.*` — 搜尋功能
 - `CodeBlock.*` — 程式碼區塊
@@ -218,18 +231,18 @@ src/posts/
 ```
 
 ### 內容功能
-- **自動 Metadata 提取** — 從 MDX 檔案解析 metadata
-- **閱讀時間計算** — 智慧計算中英文混合內容
+- **自動擷取 Metadata** — 從 MDX 檔案解析 metadata
+- **閱讀時間計算** — 英文以字數、中文以字元分開計算，並加計程式碼區塊
 - **標籤聚合** — 自動收集與分類所有標籤
-- **日期排序** — 文章按日期自動排序
+- **日期排序** — 文章自動依日期排序
 - **語法高亮** — 程式碼區塊自動高亮
-- **Mermaid 圖表渲染** — 客戶端渲染圖表，自動適配主題樣式
+- **Mermaid 圖表渲染** — 在用戶端渲染圖表，並自動配合淺色或深色主題
 
 ---
 
-## 🔧 開發工作流
+## 🔧 開發流程
 
-### 本地開發
+### 本機開發
 ```bash
 # 安裝依賴
 npm install
@@ -249,30 +262,35 @@ npm run lint
 
 ### 新增文章
 1. 在 `src/posts/[locale]/` 建立新的 `.mdx` 檔案
-2. 加入 metadata export
+2. 匯出文章 metadata
 3. 撰寫 MDX 內容
 4. 文章會自動出現在文章列表
+
+### 新增作品
+1. 把 WebP 格式的截圖放進 `src/assets/projects/[slug]/[locale]/`，封面命名為 `cover.webp`
+2. 在 `src/content/projects.ts` 新增一筆，並匯入兩種語言的截圖
+3. 首頁區塊、作品頁面與分享預覽圖、sitemap 和 `llms.txt` 都會自動更新
 
 ### 新增翻譯
 1. 在 `messages/[locale].json` 加入新的翻譯鍵
 2. 在元件中使用 `useTranslations()` 或 `getTranslations()`
-3. 翻譯會自動根據當前語言顯示
+3. 頁面會自動顯示當前語言的翻譯
 
 ---
 
 ## 🎯 效能優化
 
 ### 建置優化
-- **React Compiler** — 自動優化 React 元件效能
-- **Tree Shaking** — 移除未使用的程式碼
+- **React Compiler** — 自動為 React 元件做 memoization
+- **Tree Shaking** — 打包時移除未使用的程式碼
 - **Code Splitting** — 路由層級的程式碼分割
-- **Image Optimization** — Next.js 自動圖片優化
+- **Image Optimization** — 由 `next/image` 最佳化圖片
 
-### 執行時效能
-- **Server Components** — 預設使用 RSC 減少客戶端 JS
-- **Static Generation** — 文章頁面靜態生成
-- **Font Optimization** — 系統字體優先，無需載入外部字體
-- **CSS-in-CSS** — 使用原生 CSS 變數，無 runtime overhead
+### 執行階段效能
+- **Server Components** — 預設使用 Server Components，減少用戶端 JS
+- **Static Generation** — 文章頁面在建置時產生
+- **Font Optimization** — 只使用系統字體，不需下載網頁字型
+- **原生 CSS** — 主題值使用 CSS 變數，沒有 CSS-in-JS 的執行階段成本
 
 ---
 
@@ -289,22 +307,22 @@ npm run lint
 ```
 
 ### 裝置支援
-- **行動裝置** — 優化的觸控體驗與行動版選單
-- **平板支援** — 適配中等螢幕尺寸
+- **行動裝置** — 適合觸控的版面與行動版選單
+- **平板支援** — 針對中等尺寸的螢幕調整版面
 - **桌面體驗** — 完整功能的桌面介面
-- **跨瀏覽器** — 支援現代瀏覽器
+- **跨瀏覽器** — 支援主流瀏覽器的最新版本
 
 ---
 
-## 📚 相關文檔
+## 📚 相關文件
 
-### 專案文檔
+### 專案文件
 - [**架構說明**](./docs/STRUCTURE.zh-TW.md) — 資料夾結構與設計決策
 - [**依賴清單**](./docs/DEPENDENCIES.zh-TW.md) — 套件說明與選擇理由
 - [**開發指南**](./docs/DEVELOPMENT.zh-TW.md) — 環境設定與開發規範
 - [**SEO 指南**](./docs/SEO.zh-TW.md) — SEO、AEO 與 GEO 實作
 
-### 技術文檔
+### 技術文件
 - [Next.js Documentation](https://nextjs.org/docs)
 - [React Documentation](https://react.dev)
 - [next-intl Documentation](https://next-intl-docs.vercel.app)
@@ -314,7 +332,7 @@ npm run lint
 
 ## 📊 專案成熟度
 
-**狀態：** 🟢 Active Development
+**狀態：** 🟢 持續開發中
 
 - ✅ 核心功能完整
 - ✅ 多語言支援
@@ -322,4 +340,4 @@ npm run lint
 - ✅ 深色模式
 - ✅ MDX 內容系統
 - ✅ 留言系統 (Giscus)
-- 🚧 持續優化與新增功能
+- 🚧 持續改進與新增功能

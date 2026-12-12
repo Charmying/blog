@@ -1,4 +1,5 @@
 import { MetadataRoute } from 'next';
+import { projects } from '@/content/projects';
 import { getAllPosts } from '@/lib/posts';
 import { routing, type Locale } from '@/i18n/routing';
 import { getAlternateLanguages, getCanonicalUrl } from '@/lib/seo';
@@ -20,6 +21,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   add('/', routing.locales, posts[0].date);
   add('/articles', routing.locales, posts[0].date);
   add('/about', routing.locales);
+
+  for (const project of projects) {
+    add(`/projects/${project.slug}`, routing.locales);
+  }
 
   for (const post of posts) {
     add(`/articles/${post.slug}`, routing.locales.filter((locale) => slugs[locale].has(post.slug)), post.date);

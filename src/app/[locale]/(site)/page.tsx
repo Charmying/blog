@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { JsonLd } from "@/components/json-ld";
+import { ProjectCard } from "@/components/projects/project-card";
+import { projects } from "@/content/projects";
 import { generatePageMetadata } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
 import { getAllPosts } from "@/lib/posts";
@@ -42,7 +44,8 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations("HomePage");
-  const recentPosts = getAllPosts(locale as Locale).slice(0, 4);
+  const localeKey = locale as Locale;
+  const recentPosts = getAllPosts(localeKey).slice(0, 4);
   const graph = generateSchemaGraph({ locale, path: "/", name: t("title"), description: t("description") });
 
   return (
@@ -59,23 +62,17 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
           </p>
         </div>
       </section>
-      {/* Introduction */}
-      <section className="px-4 py-12 xs:py-14 sm:py-16">
-        <div className="mx-auto max-w-4xl text-center">
-          <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.03em] leading-[0.95] mb-6">
-            <span>{t("introHeading")}</span>
-            <span className="bg-linear-to-r from-[#8B5CF6] via-[#A78BFA] to-[#7C3AED] dark:from-[#C4B5FD] dark:via-[#A78BFA] dark:to-[#8B5CF6] bg-clip-text text-transparent font-medium">
-              {t("introHighlight")}
-            </span>
+      {/* Projects */}
+      <section id="projects" className="px-4 py-12 xs:py-14 sm:py-16 scroll-mt-13">
+        <div className="mx-auto max-w-4xl">
+          <h2 className="text-2xl xs:text-3xl font-semibold tracking-[-0.02em] mb-10 xs:mb-12">
+            {t("projectsTitle")}
           </h2>
-          <div className="mx-auto mb-8 max-w-2xl space-y-3">
-            <p className="text-lg xs:text-xl leading-normal opacity-85">{t("introDesc")}</p>
-            <p className="text-base leading-[1.6] opacity-70">{t("introSubDesc")}</p>
+          <div className="grid gap-12 md:grid-cols-2 md:gap-8">
+            {projects.map((project) => (
+              <ProjectCard key={project.slug} project={project} locale={localeKey} />
+            ))}
           </div>
-          <Link href="/about" className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-[15px] font-semibold no-underline transition-all duration-200 hover:opacity-90 hover:scale-[1.02] active:scale-[0.98]" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
-            <span>{t("learnMore")}</span>
-            <ArrowIcon />
-          </Link>
         </div>
       </section>
       {/* Latest Articles */}

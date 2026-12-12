@@ -12,6 +12,7 @@ interface SchemaGraphInput {
   type?: "WebPage" | "ProfilePage" | "CollectionPage";
   breadcrumbs?: { name: string; path: string }[];
   article?: { date: string; tags: string[]; readingTime: number };
+  sourceCode?: { codeRepository: string; programmingLanguage: string; keywords: string[]; image: string };
 }
 
 const HOME_LABEL: Record<Locale, string> = { "zh-TW": "首頁", en: "Home" };
@@ -24,6 +25,7 @@ export function generateSchemaGraph({
   type = "WebPage",
   breadcrumbs = [],
   article,
+  sourceCode,
 }: SchemaGraphInput): SchemaNode[] {
   const { siteUrl, siteName, githubUrl } = getSEOConfig();
   const localeKey = locale as Locale;
@@ -68,6 +70,7 @@ export function generateSchemaGraph({
     inLanguage: locale,
     isPartOf: { "@id": websiteId },
     ...(type === "ProfilePage" && { mainEntity: { "@id": personId } }),
+    ...(sourceCode && { mainEntity: { "@id": `${url}#source-code` } }),
     ...(breadcrumbs.length > 0 && { breadcrumb: { "@id": `${url}#breadcrumb` } }),
   };
 
@@ -99,11 +102,26 @@ export function generateSchemaGraph({
     timeRequired: `PT${article.readingTime}M`,
   };
 
+  const softwareSourceCode = sourceCode && {
+    "@type": "SoftwareSourceCode",
+    "@id": `${url}#source-code`,
+    name,
+    description,
+    url,
+    codeRepository: sourceCode.codeRepository,
+    programmingLanguage: sourceCode.programmingLanguage,
+    keywords: sourceCode.keywords.join(", "),
+    image: sourceCode.image,
+    author: { "@id": personId },
+    inLanguage: locale,
+  };
+
   return [
     person,
     website,
     webPage,
     ...(breadcrumbs.length > 0 ? [breadcrumbList] : []),
     ...(blogPosting ? [blogPosting] : []),
+    ...(softwareSourceCode ? [softwareSourceCode] : []),
   ];
 }

@@ -2,7 +2,7 @@
 
 [English](./DEVELOPMENT.md) | **繁體中文**
 
-本文件說明專案的開發環境設定、開發規範與常見問題解決方案。
+本文件說明專案的開發環境設定、開發規範與常見任務。
 
 ---
 
@@ -10,22 +10,21 @@
 
 - [環境需求](#環境需求)
 - [快速開始](#快速開始)
-- [開發工作流](#開發工作流)
+- [開發流程](#開發流程)
 - [開發規範](#開發規範)
 - [常見任務](#常見任務)
-- [疑難排解](#疑難排解)
 - [效能優化](#效能優化)
 
 ---
 
 ## 環境需求
 
-### 必要環境
+### 必要工具
 
 | 工具 | 版本 | 說明 |
 |------|------|------|
-| Node.js | >= 18.17.0 | JavaScript 執行環境 |
-| npm | >= 9.0.0 | 套件管理工具 |
+| Node.js | >= 20.9.0 | JavaScript 執行環境 |
+| npm | >= 10.0.0 | 套件管理工具 |
 | Git | >= 2.0.0 | 版本控制 |
 
 ### 推薦工具
@@ -38,7 +37,7 @@
 
 ---
 
-### VS Code 推薦擴充
+### 推薦的 VS Code 擴充功能
 
 ```json
 {
@@ -72,8 +71,8 @@ npm install
 ```
 
 **注意事項：**
-- 確保使用 Node.js 18.17.0 以上版本
-- 如果遇到安裝問題，嘗試刪除 `node_modules` 和 `package-lock.json` 後重新安裝
+- 需要 Node.js 20.9.0 以上版本
+- 如果安裝失敗，刪除 `node_modules` 後重新執行 `npm install`
 
 ---
 
@@ -93,22 +92,22 @@ npm run dev
 
 ### 4. 驗證環境
 
-開啟瀏覽器訪問 `http://localhost:3000`，確認：
+用瀏覽器開啟 `http://localhost:3000`，確認：
 - ✅ 頁面正常顯示
-- ✅ 導航列功能正常
+- ✅ 導覽列功能正常
 - ✅ 語言切換正常
 - ✅ 主題切換正常
 - ✅ 文章列表顯示正常
 
 ---
 
-## 開發工作流
+## 開發流程
 
 ### 日常開發流程
 
 ```bash
-# 1. 更新程式碼
-git pull origin main
+# 1. 拉取最新變更
+git pull origin master
 
 # 2. 安裝新依賴 (如果有)
 npm install
@@ -121,12 +120,12 @@ npm run dev
 # 5. 檢查程式碼品質
 npm run lint
 
-# 6. 建置測試
+# 6. 確認可以成功建置
 npm run build
 
 # 7. 提交變更
 git add .
-git commit -m "feature: add new feature"
+git commit -m "feat: add new feature"
 git push
 ```
 
@@ -143,14 +142,14 @@ git push
 
 ---
 
-### Git 工作流
+### Git 工作流程
 
 **分支策略：**
 ```
-main                  # 主分支，永遠可部署
+master                # 主分支，隨時可部署
     ├─ feature/xxx    # 新功能開發
     ├─ fix/xxx        # Bug 修復
-    └─ docs/xxx       # 文檔更新
+    └─ docs/xxx       # 文件更新
 ```
 
 **開發流程：**
@@ -160,13 +159,13 @@ git checkout -b feature/new-feature
 
 # 2. 開發與提交
 git add .
-git commit -m "feature: add new feature"
+git commit -m "feat: add new feature"
 
 # 3. 推送分支
 git push origin feature/new-feature
 
-# 4. 合併回 main (本地或透過 PR)
-git checkout main
+# 4. 合併回 master (在本機或透過 PR)
+git checkout master
 git merge feature/new-feature
 
 # 5. 刪除分支
@@ -182,17 +181,19 @@ git branch -d feature/new-feature
 **格式：** `<type>: <description>`
 
 **Type 類型：**
-- `feature` — 新功能
+- `feat` — 新功能
 - `fix` — Bug 修復
-- `docs` — 文檔更新
+- `content` — 新增或更新文章
+- `docs` — 文件更新
 - `refactor` — 程式碼重構
 - `style` — 程式碼格式調整
 - `chore` — 雜項 (依賴更新、設定調整等)
 
 **範例：**
 ```bash
-✅ feature: add search functionality
+✅ feat: add search
 ✅ fix: resolve mobile menu issue
+✅ content: add binary search
 ✅ docs: update README
 ✅ refactor: simplify post parsing logic
 ✅ chore: update dependencies
@@ -224,12 +225,12 @@ const greet = (name: string) => `Hello, ${name}`;
 // ✅ 解構賦值
 const { title, date } = metadata;
 
-// ✅ 可選鏈
+// ✅ 可選串連
 const userName = user?.profile?.name;
 
 // ❌ 避免 any
-const data: any = {};     // 不好
-const data: User = {};    // 好
+const data: any = await res.json();     // 不好
+const data: User = await res.json();    // 好
 ```
 
 ---
@@ -257,7 +258,8 @@ export function ServerComponent() {
   return <div>Server Component</div>;
 }
 
-// ✅ 需要互動時使用 Client Component
+// ✅ 只有需要互動時才使用 Client Component
+// ("use client" 要放在獨立檔案的最上方)
 "use client";
 
 export function ClientComponent() {
@@ -274,12 +276,12 @@ export function ClientComponent() {
 <div className="flex items-center gap-4 p-4">
 
 // ✅ 使用 CSS 變數
-<div style={{ color: "var(--foreground)" }}>
+<div className="text-(--secondary)">
 
 // ✅ 響應式設計
 <div className="text-sm md:text-base lg:text-lg">
 
-// ❌ 避免內聯樣式 (除非動態值)
+// ❌ 避免行內樣式 (動態值除外)
 <div style={{ color: "black" }}>     // 不好
 <div className="text-foreground">    // 好
 ```
@@ -382,7 +384,7 @@ export function getPostBySlug(slug: string): PostMetadata {
 
 ❌ const user_name = "Charmy";
 ❌ const PostList = [];
-❌ const loading = false;  // 布林值應該用 is/has 開頭
+❌ const loading = false;  // 布林值應以 is/has 開頭
 ```
 
 **常數命名：**
@@ -414,7 +416,7 @@ src/posts/en/my-new-article.mdx
 
 **2. 撰寫文章內容**
 
-```mdx
+````mdx
 export const metadata = {
   title: "我的新文章",
   date: "2026-03-01",
@@ -443,20 +445,20 @@ graph LR
     Client --> Server
     Server --> Database
 ```
-```
+````
 
-**3. 驗證文章**
+**3. 檢查文章**
 
 - 啟動開發伺服器
-- 訪問 `/articles`
+- 開啟 `/articles`
 - 確認文章出現在列表中
-- 點擊文章確認內容正確顯示
+- 點進文章，確認內容正確顯示
 
 ---
 
 ### 新增翻譯
 
-**1. 在翻譯檔案中加入新鍵**
+**1. 在兩個翻譯檔案中加入新鍵**
 
 ```json
 // messages/zh-TW.json
@@ -479,7 +481,7 @@ graph LR
 **2. 在元件中使用**
 
 ```typescript
-// Server Component
+// page.tsx (Server Component)
 import { getTranslations } from 'next-intl/server';
 
 export default async function Page() {
@@ -493,7 +495,7 @@ export default async function Page() {
   );
 }
 
-// Client Component
+// client-component.tsx (Client Component)
 "use client";
 
 import { useTranslations } from 'next-intl';
@@ -524,21 +526,24 @@ src/app/[locale]/(site)/new-page/page.tsx
 **2. 實作頁面元件**
 
 ```typescript
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-export default async function NewPage() {
+export default async function NewPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations('NewPage');
 
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-4xl font-bold">{t('title')}</h1>
-      <p className="mt-4 text-secondary">{t('description')}</p>
+      <p className="mt-4 text-(--secondary)">{t('description')}</p>
     </div>
   );
 }
 
 // Metadata
-export async function generateMetadata({ params: { locale } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'NewPage' });
 
   return {
@@ -548,7 +553,7 @@ export async function generateMetadata({ params: { locale } }) {
 }
 ```
 
-**3. 加入導航 (如需要)**
+**3. 加入導覽 (如需要)**
 
 ```typescript
 // src/config/site.ts
@@ -569,14 +574,14 @@ export const siteConfig = {
 **1. 建立元件檔案**
 
 ```bash
-# 在適當的目錄下建立
+# 放在合適的目錄
 src/components/my-component.tsx
 ```
 
 **2. 實作元件**
 
 ```typescript
-// 如果需要互動，加上 "use client"
+// 只有元件需要互動時才加上 "use client"
 "use client";
 
 import { useState } from "react";
@@ -648,18 +653,18 @@ export default function Page() {
   --breakpoint-3xl: 120rem;
 
   /* 新增自訂容器 */
-  --container-3xl: 100rem;
+  --container-8xl: 100rem;
 }
 ```
 
 **3. 元件樣式**
 
-優先使用 Tailwind，需要時使用 CSS 變數：
+優先使用 Tailwind class，需要時再使用 CSS 變數：
 
 ```tsx
-<div className="p-4 bg-card-bg hover:bg-card-hover">
+<div className="p-4 bg-(--card-bg) border border-(--border)">
   <h2 className="text-2xl font-bold text-foreground">Title</h2>
-  <p className="text-secondary">Description</p>
+  <p className="text-(--secondary)">Description</p>
 </div>
 ```
 
@@ -667,24 +672,22 @@ export default function Page() {
 
 ## 效能優化
 
-### 開發時優化
+### 開發期間
 
-**1. 使用 Fast Refresh**
-- 修改元件時自動更新
-- 保持元件狀態
-- 避免整頁重新載入
+**1. Fast Refresh**
+- 修改元件後立即更新
+- 保留元件狀態
+- 不需整頁重新載入
 
-**2. 減少不必要的重新渲染**
+**2. 交給 React Compiler 處理 memoization**
 ```typescript
-// ✅ 使用 React.memo (如需要)
-export const MyComponent = React.memo(function MyComponent({ data }) {
-  return <div>{data}</div>;
-});
+// ✅ 直接寫一般元件，React Compiler 會在建置時自動 memoize
+export function PostList({ posts }: { posts: Post[] }) {
+  return <ul>{posts.map((post) => <li key={post.slug}>{post.title}</li>)}</ul>;
+}
 
-// ✅ 使用 useCallback (如需要)
-const handleClick = useCallback(() => {
-  console.log('clicked');
-}, []);
+// ❌ 不需要手動使用 React.memo、useMemo 或 useCallback
+const handleClick = useCallback(() => setOpen(true), []);
 ```
 
 **3. 優化 import**
@@ -693,10 +696,10 @@ const handleClick = useCallback(() => {
 import _ from 'lodash';
 
 // ✅ 只匯入需要的函式
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 
-// ✅ 使用動態 import
-const Component = dynamic(() => import('./Component'));
+// ✅ 需要時才載入大型元件
+const HeavyChart = dynamic(() => import('./heavy-chart'));
 ```
 
 ---
@@ -713,22 +716,22 @@ import Image from 'next/image';
   alt="Description"
   width={800}
   height={600}
-  priority  // 首屏圖片
+  preload   // 一進頁面就看得到的圖片
 />
 ```
 
 **2. 字體優化**
-```typescript
-// 使用系統字體，無需載入外部字體
+```css
+/* 只使用系統字體，不需下載網頁字型 */
 font-family: var(--font-sans);
 ```
 
 **3. 程式碼分割**
 ```typescript
-// 動態載入非首屏元件
+// 動態載入非關鍵元件
 import dynamic from 'next/dynamic';
 
-const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
+const HeavyComponent = dynamic(() => import('./heavy-component'), {
   loading: () => <p>Loading...</p>,
 });
 ```
@@ -739,21 +742,20 @@ const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
 
 **1. 使用 Chrome DevTools**
 - Lighthouse — 整體效能評分
-- Performance — 執行時效能分析
+- Performance — 執行階段效能分析
 - Network — 網路請求分析
 
-**2. Next.js 內建分析**
+**2. Next.js bundle 分析工具**
 ```bash
-# 分析 bundle size
-npm run build
-# 查看 .next/analyze/ 目錄
+# 以互動介面檢視 bundle (僅支援 Turbopack)
+npx next experimental-analyze
 ```
 
 **3. 關鍵指標**
 - FCP (First Contentful Paint) — 首次內容繪製
 - LCP (Largest Contentful Paint) — 最大內容繪製
 - CLS (Cumulative Layout Shift) — 累積版面配置位移
-- FID (First Input Delay) — 首次輸入延遲
+- INP (Interaction to Next Paint) — 互動到下一次繪製
 
 ---
 
@@ -765,7 +767,7 @@ npm run build
 - ✅ 確認 Node.js 版本
 - ✅ 安裝依賴
 - ✅ 啟動開發伺服器
-- ✅ 驗證環境正常
+- ✅ 確認一切正常
 
 **開發過程中：**
 - ✅ 遵循命名規範
@@ -777,19 +779,19 @@ npm run build
 - ✅ 執行 `npm run lint`
 - ✅ 執行 `npm run build`
 - ✅ 測試核心功能
-- ✅ 檢查 console 無錯誤
+- ✅ 確認 console 沒有錯誤
 
 ---
 
-### 文檔幫助
+### 延伸閱讀
 
-**文檔資源：**
-- [Next.js 文檔](https://nextjs.org/docs)
-- [React 文檔](https://react.dev)
-- [TypeScript 文檔](https://www.typescriptlang.org/docs)
-- [Tailwind CSS 文檔](https://tailwindcss.com/docs)
+**官方文件：**
+- [Next.js 文件](https://nextjs.org/docs)
+- [React 文件](https://react.dev)
+- [TypeScript 文件](https://www.typescriptlang.org/docs)
+- [Tailwind CSS 文件](https://tailwindcss.com/docs)
 
-**專案文檔：**
-- [README](../README.md)
-- [架構說明](./STRUCTURE.md)
-- [依賴清單](./DEPENDENCIES.md)
+**專案文件：**
+- [README](../README.zh-TW.md)
+- [架構說明](./STRUCTURE.zh-TW.md)
+- [依賴清單](./DEPENDENCIES.zh-TW.md)

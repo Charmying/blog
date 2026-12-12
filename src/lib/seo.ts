@@ -9,6 +9,14 @@ export interface SEOConfig {
   githubUrl: string;
 }
 
+export interface PageImage {
+  url: string;
+  width: number;
+  height: number;
+  type: string;
+  alt?: string;
+}
+
 interface PageMetadataInput {
   locale: string;
   path: string;
@@ -17,6 +25,7 @@ interface PageMetadataInput {
   isAbsoluteTitle?: boolean;
   type?: 'website' | 'article' | 'profile';
   availableLocales?: readonly string[];
+  image?: PageImage;
   article?: { publishedTime: string; authors: string[]; tags: string[] };
 }
 
@@ -37,6 +46,8 @@ export const DEFAULT_OG_IMAGE = {
   width: 1200,
   height: 630,
 };
+
+const DEFAULT_PAGE_IMAGE: PageImage = { ...DEFAULT_OG_IMAGE, type: 'image/png' };
 
 function getLocaleCode(locale: string): string {
   return LOCALE_MAP[locale] || 'en_US';
@@ -72,6 +83,7 @@ export function generatePageMetadata({
   isAbsoluteTitle = false,
   type = 'website',
   availableLocales = routing.locales,
+  image = DEFAULT_PAGE_IMAGE,
   article,
 }: PageMetadataInput): Metadata {
   const url = getCanonicalUrl(path, locale);
@@ -92,7 +104,7 @@ export function generatePageMetadata({
       description,
       locale: getLocaleCode(locale),
       alternateLocale: availableLocales.filter((item) => item !== locale).map(getLocaleCode),
-      images: [{ ...DEFAULT_OG_IMAGE, alt: title, type: 'image/png' }],
+      images: [{ alt: title, ...image }],
       ...(type === 'article' && article),
       ...(type === 'profile' && { firstName: profile.givenName, lastName: profile.familyName, username: profile.handle }),
     },
@@ -100,7 +112,7 @@ export function generatePageMetadata({
       card: 'summary_large_image',
       title,
       description,
-      images: [DEFAULT_OG_IMAGE.url],
+      images: [image.url],
       creator: seoConfig.twitterHandle,
     },
   };

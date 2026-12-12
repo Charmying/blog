@@ -2,7 +2,7 @@
 
 [English](./SEO.md) | **繁體中文**
 
-說明部落格如何讓搜尋引擎 (SEO)、答案引擎 (AEO) 與 AI 爬蟲 (GEO) 找到並正確理解內容。所有內容都在建置時產生，畫面與顯示內容皆未改動，唯一的差別是文章列表改由伺服器端渲染，不再先顯示載入骨架，以及英文關於頁顯示完整姓名「Charmy Tseng」。
+說明部落格如何讓搜尋引擎 (SEO)、答案引擎 (AEO) 與 AI 爬蟲 (GEO) 找到並正確理解內容。所有內容都在建置時產生。
 
 ---
 
@@ -22,10 +22,11 @@
 | 項目 | 位置 |
 |---|---|
 | 標題、描述、canonical、hreflang、Open Graph、Twitter、RSS 自動探索 | `src/lib/seo.ts` 的 `generatePageMetadata()`。每個頁面都要呼叫它，因為 Next.js 會取代 (而不是合併) 父 layout 的 `alternates` 與 `openGraph` |
-| 結構化資料 (JSON-LD) | `src/lib/schema.ts` 的 `generateSchemaGraph()`，由 `<JsonLd />` 輸出。每頁一個 `@graph`：Person → WebSite → 頁面 → BreadcrumbList → BlogPosting，以固定的 `@id` 互相關聯 |
+| 結構化資料 (JSON-LD) | `src/lib/schema.ts` 的 `generateSchemaGraph()`，由 `<JsonLd />` 輸出。每頁一個 `@graph`：Person → WebSite → 頁面 → BreadcrumbList → BlogPosting (文章) 或 SoftwareSourceCode (作品頁面)，以固定的 `@id` 互相關聯 |
 | 作者身分與名稱變體 | `src/config/profile.ts` |
 | `sitemap.xml`、`robots.txt`、`llms.txt` | `src/app/sitemap.ts`、`src/app/robots.ts`、`src/app/llms.txt/route.ts` |
 | `feed.xml` (RSS 2.0，每種語言各一個) | `src/lib/feed.ts`，由 `src/app/feed.xml/route.ts` 提供 `/feed.xml`，由 `src/app/[locale]/feed.xml/route.ts` 提供 `/en/feed.xml`。網站頁尾有連結 |
+| 作品分享預覽圖 | `src/app/og/projects/[locale]/[image]/route.ts` 在建置時把每個作品的 `cover.webp` 轉成 1200×630 的 JPEG，因為部分爬蟲不讀 WebP |
 
 ---
 
@@ -43,6 +44,7 @@
 
 - 新增文章只需要 frontmatter。Metadata、JSON-LD、sitemap、RSS 與 `llms.txt` 都由 `title`、`excerpt`、`date`、`tags` 自動產生
 - `excerpt` 會成為 meta description 與 Open Graph description，第一句話要能獨立成立
+- 作品頁面以封面截圖作為 Open Graph 圖片，其他頁面使用 `public/og-image.png`
 - 連到其他文章請用 `[文字](/articles/<slug>)`，連結會保持讀者目前的語言，所以目標文章必須同時存在於兩種語言
 
 ---

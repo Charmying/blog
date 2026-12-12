@@ -9,3 +9,5 @@ export const routing = defineRouting({
 });
 
 export type Locale = (typeof routing.locales)[number];
+
+export type Localized<T = string> = Record<Locale, T>;

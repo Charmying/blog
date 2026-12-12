@@ -25,12 +25,13 @@ blog/
 ├── public/               # Static assets
 ├── src/                  # Source code
 │   ├── app/              # Next.js App Router
+│   ├── assets/           # Bundled images
 │   ├── components/       # React components
 │   ├── config/           # Configuration files
+│   ├── content/          # Typed page content
 │   ├── i18n/             # Internationalization setup
 │   ├── lib/              # Utility functions
-│   ├── posts/            # MDX article content
-│   └── types/            # TypeScript types
+│   └── posts/            # MDX article content
 ├── .gitignore
 ├── eslint.config.mjs
 ├── next.config.ts
@@ -49,15 +50,15 @@ blog/
 **Responsibility:** Document project architecture, dependencies, and development guidelines
 
 **Contents:**
-- `structure.md` — Architecture and design decisions
-- `dependencies.md` — Package list and selection rationale
-- `development.md` — Development environment and guidelines
-- `seo.md` — SEO, AEO and GEO implementation
+- `STRUCTURE.md` — Architecture and design decisions
+- `DEPENDENCIES.md` — Package list and selection rationale
+- `DEVELOPMENT.md` — Development environment and guidelines
+- `SEO.md` — SEO, AEO, and GEO implementation
 
 **Why this design:**
-- Separates documentation from code, keeping README concise
-- Follows "README is the entry point, docs are the details" principle
-- Makes it easy for future maintainers to quickly understand the project
+- Separates documentation from code, keeping the README concise
+- The README is the entry point, and `docs/` holds the details
+- Helps new contributors get up to speed quickly
 
 ---
 
@@ -73,9 +74,9 @@ messages/
 ```
 
 **Why this design:**
-- Root directory placement is next-intl convention
-- JSON format is easy to edit and version control
-- Separate files per language for easy management and expansion
+- Keeping them at the project root follows the next-intl convention
+- JSON is easy to edit and to diff in version control
+- One file per language makes adding a language easy
 
 **Translation key organization:**
 ```json
@@ -84,6 +85,7 @@ messages/
   "Nav": { ... },            // Navigation
   "HomePage": { ... },       // Home page
   "AboutPage": { ... },      // About page
+  "ProjectPage": { ... },    // Project pages
   "ArticlesPage": { ... }    // Articles page
 }
 ```
@@ -97,11 +99,11 @@ messages/
 **Contents:**
 - Images (avatars, icons, etc.)
 - favicon
-- Other static resources
+- Other static files
 
 **Why this design:**
 - Next.js serves files from `/public` directly
-- Not processed by webpack, suitable for resources that don't need optimization
+- Not processed by the bundler, so it suits files that need no optimization
 - Accessible directly via `/filename`
 
 ---
@@ -121,6 +123,9 @@ app/
 │   │   │   ├── [slug]/          # Dynamic article routing
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx         # Article list
+│   │   ├── projects/            # Project pages
+│   │   │   └── [slug]/
+│   │   │       └── page.tsx
 │   │   ├── layout.tsx           # Site layout (nav, etc.)
 │   │   └── page.tsx             # Home page
 │   ├── feed.xml/                # RSS feed for other languages (/en/feed.xml)
@@ -130,6 +135,8 @@ app/
 │   └── route.ts
 ├── llms.txt/                    # Markdown index for LLMs
 │   └── route.ts
+├── og/projects/                 # Project share images (/og/projects/en/<slug>.jpg)
+│   └── [locale]/[image]/route.ts
 ├── globals.css                  # Global styles
 ├── layout.tsx                   # Root layout (site-wide metadata)
 ├── not-found.tsx                # 404 page
@@ -140,12 +147,12 @@ app/
 
 1. **`[locale]` Dynamic Routing**
     - Supports multilingual paths (`/`, `/en`)
-    - Uses `localePrefix: "as-needed"` strategy, default language doesn't show prefix
+    - Uses `localePrefix: "as-needed"`, so the default language has no prefix
 
 2. **`(site)` Route Group**
-    - Parentheses indicate no URL structure impact
-    - Organizes related pages together
-    - Shares the same layout (nav, footer, etc.)
+    - The parentheses keep the group name out of the URL
+    - Groups related pages
+    - The pages share one layout (navigation, footer, etc.)
 
 3. **Nested Layouts**
     - Root layout: site-wide metadata (icons, manifest, robots)
@@ -155,8 +162,8 @@ app/
 4. **File Naming**
     - `page.tsx` — Page component
     - `layout.tsx` — Layout component
-    - `loading.tsx` — Loading state (can be added)
-    - `error.tsx` — Error handling (can be added)
+    - `not-found.tsx` — 404 page
+    - `loading.tsx` / `error.tsx` — Loading and error states (optional)
 
 ---
 
@@ -178,7 +185,11 @@ components/
 │   ├── search-modal.tsx           # Search modal
 │   ├── site-footer.tsx            # Site footer (contact links, RSS, copyright)
 │   └── site-title.tsx             # Site title
+├── projects/                      # Project components
+│   ├── project-card.tsx           # Project card on the home page
+│   └── project-screenshot.tsx     # Screenshot on a neutral backdrop
 ├── json-ld.tsx                    # JSON-LD structured data
+├── labeled-list.tsx               # Label-and-content rows
 ├── locale-switcher.tsx            # Language switcher
 └── theme-toggle.tsx               # Theme toggle
 ```
@@ -186,29 +197,30 @@ components/
 **Why this design:**
 
 1. **Categorized by Function**
-    - `article/` — Article display related
-    - `layout/` — Layout structure related
-    - Root level — Independent feature components
+    - `article/` — Article display
+    - `layout/` — Page layout
+    - `projects/` — Project display
+    - Root level — Standalone feature components
 
 2. **Naming Convention**
-    - Use kebab-case (consistent with Next.js convention)
-    - Filename is component name (`theme-toggle.tsx` → `ThemeToggle`)
+    - Use kebab-case, like Next.js route files
+    - The filename matches the component name (`theme-toggle.tsx` → `ThemeToggle`)
 
 3. **Component Responsibility**
-    - Each component responsible for one clear function
+    - Each component has one clear job
     - Avoid over-abstraction or over-specificity
-    - Prefer Server Components, use Client Components only when interaction needed
+    - Prefer Server Components, and use Client Components only when interactivity is needed
 
 ---
 
 ### `/src/config` — Configuration Files
 
-**Responsibility:** Centrally manage application configuration
+**Responsibility:** Keep app configuration in one place
 
 **Structure:**
 ```
 config/
-├── profile.ts        # Author identity, name variants and contact links
+├── profile.ts        # Author identity, name variants, and contact links
 ├── site.ts           # Site config (nav items, metadata, etc.)
 └── theme.ts          # Theme config (storage key, default theme)
 ```
@@ -216,7 +228,7 @@ config/
 **Why this design:**
 - Separates configuration from logic
 - Easy to modify and maintain
-- Type-safe configuration files
+- Type-safe configuration
 
 **Example:**
 ```typescript
@@ -232,9 +244,28 @@ export const siteConfig = {
 
 ---
 
+### `/src/content` — Page Content
+
+**Responsibility:** Store the content of pages that are not articles
+
+**Structure:**
+```
+content/
+└── projects.ts       # Projects: copy, screenshots, and links
+```
+
+**Why this design:**
+- Keeps content, which changes on its own schedule, out of page components
+- Both languages sit side by side as `Localized` values, and a missing translation fails type checking
+- Short structured data suits typed modules better than MDX
+- Screenshots are lossless WebP static imports from `src/assets/projects`, which gives Next.js their dimensions and blur placeholders
+- Each project's `cover.webp` is also the source of its share image
+
+---
+
 ### `/src/i18n` — Internationalization Setup
 
-**Responsibility:** Manage i18n-related configuration and utilities
+**Responsibility:** Hold i18n configuration and utilities
 
 **Structure:**
 ```
@@ -245,8 +276,8 @@ i18n/
 ```
 
 **Why this design:**
-- Follows next-intl best practices
-- Centrally manages language configuration
+- Follows the structure recommended in the next-intl docs
+- Keeps language configuration in one place
 - Provides type-safe navigation utilities
 
 **Core configuration:**
@@ -261,6 +292,8 @@ export const routing = defineRouting({
 });
 ```
 
+`routing.ts` also exports `Localized<T>` (`Record<Locale, T>`), the type that keeps both languages of a piece of content side by side.
+
 ---
 
 ### `/src/lib` — Utility Functions
@@ -270,9 +303,10 @@ export const routing = defineRouting({
 **Structure:**
 ```
 lib/
-├── feed.ts     # RSS feed generation
-├── posts.ts    # Article processing logic
-└── schema.ts   # JSON-LD structured data graph
+├── feed.ts                 # RSS feed generation
+├── posts.ts                # Article processing logic
+├── project-share-image.ts  # Share image size and URL for project pages
+└── schema.ts               # JSON-LD structured data graph
 ```
 
 **Why this design:**
@@ -307,18 +341,18 @@ posts/
 **Why this design:**
 
 1. **Separated by Language**
-    - Each language has independent article directory
-    - Easy to manage different language content
+    - Each language has its own article directory
+    - Content in each language is easy to manage
     - Supports language-specific articles
 
 2. **File as Route**
-    - Filename is article slug
+    - The filename is the article slug
     - `article-1.mdx` → `/articles/article-1`
 
 3. **MDX Format**
     - Supports Markdown syntax
     - Can embed React components
-    - Flexible content creation
+    - Flexible authoring
 
 **Article structure:**
 ```typescript
@@ -334,50 +368,34 @@ export const metadata = {
 
 ---
 
-### `/src/types` — TypeScript Types
-
-**Responsibility:** Store shared type definitions
-
-**Why this design:**
-- Centrally manage type definitions
-- Avoid duplicate definitions
-- Improve type safety
-
-**When to use:**
-- Types used across multiple files
-- Complex type definitions
-- API response types
-
----
-
 ## Design Decisions
 
 ### 1. Why Use App Router?
 
-**Decision:** Adopt Next.js 15's App Router
+**Decision:** Use the Next.js App Router
 
 **Rationale:**
 - Better performance (Server Components)
 - More intuitive routing and layout system
 - Better SEO support
-- Future mainstream direction
+- Where Next.js is heading
 
 **Trade-offs:**
 - Steeper learning curve
-- Ecosystem still maturing
-- But long-term benefits outweigh short-term costs
+- Some older libraries still assume the Pages Router
+- But the long-term benefits outweigh the short-term costs
 
 ---
 
-### 2. Why Use File-based CMS?
+### 2. Why Use a File-based CMS?
 
-**Decision:** Use MDX files as content source instead of database
+**Decision:** Use MDX files as the content source instead of a database
 
 **Rationale:**
-- Simple: No need to set up database
-- Version control: Content managed with code
-- Performance: Static generation, no database queries
-- Flexible: MDX supports React components
+- Simple: no database to set up
+- Version control: content lives alongside the code
+- Performance: pages are statically generated, with no database queries
+- Flexible: MDX can embed React components
 
 **Suitable for:**
 - Personal blogs
@@ -385,27 +403,27 @@ export const metadata = {
 - Content managed by developers
 
 **Not suitable for:**
-- Non-technical editors needed
-- High-frequency content updates
-- Complex content management features needed
+- Sites with non-technical editors
+- Frequent content updates
+- Advanced content management features
 
 ---
 
 ### 3. Why Use CSS Variables?
 
-**Decision:** Use native CSS variables for theme system
+**Decision:** Use native CSS variables for the theme system
 
 **Rationale:**
 - No runtime overhead
 - Native browser support
 - Easy to maintain and extend
-- Supports instant switching
+- Themes switch instantly
 
 **Alternatives:**
 - CSS-in-JS (styled-components, emotion)
-    - Drawback: runtime overhead, increases bundle size
+    - Drawback: runtime overhead and a larger bundle
 - Tailwind's dark mode
-    - Drawback: need to repeat classes, not semantic enough
+    - Drawback: every color needs a `dark:` variant, and the classes aren't semantic
 
 ---
 
@@ -421,7 +439,7 @@ export const metadata = {
 
 **Core features:**
 - Route-level language switching
-- Supports both Server/Client Components
+- Works in both Server and Client Components
 - Type-safe translation keys
 
 ---
@@ -443,9 +461,9 @@ export const metadata = {
 ```
 
 **Rationale:**
-- Next.js official convention
+- Same style as URLs and npm package names
 - Consistent with route files
-- Avoids case sensitivity issues
+- Avoids case-sensitivity issues across file systems
 
 ---
 
@@ -509,7 +527,7 @@ export const metadata = {
 
 ### 1. Proximity Principle
 
-**Principle:** Files should be placed closest to where they're used
+**Principle:** Put files as close as possible to where they're used
 
 **Example:**
 ```
@@ -523,7 +541,7 @@ export const metadata = {
 
 ### 2. Single Responsibility
 
-**Principle:** Each file responsible for one thing
+**Principle:** Each file does one thing
 
 **Example:**
 ```typescript
@@ -546,14 +564,14 @@ export const metadata = {
 
 **When not to abstract:**
 - Logic used only once
-- Logic is overly simple
+- The logic is trivial
 - Abstraction reduces readability
 
 ---
 
 ### 4. Clear Dependencies
 
-**Principle:** Dependencies should be unidirectional
+**Principle:** Dependencies flow in one direction
 
 **Dependency hierarchy:**
 ```
@@ -563,7 +581,7 @@ components/ (components)
     ↓
 lib/ (utilities)
     ↓
-config/ (configuration)
+config/ · content/ (configuration and content)
 ```
 
 **Forbidden:**
@@ -583,6 +601,7 @@ src/
 ├── utils/        # General utility functions
 ├── styles/       # Shared style files
 ├── constants/    # Constant definitions
+├── types/        # Shared TypeScript types
 └── api/          # API-related logic
 ```
 
@@ -593,8 +612,8 @@ src/
 - When hook logic is complex and reusable
 
 **utils/**
-- When there are general utility functions (non-business logic)
-- Example: date formatting, string processing, etc.
+- For general-purpose helpers unrelated to business logic
+- e.g., date formatting and string manipulation
 
 **styles/**
 - When there are shared CSS modules
@@ -602,7 +621,10 @@ src/
 
 **constants/**
 - When there are many constant definitions
-- When constants need categorized management
+- When constants need to be grouped by category
+
+**types/**
+- When many files share the same types
 
 **api/**
 - When backend API integration is needed
@@ -616,7 +638,7 @@ src/
 
 1. **Clarity > Completeness**
     - Structure should be self-evident
-    - Don't pursue overly perfect categorization
+    - Don't chase perfect categorization
 
 2. **Proximity > Centralization**
     - Place files closest to where they're used
@@ -632,14 +654,14 @@ src/
 
 ### Maintenance Recommendations
 
-- Regularly review if file organization is reasonable
+- Review the file organization regularly
 - Consider abstraction when duplicate logic is found
 - Consider splitting when directories become too large
-- Maintain structural consistency
+- Keep the structure consistent
 
 ### When to Override Rules
 
-When you can clearly answer these questions, you can override rules:
+Break a rule only when you can clearly answer these questions:
 1. Why doesn't the existing structure work?
 2. How does the new structure solve the problem?
 3. What are the long-term maintenance costs of the new structure?

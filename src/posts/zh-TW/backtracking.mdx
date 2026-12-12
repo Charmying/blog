@@ -1,0 +1,553 @@
+export const metadata = {
+  title: '回溯法 Backtracking',
+  date: '2026-12-13',
+  excerpt: '回溯法如何一次做一個選擇來尋找解答，並在選擇走不通時立刻撤銷：選擇、探索、撤銷選擇的模式、產生子集合與排列、用組合總和示範剪枝、N 皇后問題、回溯法的成本，以及它和深度優先搜尋、動態規劃的關係。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 回溯法 Backtracking
+
+有些問題要你在數量龐大的可能性中，找出所有的解，或只要找到一個：一份清單所有可能的排列順序、所有加總等於目標的數字組合、一種填完數獨的方法。回溯法一次做一個選擇來建構候選解。一旦做到一半的候選解已經不可能成為解答，它就撤銷上一個選擇，改試下一個，而不是把注定失敗的候選解做完。
+
+這個名詞是 D. H. Lehmer 在 1950 年代提出的，但最經典的例子還要更早。1848 年，西洋棋排局作家 Max Bezzel 問了一個問題：如何在棋盤上放八個皇后，讓任兩個都不互相攻擊？這個問題有 92 個解，而回溯法一眨眼就能把它們全部找出來。
+
+本文涵蓋每個回溯演算法都遵循的模式、產生子集合與排列、剪枝、組合總和、N 皇后問題、回溯法的成本，以及它和深度優先搜尋、動態規劃的關係。內容建立在 [遞迴 Recursion](/articles/recursion) 與 [圖的遍歷 BFS / DFS](/articles/graph-traversal) 之上。
+
+```mermaid
+mindmap
+    root((回溯法))
+        選擇、探索、撤銷選擇
+        子集合
+        排列
+        剪枝
+            組合總和
+            N 皇后
+        成本
+            指數級的最壞情況
+            只需一條路徑的記憶體
+        相關技巧
+            深度優先搜尋
+            動態規劃
+        常見誤解
+```
+
+---
+
+## 選擇、探索、撤銷選擇
+
+回溯演算法會維護一個部分解，通常是一個叫做 `path` 的串列，再加上一個負責延伸它的遞迴函式。對於當下這一步的每一個可行選擇，函式都做三件事：
+
+1. 選擇：把這個選擇加進路徑
+2. 探索：呼叫自己，做出剩下的選擇
+3. 撤銷選擇：把這個選擇移除，讓路徑恢復成原本的樣子
+
+撤銷這一步，正是回溯法名稱的由來。以某個選擇開頭的所有可能都探索完之後，路徑就退回一步，準備嘗試下一個選擇。整個搜尋過程重複使用同一條路徑，而不是每一步都複製一份。
+
+這些呼叫構成一棵樹。樹根是空的路徑，每條邊加入一個選擇，每個節點則是搜尋進行到那一刻的路徑。回溯法以深度優先的方式走過這棵樹，但從不真的把它建出來：這棵樹只以一連串遞迴呼叫的形式存在。
+
+---
+
+## 子集合
+
+[1, 2, 3] 的子集合，是從中挑出一部分數字的八種方式，從 [] 到 [1, 2, 3]。為了讓每個子集合只列出一次，要依索引遞增的順序加入數字：拿了 `nums[i]` 之後，下一個數字必須來自 i 之後。這樣一來，[1, 2] 會被列出，[2, 1] 則永遠不會。
+
+下面是這些呼叫構成的樹。每個節點都是一個子集合，依搜尋抵達的順序排列：
+
+```text
+[]
+├─ [1]
+│  ├─ [1, 2]
+│  │  └─ [1, 2, 3]
+│  └─ [1, 3]
+├─ [2]
+│  └─ [2, 3]
+└─ [3]
+```
+
+```typescript
+// TypeScript
+function subsets(nums: number[]): number[][] {
+  const result: number[][] = [];
+  const path: number[] = [];
+  const backtrack = (start: number): void => {
+    result.push([...path]); // 記錄一份複本
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]); // 選擇
+      backtrack(i + 1); // 探索
+      path.pop(); // 撤銷選擇
+    }
+  };
+  backtrack(0);
+  return result;
+}
+
+// [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+console.log(subsets([1, 2, 3]));
+```
+
+```python
+# Python
+def subsets(nums: list[int]) -> list[list[int]]:
+    result: list[list[int]] = []
+    path: list[int] = []
+
+    def backtrack(start: int) -> None:
+        result.append(path[:])  # 記錄一份複本
+        for i in range(start, len(nums)):
+            path.append(nums[i])  # 選擇
+            backtrack(i + 1)  # 探索
+            path.pop()  # 撤銷選擇
+
+    backtrack(0)
+    return result
+
+
+# [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+print(subsets([1, 2, 3]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Subsets {
+    static List<List<Integer>> subsets(int[] nums) {
+        List<List<Integer>> result = new ArrayList<>();
+        backtrack(nums, 0, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, int start, List<Integer> path,
+            List<List<Integer>> result) {
+        result.add(new ArrayList<>(path)); // 記錄一份複本
+        for (int i = start; i < nums.length; i++) {
+            path.add(nums[i]); // 選擇
+            backtrack(nums, i + 1, path, result); // 探索
+            path.remove(path.size() - 1); // 撤銷選擇
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+        System.out.println(subsets(new int[] {1, 2, 3}));
+    }
+}
+```
+
+幾個細節：
+
+- 結果存的是路徑的複本。如果直接存路徑本身，就會把同一個串列存八次，而路徑最後會變回空的，所以結果會是八個空串列
+- 遞迴呼叫傳入的是 i + 1，不是 `start + 1`。下一個數字必須在剛拿的那個之後，而不只是在這次呼叫能拿的第一個數字之後
+- 子集合共有 2ⁿ 個，複製一個最多需要 O(n)，所以全部列出需要 O(n · 2ⁿ)。[位元運算 Bit Manipulation](/articles/bit-manipulation) 改用位元遮罩而不是遞迴，列出同樣的子集合
+
+---
+
+## 排列
+
+排列會把每個數字恰好用一次，依某種順序排好。所以和子集合不同，每一步都可以選任何一個還不在路徑上的數字，而且只有長度填滿的路徑才算答案。布林陣列 `used` 記錄哪些數字已經在路徑上，所以檢查只需要 O(1)。
+
+下面是 [1, 2, 3] 的樹。第一個數字有三種選法，第二個有兩種，最後一個只有一種，所以共有 3 × 2 × 1 = 6 種排列：
+
+```text
+[]
+├─ [1]
+│  ├─ [1, 2] → [1, 2, 3]
+│  └─ [1, 3] → [1, 3, 2]
+├─ [2]
+│  ├─ [2, 1] → [2, 1, 3]
+│  └─ [2, 3] → [2, 3, 1]
+└─ [3]
+   ├─ [3, 1] → [3, 1, 2]
+   └─ [3, 2] → [3, 2, 1]
+```
+
+```typescript
+// TypeScript
+function permutations(nums: number[]): number[][] {
+  const result: number[][] = [];
+  const path: number[] = [];
+  const used = new Array<boolean>(nums.length).fill(false);
+  const backtrack = (): void => {
+    if (path.length === nums.length) {
+      result.push([...path]);
+      return;
+    }
+    for (let i = 0; i < nums.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; // 選擇
+      path.push(nums[i]);
+      backtrack(); // 探索
+      path.pop(); // 撤銷選擇
+      used[i] = false;
+    }
+  };
+  backtrack();
+  return result;
+}
+
+// [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+console.log(permutations([1, 2, 3]));
+```
+
+```python
+# Python
+def permutations(nums: list[int]) -> list[list[int]]:
+    result: list[list[int]] = []
+    path: list[int] = []
+    used = [False] * len(nums)
+
+    def backtrack() -> None:
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            used[i] = True  # 選擇
+            path.append(nums[i])
+            backtrack()  # 探索
+            path.pop()  # 撤銷選擇
+            used[i] = False
+
+    backtrack()
+    return result
+
+
+# [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+print(permutations([1, 2, 3]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Permutations {
+    static List<List<Integer>> permutations(int[] nums) {
+        List<List<Integer>> result = new ArrayList<>();
+        boolean[] used = new boolean[nums.length];
+        backtrack(nums, used, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, boolean[] used,
+            List<Integer> path, List<List<Integer>> result) {
+        if (path.size() == nums.length) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = 0; i < nums.length; i++) {
+            if (used[i]) continue;
+            used[i] = true; // 選擇
+            path.add(nums[i]);
+            backtrack(nums, used, path, result); // 探索
+            path.remove(path.size() - 1); // 撤銷選擇
+            used[i] = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+        System.out.println(permutations(new int[] {1, 2, 3}));
+    }
+}
+```
+
+幾個細節：
+
+- 選擇和撤銷選擇都會動到兩樣東西：`used` 和 `path`，所以撤銷時兩者都要復原
+- n 個數字有 n! 種排列，每一種都要花 O(n) 複製，所以全部列出需要 O(n · n!)
+- 如果數字有重複，排列也會重複：[1, 1, 2] 會產生兩次 [1, 1, 2]。要跳過重複的排列，先把數字排序，並在 `nums[i]` 等於 `nums[i - 1]`、而且 `nums[i - 1]` 不在路徑上時，跳過 `nums[i]`
+
+---
+
+## 剪枝
+
+子集合與排列會走遍整棵樹，因為每一條分支都通往一個答案。大部分的問題不是這樣：它們有限制條件，而大部分的分支遲早會違反其中一個。
+
+剪枝的意思是盡早檢查限制條件，一旦某條分支違反了，就立刻放棄它。在靠近樹根的地方剪掉一條分支，會連帶剪掉它底下的整棵子樹，所以早早失敗的檢查，省下的工作遠比在葉節點才失敗的檢查多。剪枝正是回溯法和暴力法的差別：暴力法會把每個候選解完整建好，才去檢查它。
+
+---
+
+## 組合總和
+
+給一串互不相同的正數 `candidates`，找出所有加總等於 `target` 的組合，每個數字都可以使用任意次。candidates 為 [2, 3, 5]、目標為 8 時，共有三個組合：[2, 2, 2, 2]、[2, 3, 3] 與 [3, 5]。
+
+這就是子集合再加上兩個改變。第一，遞迴呼叫傳入的是 i 而不是 i + 1，所以剛拿的數字還能再拿。第二，搜尋會記錄目標還剩下多少，這讓剪枝成為可能：先把 candidates 排序，一旦某個數字比剩下的目標大，它後面的每個數字也都更大，迴圈就可以停了。
+
+```typescript
+// TypeScript
+function combinationSum(candidates: number[], target: number): number[][] {
+  const sorted = [...candidates].sort((a, b) => a - b);
+  const result: number[][] = [];
+  const path: number[] = [];
+  const backtrack = (start: number, remaining: number): void => {
+    if (remaining === 0) {
+      result.push([...path]);
+      return;
+    }
+    for (let i = start; i < sorted.length; i++) {
+      if (sorted[i] > remaining) break; // 剪枝：後面的數字都更大
+      path.push(sorted[i]); // 選擇
+      backtrack(i, remaining - sorted[i]); // 探索
+      path.pop(); // 撤銷選擇
+    }
+  };
+  backtrack(0, target);
+  return result;
+}
+
+// [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+console.log(combinationSum([2, 3, 5], 8));
+```
+
+```python
+# Python
+def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
+    nums = sorted(candidates)
+    result: list[list[int]] = []
+    path: list[int] = []
+
+    def backtrack(start: int, remaining: int) -> None:
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > remaining:
+                break  # 剪枝：後面的數字都更大
+            path.append(nums[i])  # 選擇
+            backtrack(i, remaining - nums[i])  # 探索
+            path.pop()  # 撤銷選擇
+
+    backtrack(0, target)
+    return result
+
+
+# [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+print(combination_sum([2, 3, 5], 8))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class CombinationSum {
+    static List<List<Integer>> combinationSum(int[] candidates, int target) {
+        int[] sorted = candidates.clone();
+        Arrays.sort(sorted);
+        List<List<Integer>> result = new ArrayList<>();
+        backtrack(sorted, 0, target, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, int start, int remaining,
+            List<Integer> path, List<List<Integer>> result) {
+        if (remaining == 0) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = start; i < nums.length; i++) {
+            if (nums[i] > remaining) break; // 剪枝：後面的數字都更大
+            path.add(nums[i]); // 選擇
+            backtrack(nums, i, remaining - nums[i], path, result); // 探索
+            path.remove(path.size() - 1); // 撤銷選擇
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+        System.out.println(combinationSum(new int[] {2, 3, 5}, 8));
+    }
+}
+```
+
+幾個細節：
+
+- 在這個例子上，搜尋總共呼叫 13 次。如果省略這個檢查，等剩下的目標變成負數才停下來，就要呼叫 23 次。目標越大，差距越大
+- candidates 必須是正數。如果有 0，搜尋可能一直選它，剩下的目標卻始終不會變小，永遠停不下來
+- 它們也必須互不相同，否則同一個組合會被列出不只一次
+
+---
+
+## N 皇后問題
+
+在 n × n 的棋盤上放 n 個皇后，讓任兩個都不互相攻擊。皇后會沿著所在的列 (row)、行 (column) 與兩條斜線攻擊，所以任兩個皇后都不能共用其中任何一條。
+
+每一列都必須恰好放一個皇后，所以一列一列地放，並在每一列逐一嘗試每一行。只有棋盤上現有的皇后都攻擊不到的格子，才能放皇后。三個集合讓這個檢查只需要 O(1)：
+
+- `cols` 存放已經有皇后的行
+- `diag` 存放每個皇后的 row − col。在往右下延伸的同一條斜線上，所有格子的這個值都相同
+- `anti` 存放 row + col。在往左下延伸的同一條斜線上，所有格子的這個值都相同
+
+下面是四皇后的搜尋過程。格子以座標表示，前一個數字是列，後一個是行：
+
+1. 在 (0, 0) 放一個皇后。第 1 列的第 0 行與第 1 行都會被攻擊，所以下一個皇后放在 (1, 2)
+2. 第 2 列的每一格都會被攻擊。回溯：移除 (1, 2) 的皇后，改試 (1, 3)
+3. 在 (2, 1) 放一個皇后。第 3 列的每一格都會被攻擊。回溯：第 2 列沒有其他安全的格子，第 1 列也沒有別的行可以試了，所以移除 (0, 0) 的皇后
+4. 在 (0, 1)、(1, 3)、(2, 0) 與 (3, 2) 放皇后。四列都放滿了，這就是一個解
+
+```text
+. Q . .
+. . . Q
+Q . . .
+. . Q .
+```
+
+四皇后唯一的另一個解，是這個解的鏡像。
+
+```typescript
+// TypeScript
+// 放置 n 個皇后、使任兩個都不互相攻擊的方法數
+function nQueens(n: number): number {
+  const cols = new Set<number>();
+  const diag = new Set<number>(); // row - col
+  const anti = new Set<number>(); // row + col
+  // 上方的皇后已經放好時，填滿第 row 到 n - 1 列的方法數
+  const place = (row: number): number => {
+    if (row === n) return 1;
+    let count = 0;
+    for (let col = 0; col < n; col++) {
+      if (cols.has(col) || diag.has(row - col) || anti.has(row + col)) {
+        continue; // 會被攻擊：剪枝
+      }
+      cols.add(col); // 選擇
+      diag.add(row - col);
+      anti.add(row + col);
+      count += place(row + 1); // 探索
+      cols.delete(col); // 撤銷選擇
+      diag.delete(row - col);
+      anti.delete(row + col);
+    }
+    return count;
+  };
+  return place(0);
+}
+
+console.log(nQueens(4)); // 2
+console.log(nQueens(8)); // 92
+```
+
+```python
+# Python
+# 放置 n 個皇后、使任兩個都不互相攻擊的方法數
+def n_queens(n: int) -> int:
+    cols: set[int] = set()
+    diag: set[int] = set()  # row - col
+    anti: set[int] = set()  # row + col
+
+    # 上方的皇后已經放好時，填滿第 row 到 n - 1 列的方法數
+    def place(row: int) -> int:
+        if row == n:
+            return 1
+        count = 0
+        for col in range(n):
+            if col in cols or row - col in diag or row + col in anti:
+                continue  # 會被攻擊：剪枝
+            cols.add(col)  # 選擇
+            diag.add(row - col)
+            anti.add(row + col)
+            count += place(row + 1)  # 探索
+            cols.remove(col)  # 撤銷選擇
+            diag.remove(row - col)
+            anti.remove(row + col)
+        return count
+
+    return place(0)
+
+
+print(n_queens(4))  # 2
+print(n_queens(8))  # 92
+```
+
+```java
+// Java
+import java.util.HashSet;
+import java.util.Set;
+
+public class NQueens {
+    // 放置 n 個皇后、使任兩個都不互相攻擊的方法數
+    static int nQueens(int n) {
+        // diag 存放 row - col，anti 存放 row + col
+        return place(0, n, new HashSet<>(), new HashSet<>(), new HashSet<>());
+    }
+
+    // 上方的皇后已經放好時，填滿第 row 到 n - 1 列的方法數
+    private static int place(int row, int n, Set<Integer> cols,
+            Set<Integer> diag, Set<Integer> anti) {
+        if (row == n) return 1;
+        int count = 0;
+        for (int col = 0; col < n; col++) {
+            if (cols.contains(col) || diag.contains(row - col)
+                    || anti.contains(row + col)) {
+                continue; // 會被攻擊：剪枝
+            }
+            cols.add(col); // 選擇
+            diag.add(row - col);
+            anti.add(row + col);
+            count += place(row + 1, n, cols, diag, anti); // 探索
+            cols.remove(col); // 撤銷選擇
+            diag.remove(row - col);
+            anti.remove(row + col);
+        }
+        return count;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(nQueens(4)); // 2
+        System.out.println(nQueens(8)); // 92
+    }
+}
+```
+
+剪枝正是它快的原因。在 64 個格子上放八個皇后，大約有 44 億種放法；就算每一列只放一個，也還有 8⁸，大約 1,678 萬種。由於搜尋一發現兩個皇后互相攻擊就放棄這個盤面，`place` 只被呼叫 2,057 次，就找出了全部 92 個解。
+
+---
+
+## 回溯法的成本
+
+列出每一個答案，花的時間至少和答案的數量一樣多，而對許多問題來說，這個數量是指數成長的：
+
+| 問題 | n 個項目的答案數 | 全部列出所需的時間 |
+| :--- | :--- | :--- |
+| 子集合 | 2ⁿ | O(n · 2ⁿ) |
+| 排列 | n! | O(n · n!) |
+
+這些數字爆炸得很快。二十個項目大約有一百萬個子集合，卻有 2.4 × 10¹⁸ 種排列，所以項目超過十幾個之後，要列出每一種排列就不切實際了。
+
+剪枝在實務上幫助很大，八皇后就是例子，但它很少能改變最壞情況，最壞情況依然是指數級的。回溯法適合用在輸入很小的時候，或是限制條件夠嚴格、能及早剪掉大部分分支的時候。
+
+記憶體倒是好消息。回溯法只保存目前的路徑，再加上每層遞迴一個堆疊框架，所以除了回傳的答案之外，它的記憶體只隨搜尋的深度增加：子集合與排列都是 O(n)。
+
+---
+
+## 回溯法、DFS 與動態規劃
+
+回溯法就是在選擇樹上做深度優先搜尋。在圖上做深度優先搜尋需要已走訪集合，因為圖可能帶你回到已經看過的頂點。選擇樹不會，因為樹中的每個節點都是一條不同的路徑，所以回溯法不需要它。
+
+不過，不同的路徑仍然可能通往同一個子問題。假設你要計算爬 10 階樓梯、每次爬一階或兩階的方法數。搜尋會經由 1 + 2、2 + 1 與 1 + 1 + 1 抵達第 3 階，而每一次，它都會把從第 3 階到頂端的所有方法重新數一遍。
+
+如果你只需要計算答案的數量，或是找出最好的那一個，就沒有理由把同一個子問題解不只一次。在第一次算出每個答案時把它快取起來，搜尋就變成了動態規劃。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 回溯法就是暴力法。 | 暴力法會建好每個完整的候選解再檢查。回溯法檢查的是做到一半的候選解，一旦失敗就放棄整條分支。以八皇后來說，這是 2,057 次呼叫，而不是 1,678 萬個盤面。 |
+| 剪枝讓回溯法在每個輸入上都很快。 | 它能縮小一般輸入的搜尋範圍，但最壞情況依然是指數級的。 |
+| 路徑本身可以直接放進結果。 | 路徑會一直改變。每個結果都必須是一份複本，否則所有結果最後都會是同一個串列。 |
+| 撤銷選擇只是收尾的清理工作。 | 少了它，上一個選擇會留在路徑上，之後的每個候選解都會疊在它上面。 |
+| 回溯法會在記憶體中建出選擇樹。 | 這棵樹只以遞迴呼叫的形式存在。回溯法只保存目前的路徑，所以記憶體隨搜尋的深度增加，而不是隨樹的大小增加。 |
+| 產生排列永遠不會出現重複。 | 如果輸入有重複的數字，基本版本就會產生重複的排列。要跳過它們，需要先排序，再多做一個檢查。 |
+
+---
+
+## 總結
+
+回溯法一次做一個選擇來建構解答：選擇、探索、撤銷選擇。它是在選擇樹上做的深度優先搜尋，而這棵樹只以遞迴呼叫的形式存在，所以它只需要存放目前這條路徑的記憶體。剪枝，也就是部分解一確定不可能成功就放棄它，是回溯法能派上用場的關鍵，即使最壞情況依然是指數級的。
+
+回溯法會分別探索每一條路徑，所以當不同的路徑通往同一個子問題時，它每次都會重解一遍。動態規劃則讓每個子問題只解一次，之後直接重用答案。詳見下一篇：[動態規劃 Dynamic Programming](/articles/dynamic-programming)。

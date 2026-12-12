@@ -1,0 +1,553 @@
+export const metadata = {
+  title: 'Backtracking',
+  date: '2026-12-13',
+  excerpt: 'How backtracking searches for solutions one choice at a time and undoes a choice as soon as it leads nowhere: the choose, explore, unchoose pattern, generating subsets and permutations, pruning with combination sum, the N-Queens puzzle, what backtracking costs, and how it relates to depth-first search and dynamic programming. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Backtracking
+
+Some problems ask you to find every solution, or just one, among a huge number of possibilities: every order a list can be arranged in, every set of numbers that adds up to a target, a way to fill in a sudoku. Backtracking builds candidates one choice at a time. As soon as a partial candidate can't lead to a solution, it undoes the last choice and tries the next one, instead of finishing a candidate that's already doomed.
+
+D. H. Lehmer coined the term in the 1950s, but the classic example is older. In 1848, the chess composer Max Bezzel asked how to place eight queens on a chessboard so that no two attack each other. The puzzle has 92 solutions, and backtracking finds all of them in a fraction of a second.
+
+This article covers the pattern every backtracking algorithm follows, generating subsets and permutations, pruning, combination sum, the N-Queens puzzle, what backtracking costs, and how it relates to depth-first search and dynamic programming. It builds on [Recursion](/articles/recursion) and [Graph Traversal: BFS and DFS](/articles/graph-traversal).
+
+```mermaid
+mindmap
+    root((Backtracking))
+        Choose, Explore, Unchoose
+        Subsets
+        Permutations
+        Pruning
+            Combination Sum
+            N-Queens
+        Cost
+            Exponential Worst Case
+            Memory for One Path
+        Related Techniques
+            Depth-First Search
+            Dynamic Programming
+        Common Misconceptions
+```
+
+---
+
+## Choose, Explore, Unchoose
+
+A backtracking algorithm keeps a partial solution, usually a list called `path`, and a recursive function that extends it. For each choice available at the current step, the function does three things:
+
+1. Choose: add the choice to the path
+2. Explore: call itself to make the remaining choices
+3. Unchoose: remove the choice, so the path is back to exactly what it was
+
+The unchoose step is what gives backtracking its name. Once everything that starts with one choice has been explored, the path steps back, ready for the next choice. A single path is reused for the whole search instead of being copied at every step.
+
+The calls form a tree. The root is the empty path, each edge adds one choice, and each node is the path at that point in the search. Backtracking walks this tree depth first, but it never builds it: the tree exists only as the sequence of recursive calls.
+
+---
+
+## Subsets
+
+The subsets of [1, 2, 3] are the eight ways to pick some of its numbers, from [] to [1, 2, 3]. To list each subset exactly once, add numbers in increasing index order: after taking `nums[i]`, the next number must come from after i. That way [1, 2] gets listed, but [2, 1] never does.
+
+Here's the tree of calls. Every node is a subset, listed in the order the search reaches it:
+
+```text
+[]
+├─ [1]
+│  ├─ [1, 2]
+│  │  └─ [1, 2, 3]
+│  └─ [1, 3]
+├─ [2]
+│  └─ [2, 3]
+└─ [3]
+```
+
+```typescript
+// TypeScript
+function subsets(nums: number[]): number[][] {
+  const result: number[][] = [];
+  const path: number[] = [];
+  const backtrack = (start: number): void => {
+    result.push([...path]); // record a copy
+    for (let i = start; i < nums.length; i++) {
+      path.push(nums[i]); // choose
+      backtrack(i + 1); // explore
+      path.pop(); // unchoose
+    }
+  };
+  backtrack(0);
+  return result;
+}
+
+// [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+console.log(subsets([1, 2, 3]));
+```
+
+```python
+# Python
+def subsets(nums: list[int]) -> list[list[int]]:
+    result: list[list[int]] = []
+    path: list[int] = []
+
+    def backtrack(start: int) -> None:
+        result.append(path[:])  # record a copy
+        for i in range(start, len(nums)):
+            path.append(nums[i])  # choose
+            backtrack(i + 1)  # explore
+            path.pop()  # unchoose
+
+    backtrack(0)
+    return result
+
+
+# [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+print(subsets([1, 2, 3]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Subsets {
+    static List<List<Integer>> subsets(int[] nums) {
+        List<List<Integer>> result = new ArrayList<>();
+        backtrack(nums, 0, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, int start, List<Integer> path,
+            List<List<Integer>> result) {
+        result.add(new ArrayList<>(path)); // record a copy
+        for (int i = start; i < nums.length; i++) {
+            path.add(nums[i]); // choose
+            backtrack(nums, i + 1, path, result); // explore
+            path.remove(path.size() - 1); // unchoose
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[], [1], [1, 2], [1, 2, 3], [1, 3], [2], [2, 3], [3]]
+        System.out.println(subsets(new int[] {1, 2, 3}));
+    }
+}
+```
+
+A few details:
+
+- The result stores a copy of the path. Storing the path itself would store the same list eight times, and since the path ends up empty, the result would be eight empty lists
+- The recursive call passes i + 1, not `start + 1`. The next number must come after the one just taken, not merely after the first one this call could take
+- There are 2ⁿ subsets and copying one takes up to O(n), so listing them all takes O(n · 2ⁿ). [Bit Manipulation](/articles/bit-manipulation) lists the same subsets with bitmasks instead of recursion
+
+---
+
+## Permutations
+
+A permutation uses every number exactly once, in some order. So unlike subsets, each step can choose any number that isn't on the path yet, and only a full-length path counts as an answer. A boolean array, `used`, tracks which numbers are on the path, so checking takes O(1).
+
+Here's the tree for [1, 2, 3]. Three choices for the first number, two for the second, and one for the last give 3 × 2 × 1 = 6 permutations:
+
+```text
+[]
+├─ [1]
+│  ├─ [1, 2] → [1, 2, 3]
+│  └─ [1, 3] → [1, 3, 2]
+├─ [2]
+│  ├─ [2, 1] → [2, 1, 3]
+│  └─ [2, 3] → [2, 3, 1]
+└─ [3]
+   ├─ [3, 1] → [3, 1, 2]
+   └─ [3, 2] → [3, 2, 1]
+```
+
+```typescript
+// TypeScript
+function permutations(nums: number[]): number[][] {
+  const result: number[][] = [];
+  const path: number[] = [];
+  const used = new Array<boolean>(nums.length).fill(false);
+  const backtrack = (): void => {
+    if (path.length === nums.length) {
+      result.push([...path]);
+      return;
+    }
+    for (let i = 0; i < nums.length; i++) {
+      if (used[i]) continue;
+      used[i] = true; // choose
+      path.push(nums[i]);
+      backtrack(); // explore
+      path.pop(); // unchoose
+      used[i] = false;
+    }
+  };
+  backtrack();
+  return result;
+}
+
+// [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+console.log(permutations([1, 2, 3]));
+```
+
+```python
+# Python
+def permutations(nums: list[int]) -> list[list[int]]:
+    result: list[list[int]] = []
+    path: list[int] = []
+    used = [False] * len(nums)
+
+    def backtrack() -> None:
+        if len(path) == len(nums):
+            result.append(path[:])
+            return
+        for i in range(len(nums)):
+            if used[i]:
+                continue
+            used[i] = True  # choose
+            path.append(nums[i])
+            backtrack()  # explore
+            path.pop()  # unchoose
+            used[i] = False
+
+    backtrack()
+    return result
+
+
+# [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+print(permutations([1, 2, 3]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class Permutations {
+    static List<List<Integer>> permutations(int[] nums) {
+        List<List<Integer>> result = new ArrayList<>();
+        boolean[] used = new boolean[nums.length];
+        backtrack(nums, used, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, boolean[] used,
+            List<Integer> path, List<List<Integer>> result) {
+        if (path.size() == nums.length) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = 0; i < nums.length; i++) {
+            if (used[i]) continue;
+            used[i] = true; // choose
+            path.add(nums[i]);
+            backtrack(nums, used, path, result); // explore
+            path.remove(path.size() - 1); // unchoose
+            used[i] = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+        System.out.println(permutations(new int[] {1, 2, 3}));
+    }
+}
+```
+
+A few details:
+
+- Choosing and unchoosing both touch two things, `used` and `path`, and the unchoose step has to undo both
+- n numbers have n! permutations, each copied in O(n), so listing them takes O(n · n!)
+- If the numbers repeat, so do the permutations: [1, 1, 2] gives [1, 1, 2] twice. To skip the repeats, sort the numbers first, and skip `nums[i]` when it equals `nums[i - 1]` and `nums[i - 1]` isn't on the path
+
+---
+
+## Pruning
+
+Subsets and permutations explore the whole tree, because every branch leads to an answer. Most problems aren't like that. They have constraints, and most branches break one sooner or later.
+
+Pruning means checking constraints as early as possible, and abandoning a branch the moment it breaks one. A branch cut off near the root takes its entire subtree with it, so a check that fails early saves far more work than one that fails at a leaf. Pruning is the difference between backtracking and brute force, which builds every complete candidate and only then checks it.
+
+---
+
+## Combination Sum
+
+Given a list of distinct positive numbers, `candidates`, find every combination that adds up to `target`, where each number can be used any number of times. With candidates [2, 3, 5] and a target of 8, there are three: [2, 2, 2, 2], [2, 3, 3], and [3, 5].
+
+This is subsets with two changes. The recursive call passes i instead of i + 1, so the number just taken can be taken again. And the search tracks how much of the target remains, which makes pruning possible: sort the candidates first, and as soon as one is larger than what remains, every candidate after it is too, so the loop can stop.
+
+```typescript
+// TypeScript
+function combinationSum(candidates: number[], target: number): number[][] {
+  const sorted = [...candidates].sort((a, b) => a - b);
+  const result: number[][] = [];
+  const path: number[] = [];
+  const backtrack = (start: number, remaining: number): void => {
+    if (remaining === 0) {
+      result.push([...path]);
+      return;
+    }
+    for (let i = start; i < sorted.length; i++) {
+      if (sorted[i] > remaining) break; // prune: the rest are larger too
+      path.push(sorted[i]); // choose
+      backtrack(i, remaining - sorted[i]); // explore
+      path.pop(); // unchoose
+    }
+  };
+  backtrack(0, target);
+  return result;
+}
+
+// [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+console.log(combinationSum([2, 3, 5], 8));
+```
+
+```python
+# Python
+def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
+    nums = sorted(candidates)
+    result: list[list[int]] = []
+    path: list[int] = []
+
+    def backtrack(start: int, remaining: int) -> None:
+        if remaining == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(nums)):
+            if nums[i] > remaining:
+                break  # prune: the rest are larger too
+            path.append(nums[i])  # choose
+            backtrack(i, remaining - nums[i])  # explore
+            path.pop()  # unchoose
+
+    backtrack(0, target)
+    return result
+
+
+# [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+print(combination_sum([2, 3, 5], 8))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class CombinationSum {
+    static List<List<Integer>> combinationSum(int[] candidates, int target) {
+        int[] sorted = candidates.clone();
+        Arrays.sort(sorted);
+        List<List<Integer>> result = new ArrayList<>();
+        backtrack(sorted, 0, target, new ArrayList<>(), result);
+        return result;
+    }
+
+    private static void backtrack(int[] nums, int start, int remaining,
+            List<Integer> path, List<List<Integer>> result) {
+        if (remaining == 0) {
+            result.add(new ArrayList<>(path));
+            return;
+        }
+        for (int i = start; i < nums.length; i++) {
+            if (nums[i] > remaining) break; // prune: the rest are larger too
+            path.add(nums[i]); // choose
+            backtrack(nums, i, remaining - nums[i], path, result); // explore
+            path.remove(path.size() - 1); // unchoose
+        }
+    }
+
+    public static void main(String[] args) {
+        // [[2, 2, 2, 2], [2, 3, 3], [3, 5]]
+        System.out.println(combinationSum(new int[] {2, 3, 5}, 8));
+    }
+}
+```
+
+A few details:
+
+- On this example, the search makes 13 calls. A version that skips the check and only stops once the remaining target goes negative makes 23. The gap grows with the target
+- The candidates must be positive. With a 0, the search could keep choosing it without the remaining target ever shrinking, and never stop
+- They must also be distinct, or the same combination is listed more than once
+
+---
+
+## The N-Queens Puzzle
+
+Place n queens on an n × n chessboard so that no two attack each other. A queen attacks along its row, its column, and both diagonals, so no two queens can share any of them.
+
+Every row must hold exactly one queen, so place them one row at a time, and in each row, try each column. A square is allowed only if no queen already on the board attacks it. Three sets make that check O(1):
+
+- `cols` holds the columns that already have a queen
+- `diag` holds row − col for each queen. All squares on a diagonal running down to the right share this value
+- `anti` holds row + col. All squares on a diagonal running down to the left share this one
+
+Here's how the search goes for four queens, writing each square as (row, column):
+
+1. Put a queen at (0, 0). In row 1, columns 0 and 1 are attacked, so put the next queen at (1, 2)
+2. Every square in row 2 is attacked. Backtrack: remove the queen at (1, 2) and try (1, 3)
+3. Put a queen at (2, 1). Every square in row 3 is attacked. Backtrack: row 2 has no other safe square, row 1 has no columns left to try, so remove the queen at (0, 0)
+4. Put queens at (0, 1), (1, 3), (2, 0), and (3, 2). All four rows are filled, and that's a solution
+
+```text
+. Q . .
+. . . Q
+Q . . .
+. . Q .
+```
+
+The only other solution for four queens is this one's mirror image.
+
+```typescript
+// TypeScript
+// the number of ways to place n queens so that no two attack each other
+function nQueens(n: number): number {
+  const cols = new Set<number>();
+  const diag = new Set<number>(); // row - col
+  const anti = new Set<number>(); // row + col
+  // the number of ways to fill rows row to n - 1, given the queens above
+  const place = (row: number): number => {
+    if (row === n) return 1;
+    let count = 0;
+    for (let col = 0; col < n; col++) {
+      if (cols.has(col) || diag.has(row - col) || anti.has(row + col)) {
+        continue; // attacked: prune
+      }
+      cols.add(col); // choose
+      diag.add(row - col);
+      anti.add(row + col);
+      count += place(row + 1); // explore
+      cols.delete(col); // unchoose
+      diag.delete(row - col);
+      anti.delete(row + col);
+    }
+    return count;
+  };
+  return place(0);
+}
+
+console.log(nQueens(4)); // 2
+console.log(nQueens(8)); // 92
+```
+
+```python
+# Python
+# the number of ways to place n queens so that no two attack each other
+def n_queens(n: int) -> int:
+    cols: set[int] = set()
+    diag: set[int] = set()  # row - col
+    anti: set[int] = set()  # row + col
+
+    # the number of ways to fill rows row to n - 1, given the queens above
+    def place(row: int) -> int:
+        if row == n:
+            return 1
+        count = 0
+        for col in range(n):
+            if col in cols or row - col in diag or row + col in anti:
+                continue  # attacked: prune
+            cols.add(col)  # choose
+            diag.add(row - col)
+            anti.add(row + col)
+            count += place(row + 1)  # explore
+            cols.remove(col)  # unchoose
+            diag.remove(row - col)
+            anti.remove(row + col)
+        return count
+
+    return place(0)
+
+
+print(n_queens(4))  # 2
+print(n_queens(8))  # 92
+```
+
+```java
+// Java
+import java.util.HashSet;
+import java.util.Set;
+
+public class NQueens {
+    // the number of ways to place n queens so that no two attack each other
+    static int nQueens(int n) {
+        // diag holds row - col, anti holds row + col
+        return place(0, n, new HashSet<>(), new HashSet<>(), new HashSet<>());
+    }
+
+    // the number of ways to fill rows row to n - 1, given the queens above
+    private static int place(int row, int n, Set<Integer> cols,
+            Set<Integer> diag, Set<Integer> anti) {
+        if (row == n) return 1;
+        int count = 0;
+        for (int col = 0; col < n; col++) {
+            if (cols.contains(col) || diag.contains(row - col)
+                    || anti.contains(row + col)) {
+                continue; // attacked: prune
+            }
+            cols.add(col); // choose
+            diag.add(row - col);
+            anti.add(row + col);
+            count += place(row + 1, n, cols, diag, anti); // explore
+            cols.remove(col); // unchoose
+            diag.remove(row - col);
+            anti.remove(row + col);
+        }
+        return count;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(nQueens(4)); // 2
+        System.out.println(nQueens(8)); // 92
+    }
+}
+```
+
+Pruning is what makes this fast. There are about 4.4 billion ways to put eight queens on 64 squares, and still 8⁸, about 16.8 million, with one queen in each row. Because the search abandons a board the moment two queens attack each other, `place` is called only 2,057 times to find all 92 solutions.
+
+---
+
+## What Backtracking Costs
+
+Listing every answer takes at least as long as there are answers, and for many problems that number grows exponentially:
+
+| Problem | Answers for n Items | Time to List Them |
+| :--- | :--- | :--- |
+| Subsets | 2ⁿ | O(n · 2ⁿ) |
+| Permutations | n! | O(n · n!) |
+
+These numbers explode quickly. Twenty items have about a million subsets, but 2.4 × 10¹⁸ permutations, so listing every permutation stops being practical somewhere past a dozen items.
+
+Pruning helps a lot in practice, as the eight queens show, but it rarely changes the worst case, which stays exponential. Backtracking is the right tool when the input is small, or when the constraints are tight enough to cut off most branches early.
+
+Memory is the good news. Backtracking only holds the current path, plus one stack frame per level of recursion, so beyond the answers it returns, its memory grows only with the depth of the search: O(n) for subsets and permutations.
+
+---
+
+## Backtracking, DFS, and Dynamic Programming
+
+Backtracking is depth-first search on the tree of choices. On a graph, depth-first search needs a visited set, because a graph can lead back to a vertex it has already seen. A tree of choices can't, since every node in it is a different path, so backtracking doesn't need one.
+
+Different paths can still lead to the same subproblem, though. Say you want to count the ways to climb 10 stairs, taking one or two at a time. The search reaches stair 3 by 1 + 2, by 2 + 1, and by 1 + 1 + 1, and each time, it counts every way from stair 3 to the top all over again.
+
+When you only need to count the answers, or to find the best one, there's no reason to solve a subproblem more than once. Cache each answer the first time it's computed, and the search becomes dynamic programming.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Backtracking is just brute force. | Brute force builds every complete candidate and then checks it. Backtracking checks partial candidates and abandons a branch as soon as it fails. For eight queens, that's 2,057 calls instead of 16.8 million boards. |
+| Pruning makes backtracking fast on every input. | It cuts the search on typical inputs, but the worst case stays exponential. |
+| The path itself can go into the results. | The path keeps changing. Each result has to be a copy, or every result ends up as the same list. |
+| The unchoose step is just cleanup. | Without it, the previous choice stays on the path, and every later candidate is built on top of it. |
+| Backtracking builds a tree of choices in memory. | The tree exists only as recursive calls. Backtracking holds just the current path, so its memory grows with the depth of the search, not the size of the tree. |
+| Generating permutations never produces duplicates. | If the input has repeated numbers, the basic version repeats permutations. Skipping them takes sorting and an extra check. |
+
+---
+
+## Conclusion
+
+Backtracking builds a solution one choice at a time: choose, explore, unchoose. It's a depth-first search over a tree of choices that exists only as recursive calls, so it needs memory only for the current path. Pruning, abandoning a partial solution as soon as it can't succeed, is what makes it practical, even though the worst case stays exponential.
+
+Backtracking explores every path separately, so when different paths lead to the same subproblem, it solves that subproblem again each time. Dynamic programming solves each one once and reuses the answer. See [Dynamic Programming](/articles/dynamic-programming).

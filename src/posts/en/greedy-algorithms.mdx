@@ -1,0 +1,399 @@
+export const metadata = {
+  title: 'Greedy Algorithms',
+  date: '2026-12-12',
+  excerpt: 'How greedy algorithms build an answer one choice at a time by taking whatever looks best right now: making change with coins, how greedy goes wrong, the two properties a greedy algorithm needs, interval scheduling and the exchange argument that proves it correct, the fractional knapsack problem, and the greedy algorithms behind minimum spanning trees, shortest paths, and Huffman coding. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Greedy Algorithms
+
+A greedy algorithm builds its answer one step at a time, and at each step it takes whatever looks best right now. It never looks ahead and never changes its mind. Making change is the everyday example: to give someone 63 cents in US coins, you hand over the largest coin that fits, again and again, and end up with two quarters, a dime, and three pennies.
+
+When a greedy algorithm works, it's usually the simplest and fastest way to solve a problem. The catch is that it often doesn't work, and a wrong greedy algorithm looks just as convincing as a right one. Most of the skill lies in telling them apart.
+
+This article covers how greedy algorithms work, how they go wrong, the two properties a greedy algorithm needs, interval scheduling and how to prove a greedy rule correct, the fractional knapsack problem, and some classic greedy algorithms, several of which appeared in earlier articles. It's the first of five articles on problem-solving techniques: greedy algorithms, backtracking, dynamic programming, two pointers and sliding windows, and monotonic stacks. It builds on [Sorting Algorithms: An Overview](/articles/sorting-algorithms-overview), since many greedy algorithms start by sorting.
+
+```mermaid
+mindmap
+    root((Greedy Algorithms))
+        Making Change
+        When Greedy Fails
+            Missing the Best Answer
+            Getting Stuck
+        Two Properties
+            Greedy Choice
+            Optimal Substructure
+        Interval Scheduling
+            Earliest End First
+            Exchange Argument
+        Fractional Knapsack
+        Classic Greedy Algorithms
+            Minimum Spanning Trees
+            Dijkstra
+            Huffman Coding
+        Common Misconceptions
+```
+
+- [The Greedy Idea](#the-greedy-idea)
+- [When Greedy Fails](#when-greedy-fails)
+- [What Makes Greedy Work](#what-makes-greedy-work)
+- [Interval Scheduling](#interval-scheduling)
+- [Proving a Greedy Rule Correct](#proving-a-greedy-rule-correct)
+- [The Fractional Knapsack Problem](#the-fractional-knapsack-problem)
+- [Classic Greedy Algorithms](#classic-greedy-algorithms)
+- [Common Misconceptions](#common-misconceptions)
+- [Conclusion](#conclusion)
+
+---
+
+## The Greedy Idea
+
+Every greedy algorithm follows the same loop:
+
+1. Make the choice that looks best right now, by some fixed rule
+2. Commit to it. It's never undone
+3. Repeat on whatever is left, until the problem is solved
+
+For making change, the rule is to take the largest coin that doesn't exceed the amount still owed:
+
+```typescript
+// TypeScript
+// coins must be sorted from largest to smallest
+function makeChange(coins: number[], amount: number): number[] | null {
+  const used: number[] = [];
+  for (const coin of coins) {
+    while (amount >= coin) {
+      used.push(coin);
+      amount -= coin;
+    }
+  }
+  return amount === 0 ? used : null; // null: no coin fits what's left
+}
+
+console.log(makeChange([25, 10, 5, 1], 63)); // [25, 25, 10, 1, 1, 1]
+console.log(makeChange([4, 3, 1], 6)); // [4, 1, 1]
+console.log(makeChange([4, 3], 6)); // null
+```
+
+```python
+# Python
+# coins must be sorted from largest to smallest
+def make_change(coins: list[int], amount: int) -> list[int] | None:
+    used = []
+    for coin in coins:
+        while amount >= coin:
+            used.append(coin)
+            amount -= coin
+    return used if amount == 0 else None  # None: no coin fits what's left
+
+
+print(make_change([25, 10, 5, 1], 63))  # [25, 25, 10, 1, 1, 1]
+print(make_change([4, 3, 1], 6))  # [4, 1, 1]
+print(make_change([4, 3], 6))  # None
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class MakeChange {
+    // coins must be sorted from largest to smallest
+    static List<Integer> makeChange(int[] coins, int amount) {
+        List<Integer> used = new ArrayList<>();
+        for (int coin : coins) {
+            while (amount >= coin) {
+                used.add(coin);
+                amount -= coin;
+            }
+        }
+        return amount == 0 ? used : null; // null: no coin fits what's left
+    }
+
+    public static void main(String[] args) {
+        // [25, 25, 10, 1, 1, 1]
+        System.out.println(makeChange(new int[] {25, 10, 5, 1}, 63));
+        System.out.println(makeChange(new int[] {4, 3, 1}, 6)); // [4, 1, 1]
+        System.out.println(makeChange(new int[] {4, 3}, 6)); // null
+    }
+}
+```
+
+With US coins, this always gives the fewest coins possible. The other two calls use made-up coins, and both answers are wrong, as the next section shows.
+
+---
+
+## When Greedy Fails
+
+With coins worth 4, 3, and 1, greedy makes 6 by taking a 4, the largest coin that fits, and then two 1s: three coins. But two 3s make 6 with only two. The 4 looked best at the first step, and it left a remainder of 2 that only 1s could cover.
+
+Take away the 1, and it gets worse. With coins worth 4 and 3, greedy takes a 4, has 2 left over, and gets stuck, even though 3 + 3 works. A greedy algorithm can miss the best answer, and it can miss every answer.
+
+What makes this dangerous is that a wrong greedy algorithm usually looks right. With coins worth 4, 3, and 1, greedy finds the fewest coins for every amount from 1 to 5, and the first amount it gets wrong is 6. A handful of tests could easily miss it.
+
+Coin systems like US coins, where greedy always gives the fewest coins, are called canonical, and so are the coins of most real currencies. For coin systems in general, the fewest coins can be found with dynamic programming, which tries every coin at each step instead of only the largest. The article on [Dynamic Programming](/articles/dynamic-programming) solves exactly this problem.
+
+---
+
+## What Makes Greedy Work
+
+A greedy algorithm finds the best answer when the problem has two properties:
+
+- Greedy-choice property: some best solution starts with the greedy choice, so taking the choice that looks best right now never rules out a best answer
+- Optimal substructure: after the first choice, what's left is a smaller instance of the same problem, and a best solution to the whole problem is the first choice plus a best solution to what's left
+
+Making change with coins worth 4, 3, and 1 has optimal substructure: the best way to make 6 is one coin plus the best way to make whatever is left. But it doesn't have the greedy-choice property, because no best way to make 6 starts with a 4.
+
+Dynamic programming doesn't need the greedy-choice property, which is why it can solve problems greedy can't. It pays for that by trying every choice instead of committing to one.
+
+---
+
+## Interval Scheduling
+
+You have one meeting room and a list of meeting requests, each with a start time and an end time. What's the largest number of meetings the room can hold? A meeting runs from its start up to its end, so one that ends at 3 doesn't clash with one that starts at 3.
+
+Several greedy rules sound reasonable, and two of the most natural ones fail:
+
+| Rule | Meetings | Picked by the Rule | Best Schedule |
+| :--- | :--- | :--- | :--- |
+| Earliest start first | [0, 10], [1, 2], [3, 4], [5, 6] | [0, 10] | [1, 2], [3, 4], [5, 6] |
+| Shortest first | [0, 5], [4, 6], [5, 10] | [4, 6] | [0, 5], [5, 10] |
+
+Earliest start first fails when an early meeting runs all day. Shortest first fails when a short meeting straddles two longer ones that would fit side by side.
+
+The rule that works is earliest end first. The meeting that ends first leaves the most time for everything after it. Sort the meetings by end time, then go through them in order, and take each one that starts no earlier than the last chosen meeting ends.
+
+Here are six requests, [5, 7], [1, 3], [6, 9], [2, 5], [8, 10], and [3, 6], sorted by end time:
+
+| Meeting | Last Chosen Meeting Ends | Decision |
+| :--- | :--- | :--- |
+| [1, 3] | Nothing chosen yet | Take it |
+| [2, 5] | 3 | Skip it: it starts at 2 |
+| [3, 6] | 3 | Take it |
+| [5, 7] | 6 | Skip it: it starts at 5 |
+| [6, 9] | 6 | Take it |
+| [8, 10] | 9 | Skip it: it starts at 8 |
+
+The room holds three meetings: [1, 3], [3, 6], and [6, 9].
+
+```typescript
+// TypeScript
+// the largest set of [start, end] meetings that don't overlap
+function maxMeetings(meetings: [number, number][]): [number, number][] {
+  const byEnd = [...meetings].sort((a, b) => a[1] - b[1]);
+  const chosen: [number, number][] = [];
+  let lastEnd = -Infinity;
+  for (const meeting of byEnd) {
+    if (meeting[0] >= lastEnd) {
+      chosen.push(meeting);
+      lastEnd = meeting[1];
+    }
+  }
+  return chosen;
+}
+
+const requests: [number, number][] = [
+  [5, 7], [1, 3], [6, 9], [2, 5], [8, 10], [3, 6],
+];
+console.log(maxMeetings(requests)); // [[1, 3], [3, 6], [6, 9]]
+```
+
+```python
+# Python
+# the largest set of (start, end) meetings that don't overlap
+def max_meetings(meetings: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    chosen: list[tuple[int, int]] = []
+    last_end = float("-inf")
+    for start, end in sorted(meetings, key=lambda meeting: meeting[1]):
+        if start >= last_end:
+            chosen.append((start, end))
+            last_end = end
+    return chosen
+
+
+requests = [(5, 7), (1, 3), (6, 9), (2, 5), (8, 10), (3, 6)]
+print(max_meetings(requests))  # [(1, 3), (3, 6), (6, 9)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class MaxMeetings {
+    // the largest set of {start, end} meetings that don't overlap
+    static List<int[]> maxMeetings(int[][] meetings) {
+        int[][] byEnd = meetings.clone();
+        Arrays.sort(byEnd, Comparator.comparingInt(meeting -> meeting[1]));
+        List<int[]> chosen = new ArrayList<>();
+        long lastEnd = Long.MIN_VALUE;
+        for (int[] meeting : byEnd) {
+            if (meeting[0] >= lastEnd) {
+                chosen.add(meeting);
+                lastEnd = meeting[1];
+            }
+        }
+        return chosen;
+    }
+
+    public static void main(String[] args) {
+        int[][] requests = {{5, 7}, {1, 3}, {6, 9}, {2, 5}, {8, 10}, {3, 6}};
+        List<int[]> chosen = maxMeetings(requests);
+        // [[1, 3], [3, 6], [6, 9]]
+        System.out.println(chosen.stream().map(Arrays::toString).toList());
+    }
+}
+```
+
+A few details:
+
+- `lastEnd` starts below every possible start time, so the first meeting in end order is always taken
+- The comparison is `>=` because a meeting may start the moment the previous one ends. If meetings that merely touch count as clashing, it becomes `>`
+- Sorting takes O(n log n) and the scan takes O(n), so the whole algorithm runs in O(n log n). That's typical: many greedy algorithms are a sort followed by a single pass
+
+---
+
+## Proving a Greedy Rule Correct
+
+Earliest end first worked on the example, but the two failed rules also work on plenty of inputs. A greedy rule is only trustworthy once it's proved, and the usual tool is an exchange argument: take any best solution, and show that swapping in the greedy choice doesn't make it worse.
+
+Let g be the meeting that ends first. Take any best schedule, and let f be its first meeting. Since g ends first of all, it ends no later than f. Now replace f with g. Every other meeting in the schedule starts no earlier than f ends, so it also starts no earlier than g ends, and nothing clashes. The new schedule has as many meetings as before, so it's also a best schedule, and it starts with g. That's the greedy-choice property.
+
+Once g is chosen, what's left is the same problem on the meetings that start no earlier than g ends, so the same argument applies to the next choice, and the one after that. That's optimal substructure. Together, the two prove that earliest end first always finds a largest schedule.
+
+Try the same argument on shortest first, and it breaks: the shortest meeting can clash with two meetings of the best schedule, not just one, so swapping it in can make the schedule smaller.
+
+Before trying to prove a greedy rule, it's worth trying to break it. Small counterexamples, like the ones in the table above, rule out most bad ideas within minutes. Comparing the greedy answer with a brute-force search on thousands of small random inputs catches most of the rest.
+
+---
+
+## The Fractional Knapsack Problem
+
+You have a bag that holds 4 kg and three items to choose from:
+
+| Item | Weight | Value | Value per kg |
+| :--- | :--- | :--- | :--- |
+| A | 3 kg | 30 | 10 |
+| B | 2 kg | 18 | 9 |
+| C | 2 kg | 16 | 8 |
+
+If you can take part of an item, as with spices or flour, the greedy rule is to fill the bag with whatever is worth the most per kilogram. Take all of A, which leaves 1 kg, and fill that with half of B, for a total of 30 + 9 = 39. Nothing beats it, since every kilogram in the bag holds the most valuable stuff available.
+
+```typescript
+// TypeScript
+type Item = { weight: number; value: number };
+
+// the most value that fits in the bag, when items can be split
+function fractionalKnapsack(items: Item[], capacity: number): number {
+  const byDensity = [...items].sort(
+    (a, b) => b.value / b.weight - a.value / a.weight,
+  );
+  let total = 0;
+  let room = capacity;
+  for (const { weight, value } of byDensity) {
+    if (room === 0) break;
+    const take = Math.min(weight, room);
+    total += (value * take) / weight;
+    room -= take;
+  }
+  return total;
+}
+
+const items: Item[] = [
+  { weight: 3, value: 30 },
+  { weight: 2, value: 18 },
+  { weight: 2, value: 16 },
+];
+console.log(fractionalKnapsack(items, 4)); // 39
+```
+
+```python
+# Python
+# the most value that fits in the bag, when items can be split
+def fractional_knapsack(items: list[tuple[int, int]], capacity: int) -> float:
+    # each item is a (weight, value) pair
+    by_density = sorted(
+        items, key=lambda item: item[1] / item[0], reverse=True
+    )
+    total = 0.0
+    room = capacity
+    for weight, value in by_density:
+        if room == 0:
+            break
+        take = min(weight, room)
+        total += value * take / weight
+        room -= take
+    return total
+
+
+items = [(3, 30), (2, 18), (2, 16)]
+print(fractional_knapsack(items, 4))  # 39.0
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class FractionalKnapsack {
+    // the most value that fits in the bag, when items can be split;
+    // each item is {weight, value}
+    static double fractionalKnapsack(int[][] items, int capacity) {
+        int[][] byDensity = items.clone();
+        Arrays.sort(byDensity, (a, b) ->
+                Double.compare((double) b[1] / b[0], (double) a[1] / a[0]));
+        double total = 0;
+        int room = capacity;
+        for (int[] item : byDensity) {
+            if (room == 0) break;
+            int take = Math.min(item[0], room);
+            total += (double) item[1] * take / item[0];
+            room -= take;
+        }
+        return total;
+    }
+
+    public static void main(String[] args) {
+        int[][] items = {{3, 30}, {2, 18}, {2, 16}};
+        System.out.println(fractionalKnapsack(items, 4)); // 39.0
+    }
+}
+```
+
+At most one item ends up split: every item before it fits whole, and the bag is full after it. Sorting dominates the running time, which is O(n log n).
+
+Now suppose the items can't be split, so each one is either taken whole or left behind. This is the 0/1 knapsack problem, and the same greedy rule fails. It takes A first, and then neither B nor C fits in the 1 kg that's left, for a total of 30. But B and C together weigh exactly 4 kg and are worth 34. Taking the item worth the most per kilogram first left a gap that nothing could fill. The 0/1 version is a job for dynamic programming, and the [Dynamic Programming](/articles/dynamic-programming) article solves this exact example.
+
+---
+
+## Classic Greedy Algorithms
+
+Several of the best-known algorithms are greedy, and each one has its own proof that the greedy choice is safe:
+
+- Kruskal's and Prim's algorithms build a minimum spanning tree by adding the cheapest edge they're allowed to, again and again. The cut property guarantees that each edge they add is safe to take. See [Minimum Spanning Tree](/articles/minimum-spanning-tree)
+- Dijkstra's algorithm settles the closest unsettled vertex next. As long as no weight is negative, no other path can reach that vertex more cheaply later. See [Dijkstra's Algorithm](/articles/dijkstra)
+- Huffman coding, part of ZIP and JPEG compression, gives frequent symbols short codes and rare symbols long ones. It builds the codes by repeatedly merging the two least frequent symbols, or groups of symbols, which a min-heap finds quickly. Among codes that can be decoded and give each symbol its own string of bits, none produces shorter output
+
+Dijkstra's algorithm is also a reminder of how narrow these guarantees can be. Allow a single negative weight, and the greedy choice can be wrong, which is why [Bellman-Ford and Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall) exist.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Greedy algorithms only give approximate answers. | Many find the best answer, provably: earliest end first, Kruskal's and Prim's algorithms, Dijkstra's algorithm, and Huffman coding. |
+| A greedy algorithm that passes a few tests is correct. | Greedy change with coins worth 4, 3, and 1 is right for every amount up to 5 and wrong at 6. A greedy rule needs a proof. |
+| Making change greedily always uses the fewest coins. | Only for some coin systems, such as US coins. With coins worth 4, 3, and 1, it makes 6 with three coins instead of two. |
+| A greedy algorithm always finds some answer, even if not the best one. | It can get stuck. With coins worth 4 and 3, it takes a 4 toward 6 and can't finish, even though 3 + 3 works. |
+| The most natural greedy rule is the right one. | For interval scheduling, earliest start first and shortest first both fail. Earliest end first is the rule that works. |
+| Greedy solves the knapsack problem. | Only when items can be split. When each item must be taken whole or left behind, greedy can miss the best answer. |
+
+---
+
+## Conclusion
+
+A greedy algorithm makes the choice that looks best at each step and never takes it back. That makes greedy algorithms short and fast, often just a sort followed by a single pass, but they're only correct when the problem has both the greedy-choice property and optimal substructure. An exchange argument is the usual way to prove it: take any best solution, and show the greedy choice can replace its first step.
+
+When no greedy rule survives the counterexamples, the next idea is to try every choice instead of just one, and to give up on a choice as soon as it can't lead anywhere. That's backtracking. See [Backtracking](/articles/backtracking).

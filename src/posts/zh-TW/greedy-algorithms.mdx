@@ -1,0 +1,399 @@
+export const metadata = {
+  title: '貪婪演算法 Greedy Algorithms',
+  date: '2026-12-12',
+  excerpt: '貪婪演算法如何每一步都選當下看起來最好的那個，一步步組出答案：用硬幣找零、貪婪法會怎麼出錯、貪婪演算法需要的兩個性質、區間排程與證明它正確的交換論證、分數背包問題，以及最小生成樹、最短路徑與霍夫曼編碼背後的貪婪演算法。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 貪婪演算法 Greedy Algorithms
+
+貪婪演算法一步一步組出答案，每一步都選當下看起來最好的那個。它從不往前看，也從不反悔。找零錢就是日常的例子：要用美國的硬幣找 63 美分，你會一再遞出不超過剩餘金額的最大硬幣，最後給出兩枚 25 美分、一枚 10 美分和三枚 1 美分。
+
+貪婪演算法行得通的時候，通常是解決問題最簡單、也最快的方法。麻煩的是它常常行不通，而錯誤的貪婪演算法，看起來和正確的一樣有說服力。真正的功夫，大多花在分辨這兩者上。
+
+本文涵蓋貪婪演算法如何運作、它會怎麼出錯、貪婪演算法需要的兩個性質、區間排程以及如何證明貪婪規則正確、分數背包問題，以及幾個經典的貪婪演算法，其中好幾個在先前的文章出現過。這是五篇解題技巧文章的第一篇，五篇依序是貪婪演算法、回溯法、動態規劃、雙指標與滑動視窗，以及單調堆疊。內容建立在 [排序演算法總覽](/articles/sorting-algorithms-overview) 之上，因為許多貪婪演算法的第一步就是排序。
+
+```mermaid
+mindmap
+    root((貪婪演算法))
+        找零錢
+        貪婪法失效的時候
+            錯過最佳答案
+            卡住
+        兩個性質
+            貪婪選擇
+            最佳子結構
+        區間排程
+            最早結束優先
+            交換論證
+        分數背包
+        經典的貪婪演算法
+            最小生成樹
+            Dijkstra
+            霍夫曼編碼
+        常見誤解
+```
+
+- [基本概念](#基本概念)
+- [貪婪法失效的時候](#貪婪法失效的時候)
+- [貪婪法成立的條件](#貪婪法成立的條件)
+- [區間排程](#區間排程)
+- [證明貪婪規則正確](#證明貪婪規則正確)
+- [分數背包問題](#分數背包問題)
+- [經典的貪婪演算法](#經典的貪婪演算法)
+- [常見誤解](#常見誤解)
+- [總結](#總結)
+
+---
+
+## 基本概念
+
+每個貪婪演算法都遵循同一個迴圈：
+
+1. 依照某個固定的規則，做出當下看起來最好的選擇
+2. 選了就不回頭，這個選擇永遠不會撤銷
+3. 對剩下的部分重複同樣的步驟，直到問題解決
+
+找零錢的規則，是選出不超過剩餘金額的最大硬幣：
+
+```typescript
+// TypeScript
+// coins 必須由大到小排序
+function makeChange(coins: number[], amount: number): number[] | null {
+  const used: number[] = [];
+  for (const coin of coins) {
+    while (amount >= coin) {
+      used.push(coin);
+      amount -= coin;
+    }
+  }
+  return amount === 0 ? used : null; // null：剩下的金額比每種硬幣都小
+}
+
+console.log(makeChange([25, 10, 5, 1], 63)); // [25, 25, 10, 1, 1, 1]
+console.log(makeChange([4, 3, 1], 6)); // [4, 1, 1]
+console.log(makeChange([4, 3], 6)); // null
+```
+
+```python
+# Python
+# coins 必須由大到小排序
+def make_change(coins: list[int], amount: int) -> list[int] | None:
+    used = []
+    for coin in coins:
+        while amount >= coin:
+            used.append(coin)
+            amount -= coin
+    return used if amount == 0 else None  # None：剩下的金額比每種硬幣都小
+
+
+print(make_change([25, 10, 5, 1], 63))  # [25, 25, 10, 1, 1, 1]
+print(make_change([4, 3, 1], 6))  # [4, 1, 1]
+print(make_change([4, 3], 6))  # None
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.List;
+
+public class MakeChange {
+    // coins 必須由大到小排序
+    static List<Integer> makeChange(int[] coins, int amount) {
+        List<Integer> used = new ArrayList<>();
+        for (int coin : coins) {
+            while (amount >= coin) {
+                used.add(coin);
+                amount -= coin;
+            }
+        }
+        return amount == 0 ? used : null; // null：剩下的金額比每種硬幣都小
+    }
+
+    public static void main(String[] args) {
+        // [25, 25, 10, 1, 1, 1]
+        System.out.println(makeChange(new int[] {25, 10, 5, 1}, 63));
+        System.out.println(makeChange(new int[] {4, 3, 1}, 6)); // [4, 1, 1]
+        System.out.println(makeChange(new int[] {4, 3}, 6)); // null
+    }
+}
+```
+
+用美國的硬幣，這樣找出的枚數一定最少。另外兩次呼叫用的是虛構的硬幣，兩個答案都不對，下一節會說明原因。
+
+---
+
+## 貪婪法失效的時候
+
+面額為 4、3、1 的硬幣要湊出 6 時，貪婪法先拿不超過 6 的最大硬幣 4，再拿兩枚 1，共三枚。但兩枚 3 就能湊出 6。在第一步，4 看起來最好，但它留下的 2 只能用 1 來補。
+
+拿掉 1，情況更糟。面額只有 4 和 3 時，貪婪法拿了 4 之後還剩 2，就卡住了，但 3 + 3 明明可行。貪婪演算法可能錯過最好的答案，也可能錯過所有的答案。
+
+危險的地方在於，錯誤的貪婪演算法通常看起來是對的。面額為 4、3、1 時，金額從 1 到 5，貪婪法都能找出最少的枚數，第一個出錯的金額是 6。隨手測幾個例子，很容易就漏掉了。
+
+像美國硬幣這樣、貪婪法總能找出最少枚數的幣制，稱為典範幣制 (canonical coin system)，現實中大多數貨幣的硬幣也是如此。至於一般的幣制，可以用動態規劃找出最少的枚數：它在每一步嘗試每一種硬幣，而不是只拿最大的。[動態規劃 Dynamic Programming](/articles/dynamic-programming) 一文解的正是這個問題。
+
+---
+
+## 貪婪法成立的條件
+
+問題具備以下兩個性質時，貪婪演算法就能找到最好的答案：
+
+- 貪婪選擇性質 (greedy-choice property)：某個最佳解是以貪婪選擇開頭的，所以先做出當下看起來最好的選擇，並不會斷了通往最佳答案的路
+- 最佳子結構 (optimal substructure)：做完第一個選擇後，剩下的部分是同一個問題的較小實例，而整個問題的最佳解，就是第一個選擇加上剩餘部分的最佳解
+
+面額為 4、3、1 的找零問題具有最佳子結構：湊出 6 的最佳方式，就是一枚硬幣，加上湊出剩餘金額的最佳方式。但它不具備貪婪選擇性質，因為湊出 6 的最佳方式，沒有一種是以 4 開頭的。
+
+動態規劃不需要貪婪選擇性質，所以它能解決貪婪法解決不了的問題。代價是它要嘗試每一個選擇，而不是只押在其中一個上。
+
+---
+
+## 區間排程
+
+你有一間會議室，以及一份會議申請清單，每場會議都有開始時間和結束時間。這間會議室最多能排進幾場會議？會議從開始時間進行到結束時間，所以在 3 結束的會議，和在 3 開始的會議並不衝突。
+
+有好幾個貪婪規則聽起來都很合理，但其中最自然的兩個都會失敗：
+
+| 規則 | 會議 | 規則選出的會議 | 最佳排程 |
+| :--- | :--- | :--- | :--- |
+| 最早開始優先 | [0, 10]、[1, 2]、[3, 4]、[5, 6] | [0, 10] | [1, 2]、[3, 4]、[5, 6] |
+| 最短優先 | [0, 5]、[4, 6]、[5, 10] | [4, 6] | [0, 5]、[5, 10] |
+
+碰上一場很早開始、卻開一整天的會議，最早開始優先就會失敗。一場短會議如果卡在兩場較長、原本可以前後銜接的會議中間，最短優先就會失敗。
+
+真正行得通的規則是最早結束優先。最早結束的會議，能為之後的所有會議留下最多的時間。把會議依結束時間排序，再依序檢查，只要某場會議的開始時間不早於上一場選中會議的結束時間，就選它。
+
+下面是六個會議申請 [5, 7]、[1, 3]、[6, 9]、[2, 5]、[8, 10] 與 [3, 6]，依結束時間排序後的處理過程：
+
+| 會議 | 上一場選中的會議結束於 | 決定 |
+| :--- | :--- | :--- |
+| [1, 3] | 還沒有選任何會議 | 選它 |
+| [2, 5] | 3 | 跳過：它在 2 開始 |
+| [3, 6] | 3 | 選它 |
+| [5, 7] | 6 | 跳過：它在 5 開始 |
+| [6, 9] | 6 | 選它 |
+| [8, 10] | 9 | 跳過：它在 8 開始 |
+
+這間會議室能排進三場會議：[1, 3]、[3, 6] 與 [6, 9]。
+
+```typescript
+// TypeScript
+// 互不重疊、數量最多的一組 [start, end] 會議
+function maxMeetings(meetings: [number, number][]): [number, number][] {
+  const byEnd = [...meetings].sort((a, b) => a[1] - b[1]);
+  const chosen: [number, number][] = [];
+  let lastEnd = -Infinity;
+  for (const meeting of byEnd) {
+    if (meeting[0] >= lastEnd) {
+      chosen.push(meeting);
+      lastEnd = meeting[1];
+    }
+  }
+  return chosen;
+}
+
+const requests: [number, number][] = [
+  [5, 7], [1, 3], [6, 9], [2, 5], [8, 10], [3, 6],
+];
+console.log(maxMeetings(requests)); // [[1, 3], [3, 6], [6, 9]]
+```
+
+```python
+# Python
+# 互不重疊、數量最多的一組 (start, end) 會議
+def max_meetings(meetings: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    chosen: list[tuple[int, int]] = []
+    last_end = float("-inf")
+    for start, end in sorted(meetings, key=lambda meeting: meeting[1]):
+        if start >= last_end:
+            chosen.append((start, end))
+            last_end = end
+    return chosen
+
+
+requests = [(5, 7), (1, 3), (6, 9), (2, 5), (8, 10), (3, 6)]
+print(max_meetings(requests))  # [(1, 3), (3, 6), (6, 9)]
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+
+public class MaxMeetings {
+    // 互不重疊、數量最多的一組 {start, end} 會議
+    static List<int[]> maxMeetings(int[][] meetings) {
+        int[][] byEnd = meetings.clone();
+        Arrays.sort(byEnd, Comparator.comparingInt(meeting -> meeting[1]));
+        List<int[]> chosen = new ArrayList<>();
+        long lastEnd = Long.MIN_VALUE;
+        for (int[] meeting : byEnd) {
+            if (meeting[0] >= lastEnd) {
+                chosen.add(meeting);
+                lastEnd = meeting[1];
+            }
+        }
+        return chosen;
+    }
+
+    public static void main(String[] args) {
+        int[][] requests = {{5, 7}, {1, 3}, {6, 9}, {2, 5}, {8, 10}, {3, 6}};
+        List<int[]> chosen = maxMeetings(requests);
+        // [[1, 3], [3, 6], [6, 9]]
+        System.out.println(chosen.stream().map(Arrays::toString).toList());
+    }
+}
+```
+
+幾個細節：
+
+- `lastEnd` 一開始比任何可能的開始時間都小，所以依結束時間排序後的第一場會議一定會被選上
+- 比較用的是 `>=`，因為一場會議可以在上一場結束的那一刻開始。如果首尾相接也算衝突，就要改成 `>`
+- 排序需要 O(n log n)，掃描需要 O(n)，所以整個演算法是 O(n log n)。這很典型：許多貪婪演算法就是一次排序加上一趟掃描
+
+---
+
+## 證明貪婪規則正確
+
+最早結束優先在這個例子上行得通，但那兩個失敗的規則，在很多輸入上也行得通。貪婪規則要經過證明才值得信任，而常用的工具是交換論證 (exchange argument)：任取一個最佳解，證明把貪婪選擇換進去，不會讓它變差。
+
+設 g 是最早結束的會議。任取一個最佳排程，設 f 是其中的第一場會議。g 是所有會議中最早結束的，所以它結束的時間不會晚於 f。現在把 f 換成 g。排程中其他每一場會議，開始時間都不早於 f 的結束時間，所以也不早於 g 的結束時間，彼此不會衝突。新的排程和原本的會議數量一樣多，所以它也是最佳排程，而且以 g 開頭。這就是貪婪選擇性質。
+
+選定 g 之後，剩下的是同一個問題，只是範圍縮小到開始時間不早於 g 結束時間的會議，所以同樣的論證也適用於下一個選擇，以及再下一個。這就是最佳子結構。兩者合起來，就證明了最早結束優先一定能排出會議數量最多的排程。
+
+拿同樣的論證去套最短優先，就會出問題：最短的會議可能和最佳排程中的兩場會議衝突，而不只一場，所以把它換進去，反而可能讓排程變小。
+
+在試著證明一個貪婪規則之前，值得先試著推翻它。像上面表格那樣的小反例，幾分鐘內就能淘汰大部分的壞點子。再拿貪婪法的答案，和暴力搜尋在數千個隨機小輸入上的結果比對，剩下的錯誤大多也逃不掉。
+
+---
+
+## 分數背包問題
+
+你有一個能裝 4 kg 的背包，以及三個可以選的物品：
+
+| 物品 | 重量 | 價值 | 每公斤的價值 |
+| :--- | :--- | :--- | :--- |
+| A | 3 kg | 30 | 10 |
+| B | 2 kg | 18 | 9 |
+| C | 2 kg | 16 | 8 |
+
+如果物品可以只拿一部分，就像香料或麵粉那樣，貪婪的規則就是優先裝每公斤最值錢的東西。拿下整個 A 之後還剩 1 kg，再裝進一半的 B，總價值是 30 + 9 = 39。沒有比這更好的裝法，因為背包裡的每一公斤，裝的都是還拿得到的最值錢的東西。
+
+```typescript
+// TypeScript
+type Item = { weight: number; value: number };
+
+// 物品可以分割時，背包能裝下的最大價值
+function fractionalKnapsack(items: Item[], capacity: number): number {
+  const byDensity = [...items].sort(
+    (a, b) => b.value / b.weight - a.value / a.weight,
+  );
+  let total = 0;
+  let room = capacity;
+  for (const { weight, value } of byDensity) {
+    if (room === 0) break;
+    const take = Math.min(weight, room);
+    total += (value * take) / weight;
+    room -= take;
+  }
+  return total;
+}
+
+const items: Item[] = [
+  { weight: 3, value: 30 },
+  { weight: 2, value: 18 },
+  { weight: 2, value: 16 },
+];
+console.log(fractionalKnapsack(items, 4)); // 39
+```
+
+```python
+# Python
+# 物品可以分割時，背包能裝下的最大價值
+def fractional_knapsack(items: list[tuple[int, int]], capacity: int) -> float:
+    # 每個物品是一組 (weight, value)
+    by_density = sorted(
+        items, key=lambda item: item[1] / item[0], reverse=True
+    )
+    total = 0.0
+    room = capacity
+    for weight, value in by_density:
+        if room == 0:
+            break
+        take = min(weight, room)
+        total += value * take / weight
+        room -= take
+    return total
+
+
+items = [(3, 30), (2, 18), (2, 16)]
+print(fractional_knapsack(items, 4))  # 39.0
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class FractionalKnapsack {
+    // 物品可以分割時，背包能裝下的最大價值；
+    // 每個物品是一組 {weight, value}
+    static double fractionalKnapsack(int[][] items, int capacity) {
+        int[][] byDensity = items.clone();
+        Arrays.sort(byDensity, (a, b) ->
+                Double.compare((double) b[1] / b[0], (double) a[1] / a[0]));
+        double total = 0;
+        int room = capacity;
+        for (int[] item : byDensity) {
+            if (room == 0) break;
+            int take = Math.min(item[0], room);
+            total += (double) item[1] * take / item[0];
+            room -= take;
+        }
+        return total;
+    }
+
+    public static void main(String[] args) {
+        int[][] items = {{3, 30}, {2, 18}, {2, 16}};
+        System.out.println(fractionalKnapsack(items, 4)); // 39.0
+    }
+}
+```
+
+最多只有一個物品會被分割：排在它前面的物品都能整個裝進去，裝完它之後背包就滿了。執行時間由排序主導，也就是 O(n log n)。
+
+現在假設物品不能分割，每個物品只能整個拿走，或是留下來。這就是 0/1 背包問題，而同樣的貪婪規則會失敗。它先拿 A，剩下的 1 kg 既裝不下 B，也裝不下 C，總價值是 30。但 B 和 C 加起來剛好 4 kg，價值 34。先拿每公斤最值錢的物品，留下了一個什麼都填不進去的空隙。0/1 的版本要交給動態規劃，而 [動態規劃 Dynamic Programming](/articles/dynamic-programming) 一文解的正是這個例子。
+
+---
+
+## 經典的貪婪演算法
+
+好幾個最有名的演算法都是貪婪演算法，而每一個都有各自的證明，說明貪婪選擇為什麼安全：
+
+- Kruskal 與 Prim 演算法一再加入目前允許的最便宜的邊，建出最小生成樹。切割性質保證它們加入的每一條邊都可以安全選用。詳見 [最小生成樹](/articles/minimum-spanning-tree)
+- Dijkstra 演算法每次都確定最近的未確定頂點。只要沒有任何權重是負的，之後就不可能有其他路徑以更低的成本抵達那個頂點。詳見 [Dijkstra 演算法](/articles/dijkstra)
+- 霍夫曼編碼 (Huffman coding) 是 ZIP 與 JPEG 壓縮的一部分，它給常見的符號短的編碼，給罕見的符號長的編碼。它一再合併出現頻率最低的兩個符號或符號群組，而最小堆積能很快找出它們。在能夠解碼、而且每個符號各自對應一串位元的編碼方式中，沒有任何一種能產生更短的輸出
+
+Dijkstra 演算法也提醒我們，這些保證的適用範圍可能很窄。只要有一個負的權重，貪婪的選擇就可能出錯，這正是 [Bellman-Ford 與 Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall) 存在的原因。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 貪婪演算法只能給出近似的答案。 | 很多貪婪演算法都能找到最好的答案，而且有證明：最早結束優先、Kruskal 與 Prim 演算法、Dijkstra 演算法，以及霍夫曼編碼都是。 |
+| 通過幾個測試的貪婪演算法就是正確的。 | 面額為 4、3、1 時，貪婪找零在 5 以下的每個金額都對，到了 6 就錯了。貪婪規則需要證明。 |
+| 用貪婪法找零，用的硬幣一定最少。 | 只有某些幣制是如此，例如美國的硬幣。面額為 4、3、1 時，它用三枚硬幣湊出 6，而不是兩枚。 |
+| 貪婪演算法就算找不到最好的答案，也一定能找到某個答案。 | 它可能會卡住。面額為 4 和 3 時，它為了湊 6 先拿了 4，之後就無法完成，但 3 + 3 明明可行。 |
+| 最自然的貪婪規則就是對的。 | 在區間排程中，最早開始優先和最短優先都會失敗，最早結束優先才是行得通的規則。 |
+| 貪婪法能解背包問題。 | 只有物品可以分割時才行。當每個物品只能整個拿走或留下時，貪婪法可能錯過最好的答案。 |
+
+---
+
+## 總結
+
+貪婪演算法在每一步做出看起來最好的選擇，而且從不收回。這讓貪婪演算法既短又快，常常只是一次排序加上一趟掃描，但只有在問題同時具備貪婪選擇性質與最佳子結構時，它才是正確的。常用的證明方法是交換論證：任取一個最佳解，證明貪婪選擇可以取代它的第一步。
+
+當沒有任何貪婪規則能撐過反例時，下一個想法就是嘗試每一個選擇，而不只是一個，並在某個選擇確定走不通時立刻放棄它。這就是回溯法。詳見下一篇：[回溯法 Backtracking](/articles/backtracking)。

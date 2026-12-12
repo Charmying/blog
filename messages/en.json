@@ -30,7 +30,9 @@
     "heroSubtitle": "Frontend Developer & Digital Creator",
     "projectsTitle": "Projects",
     "latestTitle": "Latest Articles",
-    "viewAll": "View all articles",
+    "viewAll": "View all articles"
+  },
+  "ArticlePreview": {
     "readingTime": "{time} min read"
   },
   "AboutPage": {
@@ -124,6 +126,7 @@
     "readingTime": "{time} min",
     "backToArticles": "Back to articles",
     "tableOfContents": "Contents",
+    "relatedTitle": "Related Articles",
     "notFound": "Article not found",
     "viewToggleLabel": "Article view mode",
     "sortLabel": "Sort by",

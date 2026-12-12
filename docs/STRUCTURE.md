@@ -84,6 +84,7 @@ messages/
   "Site": { ... },           // Site-level
   "Nav": { ... },            // Navigation
   "HomePage": { ... },       // Home page
+  "ArticlePreview": { ... }, // Article rows
   "AboutPage": { ... },      // About page
   "ProjectPage": { ... },    // Project pages
   "UsesPage": { ... },       // Uses page
@@ -182,6 +183,7 @@ app/
 ```
 components/
 ├── article/                        # Article-related components
+│   ├── article-preview-list.tsx    # Article rows for the home page and related articles
 │   ├── code-block.tsx              # Code block
 │   ├── mdx-components.tsx          # Custom MDX components
 │   ├── mermaid-chart.tsx           # Mermaid diagram component
@@ -337,6 +339,7 @@ lib/
 - Calculate reading time
 - Aggregate tags
 - Sort and filter
+- Pick related articles
 
 ---
 

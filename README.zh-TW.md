@@ -33,6 +33,7 @@ npm run dev
 - **目錄** — 列出每篇文章的主要段落，寬螢幕顯示在內文旁，較小的螢幕收合在內文上方
 - **搜尋** — 即時搜尋文章與標籤
 - **閱讀時間** — 自動計算文章閱讀時間
+- **延伸閱讀** — 每篇文章結尾最多列出三篇同系列或同標籤的文章
 - **留言** — 以 GitHub Discussions 為後端的 Giscus 留言
 - **RSS 訂閱** — 每種語言各一個 RSS 2.0 feed，頁尾有連結，每一頁都能自動探索
 - **工具與設備頁** — `/uses` 頁面列出我使用的軟硬體，以及打造這個網站的技術
@@ -97,6 +98,7 @@ blog/
 │   │   └── projects/                     # 作品截圖，每種語言一個資料夾
 │   ├── components/                       # React 元件
 │   │   ├── article/                      # 文章相關元件
+│   │   │   ├── article-preview-list.tsx  # 文章列表項目，用於首頁與延伸閱讀
 │   │   │   ├── code-block.tsx            # 程式碼區塊
 │   │   │   ├── comments.tsx              # 留言元件
 │   │   │   ├── mdx-components.tsx        # MDX 自訂元件
@@ -195,6 +197,7 @@ messages/
 - `Nav.*` — 導覽項目
 - `Footer.*` — 網站頁尾
 - `HomePage.*` — 首頁內容
+- `ArticlePreview.*` — 首頁與文章結尾的文章列表項目
 - `AboutPage.*` — 關於頁面內容
 - `ProjectPage.*` — 作品頁面
 - `UsesPage.*` — 工具與設備頁面

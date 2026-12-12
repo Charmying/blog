@@ -142,3 +142,22 @@ export function getAllSeries(locale: Locale): string[] {
   });
   return Array.from(series).sort();
 }
+
+/** Posts that share a tag with the given one: same series and category first, then the most shared tags, then the closest in publishing order. */
+export function getRelatedPosts(locale: Locale, slug: string, limit = 3): PostMetadata[] {
+  const posts = getAllPosts(locale);
+  const currentIndex = posts.findIndex((post) => post.slug === slug);
+  const current = posts[currentIndex];
+
+  return posts
+    .map((post, index) => ({
+      post,
+      isSameGroup: Boolean(current.series) && post.series === current.series && post.category === current.category,
+      sharedTagCount: post.tags.filter((tag) => current.tags.includes(tag)).length,
+      distance: Math.abs(index - currentIndex),
+    }))
+    .filter(({ sharedTagCount, distance }) => sharedTagCount > 0 && distance > 0)
+    .sort((a, b) => Number(b.isSameGroup) - Number(a.isSameGroup) || b.sharedTagCount - a.sharedTagCount || a.distance - b.distance)
+    .slice(0, limit)
+    .map(({ post }) => post);
+}

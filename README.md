@@ -33,6 +33,7 @@ npm run dev
 - **Table of Contents** — Lists the main sections of each article, beside the text on wide screens and collapsed above it on smaller ones
 - **Search** — Instant search across articles and tags
 - **Reading Time** — Automatic article reading time calculation
+- **Related Articles** — Each article ends with up to three others from the same series or with the same tags
 - **Comments** — Giscus comments backed by GitHub Discussions
 - **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
 - **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
@@ -97,6 +98,7 @@ blog/
 │   │   └── projects/                     # Project screenshots, one folder per locale
 │   ├── components/                       # React components
 │   │   ├── article/                      # Article-related components
+│   │   │   ├── article-preview-list.tsx  # Article rows for the home page and related articles
 │   │   │   ├── code-block.tsx            # Code block component
 │   │   │   ├── comments.tsx              # Comments component
 │   │   │   ├── mdx-components.tsx        # Custom MDX components
@@ -195,6 +197,7 @@ Translation keys are grouped by page or feature:
 - `Nav.*` — Navigation items
 - `Footer.*` — Site footer
 - `HomePage.*` — Home page content
+- `ArticlePreview.*` — Article rows on the home page and below each article
 - `AboutPage.*` — About page content
 - `ProjectPage.*` — Project pages
 - `UsesPage.*` — Uses page

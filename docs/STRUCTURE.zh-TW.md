@@ -116,34 +116,34 @@ messages/
 **結構：**
 ```
 app/
-├── [locale]/                    # 動態語言路由
-│   ├── (site)/                  # 路由群組：網站主要頁面
-│   │   ├── about/               # 關於頁面
+├── [locale]/                       # 動態語言路由
+│   ├── (site)/                     # 路由群組：網站主要頁面
+│   │   ├── about/                  # 關於頁面
 │   │   │   └── page.tsx
-│   │   ├── articles/            # 文章相關頁面
-│   │   │   ├── [slug]/          # 動態文章路由
+│   │   ├── articles/               # 文章相關頁面
+│   │   │   ├── [slug]/             # 動態文章路由
 │   │   │   │   └── page.tsx
-│   │   │   └── page.tsx         # 文章列表
-│   │   ├── projects/            # 作品頁面
+│   │   │   └── page.tsx            # 文章列表
+│   │   ├── projects/               # 作品頁面
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
-│   │   ├── uses/                # 工具與設備頁面
+│   │   ├── uses/                   # 工具與設備頁面
 │   │   │   └── page.tsx
-│   │   ├── layout.tsx           # 網站佈局 (導覽列等)
-│   │   └── page.tsx             # 首頁
-│   ├── feed.xml/                # 其他語言的 RSS feed (/en/feed.xml)
+│   │   ├── layout.tsx              # 網站佈局 (導覽列等)
+│   │   └── page.tsx                # 首頁
+│   ├── feed.xml/                   # 其他語言的 RSS feed (/en/feed.xml)
 │   │   └── route.ts
-│   └── layout.tsx               # 語言層級佈局 (HTML、metadata、i18n provider)
-├── feed.xml/                    # 預設語言的 RSS feed (/feed.xml)
+│   └── layout.tsx                  # 語言層級佈局 (HTML、metadata、i18n provider)
+├── feed.xml/                       # 預設語言的 RSS feed (/feed.xml)
 │   └── route.ts
-├── llms.txt/                    # 給 LLM 的 Markdown 索引
+├── llms.txt/                       # 給 LLM 的 Markdown 索引
 │   └── route.ts
-├── og/projects/                 # 作品分享預覽圖 (/og/projects/en/<slug>.jpg)
+├── og/projects/                    # 作品分享預覽圖 (/og/projects/en/<slug>.jpg)
 │   └── [locale]/[image]/route.ts
-├── globals.css                  # 全域樣式
-├── layout.tsx                   # 根佈局 (全站 metadata)
-├── not-found.tsx                # 404 頁面
-└── root-document.tsx            # HTML 文件外殼 (全域樣式、主題 script、analytics)
+├── globals.css                     # 全域樣式
+├── layout.tsx                      # 根佈局 (全站 metadata)
+├── not-found.tsx                   # 404 頁面
+└── root-document.tsx               # HTML 文件外殼 (全域樣式、主題 script、analytics)
 ```
 
 **為什麼這樣設計：**
@@ -177,25 +177,25 @@ app/
 **結構：**
 ```
 components/
-├── article/                       # 文章相關元件
-│   ├── code-block.tsx             # 程式碼區塊
-│   ├── mdx-components.tsx         # MDX 自訂元件
-│   └── mermaid-chart.tsx          # Mermaid 圖表元件
-├── layout/                        # 佈局元件
-│   ├── main-nav.tsx               # 主導覽列
-│   ├── mobile-menu.tsx            # 行動版選單
-│   ├── mobile-menu-context.tsx    # 選單狀態管理
-│   ├── search-modal.tsx           # 搜尋視窗
-│   ├── site-footer.tsx            # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
-│   └── site-title.tsx             # 網站標題
-├── projects/                      # 作品相關元件
-│   ├── project-card.tsx           # 首頁的作品卡片
-│   └── project-screenshot.tsx     # 放在中性背景上的截圖
-├── json-ld.tsx                    # JSON-LD 結構化資料
-├── labeled-list.tsx               # 標題與內容並排的列表
-├── locale-switcher.tsx            # 語言切換器
-├── page-hero.tsx                  # 頁面標題與副標
-└── theme-toggle.tsx               # 主題切換器
+├── article/                        # 文章相關元件
+│   ├── code-block.tsx              # 程式碼區塊
+│   ├── mdx-components.tsx          # MDX 自訂元件
+│   └── mermaid-chart.tsx           # Mermaid 圖表元件
+├── layout/                         # 佈局元件
+│   ├── main-nav.tsx                # 主導覽列
+│   ├── mobile-menu.tsx             # 行動版選單
+│   ├── mobile-menu-context.tsx     # 選單狀態管理
+│   ├── search-modal.tsx            # 搜尋視窗
+│   ├── site-footer.tsx             # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
+│   └── site-title.tsx              # 網站標題
+├── projects/                       # 作品相關元件
+│   ├── project-card.tsx            # 首頁的作品卡片
+│   └── project-screenshot.tsx      # 放在中性背景上的截圖
+├── json-ld.tsx                     # JSON-LD 結構化資料
+├── labeled-list.tsx                # 標題與內容並排的列表
+├── locale-switcher.tsx             # 語言切換器
+├── page-hero.tsx                   # 頁面標題與副標
+└── theme-toggle.tsx                # 主題切換器
 ```
 
 **為什麼這樣設計：**

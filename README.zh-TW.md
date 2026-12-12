@@ -61,82 +61,82 @@ npm run dev
 
 ```
 blog/
-├── docs/                             # 專案文件
-│   ├── STRUCTURE.md                  # 架構說明與設計決策
-│   ├── DEPENDENCIES.md               # 套件清單與選擇理由
-│   ├── DEVELOPMENT.md                # 開發環境與規範
-│   └── SEO.md                        # SEO、AEO 與 GEO 實作
-├── messages/                         # i18n 翻譯檔案
-│   ├── en.json                       # 英文翻譯
-│   └── zh-TW.json                    # 繁體中文翻譯
-├── public/                           # 靜態資源
+├── docs/                                 # 專案文件
+│   ├── STRUCTURE.md                      # 架構說明與設計決策
+│   ├── DEPENDENCIES.md                   # 套件清單與選擇理由
+│   ├── DEVELOPMENT.md                    # 開發環境與規範
+│   └── SEO.md                            # SEO、AEO 與 GEO 實作
+├── messages/                             # i18n 翻譯檔案
+│   ├── en.json                           # 英文翻譯
+│   └── zh-TW.json                        # 繁體中文翻譯
+├── public/                               # 靜態資源
 ├── src/
-│   ├── app/                          # Next.js App Router
-│   │   ├── [locale]/                 # 動態語言路由
-│   │   │   ├── (site)/               # 網站主要頁面群組
-│   │   │   │   ├── about/            # 關於頁面
-│   │   │   │   ├── articles/         # 文章列表與詳情
-│   │   │   │   ├── projects/[slug]/  # 作品頁面
-│   │   │   │   ├── uses/             # 工具與設備頁面
-│   │   │   │   ├── layout.tsx        # 網站佈局
-│   │   │   │   └── page.tsx          # 首頁
-│   │   │   ├── feed.xml/             # 其他語言的 RSS feed (/en/feed.xml)
-│   │   │   └── layout.tsx            # 語言層級佈局
-│   │   ├── feed.xml/                 # 預設語言的 RSS feed (/feed.xml)
-│   │   ├── llms.txt/                 # 給 LLM 的 Markdown 索引
-│   │   ├── og/projects/              # 作品頁的分享預覽圖
-│   │   ├── globals.css               # 全域樣式與設計 token
-│   │   ├── layout.tsx                # 根佈局
-│   │   ├── not-found.tsx             # 404 頁面
-│   │   └── root-document.tsx         # HTML 文件外殼 (全域樣式、主題 script、analytics)
-│   ├── assets/                       # 隨網站打包的圖片
-│   │   ├── images/                   # 文章圖片，由 /images 提供
-│   │   └── projects/                 # 作品截圖，每種語言一個資料夾
-│   ├── components/                   # React 元件
-│   │   ├── article/                  # 文章相關元件
-│   │   │   ├── code-block.tsx        # 程式碼區塊
-│   │   │   ├── comments.tsx          # 留言元件
-│   │   │   ├── mdx-components.tsx    # MDX 自訂元件
-│   │   │   └── mermaid-chart.tsx     # Mermaid 圖表元件
-│   │   ├── layout/                   # 佈局元件
-│   │   │   ├── main-nav.tsx          # 主導覽列
-│   │   │   ├── mobile-menu.tsx       # 行動版選單
-│   │   │   ├── search-modal.tsx      # 搜尋視窗
-│   │   │   ├── site-footer.tsx       # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
-│   │   │   └── site-title.tsx        # 網站標題
-│   │   ├── projects/                 # 作品相關元件
-│   │   │   ├── project-card.tsx      # 首頁的作品卡片
-│   │   │   └── project-screenshot.tsx # 放在中性背景上的截圖
-│   │   ├── json-ld.tsx               # JSON-LD 結構化資料
-│   │   ├── labeled-list.tsx          # 標題與內容並排的列表
-│   │   ├── locale-switcher.tsx       # 語言切換器
-│   │   ├── page-hero.tsx             # 頁面標題與副標
-│   │   └── theme-toggle.tsx          # 主題切換器
-│   ├── config/                       # 設定檔
-│   │   ├── profile.ts                # 作者身分、名稱變體與聯絡方式
-│   │   ├── site.ts                   # 網站設定 (頁首與頁尾導覽項目)
-│   │   └── theme.ts                  # 主題設定
-│   ├── content/                      # 中英並列的型別化頁面內容
-│   │   ├── projects.ts               # 作品與作品頁內容
-│   │   └── uses.ts                   # 工具與設備頁內容
-│   ├── i18n/                         # 國際化設定
-│   │   ├── navigation.ts             # i18n 導覽工具
-│   │   ├── request.ts                # 請求層級 i18n
-│   │   └── routing.ts                # 路由與語言設定
-│   ├── lib/                          # 工具函式
-│   │   ├── feed.ts                   # RSS feed 產生
-│   │   ├── posts.ts                  # 文章處理邏輯
-│   │   ├── project-share-image.ts    # 作品分享預覽圖的尺寸與網址
-│   │   └── schema.ts                 # JSON-LD 結構化資料圖
-│   └── posts/                        # MDX 文章內容
-│       ├── en/                       # 英文文章
-│       └── zh-TW/                    # 繁體中文文章
-├── .gitignore                        # Git 忽略清單
-├── eslint.config.mjs                 # ESLint 設定
-├── next.config.ts                    # Next.js 設定
-├── package.json                      # 專案依賴與腳本
-├── postcss.config.mjs                # PostCSS 設定
-├── tsconfig.json                     # TypeScript 設定
+│   ├── app/                              # Next.js App Router
+│   │   ├── [locale]/                     # 動態語言路由
+│   │   │   ├── (site)/                   # 網站主要頁面群組
+│   │   │   │   ├── about/                # 關於頁面
+│   │   │   │   ├── articles/             # 文章列表與詳情
+│   │   │   │   ├── projects/[slug]/      # 作品頁面
+│   │   │   │   ├── uses/                 # 工具與設備頁面
+│   │   │   │   ├── layout.tsx            # 網站佈局
+│   │   │   │   └── page.tsx              # 首頁
+│   │   │   ├── feed.xml/                 # 其他語言的 RSS feed (/en/feed.xml)
+│   │   │   └── layout.tsx                # 語言層級佈局
+│   │   ├── feed.xml/                     # 預設語言的 RSS feed (/feed.xml)
+│   │   ├── llms.txt/                     # 給 LLM 的 Markdown 索引
+│   │   ├── og/projects/                  # 作品頁的分享預覽圖
+│   │   ├── globals.css                   # 全域樣式與設計 token
+│   │   ├── layout.tsx                    # 根佈局
+│   │   ├── not-found.tsx                 # 404 頁面
+│   │   └── root-document.tsx             # HTML 文件外殼 (全域樣式、主題 script、analytics)
+│   ├── assets/                           # 隨網站打包的圖片
+│   │   ├── images/                       # 文章圖片，由 /images 提供
+│   │   └── projects/                     # 作品截圖，每種語言一個資料夾
+│   ├── components/                       # React 元件
+│   │   ├── article/                      # 文章相關元件
+│   │   │   ├── code-block.tsx            # 程式碼區塊
+│   │   │   ├── comments.tsx              # 留言元件
+│   │   │   ├── mdx-components.tsx        # MDX 自訂元件
+│   │   │   └── mermaid-chart.tsx         # Mermaid 圖表元件
+│   │   ├── layout/                       # 佈局元件
+│   │   │   ├── main-nav.tsx              # 主導覽列
+│   │   │   ├── mobile-menu.tsx           # 行動版選單
+│   │   │   ├── search-modal.tsx          # 搜尋視窗
+│   │   │   ├── site-footer.tsx           # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
+│   │   │   └── site-title.tsx            # 網站標題
+│   │   ├── projects/                     # 作品相關元件
+│   │   │   ├── project-card.tsx          # 首頁的作品卡片
+│   │   │   └── project-screenshot.tsx    # 放在中性背景上的截圖
+│   │   ├── json-ld.tsx                   # JSON-LD 結構化資料
+│   │   ├── labeled-list.tsx              # 標題與內容並排的列表
+│   │   ├── locale-switcher.tsx           # 語言切換器
+│   │   ├── page-hero.tsx                 # 頁面標題與副標
+│   │   └── theme-toggle.tsx              # 主題切換器
+│   ├── config/                           # 設定檔
+│   │   ├── profile.ts                    # 作者身分、名稱變體與聯絡方式
+│   │   ├── site.ts                       # 網站設定 (頁首與頁尾導覽項目)
+│   │   └── theme.ts                      # 主題設定
+│   ├── content/                          # 中英並列的型別化頁面內容
+│   │   ├── projects.ts                   # 作品與作品頁內容
+│   │   └── uses.ts                       # 工具與設備頁內容
+│   ├── i18n/                             # 國際化設定
+│   │   ├── navigation.ts                 # i18n 導覽工具
+│   │   ├── request.ts                    # 請求層級 i18n
+│   │   └── routing.ts                    # 路由與語言設定
+│   ├── lib/                              # 工具函式
+│   │   ├── feed.ts                       # RSS feed 產生
+│   │   ├── posts.ts                      # 文章處理邏輯
+│   │   ├── project-share-image.ts        # 作品分享預覽圖的尺寸與網址
+│   │   └── schema.ts                     # JSON-LD 結構化資料圖
+│   └── posts/                            # MDX 文章內容
+│       ├── en/                           # 英文文章
+│       └── zh-TW/                        # 繁體中文文章
+├── .gitignore                            # Git 忽略清單
+├── eslint.config.mjs                     # ESLint 設定
+├── next.config.ts                        # Next.js 設定
+├── package.json                          # 專案依賴與腳本
+├── postcss.config.mjs                    # PostCSS 設定
+├── tsconfig.json                         # TypeScript 設定
 └── README.md
 ```
 

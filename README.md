@@ -61,82 +61,82 @@ npm run dev
 
 ```
 blog/
-├── docs/                             # Project documentation
-│   ├── STRUCTURE.md                  # Architecture and design decisions
-│   ├── DEPENDENCIES.md               # Package list and selection rationale
-│   ├── DEVELOPMENT.md                # Development environment and guidelines
-│   └── SEO.md                        # SEO, AEO, and GEO implementation
-├── messages/                         # i18n translation files
-│   ├── en.json                       # English translations
-│   └── zh-TW.json                    # Traditional Chinese translations
-├── public/                           # Static assets
+├── docs/                                 # Project documentation
+│   ├── STRUCTURE.md                      # Architecture and design decisions
+│   ├── DEPENDENCIES.md                   # Package list and selection rationale
+│   ├── DEVELOPMENT.md                    # Development environment and guidelines
+│   └── SEO.md                            # SEO, AEO, and GEO implementation
+├── messages/                             # i18n translation files
+│   ├── en.json                           # English translations
+│   └── zh-TW.json                        # Traditional Chinese translations
+├── public/                               # Static assets
 ├── src/
-│   ├── app/                          # Next.js App Router
-│   │   ├── [locale]/                 # Dynamic language routing
-│   │   │   ├── (site)/               # Main site pages group
-│   │   │   │   ├── about/            # About page
-│   │   │   │   ├── articles/         # Article list and details
-│   │   │   │   ├── projects/[slug]/  # Project pages
-│   │   │   │   ├── uses/             # Uses page
-│   │   │   │   ├── layout.tsx        # Site layout
-│   │   │   │   └── page.tsx          # Home page
-│   │   │   ├── feed.xml/             # RSS feed for other languages (/en/feed.xml)
-│   │   │   └── layout.tsx            # Language-level layout
-│   │   ├── feed.xml/                 # RSS feed for the default language (/feed.xml)
-│   │   ├── llms.txt/                 # Markdown index for LLMs
-│   │   ├── og/projects/              # Share images for project pages
-│   │   ├── globals.css               # Global styles and design tokens
-│   │   ├── layout.tsx                # Root layout
-│   │   ├── not-found.tsx             # 404 page
-│   │   └── root-document.tsx         # HTML document shell (global styles, theme script, analytics)
-│   ├── assets/                       # Images bundled with the site
-│   │   ├── images/                   # Article images, served at /images
-│   │   └── projects/                 # Project screenshots, one folder per locale
-│   ├── components/                   # React components
-│   │   ├── article/                  # Article-related components
-│   │   │   ├── code-block.tsx        # Code block component
-│   │   │   ├── comments.tsx          # Comments component
-│   │   │   ├── mdx-components.tsx    # Custom MDX components
-│   │   │   └── mermaid-chart.tsx     # Mermaid diagram component
-│   │   ├── layout/                   # Layout components
-│   │   │   ├── main-nav.tsx          # Main navigation
-│   │   │   ├── mobile-menu.tsx       # Mobile menu
-│   │   │   ├── search-modal.tsx      # Search modal
-│   │   │   ├── site-footer.tsx       # Site footer (secondary pages, contact links, RSS, copyright)
-│   │   │   └── site-title.tsx        # Site title
-│   │   ├── projects/                 # Project components
-│   │   │   ├── project-card.tsx      # Project card on the home page
-│   │   │   └── project-screenshot.tsx # Screenshot on a neutral backdrop
-│   │   ├── json-ld.tsx               # JSON-LD structured data
-│   │   ├── labeled-list.tsx          # Label-and-content rows
-│   │   ├── locale-switcher.tsx       # Language switcher
-│   │   ├── page-hero.tsx             # Page title and subtitle
-│   │   └── theme-toggle.tsx          # Theme toggle
-│   ├── config/                       # Configuration files
-│   │   ├── profile.ts                # Author identity, name variants, and contact links
-│   │   ├── site.ts                   # Site config (header and footer nav items)
-│   │   └── theme.ts                  # Theme configuration
-│   ├── content/                      # Typed page content in both languages
-│   │   ├── projects.ts               # Projects and their pages
-│   │   └── uses.ts                   # Uses page content
-│   ├── i18n/                         # Internationalization setup
-│   │   ├── navigation.ts             # i18n navigation utilities
-│   │   ├── request.ts                # Request-level i18n
-│   │   └── routing.ts                # Routing and language config
-│   ├── lib/                          # Utility functions
-│   │   ├── feed.ts                   # RSS feed generation
-│   │   ├── posts.ts                  # Article processing logic
-│   │   ├── project-share-image.ts    # Share image size and URL for project pages
-│   │   └── schema.ts                 # JSON-LD structured data graph
-│   └── posts/                        # MDX article content
-│       ├── en/                       # English articles
-│       └── zh-TW/                    # Traditional Chinese articles
-├── .gitignore                        # Git ignore list
-├── eslint.config.mjs                 # ESLint configuration
-├── next.config.ts                    # Next.js configuration
-├── package.json                      # Project dependencies and scripts
-├── postcss.config.mjs                # PostCSS configuration
-├── tsconfig.json                     # TypeScript configuration
+│   ├── app/                              # Next.js App Router
+│   │   ├── [locale]/                     # Dynamic language routing
+│   │   │   ├── (site)/                   # Main site pages group
+│   │   │   │   ├── about/                # About page
+│   │   │   │   ├── articles/             # Article list and details
+│   │   │   │   ├── projects/[slug]/      # Project pages
+│   │   │   │   ├── uses/                 # Uses page
+│   │   │   │   ├── layout.tsx            # Site layout
+│   │   │   │   └── page.tsx              # Home page
+│   │   │   ├── feed.xml/                 # RSS feed for other languages (/en/feed.xml)
+│   │   │   └── layout.tsx                # Language-level layout
+│   │   ├── feed.xml/                     # RSS feed for the default language (/feed.xml)
+│   │   ├── llms.txt/                     # Markdown index for LLMs
+│   │   ├── og/projects/                  # Share images for project pages
+│   │   ├── globals.css                   # Global styles and design tokens
+│   │   ├── layout.tsx                    # Root layout
+│   │   ├── not-found.tsx                 # 404 page
+│   │   └── root-document.tsx             # HTML document shell (global styles, theme script, analytics)
+│   ├── assets/                           # Images bundled with the site
+│   │   ├── images/                       # Article images, served at /images
+│   │   └── projects/                     # Project screenshots, one folder per locale
+│   ├── components/                       # React components
+│   │   ├── article/                      # Article-related components
+│   │   │   ├── code-block.tsx            # Code block component
+│   │   │   ├── comments.tsx              # Comments component
+│   │   │   ├── mdx-components.tsx        # Custom MDX components
+│   │   │   └── mermaid-chart.tsx         # Mermaid diagram component
+│   │   ├── layout/                       # Layout components
+│   │   │   ├── main-nav.tsx              # Main navigation
+│   │   │   ├── mobile-menu.tsx           # Mobile menu
+│   │   │   ├── search-modal.tsx          # Search modal
+│   │   │   ├── site-footer.tsx           # Site footer (secondary pages, contact links, RSS, copyright)
+│   │   │   └── site-title.tsx            # Site title
+│   │   ├── projects/                     # Project components
+│   │   │   ├── project-card.tsx          # Project card on the home page
+│   │   │   └── project-screenshot.tsx    # Screenshot on a neutral backdrop
+│   │   ├── json-ld.tsx                   # JSON-LD structured data
+│   │   ├── labeled-list.tsx              # Label-and-content rows
+│   │   ├── locale-switcher.tsx           # Language switcher
+│   │   ├── page-hero.tsx                 # Page title and subtitle
+│   │   └── theme-toggle.tsx              # Theme toggle
+│   ├── config/                           # Configuration files
+│   │   ├── profile.ts                    # Author identity, name variants, and contact links
+│   │   ├── site.ts                       # Site config (header and footer nav items)
+│   │   └── theme.ts                      # Theme configuration
+│   ├── content/                          # Typed page content in both languages
+│   │   ├── projects.ts                   # Projects and their pages
+│   │   └── uses.ts                       # Uses page content
+│   ├── i18n/                             # Internationalization setup
+│   │   ├── navigation.ts                 # i18n navigation utilities
+│   │   ├── request.ts                    # Request-level i18n
+│   │   └── routing.ts                    # Routing and language config
+│   ├── lib/                              # Utility functions
+│   │   ├── feed.ts                       # RSS feed generation
+│   │   ├── posts.ts                      # Article processing logic
+│   │   ├── project-share-image.ts        # Share image size and URL for project pages
+│   │   └── schema.ts                     # JSON-LD structured data graph
+│   └── posts/                            # MDX article content
+│       ├── en/                           # English articles
+│       └── zh-TW/                        # Traditional Chinese articles
+├── .gitignore                            # Git ignore list
+├── eslint.config.mjs                     # ESLint configuration
+├── next.config.ts                        # Next.js configuration
+├── package.json                          # Project dependencies and scripts
+├── postcss.config.mjs                    # PostCSS configuration
+├── tsconfig.json                         # TypeScript configuration
 └── README.md
 ```
 

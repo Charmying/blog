@@ -35,6 +35,7 @@ npm run dev
 - **Comments** — Giscus comments backed by GitHub Discussions
 - **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
 - **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
+- **Privacy Policy** — A `/privacy` page covering analytics, cookies, and comments, linked next to the copyright in the footer
 - **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
@@ -76,6 +77,7 @@ blog/
 │   │   │   ├── (site)/                   # Main site pages group
 │   │   │   │   ├── about/                # About page
 │   │   │   │   ├── articles/             # Article list and details
+│   │   │   │   ├── privacy/              # Privacy policy
 │   │   │   │   ├── projects/[slug]/      # Project pages
 │   │   │   │   ├── uses/                 # Uses page
 │   │   │   │   ├── layout.tsx            # Site layout
@@ -102,7 +104,7 @@ blog/
 │   │   │   ├── main-nav.tsx              # Main navigation
 │   │   │   ├── mobile-menu.tsx           # Mobile menu
 │   │   │   ├── search-modal.tsx          # Search modal
-│   │   │   ├── site-footer.tsx           # Site footer (secondary pages, contact links, RSS, copyright)
+│   │   │   ├── site-footer.tsx           # Site footer (secondary pages, contact links, RSS, copyright, privacy policy)
 │   │   │   └── site-title.tsx            # Site title
 │   │   ├── projects/                     # Project components
 │   │   │   ├── project-card.tsx          # Project card on the home page
@@ -113,10 +115,12 @@ blog/
 │   │   ├── page-hero.tsx                 # Page title and subtitle
 │   │   └── theme-toggle.tsx              # Theme toggle
 │   ├── config/                           # Configuration files
+│   │   ├── analytics.ts                  # Google Analytics consent defaults
 │   │   ├── profile.ts                    # Author identity, name variants, and contact links
 │   │   ├── site.ts                       # Site config (header and footer nav items)
 │   │   └── theme.ts                      # Theme configuration
 │   ├── content/                          # Typed page content in both languages
+│   │   ├── privacy.ts                    # Privacy policy content
 │   │   ├── projects.ts                   # Projects and their pages
 │   │   └── uses.ts                       # Uses page content
 │   ├── i18n/                             # Internationalization setup
@@ -191,6 +195,7 @@ Translation keys are grouped by page or feature:
 - `AboutPage.*` — About page content
 - `ProjectPage.*` — Project pages
 - `UsesPage.*` — Uses page
+- `PrivacyPage.*` — Privacy policy
 - `ArticlesPage.*` — Articles page content
 - `Search.*` — Search functionality
 - `CodeBlock.*` — Code block

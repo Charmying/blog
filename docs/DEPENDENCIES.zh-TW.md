@@ -194,7 +194,7 @@
 | **用途** | Next.js 官方提供的 Google Analytics 4 載入元件 |
 | **為什麼選擇** | • Next.js 團隊維護<br>• 自動追蹤用戶端路由切換<br>• 標準報表不受資料保留期限設定影響，可查看每日、每週、每月、每年的歷史資料<br>• 頁面可互動後才載入腳本，降低效能影響 |
 | **替代方案** | • 手動使用 `next/script` 搭配 gtag 片段 — 需要更多樣板程式碼<br>• Google Tag Manager — 更彈性但設定較繁瑣 |
-| **設定方式** | • 在 Vercel 環境變數設定 `NEXT_PUBLIC_GA_ID` (量測 ID，格式 `G-XXXXXXXXXX`)，僅勾選 Production<br>• 未設定時不會載入任何腳本 |
+| **設定方式** | • 在 Vercel 環境變數設定 `NEXT_PUBLIC_GA_ID` (量測 ID，格式 `G-XXXXXXXXXX`)，僅勾選 Production<br>• 未設定時不會載入任何腳本<br>• `src/config/analytics.ts` 設定同意聲明模式的預設值：所有地區都不提供廣告用途的資料，歐洲經濟區、英國與瑞士不寫入分析 cookie，因此不需要同意橫幅 |
 
 ---
 

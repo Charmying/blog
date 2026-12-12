@@ -20,7 +20,8 @@
     "switchLocale": "切換語言至 {locale}"
   },
   "Footer": {
-    "copyright": "© {year} 曾韋翰"
+    "copyright": "© {year} 曾韋翰",
+    "privacy": "隱私權政策"
   },
   "HomePage": {
     "title": "曾韋翰 (Charmy)｜前端工程師部落格 | Charmy's Lab",
@@ -82,6 +83,13 @@
     "description": "曾韋翰 (Charmy) 每天使用的硬體、開發工具與 App，以及打造這個網站的技術。",
     "heroTitle": "工具與設備",
     "heroSubtitle": "每天使用的軟硬體"
+  },
+  "PrivacyPage": {
+    "title": "隱私權政策",
+    "description": "說明 Charmy's Lab 會收集哪些資料、用在哪裡，以及流量分析、cookie 與留言功能的運作方式。",
+    "heroTitle": "隱私權政策",
+    "heroSubtitle": "這個網站收集哪些資料，用在哪裡",
+    "lastUpdated": "最後更新：{date}"
   },
   "Search": {
     "placeholder": "搜尋文章或標籤...",

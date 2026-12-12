@@ -87,6 +87,7 @@ messages/
   "AboutPage": { ... },      // 關於頁面
   "ProjectPage": { ... },    // 作品頁面
   "UsesPage": { ... },       // 工具與設備頁面
+  "PrivacyPage": { ... },    // 隱私權政策
   "ArticlesPage": { ... }    // 文章頁面
 }
 ```
@@ -124,6 +125,8 @@ app/
 │   │   │   ├── [slug]/             # 動態文章路由
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # 文章列表
+│   │   ├── privacy/                # 隱私權政策
+│   │   │   └── page.tsx
 │   │   ├── projects/               # 作品頁面
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
@@ -186,7 +189,7 @@ components/
 │   ├── mobile-menu.tsx             # 行動版選單
 │   ├── mobile-menu-context.tsx     # 選單狀態管理
 │   ├── search-modal.tsx            # 搜尋視窗
-│   ├── site-footer.tsx             # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
+│   ├── site-footer.tsx             # 網站頁尾 (次要頁面、聯絡連結、RSS、版權、隱私權政策)
 │   └── site-title.tsx              # 網站標題
 ├── projects/                       # 作品相關元件
 │   ├── project-card.tsx            # 首頁的作品卡片
@@ -224,6 +227,7 @@ components/
 **結構：**
 ```
 config/
+├── analytics.ts      # Google Analytics 同意聲明模式的預設值
 ├── profile.ts        # 作者身分、名稱變體與聯絡方式
 ├── site.ts           # 網站設定 (頁首與頁尾導覽項目)
 └── theme.ts          # 主題設定 (storage key、預設主題)
@@ -258,6 +262,7 @@ export const siteConfig = {
 **結構：**
 ```
 content/
+├── privacy.ts        # 隱私權政策的各個段落
 ├── projects.ts       # 作品的文字、截圖與連結
 └── uses.ts           # 工具與設備頁的分類與項目
 ```
@@ -296,6 +301,7 @@ export const routing = defineRouting({
   defaultLocale: "zh-TW",
   localePrefix: "as-needed",
   localeDetection: false,
+  localeCookie: false,
   alternateLinks: false,
 });
 ```

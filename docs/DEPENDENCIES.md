@@ -194,7 +194,7 @@ This document explains every npm package the project uses: what it's for, why it
 | **Purpose** | Official Next.js component for loading Google Analytics 4 |
 | **Why Chosen** | • Maintained by the Next.js team<br>• Tracks client-side route changes automatically<br>• Standard reports are not affected by the data retention setting, so daily / weekly / monthly / yearly history stays available<br>• Script loads after the page becomes interactive, limiting performance impact |
 | **Alternatives** | • Manual `next/script` with the gtag snippet — More boilerplate<br>• Google Tag Manager — More flexible but heavier setup |
-| **Configuration** | • Set `NEXT_PUBLIC_GA_ID` (Measurement ID, `G-XXXXXXXXXX`) in Vercel environment variables, Production only<br>• Nothing is loaded when the variable is unset |
+| **Configuration** | • Set `NEXT_PUBLIC_GA_ID` (Measurement ID, `G-XXXXXXXXXX`) in Vercel environment variables, Production only<br>• Nothing is loaded when the variable is unset<br>• `src/config/analytics.ts` sets the consent mode defaults: no advertising data anywhere, and no analytics cookies in the EEA, the UK, or Switzerland, so no consent banner is needed there |
 
 ---
 

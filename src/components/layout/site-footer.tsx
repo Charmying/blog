@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getFeedUrl } from "@/lib/seo";
 
-const LINK_CLASS_NAME = "text-[13px] no-underline opacity-60 transition-opacity duration-200 hover:opacity-100";
+const LINK_CLASS_NAME = "no-underline opacity-60 transition-opacity duration-200 hover:opacity-100";
 
 export async function SiteFooter() {
   const locale = (await getLocale()) as Locale;
@@ -17,7 +17,7 @@ export async function SiteFooter() {
     <footer className="border-t border-(--border)">
       <div className="mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-10">
         <nav aria-label={tNav("footerNav")}>
-          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px]">
             {siteConfig.footerNavItems.map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className={LINK_CLASS_NAME}>
@@ -44,7 +44,12 @@ export async function SiteFooter() {
             </li>
           </ul>
         </nav>
-        <p className="text-[12px]">{t("copyright", { year })}</p>
+        <p className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-[12px]">
+          <span>{t("copyright", { year })}</span>
+          <Link href="/privacy" className={LINK_CLASS_NAME}>
+            {t("privacy")}
+          </Link>
+        </p>
       </div>
     </footer>
   );

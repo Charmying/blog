@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   add('/articles', routing.locales, posts[0].date);
   add('/about', routing.locales);
   add('/uses', routing.locales);
+  add('/privacy', routing.locales);
 
   for (const project of projects) {
     add(`/projects/${project.slug}`, routing.locales);

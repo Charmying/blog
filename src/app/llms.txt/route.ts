@@ -44,6 +44,8 @@ export function GET() {
     "",
     "## Optional",
     "",
+    `- [Privacy Policy](${getCanonicalUrl("/privacy", "en")})`,
+    `- [隱私權政策](${getCanonicalUrl("/privacy", "zh-TW")})`,
     `- [Sitemap](${siteUrl}/sitemap.xml)`,
     `- [RSS (English)](${getFeedUrl("en")})`,
     `- [RSS (繁體中文)](${getFeedUrl("zh-TW")})`,

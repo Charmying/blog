@@ -20,7 +20,8 @@
     "switchLocale": "Switch language to {locale}"
   },
   "Footer": {
-    "copyright": "© {year} Charmy Tseng"
+    "copyright": "© {year} Charmy Tseng",
+    "privacy": "Privacy Policy"
   },
   "HomePage": {
     "title": "Charmy Tseng (曾韋翰) — Frontend Developer Blog | Charmy's Lab",
@@ -82,6 +83,13 @@
     "description": "The hardware, development tools, and apps Charmy Tseng uses every day, and the stack behind this site.",
     "heroTitle": "Uses",
     "heroSubtitle": "The gear and software I use every day"
+  },
+  "PrivacyPage": {
+    "title": "Privacy Policy",
+    "description": "What Charmy's Lab collects and why, and how its analytics, cookies, and comments work.",
+    "heroTitle": "Privacy Policy",
+    "heroSubtitle": "What this site collects, and why",
+    "lastUpdated": "Last updated: {date}"
   },
   "Search": {
     "placeholder": "Search articles or tags...",

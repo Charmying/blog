@@ -35,6 +35,7 @@ npm run dev
 - **留言** — 以 GitHub Discussions 為後端的 Giscus 留言
 - **RSS 訂閱** — 每種語言各一個 RSS 2.0 feed，頁尾有連結，每一頁都能自動探索
 - **工具與設備頁** — `/uses` 頁面列出我使用的軟硬體，以及打造這個網站的技術
+- **隱私權政策** — `/privacy` 頁面說明流量分析、cookie 與留言功能，連結在頁尾的版權旁
 - **作品集** — 首頁的作品區塊，每個作品都有自己的頁面，介紹功能重點、技術決策與已知限制
 
 ---
@@ -76,6 +77,7 @@ blog/
 │   │   │   ├── (site)/                   # 網站主要頁面群組
 │   │   │   │   ├── about/                # 關於頁面
 │   │   │   │   ├── articles/             # 文章列表與詳情
+│   │   │   │   ├── privacy/              # 隱私權政策
 │   │   │   │   ├── projects/[slug]/      # 作品頁面
 │   │   │   │   ├── uses/                 # 工具與設備頁面
 │   │   │   │   ├── layout.tsx            # 網站佈局
@@ -102,7 +104,7 @@ blog/
 │   │   │   ├── main-nav.tsx              # 主導覽列
 │   │   │   ├── mobile-menu.tsx           # 行動版選單
 │   │   │   ├── search-modal.tsx          # 搜尋視窗
-│   │   │   ├── site-footer.tsx           # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
+│   │   │   ├── site-footer.tsx           # 網站頁尾 (次要頁面、聯絡連結、RSS、版權、隱私權政策)
 │   │   │   └── site-title.tsx            # 網站標題
 │   │   ├── projects/                     # 作品相關元件
 │   │   │   ├── project-card.tsx          # 首頁的作品卡片
@@ -113,10 +115,12 @@ blog/
 │   │   ├── page-hero.tsx                 # 頁面標題與副標
 │   │   └── theme-toggle.tsx              # 主題切換器
 │   ├── config/                           # 設定檔
+│   │   ├── analytics.ts                  # Google Analytics 同意聲明模式的預設值
 │   │   ├── profile.ts                    # 作者身分、名稱變體與聯絡方式
 │   │   ├── site.ts                       # 網站設定 (頁首與頁尾導覽項目)
 │   │   └── theme.ts                      # 主題設定
 │   ├── content/                          # 中英並列的型別化頁面內容
+│   │   ├── privacy.ts                    # 隱私權政策內容
 │   │   ├── projects.ts                   # 作品與作品頁內容
 │   │   └── uses.ts                       # 工具與設備頁內容
 │   ├── i18n/                             # 國際化設定
@@ -191,6 +195,7 @@ messages/
 - `AboutPage.*` — 關於頁面內容
 - `ProjectPage.*` — 作品頁面
 - `UsesPage.*` — 工具與設備頁面
+- `PrivacyPage.*` — 隱私權政策
 - `ArticlesPage.*` — 文章頁面內容
 - `Search.*` — 搜尋功能
 - `CodeBlock.*` — 程式碼區塊

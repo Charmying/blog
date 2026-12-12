@@ -87,6 +87,7 @@ messages/
   "AboutPage": { ... },      // About page
   "ProjectPage": { ... },    // Project pages
   "UsesPage": { ... },       // Uses page
+  "PrivacyPage": { ... },    // Privacy policy
   "ArticlesPage": { ... }    // Articles page
 }
 ```
@@ -124,6 +125,8 @@ app/
 │   │   │   ├── [slug]/             # Dynamic article routing
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # Article list
+│   │   ├── privacy/                # Privacy policy
+│   │   │   └── page.tsx
 │   │   ├── projects/               # Project pages
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
@@ -186,7 +189,7 @@ components/
 │   ├── mobile-menu.tsx             # Mobile menu
 │   ├── mobile-menu-context.tsx     # Menu state management
 │   ├── search-modal.tsx            # Search modal
-│   ├── site-footer.tsx             # Site footer (secondary pages, contact links, RSS, copyright)
+│   ├── site-footer.tsx             # Site footer (secondary pages, contact links, RSS, copyright, privacy policy)
 │   └── site-title.tsx              # Site title
 ├── projects/                       # Project components
 │   ├── project-card.tsx            # Project card on the home page
@@ -224,6 +227,7 @@ components/
 **Structure:**
 ```
 config/
+├── analytics.ts      # Google Analytics consent defaults
 ├── profile.ts        # Author identity, name variants, and contact links
 ├── site.ts           # Site config (header and footer nav items)
 └── theme.ts          # Theme config (storage key, default theme)
@@ -258,6 +262,7 @@ export const siteConfig = {
 **Structure:**
 ```
 content/
+├── privacy.ts        # Privacy policy sections
 ├── projects.ts       # Projects: copy, screenshots, and links
 └── uses.ts           # Uses page sections and items
 ```
@@ -296,6 +301,7 @@ export const routing = defineRouting({
   defaultLocale: "zh-TW",
   localePrefix: "as-needed",
   localeDetection: false,
+  localeCookie: false,
   alternateLinks: false,
 });
 ```

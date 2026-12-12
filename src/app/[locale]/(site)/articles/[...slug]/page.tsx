@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import { compileMDX } from "next-mdx-remote/rsc";
 import { Link } from "@/i18n/navigation";
 import { getAllPostSlugs, getPostMetadata, getPostContent } from "@/lib/posts";
+import { rehypeCollectHeadings, type Heading } from "@/lib/headings";
 import { getSeriesName } from "@/lib/series-utils";
 import { routing, type Locale } from "@/i18n/routing";
 import { mdxComponents } from "@/components/article/mdx-components";
 import { Comments } from "@/components/article/comments";
+import { TableOfContents } from "@/components/article/table-of-contents";
 import { JsonLd } from "@/components/json-ld";
 import { generatePageMetadata, getCanonicalUrl } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
@@ -86,14 +88,31 @@ export default async function ArticlePage({ params }: {
   const t = await getTranslations({ locale, namespace: "ArticlesPage" });
 
   let post;
-  let content;
+  let source;
 
   try {
     post = getPostMetadata(locale as Locale, decodedSlug);
-    content = getPostContent(locale as Locale, decodedSlug);
+    source = getPostContent(locale as Locale, decodedSlug);
   } catch {
     notFound();
   }
+
+  const headings: Heading[] = [];
+  const { content } = await compileMDX({
+    source,
+    components: mdxComponents,
+    options: {
+      mdxOptions: {
+        remarkPlugins: [remarkGfm, remarkMath],
+        rehypePlugins: [
+          rehypeSlug,
+          [rehypeCollectHeadings, headings],
+          [rehypeAutolinkHeadings, { behavior: "wrap" }],
+          rehypeKatex,
+        ],
+      },
+    },
+  });
 
   const articlesLabel = t("title");
 
@@ -176,21 +195,9 @@ export default async function ArticlePage({ params }: {
       </header>
 
       {/* ── Content ── */}
-      <div className="mx-auto max-w-3xl px-4 py-12 xs:py-14 sm:py-16 prose-custom">
-        <MDXRemote
-          source={content}
-          components={mdxComponents}
-          options={{
-            mdxOptions: {
-              remarkPlugins: [remarkGfm, remarkMath],
-              rehypePlugins: [
-                rehypeSlug,
-                [rehypeAutolinkHeadings, { behavior: "wrap" }],
-                rehypeKatex,
-              ],
-            },
-          }}
-        />
+      <div className="relative mx-auto max-w-3xl">
+        <TableOfContents headings={headings} />
+        <div className="px-4 py-12 xs:py-14 sm:py-16 prose-custom">{content}</div>
       </div>
 
       {/* ── Comments ── */}

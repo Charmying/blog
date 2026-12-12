@@ -30,6 +30,7 @@ npm run dev
 - **響應式設計** — 支援桌面、平板與行動裝置的版面
 - **動畫** — 過場動畫與互動回饋
 - **閱讀優化** — 針對長文閱讀優化的排版與字體系統
+- **目錄** — 列出每篇文章的主要段落，寬螢幕顯示在內文旁，較小的螢幕收合在內文上方
 - **搜尋** — 即時搜尋文章與標籤
 - **閱讀時間** — 自動計算文章閱讀時間
 - **留言** — 以 GitHub Discussions 為後端的 Giscus 留言
@@ -99,7 +100,8 @@ blog/
 │   │   │   ├── code-block.tsx            # 程式碼區塊
 │   │   │   ├── comments.tsx              # 留言元件
 │   │   │   ├── mdx-components.tsx        # MDX 自訂元件
-│   │   │   └── mermaid-chart.tsx         # Mermaid 圖表元件
+│   │   │   ├── mermaid-chart.tsx         # Mermaid 圖表元件
+│   │   │   └── table-of-contents.tsx     # 文章目錄
 │   │   ├── layout/                       # 佈局元件
 │   │   │   ├── main-nav.tsx              # 主導覽列
 │   │   │   ├── mobile-menu.tsx           # 行動版選單
@@ -129,6 +131,7 @@ blog/
 │   │   └── routing.ts                    # 路由與語言設定
 │   ├── lib/                              # 工具函式
 │   │   ├── feed.ts                       # RSS feed 產生
+│   │   ├── headings.ts                   # 收集文章標題，供目錄使用
 │   │   ├── posts.ts                      # 文章處理邏輯
 │   │   ├── project-share-image.ts        # 作品分享預覽圖的尺寸與網址
 │   │   └── schema.ts                     # JSON-LD 結構化資料圖

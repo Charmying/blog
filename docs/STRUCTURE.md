@@ -184,7 +184,8 @@ components/
 ├── article/                        # Article-related components
 │   ├── code-block.tsx              # Code block
 │   ├── mdx-components.tsx          # Custom MDX components
-│   └── mermaid-chart.tsx           # Mermaid diagram component
+│   ├── mermaid-chart.tsx           # Mermaid diagram component
+│   └── table-of-contents.tsx       # Table of contents
 ├── layout/                         # Layout components
 │   ├── main-nav.tsx                # Main navigation
 │   ├── mobile-menu.tsx             # Mobile menu
@@ -319,6 +320,7 @@ export const routing = defineRouting({
 ```
 lib/
 ├── feed.ts                 # RSS feed generation
+├── headings.ts             # Collects article headings for the table of contents
 ├── posts.ts                # Article processing logic
 ├── project-share-image.ts  # Share image size and URL for project pages
 └── schema.ts               # JSON-LD structured data graph

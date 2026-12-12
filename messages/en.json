@@ -123,6 +123,7 @@
     "articleCount": "{count, plural, one {# article} other {# articles}}",
     "readingTime": "{time} min",
     "backToArticles": "Back to articles",
+    "tableOfContents": "Contents",
     "notFound": "Article not found",
     "viewToggleLabel": "Article view mode",
     "sortLabel": "Sort by",

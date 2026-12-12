@@ -401,6 +401,7 @@ body.theme-ready {
   border-radius: 0.5rem;
   color: var(--foreground);
   font-weight: 500;
+  overflow-wrap: break-word;
 }
 
 .prose-custom blockquote {

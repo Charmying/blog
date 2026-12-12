@@ -24,6 +24,8 @@ export function GET() {
     "",
     `- [About ${profile.fullName}](${getCanonicalUrl("/about", "en")})`,
     `- [關於${profile.fullNameZh}](${getCanonicalUrl("/about", "zh-TW")})`,
+    `- [Uses](${getCanonicalUrl("/uses", "en")}): the hardware and software ${profile.givenName} uses every day`,
+    `- [工具與設備](${getCanonicalUrl("/uses", "zh-TW")})`,
     "",
     "## Projects",
     "",

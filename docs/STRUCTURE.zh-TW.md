@@ -86,6 +86,7 @@ messages/
   "HomePage": { ... },       // 首頁
   "AboutPage": { ... },      // 關於頁面
   "ProjectPage": { ... },    // 作品頁面
+  "UsesPage": { ... },       // 工具與設備頁面
   "ArticlesPage": { ... }    // 文章頁面
 }
 ```
@@ -126,6 +127,8 @@ app/
 │   │   ├── projects/            # 作品頁面
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
+│   │   ├── uses/                # 工具與設備頁面
+│   │   │   └── page.tsx
 │   │   ├── layout.tsx           # 網站佈局 (導覽列等)
 │   │   └── page.tsx             # 首頁
 │   ├── feed.xml/                # 其他語言的 RSS feed (/en/feed.xml)
@@ -183,7 +186,7 @@ components/
 │   ├── mobile-menu.tsx            # 行動版選單
 │   ├── mobile-menu-context.tsx    # 選單狀態管理
 │   ├── search-modal.tsx           # 搜尋視窗
-│   ├── site-footer.tsx            # 網站頁尾 (聯絡連結、RSS、版權)
+│   ├── site-footer.tsx            # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
 │   └── site-title.tsx             # 網站標題
 ├── projects/                      # 作品相關元件
 │   ├── project-card.tsx           # 首頁的作品卡片
@@ -191,6 +194,7 @@ components/
 ├── json-ld.tsx                    # JSON-LD 結構化資料
 ├── labeled-list.tsx               # 標題與內容並排的列表
 ├── locale-switcher.tsx            # 語言切換器
+├── page-hero.tsx                  # 頁面標題與副標
 └── theme-toggle.tsx               # 主題切換器
 ```
 
@@ -221,7 +225,7 @@ components/
 ```
 config/
 ├── profile.ts        # 作者身分、名稱變體與聯絡方式
-├── site.ts           # 網站設定 (導覽項目、metadata 等)
+├── site.ts           # 網站設定 (頁首與頁尾導覽項目)
 └── theme.ts          # 主題設定 (storage key、預設主題)
 ```
 
@@ -239,6 +243,9 @@ export const siteConfig = {
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
   ],
+  footerNavItems: [
+    { href: "/uses", labelKey: "uses" },
+  ],
 } as const;
 ```
 
@@ -251,7 +258,8 @@ export const siteConfig = {
 **結構：**
 ```
 content/
-└── projects.ts       # 作品的文字、截圖與連結
+├── projects.ts       # 作品的文字、截圖與連結
+└── uses.ts           # 工具與設備頁的分類與項目
 ```
 
 **為什麼這樣設計：**

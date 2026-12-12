@@ -555,6 +555,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 **3. Add to navigation (if needed)**
 
+Main pages go in `navItems` (header). Secondary pages go in `footerNavItems` (site footer). Both read their labels from the `Nav` namespace.
+
 ```typescript
 // src/config/site.ts
 export const siteConfig = {
@@ -562,6 +564,9 @@ export const siteConfig = {
     { href: "/", labelKey: "home" },
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
+  ],
+  footerNavItems: [
+    { href: "/uses", labelKey: "uses" },
     { href: "/new-page", labelKey: "newPage" },    // New
   ],
 } as const;

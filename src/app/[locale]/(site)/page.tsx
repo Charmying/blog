@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { JsonLd } from "@/components/json-ld";
+import { PageHero } from "@/components/page-hero";
 import { ProjectCard } from "@/components/projects/project-card";
 import { projects } from "@/content/projects";
 import { generatePageMetadata } from "@/lib/seo";
@@ -52,16 +53,7 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
     <>
       <JsonLd graph={graph} />
       {/* Hero */}
-      <section className="px-4 pt-16 xs:pt-20 sm:pt-24 pb-12 xs:pb-16 sm:pb-20 text-center">
-        <div className="mx-auto max-w-4xl">
-          <h1 className="text-5xl xs:text-6xl sm:text-7xl font-semibold tracking-[-0.025em] leading-[0.9] mb-6 xs:mb-8 sm:mb-10 animate-fadeIn">
-            {t("heroTitle")}
-          </h1>
-          <p className="text-xl xs:text-2xl sm:text-3xl leading-[1.2] opacity-70 font-light animate-fadeIn">
-            {t("heroSubtitle")}
-          </p>
-        </div>
-      </section>
+      <PageHero title={t("heroTitle")} subtitle={t("heroSubtitle")} />
       {/* Projects */}
       <section id="projects" className="px-4 py-12 xs:py-14 sm:py-16 scroll-mt-13">
         <div className="mx-auto max-w-4xl">

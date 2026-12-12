@@ -7,8 +7,10 @@
     "home": "首頁",
     "about": "關於我",
     "articles": "文章",
+    "uses": "工具與設備",
     "mainNav": "主要導覽",
     "mobileNav": "行動版導覽",
+    "footerNav": "頁尾導覽",
     "mobileMenu": "行動版選單",
     "openMenu": "開啟選單",
     "closeMenu": "關閉選單",
@@ -73,6 +75,13 @@
     "decisions": "技術決策",
     "limitations": "已知限制",
     "projectNavigation": "作品導覽"
+  },
+  "UsesPage": {
+    "title": "工具與設備",
+    "metaTitle": "工具與設備：曾韋翰 (Charmy) 每天使用的軟硬體",
+    "description": "曾韋翰 (Charmy) 每天使用的硬體、開發工具與 App，以及打造這個網站的技術。",
+    "heroTitle": "工具與設備",
+    "heroSubtitle": "每天使用的軟硬體"
   },
   "Search": {
     "placeholder": "搜尋文章或標籤...",

@@ -86,6 +86,7 @@ messages/
   "HomePage": { ... },       // Home page
   "AboutPage": { ... },      // About page
   "ProjectPage": { ... },    // Project pages
+  "UsesPage": { ... },       // Uses page
   "ArticlesPage": { ... }    // Articles page
 }
 ```
@@ -126,6 +127,8 @@ app/
 │   │   ├── projects/            # Project pages
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
+│   │   ├── uses/                # Uses page
+│   │   │   └── page.tsx
 │   │   ├── layout.tsx           # Site layout (nav, etc.)
 │   │   └── page.tsx             # Home page
 │   ├── feed.xml/                # RSS feed for other languages (/en/feed.xml)
@@ -183,7 +186,7 @@ components/
 │   ├── mobile-menu.tsx            # Mobile menu
 │   ├── mobile-menu-context.tsx    # Menu state management
 │   ├── search-modal.tsx           # Search modal
-│   ├── site-footer.tsx            # Site footer (contact links, RSS, copyright)
+│   ├── site-footer.tsx            # Site footer (secondary pages, contact links, RSS, copyright)
 │   └── site-title.tsx             # Site title
 ├── projects/                      # Project components
 │   ├── project-card.tsx           # Project card on the home page
@@ -191,6 +194,7 @@ components/
 ├── json-ld.tsx                    # JSON-LD structured data
 ├── labeled-list.tsx               # Label-and-content rows
 ├── locale-switcher.tsx            # Language switcher
+├── page-hero.tsx                  # Page title and subtitle
 └── theme-toggle.tsx               # Theme toggle
 ```
 
@@ -221,7 +225,7 @@ components/
 ```
 config/
 ├── profile.ts        # Author identity, name variants, and contact links
-├── site.ts           # Site config (nav items, metadata, etc.)
+├── site.ts           # Site config (header and footer nav items)
 └── theme.ts          # Theme config (storage key, default theme)
 ```
 
@@ -239,6 +243,9 @@ export const siteConfig = {
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
   ],
+  footerNavItems: [
+    { href: "/uses", labelKey: "uses" },
+  ],
 } as const;
 ```
 
@@ -251,7 +258,8 @@ export const siteConfig = {
 **Structure:**
 ```
 content/
-└── projects.ts       # Projects: copy, screenshots, and links
+├── projects.ts       # Projects: copy, screenshots, and links
+└── uses.ts           # Uses page sections and items
 ```
 
 **Why this design:**

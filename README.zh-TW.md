@@ -34,6 +34,7 @@ npm run dev
 - **閱讀時間** — 自動計算文章閱讀時間
 - **留言** — 以 GitHub Discussions 為後端的 Giscus 留言
 - **RSS 訂閱** — 每種語言各一個 RSS 2.0 feed，頁尾有連結，每一頁都能自動探索
+- **工具與設備頁** — `/uses` 頁面列出我使用的軟硬體，以及打造這個網站的技術
 - **作品集** — 首頁的作品區塊，每個作品都有自己的頁面，介紹功能重點、技術決策與已知限制
 
 ---
@@ -76,6 +77,7 @@ blog/
 │   │   │   │   ├── about/            # 關於頁面
 │   │   │   │   ├── articles/         # 文章列表與詳情
 │   │   │   │   ├── projects/[slug]/  # 作品頁面
+│   │   │   │   ├── uses/             # 工具與設備頁面
 │   │   │   │   ├── layout.tsx        # 網站佈局
 │   │   │   │   └── page.tsx          # 首頁
 │   │   │   ├── feed.xml/             # 其他語言的 RSS feed (/en/feed.xml)
@@ -100,7 +102,7 @@ blog/
 │   │   │   ├── main-nav.tsx          # 主導覽列
 │   │   │   ├── mobile-menu.tsx       # 行動版選單
 │   │   │   ├── search-modal.tsx      # 搜尋視窗
-│   │   │   ├── site-footer.tsx       # 網站頁尾 (聯絡連結、RSS、版權)
+│   │   │   ├── site-footer.tsx       # 網站頁尾 (次要頁面、聯絡連結、RSS、版權)
 │   │   │   └── site-title.tsx        # 網站標題
 │   │   ├── projects/                 # 作品相關元件
 │   │   │   ├── project-card.tsx      # 首頁的作品卡片
@@ -108,13 +110,15 @@ blog/
 │   │   ├── json-ld.tsx               # JSON-LD 結構化資料
 │   │   ├── labeled-list.tsx          # 標題與內容並排的列表
 │   │   ├── locale-switcher.tsx       # 語言切換器
+│   │   ├── page-hero.tsx             # 頁面標題與副標
 │   │   └── theme-toggle.tsx          # 主題切換器
 │   ├── config/                       # 設定檔
 │   │   ├── profile.ts                # 作者身分、名稱變體與聯絡方式
-│   │   ├── site.ts                   # 網站設定 (導覽項目等)
+│   │   ├── site.ts                   # 網站設定 (頁首與頁尾導覽項目)
 │   │   └── theme.ts                  # 主題設定
 │   ├── content/                      # 中英並列的型別化頁面內容
-│   │   └── projects.ts               # 作品與作品頁內容
+│   │   ├── projects.ts               # 作品與作品頁內容
+│   │   └── uses.ts                   # 工具與設備頁內容
 │   ├── i18n/                         # 國際化設定
 │   │   ├── navigation.ts             # i18n 導覽工具
 │   │   ├── request.ts                # 請求層級 i18n
@@ -186,6 +190,7 @@ messages/
 - `HomePage.*` — 首頁內容
 - `AboutPage.*` — 關於頁面內容
 - `ProjectPage.*` — 作品頁面
+- `UsesPage.*` — 工具與設備頁面
 - `ArticlesPage.*` — 文章頁面內容
 - `Search.*` — 搜尋功能
 - `CodeBlock.*` — 程式碼區塊
@@ -265,6 +270,9 @@ npm run lint
 2. 匯出文章 metadata
 3. 撰寫 MDX 內容
 4. 文章會自動出現在文章列表
+
+### 更新工具與設備頁
+編輯 `src/content/uses.ts`，每個分類列出項目名稱與中英文說明。
 
 ### 新增作品
 1. 把 WebP 格式的截圖放進 `src/assets/projects/[slug]/[locale]/`，封面命名為 `cover.webp`

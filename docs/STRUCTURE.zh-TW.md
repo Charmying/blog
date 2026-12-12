@@ -184,7 +184,8 @@ components/
 ├── article/                        # 文章相關元件
 │   ├── code-block.tsx              # 程式碼區塊
 │   ├── mdx-components.tsx          # MDX 自訂元件
-│   └── mermaid-chart.tsx           # Mermaid 圖表元件
+│   ├── mermaid-chart.tsx           # Mermaid 圖表元件
+│   └── table-of-contents.tsx       # 文章目錄
 ├── layout/                         # 佈局元件
 │   ├── main-nav.tsx                # 主導覽列
 │   ├── mobile-menu.tsx             # 行動版選單
@@ -319,6 +320,7 @@ export const routing = defineRouting({
 ```
 lib/
 ├── feed.ts                 # RSS feed 產生
+├── headings.ts             # 收集文章標題，供目錄使用
 ├── posts.ts                # 文章處理邏輯
 ├── project-share-image.ts  # 作品分享預覽圖的尺寸與網址
 └── schema.ts               # JSON-LD 結構化資料圖

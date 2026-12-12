@@ -123,6 +123,7 @@
     "articleCount": "共 {count} 篇文章",
     "readingTime": "{time} 分鐘",
     "backToArticles": "返回文章列表",
+    "tableOfContents": "目錄",
     "notFound": "文章不存在",
     "viewToggleLabel": "文章檢視模式",
     "sortLabel": "排序方式",

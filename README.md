@@ -30,6 +30,7 @@ npm run dev
 - **Responsive Design** — Layouts for desktop, tablet, and mobile devices
 - **Animations** — Transitions and interaction feedback
 - **Reading Optimization** — Typography and font system optimized for long-form reading
+- **Table of Contents** — Lists the main sections of each article, beside the text on wide screens and collapsed above it on smaller ones
 - **Search** — Instant search across articles and tags
 - **Reading Time** — Automatic article reading time calculation
 - **Comments** — Giscus comments backed by GitHub Discussions
@@ -99,7 +100,8 @@ blog/
 │   │   │   ├── code-block.tsx            # Code block component
 │   │   │   ├── comments.tsx              # Comments component
 │   │   │   ├── mdx-components.tsx        # Custom MDX components
-│   │   │   └── mermaid-chart.tsx         # Mermaid diagram component
+│   │   │   ├── mermaid-chart.tsx         # Mermaid diagram component
+│   │   │   └── table-of-contents.tsx     # Table of contents
 │   │   ├── layout/                       # Layout components
 │   │   │   ├── main-nav.tsx              # Main navigation
 │   │   │   ├── mobile-menu.tsx           # Mobile menu
@@ -129,6 +131,7 @@ blog/
 │   │   └── routing.ts                    # Routing and language config
 │   ├── lib/                              # Utility functions
 │   │   ├── feed.ts                       # RSS feed generation
+│   │   ├── headings.ts                   # Collects article headings for the table of contents
 │   │   ├── posts.ts                      # Article processing logic
 │   │   ├── project-share-image.ts        # Share image size and URL for project pages
 │   │   └── schema.ts                     # JSON-LD structured data graph

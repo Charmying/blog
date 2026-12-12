@@ -116,34 +116,34 @@ messages/
 **Structure:**
 ```
 app/
-├── [locale]/                    # Dynamic language routing
-│   ├── (site)/                  # Route group: main site pages
-│   │   ├── about/               # About page
+├── [locale]/                       # Dynamic language routing
+│   ├── (site)/                     # Route group: main site pages
+│   │   ├── about/                  # About page
 │   │   │   └── page.tsx
-│   │   ├── articles/            # Article-related pages
-│   │   │   ├── [slug]/          # Dynamic article routing
+│   │   ├── articles/               # Article-related pages
+│   │   │   ├── [slug]/             # Dynamic article routing
 │   │   │   │   └── page.tsx
-│   │   │   └── page.tsx         # Article list
-│   │   ├── projects/            # Project pages
+│   │   │   └── page.tsx            # Article list
+│   │   ├── projects/               # Project pages
 │   │   │   └── [slug]/
 │   │   │       └── page.tsx
-│   │   ├── uses/                # Uses page
+│   │   ├── uses/                   # Uses page
 │   │   │   └── page.tsx
-│   │   ├── layout.tsx           # Site layout (nav, etc.)
-│   │   └── page.tsx             # Home page
-│   ├── feed.xml/                # RSS feed for other languages (/en/feed.xml)
+│   │   ├── layout.tsx              # Site layout (nav, etc.)
+│   │   └── page.tsx                # Home page
+│   ├── feed.xml/                   # RSS feed for other languages (/en/feed.xml)
 │   │   └── route.ts
-│   └── layout.tsx               # Language-level layout (HTML, metadata, i18n provider)
-├── feed.xml/                    # RSS feed for the default language (/feed.xml)
+│   └── layout.tsx                  # Language-level layout (HTML, metadata, i18n provider)
+├── feed.xml/                       # RSS feed for the default language (/feed.xml)
 │   └── route.ts
-├── llms.txt/                    # Markdown index for LLMs
+├── llms.txt/                       # Markdown index for LLMs
 │   └── route.ts
-├── og/projects/                 # Project share images (/og/projects/en/<slug>.jpg)
+├── og/projects/                    # Project share images (/og/projects/en/<slug>.jpg)
 │   └── [locale]/[image]/route.ts
-├── globals.css                  # Global styles
-├── layout.tsx                   # Root layout (site-wide metadata)
-├── not-found.tsx                # 404 page
-└── root-document.tsx            # HTML document shell (global styles, theme script, analytics)
+├── globals.css                     # Global styles
+├── layout.tsx                      # Root layout (site-wide metadata)
+├── not-found.tsx                   # 404 page
+└── root-document.tsx               # HTML document shell (global styles, theme script, analytics)
 ```
 
 **Why this design:**
@@ -177,25 +177,25 @@ app/
 **Structure:**
 ```
 components/
-├── article/                       # Article-related components
-│   ├── code-block.tsx             # Code block
-│   ├── mdx-components.tsx         # Custom MDX components
-│   └── mermaid-chart.tsx          # Mermaid diagram component
-├── layout/                        # Layout components
-│   ├── main-nav.tsx               # Main navigation
-│   ├── mobile-menu.tsx            # Mobile menu
-│   ├── mobile-menu-context.tsx    # Menu state management
-│   ├── search-modal.tsx           # Search modal
-│   ├── site-footer.tsx            # Site footer (secondary pages, contact links, RSS, copyright)
-│   └── site-title.tsx             # Site title
-├── projects/                      # Project components
-│   ├── project-card.tsx           # Project card on the home page
-│   └── project-screenshot.tsx     # Screenshot on a neutral backdrop
-├── json-ld.tsx                    # JSON-LD structured data
-├── labeled-list.tsx               # Label-and-content rows
-├── locale-switcher.tsx            # Language switcher
-├── page-hero.tsx                  # Page title and subtitle
-└── theme-toggle.tsx               # Theme toggle
+├── article/                        # Article-related components
+│   ├── code-block.tsx              # Code block
+│   ├── mdx-components.tsx          # Custom MDX components
+│   └── mermaid-chart.tsx           # Mermaid diagram component
+├── layout/                         # Layout components
+│   ├── main-nav.tsx                # Main navigation
+│   ├── mobile-menu.tsx             # Mobile menu
+│   ├── mobile-menu-context.tsx     # Menu state management
+│   ├── search-modal.tsx            # Search modal
+│   ├── site-footer.tsx             # Site footer (secondary pages, contact links, RSS, copyright)
+│   └── site-title.tsx              # Site title
+├── projects/                       # Project components
+│   ├── project-card.tsx            # Project card on the home page
+│   └── project-screenshot.tsx      # Screenshot on a neutral backdrop
+├── json-ld.tsx                     # JSON-LD structured data
+├── labeled-list.tsx                # Label-and-content rows
+├── locale-switcher.tsx             # Language switcher
+├── page-hero.tsx                   # Page title and subtitle
+└── theme-toggle.tsx                # Theme toggle
 ```
 
 **Why this design:**

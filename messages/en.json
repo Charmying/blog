@@ -91,6 +91,12 @@
     "heroSubtitle": "What this site collects, and why",
     "lastUpdated": "Last updated: {date}"
   },
+  "NotFoundPage": {
+    "title": "Page not found",
+    "description": "The address may be wrong, or the page may have been removed.",
+    "home": "Go home",
+    "articles": "Browse articles"
+  },
   "Search": {
     "placeholder": "Search articles or tags...",
     "tags": "Tags",

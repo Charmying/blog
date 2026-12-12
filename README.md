@@ -196,6 +196,7 @@ Translation keys are grouped by page or feature:
 - `ProjectPage.*` — Project pages
 - `UsesPage.*` — Uses page
 - `PrivacyPage.*` — Privacy policy
+- `NotFoundPage.*` — 404 page
 - `ArticlesPage.*` — Articles page content
 - `Search.*` — Search functionality
 - `CodeBlock.*` — Code block

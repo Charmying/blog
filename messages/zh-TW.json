@@ -91,6 +91,12 @@
     "heroSubtitle": "這個網站收集哪些資料，用在哪裡",
     "lastUpdated": "最後更新：{date}"
   },
+  "NotFoundPage": {
+    "title": "找不到這個頁面",
+    "description": "網址可能有誤，或是這個頁面已經移除。",
+    "home": "回到首頁",
+    "articles": "瀏覽文章"
+  },
   "Search": {
     "placeholder": "搜尋文章或標籤...",
     "tags": "標籤",

@@ -32,7 +32,7 @@
 
 ## 渲染規則
 
-- **所有頁面都是預先渲染。** `src/app/[locale]/layout.tsx` 透過 `RootDocument` 設定 `<html lang>`，根 layout 只傳遞 children，所以每頁都是靜態的。根目錄的 `not-found.tsx` 為 404 回應自行渲染 `RootDocument`
+- **所有頁面都是預先渲染。** `src/app/[locale]/layout.tsx` 透過 `RootDocument` 設定 `<html lang>`，根 layout 只傳遞 children，所以每頁都是靜態的。根目錄的 `not-found.tsx` 為 404 回應自行渲染 `RootDocument`，它是包含所有語言的單一靜態頁面，由 script 依網址顯示對應的語言
 - **一個網址只對應一種語言。** `src/i18n/routing.ts` 中，`localeDetection: false` 停止依 `Accept-Language` 重新導向，讓每個爬蟲與 AI 抓取工具在同一個網址都拿到同一頁 (Google 也建議不要依語言自動導向)。`alternateLinks: false` 讓 proxy 不再自行加上依請求主機產生的 `Link` hreflang header，hreflang 只由 metadata 與 sitemap 提供，尚未翻譯的文章也不會出錯
 - **文章列表直接在 HTML 中。** `useSearchParams` 被隔離在 `<Suspense>` 內一個不渲染任何內容的元件，爬蟲能拿到每一篇文章的連結
 - **程式碼區塊在 HTML 中已跳脫** (`code-block.tsx`)，爬蟲能拿到完整的程式碼文字，上色則在瀏覽器端進行

@@ -88,6 +88,7 @@ messages/
   "ProjectPage": { ... },    // Project pages
   "UsesPage": { ... },       // Uses page
   "PrivacyPage": { ... },    // Privacy policy
+  "NotFoundPage": { ... },   // 404 page
   "ArticlesPage": { ... }    // Articles page
 }
 ```

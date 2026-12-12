@@ -69,16 +69,16 @@ type TimelineItem = {
 const timeline: TimelineItem[] = [
   {
     startDate: '2026.04',
-    endDate: 'Incumbent',
+    endDate: null,
     titleZh: '工程師',
     titleEn: 'Engineer',
     orgZh: '派遣團隊',
-    orgEn: 'Deployment Team',
+    orgEn: 'Staffing Agency',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
     skills: ['HTML5', 'CSS3', 'SCSS', 'JavaScript', 'TypeScript', 'Angular', 'React', 'Electron', 'SEO', 'Git'],
     summaryZh: '負責金融相關網站 SEO 與效能優化，包含技術分析、自動化工具開發、優化策略制定及內部 AI 系統開發。',
-    summaryEn: 'Responsible for SEO and performance optimization of financial-related websites, including technical analysis, automation tooling, optimization strategy planning, and internal AI application development.',
+    summaryEn: 'Responsible for SEO and performance optimization of financial services websites, including technical analysis, automation tooling, optimization strategy, and internal AI application development.',
     highlightsZh: [
       {
         title: '金融保險官網專案',
@@ -104,24 +104,24 @@ const timeline: TimelineItem[] = [
     ],
     highlightsEn: [
       {
-        title: 'Financial Insurance Official Website',
+        title: 'Insurance Company Website',
         items: [
-          'Led technical discussions and optimization review meetings with BU to define improvement strategies and implementation plans',
+          'Led technical discussions and optimization reviews with business units to define improvement strategies and implementation plans',
           'Conducted SEO and website performance audits using Lighthouse, Screaming Frog, and Ahrefs to diagnose issues and track improvement progress',
-          'Developed a React + Electron-based Lighthouse auditing tool that generates batch performance reports and Excel-based analysis, significantly improving reporting efficiency',
+          'Built a Lighthouse auditing tool with React and Electron that audits sites in batches and generates Excel reports, significantly speeding up reporting',
           'Defined and prioritized SEO and performance optimization initiatives based on technical impact and business value',
           'Conducted website load and performance testing using JMeter to identify bottlenecks and support optimization efforts',
           'Developed a new travel insurance application flow from scratch',
-          'Developed a new blog article management backend, including API specification design',
+          'Developed a new admin backend for blog articles, including the API specification',
           'Developed a new auto and motorcycle insurance renewal flow from scratch',
         ],
       },
       {
-        title: 'Financial Insurance Internal AI Agent Application',
+        title: 'Internal AI Agent Application for an Insurance Company',
         items: [
           'Developed and maintained internal AI applications using React, collaborating with cross-functional teams to integrate AI services and implement new features',
-          'Performed third-party dependency upgrades and security vulnerability remediation to meet information security compliance requirements',
-          'Diagnosed and resolved front-end issues to improve system performance and user experience',
+          'Upgraded third-party dependencies and fixed security vulnerabilities to meet information security requirements',
+          'Diagnosed and resolved frontend issues to improve system performance and user experience',
         ],
       },
     ],
@@ -130,14 +130,14 @@ const timeline: TimelineItem[] = [
     startDate: '2024.05',
     endDate: '2026.03',
     titleZh: 'Angular 前端工程師',
-    titleEn: 'Angular Front-end Engineer',
+    titleEn: 'Angular Frontend Engineer',
     orgZh: '金融科技公司',
     orgEn: 'FinTech Company',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
     skills: ['HTML5', 'CSS3', 'SCSS', 'Tailwind CSS', 'JavaScript', 'TypeScript', 'Angular', 'Cordova', 'App', 'Git'],
     summaryZh: "企業網路銀行 Web/App 開發",
-    summaryEn: "Developed and maintained enterprise corporate online banking web and mobile applications.",
+    summaryEn: "Developed and maintained corporate online banking web and mobile apps.",
     highlightsZh: [
       {
         title: '使用 Angular 8、Angular 11、Angular 18 與 TypeScript 開發及維護企業網路銀行 Web/App，採用 SPA 架構進行前端開發',
@@ -163,22 +163,22 @@ const timeline: TimelineItem[] = [
     ],
     highlightsEn: [
       {
-        title: 'Developed and maintained frontend features for enterprise corporate online banking web and mobile applications using Angular (v8, v11, v18) and TypeScript with a Single-Page Application (SPA) architecture',
+        title: 'Developed and maintained frontend features for corporate online banking web and mobile apps with Angular (v8, v11, v18) and TypeScript, using a single-page application (SPA) architecture',
       },
       {
         title: 'Contributed to the Corporate Online Banking Web 2.0 modernization project by migrating legacy XML-based pages to a modern Angular application',
       },
       {
-        title: 'Integrated mobile applications with backend APIs, resolved production issues, and implemented feature enhancements',
+        title: 'Integrated the mobile apps with backend APIs, resolved production issues, and shipped feature enhancements',
       },
       {
-        title: 'Modified, integrated, and tested Cordova plugins to support mobile application functionality and platform compatibility',
+        title: 'Modified, integrated, and tested Cordova plugins to support app features and platform compatibility',
       },
       {
-        title: 'Delivered technical training for customers on the corporate online banking mobile application, covering application workflows, transaction approval processes, API communication, encryption and decryption mechanisms, and operational best practices',
+        title: 'Delivered technical training to customers on the corporate online banking mobile app, covering application workflows, transaction approval processes, API communication, encryption and decryption mechanisms, and operational best practices',
       },
       {
-        title: 'Conducted internal technical knowledge sharing sessions on Angular, Cordova, software architecture, system design, production environment maintenance, daily operational checks, incident handling procedures, and real-world troubleshooting practices',
+        title: 'Led internal knowledge-sharing sessions on Angular, Cordova, software architecture, system design, production environment maintenance, daily operational checks, incident handling procedures, and real-world troubleshooting practices',
       },
       {
         title: 'Mentored new team members by setting up development environments and providing Git Flow and Angular training to accelerate onboarding and improve development efficiency',
@@ -192,7 +192,7 @@ const timeline: TimelineItem[] = [
     startDate: '2023.09',
     endDate: '2023.10',
     titleZh: 'Vue 前端工程師',
-    titleEn: 'Vue Front-end Engineer',
+    titleEn: 'Vue Frontend Engineer',
     orgZh: '企業軟體公司',
     orgEn: 'Enterprise Software Company',
     locationZh: '新竹市',
@@ -216,7 +216,7 @@ const timeline: TimelineItem[] = [
         title: 'Reviewed and refined frontend onboarding assessments to improve the quality and effectiveness of new hire evaluations',
       },
       {
-        title: 'Delivered Vue 3 training sessions, helping new team members understand application architecture, development workflows, and frontend best practice',
+        title: 'Delivered Vue 3 training sessions, helping new team members understand application architecture, development workflows, and frontend best practices',
       },
       {
         title: 'Mentored new hires by answering technical questions, troubleshooting development issues, and providing code reviews to accelerate onboarding',
@@ -227,7 +227,7 @@ const timeline: TimelineItem[] = [
     startDate: '2023.02',
     endDate: '2023.08',
     titleZh: '前端工程師',
-    titleEn: 'Front-end Engineer ',
+    titleEn: 'Frontend Engineer',
     orgZh: '數位整合公司',
     orgEn: 'Digital Integration Company',
     locationZh: '臺中市',
@@ -251,7 +251,7 @@ const timeline: TimelineItem[] = [
         title: "Selected Projects:",
         items: [
           'Manufacturing company website for the Vietnam market',
-          'Corporate website for a sanitary ware brand, including a dealer recruitment platform',
+          'Corporate website for a bathroom fixtures brand, including a dealer recruitment platform',
           'Corporate website for a leading electronic payment company, including Sustainability and Investor Relations (IR) sections',
           'Corporate website projects for multiple publicly listed companies',
         ],
@@ -262,7 +262,7 @@ const timeline: TimelineItem[] = [
     startDate: "2022.09",
     endDate: "2023.01",
     titleZh: "前端工程師就業養成班",
-    titleEn: "Front-end Engineer Job Training Program",
+    titleEn: "Frontend Engineer Training Program",
     orgZh: "緯育 TibaMe",
     orgEn: "TibaMe",
     locationZh: "桃園市中壢區",
@@ -304,22 +304,22 @@ const journey: JourneyItem[] = [
     year: '2026',
     titleZh: '實作 SEO',
     titleEn: 'Implementing SEO',
-    descZh: '因爲工作需要實作 SEO 優化，開始學習 SEO 相關知識與技術並開發自動化 Lighthouse 分析工具',
-    descEn: 'Because of work requirements, I started learning SEO-related knowledge and technologies and developed an automated Lighthouse analysis tool.',
+    descZh: '因為工作需要實作 SEO 優化，開始學習 SEO 相關知識與技術並開發自動化 Lighthouse 分析工具',
+    descEn: 'Started learning SEO for work and built an automated Lighthouse auditing tool.',
   },
   {
     year: '2026',
     titleZh: '初學 React',
     titleEn: 'Learning React',
     descZh: '因 React 為目前最熱門前端函式庫而自學',
-    descEn: 'Because React is currently the most popular frontend library, I started learning it.',
+    descEn: 'Taught myself React, the most popular frontend library today.',
   },
   {
     year: '2026',
     titleZh: '初探 NestJS',
     titleEn: 'Exploring NestJS',
     descZh: '因想做 Side Project，需要使用到資料庫，開始接觸 NestJS 後端技術',
-    descEn: 'Because I wanted to do a Side Project and needed a database, I started learning NestJS backend technology.',
+    descEn: 'Started learning NestJS to build the backend of a side project that needed a database.',
   },
 
   {
@@ -327,56 +327,56 @@ const journey: JourneyItem[] = [
     titleZh: '初學 Cordova',
     titleEn: 'Learning Cordova',
     descZh: '因工作上需要使用 Cordova 而開始接觸',
-    descEn: 'Started learning Cordova because it was needed for work',
+    descEn: 'Started learning Cordova because my work required it.',
   },
   {
     year: '2025',
     titleZh: '初探 MongoDB',
     titleEn: 'Exploring MongoDB',
     descZh: '因想做 Side Project，需要使用到資料庫，MongoDB 能符合免費的需求而開始學習',
-    descEn: 'Because I wanted to do a Side Project and needed a database, I started learning MongoDB since it meets the free requirements.',
+    descEn: 'Started learning MongoDB because a side project needed a database and MongoDB has a free tier.',
   },
   {
     year: '2025',
     titleZh: '初探 Express.js',
     titleEn: 'Exploring Express.js',
     descZh: '因想做 Side Project，需要使用到資料庫，開始接觸 Node.js 後端技術',
-    descEn: 'Because I wanted to do a Side Project and needed a database, I started learning Node.js backend technology.',
+    descEn: 'Started learning backend development with Node.js for a side project that needed a database.',
   },
   {
     year: '2024',
     titleZh: '學習 Angular',
     titleEn: 'Learning Angular',
     descZh: '因工作使用的是 Angular 而開始學習',
-    descEn: 'Started learning Angular because it is used in my work'
+    descEn: 'Started learning Angular because my job used it.'
   },
   {
     year: '2024',
     titleZh: '學習 TypeScript',
     titleEn: 'Learning TypeScript',
     descZh: '工作使用的是 Angular，因 Angular 2 使用 TypeScript 而先學習',
-    descEn: 'Working with Angular, and since Angular 2 uses TypeScript, I started learning TypeScript first.'
+    descEn: 'My job used Angular, which has been built on TypeScript since Angular 2, so I learned TypeScript first.'
   },
   {
     year: '2023',
     titleZh: '學習 Vue 3 Composition API',
     titleEn: 'Learning Vue 3 Composition API',
-    descZh: '在緯育 TibaMe 中學習的是 Vue 2 Option API，結訓後自主學習 Vue 3 Composition API',
-    descEn: 'Learned Vue 2 Option API at TibaMe, then self-studied Vue 3 Composition API after graduation.'
+    descZh: '在緯育 TibaMe 中學習的是 Vue 2 Options API，結訓後自主學習 Vue 3 Composition API',
+    descEn: 'Learned the Vue 2 Options API at TibaMe, then taught myself the Vue 3 Composition API after the program.'
   },
   {
     year: "2022",
     titleZh: "開始前端之旅",
-    titleEn: "Began the frontend journey",
+    titleEn: "Started my frontend journey",
     descZh: "從零開始自學 HTML、CSS、JavaScript，然後參加前端工程師就業養成班",
-    descEn: "Self-taught HTML, CSS, JavaScript from scratch, then joined a Front-end engineer job training program",
+    descEn: "Taught myself HTML, CSS, and JavaScript from scratch, then joined a frontend engineer training program.",
   },
   {
     year: "2022",
     titleZh: "第一次接觸程式",
     titleEn: "First exposure to programming",
     descZh: "在 YouTube 上看到 Python 教學影片後產生興趣，開始自學程式",
-    descEn: "Got interested after watching Python tutorials on YouTube, started self-learning programming",
+    descEn: "Got hooked after watching Python tutorials on YouTube and started teaching myself to code.",
   },
 ];
 
@@ -423,7 +423,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             {/* Profile header */}
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden shrink-0 bg-(--button-bg)">
-                <Image src="/Charmy.png" alt={t("name")} width={128} height={128} className="w-full h-full object-cover" priority />
+                <Image src="/Charmy.png" alt={t("name")} width={128} height={128} className="w-full h-full object-cover" preload />
               </div>
               <div className="flex-1 text-center sm:text-left">
                 <h2 className="text-2xl sm:text-3xl font-bold mb-1">

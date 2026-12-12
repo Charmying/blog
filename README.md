@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](./README.zh-TW.md)
 
-A modern personal tech blog platform built with Next.js 16+ and React 19, featuring multilingual support and dark mode, focused on delivering an elegant reading experience and efficient content management.
+The source code of Charmy's Lab, a personal tech blog built with Next.js 16 and React 19. It comes in Traditional Chinese and English, with light and dark themes.
 
 ---
 
@@ -18,40 +18,41 @@ npm run dev
 ## ✨ Core Features
 
 ### Technical Highlights
-- **Next.js 16+ App Router** — Latest App Router architecture with React Server Components
-- **React 19 Compiler** — Automatic performance optimization with React Compiler
-- **MDX Content System** — File-based MDX article management with rich interactive components
-- **Multilingual Support** — Complete i18n implementation (Traditional Chinese / English)
-- **Dark Mode** — Carefully designed light/dark theme switching system
-- **Syntax Highlighting** — Professional code display with highlight.js integration
+- **Next.js 16+ App Router** — App Router architecture with React Server Components
+- **React Compiler** — Memoizes components automatically
+- **MDX Content System** — File-based MDX articles that can embed React components
+- **Multilingual Support** — i18n for Traditional Chinese and English
+- **Dark Mode** — Switch between light and dark themes
+- **Syntax Highlighting** — Code highlighting with highlight.js
 - **Mermaid Diagrams** — Flowcharts and diagrams rendered directly in articles, with automatic light/dark theme switching
 
 ### User Experience
-- **Responsive Design** — Full support for desktop, tablet, and mobile devices
-- **Smooth Animations** — Refined transitions and interactive feedback
+- **Responsive Design** — Layouts for desktop, tablet, and mobile devices
+- **Animations** — Transitions and interaction feedback
 - **Reading Optimization** — Typography and font system optimized for long-form reading
-- **Search Functionality** — Real-time article and tag search
+- **Search** — Instant search across articles and tags
 - **Reading Time** — Automatic article reading time calculation
-- **Comments System** — Giscus-powered comments based on GitHub Discussions
+- **Comments** — Giscus comments backed by GitHub Discussions
 - **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
+- **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
 
 ## 🏗️ Architecture Highlights
 
-### Modern Next.js Patterns
-- **App Router** — File system-based routing and layouts
-- **Server Components** — Default use of RSC for improved performance
-- **Route Groups** — Organized route structure using `(site)`
-- **Dynamic Routes** — Dynamic language routing `[locale]`
+### Next.js Patterns
+- **App Router** — File-system-based routing and layouts
+- **Server Components** — Pages render as React Server Components by default
+- **Route Groups** — The `(site)` group shares one layout across pages
+- **Dynamic Routes** — A `[locale]` segment for language routing
 - **Metadata API** — SEO-friendly metadata management
 
 ### Content Management System
-- **File-based CMS** — MDX files as direct content source
+- **File-based CMS** — MDX files are the content source
 - **Metadata Extraction** — Automatic article metadata parsing
-- **Multilingual Content** — Language-separated article directory structure
+- **Multilingual Content** — One article directory per language
 - **Tag System** — Automatic tag aggregation and categorization
-- **Reading Time Calculation** — Smart calculation for mixed Chinese/English content
+- **Reading Time Calculation** — Counts English words and Chinese characters separately, plus time for code blocks
 
 ---
 
@@ -63,7 +64,7 @@ blog/
 │   ├── STRUCTURE.md                  # Architecture and design decisions
 │   ├── DEPENDENCIES.md               # Package list and selection rationale
 │   ├── DEVELOPMENT.md                # Development environment and guidelines
-│   └── SEO.md                        # SEO, AEO and GEO implementation
+│   └── SEO.md                        # SEO, AEO, and GEO implementation
 ├── messages/                         # i18n translation files
 │   ├── en.json                       # English translations
 │   └── zh-TW.json                    # Traditional Chinese translations
@@ -74,16 +75,21 @@ blog/
 │   │   │   ├── (site)/               # Main site pages group
 │   │   │   │   ├── about/            # About page
 │   │   │   │   ├── articles/         # Article list and details
+│   │   │   │   ├── projects/[slug]/  # Project pages
 │   │   │   │   ├── layout.tsx        # Site layout
 │   │   │   │   └── page.tsx          # Home page
 │   │   │   ├── feed.xml/             # RSS feed for other languages (/en/feed.xml)
 │   │   │   └── layout.tsx            # Language-level layout
 │   │   ├── feed.xml/                 # RSS feed for the default language (/feed.xml)
 │   │   ├── llms.txt/                 # Markdown index for LLMs
+│   │   ├── og/projects/              # Share images for project pages
 │   │   ├── globals.css               # Global styles and design tokens
 │   │   ├── layout.tsx                # Root layout
 │   │   ├── not-found.tsx             # 404 page
 │   │   └── root-document.tsx         # HTML document shell (global styles, theme script, analytics)
+│   ├── assets/                       # Images bundled with the site
+│   │   ├── images/                   # Article images, served at /images
+│   │   └── projects/                 # Project screenshots, one folder per locale
 │   ├── components/                   # React components
 │   │   ├── article/                  # Article-related components
 │   │   │   ├── code-block.tsx        # Code block component
@@ -96,13 +102,19 @@ blog/
 │   │   │   ├── search-modal.tsx      # Search modal
 │   │   │   ├── site-footer.tsx       # Site footer (contact links, RSS, copyright)
 │   │   │   └── site-title.tsx        # Site title
+│   │   ├── projects/                 # Project components
+│   │   │   ├── project-card.tsx      # Project card on the home page
+│   │   │   └── project-screenshot.tsx # Screenshot on a neutral backdrop
 │   │   ├── json-ld.tsx               # JSON-LD structured data
+│   │   ├── labeled-list.tsx          # Label-and-content rows
 │   │   ├── locale-switcher.tsx       # Language switcher
 │   │   └── theme-toggle.tsx          # Theme toggle
 │   ├── config/                       # Configuration files
-│   │   ├── profile.ts                # Author identity, name variants and contact links
+│   │   ├── profile.ts                # Author identity, name variants, and contact links
 │   │   ├── site.ts                   # Site config (nav items, etc.)
 │   │   └── theme.ts                  # Theme configuration
+│   ├── content/                      # Typed page content in both languages
+│   │   └── projects.ts               # Projects and their pages
 │   ├── i18n/                         # Internationalization setup
 │   │   ├── navigation.ts             # i18n navigation utilities
 │   │   ├── request.ts                # Request-level i18n
@@ -110,11 +122,11 @@ blog/
 │   ├── lib/                          # Utility functions
 │   │   ├── feed.ts                   # RSS feed generation
 │   │   ├── posts.ts                  # Article processing logic
+│   │   ├── project-share-image.ts    # Share image size and URL for project pages
 │   │   └── schema.ts                 # JSON-LD structured data graph
-│   ├── posts/                        # MDX article content
-│   │   ├── en/                       # English articles
-│   │   └── zh-TW/                    # Traditional Chinese articles
-│   └── types/                        # TypeScript type definitions
+│   └── posts/                        # MDX article content
+│       ├── en/                       # English articles
+│       └── zh-TW/                    # Traditional Chinese articles
 ├── .gitignore                        # Git ignore list
 ├── eslint.config.mjs                 # ESLint configuration
 ├── next.config.ts                    # Next.js configuration
@@ -138,13 +150,13 @@ The project uses a CSS variable-driven semantic color system defined in `src/app
 - **Shadow Tokens** — Shadow levels (shadow-sm, shadow, shadow-lg)
 
 ### Theme Implementation
-- **Light/Dark Themes** — Complete light/dark theme support
-- **Instant Switching** — Flicker-free theme switching experience
+- **Light and Dark Themes** — Supports both light and dark themes
+- **No Flicker** — The saved theme is applied before the page paints
 - **Persistence** — User preference stored in localStorage
 - **CSS Variables** — All theme values driven by CSS custom properties
 
 ### Styling Architecture
-- **Tailwind CSS v4** — Latest Tailwind v4 with `@theme` syntax
+- **Tailwind CSS v4** — Tailwind v4 with `@theme` syntax
 - **Fluid Typography** — Responsive fonts using clamp()
 - **Custom Breakpoints** — Custom breakpoint system (xs, sm, md, lg, xl, 2xl)
 - **Design Tokens** — Unified design token management
@@ -154,10 +166,10 @@ The project uses a CSS variable-driven semantic color system defined in `src/app
 ## 🌍 Internationalization (i18n)
 
 ### Translation System
-- **next-intl** — Complete i18n solution based on next-intl
+- **next-intl** — i18n built on next-intl
 - **Structured Keys** — Semantic translation key organization
-- **Language Persistence** — User language preference automatically saved
-- **Fallback Support** — Graceful default language fallback
+- **URL-based Locale** — Traditional Chinese at the root, English under `/en`
+- **Fallback** — Unknown locales fall back to Traditional Chinese
 
 ### Translation Resources
 ```
@@ -167,23 +179,24 @@ messages/
 ```
 
 ### Key Organization Structure
-Translation keys follow a structured pattern:
+Translation keys are grouped by page or feature:
 - `Site.*` — Site-level information (title, description)
 - `Nav.*` — Navigation items
 - `Footer.*` — Site footer
 - `HomePage.*` — Home page content
 - `AboutPage.*` — About page content
+- `ProjectPage.*` — Project pages
 - `ArticlesPage.*` — Articles page content
 - `Search.*` — Search functionality
 - `CodeBlock.*` — Code block
 
 ### Usage Examples
 ```typescript
-// In Server Component
+// In a Server Component
 import { getTranslations } from 'next-intl/server';
 const t = await getTranslations('HomePage');
 
-// In Client Component
+// In a Client Component
 import { useTranslations } from 'next-intl';
 const t = useTranslations('Nav');
 ```
@@ -218,8 +231,8 @@ src/posts/
 ```
 
 ### Content Features
-- **Automatic Metadata Extraction** — Parse metadata from MDX files
-- **Reading Time Calculation** — Smart calculation for mixed content
+- **Automatic Metadata Extraction** — Parses metadata from MDX files
+- **Reading Time Calculation** — Counts English words and Chinese characters separately, plus time for code blocks
 - **Tag Aggregation** — Automatic collection and categorization of all tags
 - **Date Sorting** — Articles automatically sorted by date
 - **Syntax Highlighting** — Automatic code block highlighting
@@ -234,13 +247,13 @@ src/posts/
 # Install dependencies
 npm install
 
-# Start development server
+# Start the development server
 npm run dev
 
 # Build for production
 npm run build
 
-# Start production server
+# Start the production server
 npm start
 
 # Run ESLint
@@ -249,30 +262,35 @@ npm run lint
 
 ### Adding Articles
 1. Create a new `.mdx` file in `src/posts/[locale]/`
-2. Add metadata export
+2. Export the article metadata
 3. Write MDX content
-4. Article will automatically appear in the article list
+4. The article appears in the article list automatically
+
+### Adding a Project
+1. Put the screenshots in `src/assets/projects/[slug]/[locale]/` as WebP, with the cover named `cover.webp`
+2. Add an entry to `src/content/projects.ts`, importing the screenshots for both languages
+3. The home page section, the project page and its share image, the sitemap, and `llms.txt` pick it up automatically
 
 ### Adding Translations
 1. Add new translation keys in `messages/[locale].json`
 2. Use `useTranslations()` or `getTranslations()` in components
-3. Translations will automatically display based on current language
+3. Each page shows the translation for the current language
 
 ---
 
 ## 🎯 Performance Optimization
 
 ### Build Optimization
-- **React Compiler** — Automatic React component performance optimization
-- **Tree Shaking** — Remove unused code
+- **React Compiler** — Automatic memoization of React components
+- **Tree Shaking** — Unused code is removed from bundles
 - **Code Splitting** — Route-level code splitting
-- **Image Optimization** — Next.js automatic image optimization
+- **Image Optimization** — Images are optimized by `next/image`
 
 ### Runtime Performance
-- **Server Components** — Default use of RSC to reduce client-side JS
-- **Static Generation** — Article pages statically generated
-- **Font Optimization** — System fonts prioritized, no external font loading
-- **CSS-in-CSS** — Native CSS variables, no runtime overhead
+- **Server Components** — Server Components by default keep client-side JS small
+- **Static Generation** — Article pages are generated at build time
+- **Font Optimization** — System fonts only, so there are no web fonts to download
+- **Native CSS** — Theme values live in CSS variables, with no CSS-in-JS runtime
 
 ---
 
@@ -289,10 +307,10 @@ npm run lint
 ```
 
 ### Device Support
-- **Mobile Devices** — Optimized touch experience and mobile menu
+- **Mobile Devices** — Touch-friendly layout and a mobile menu
 - **Tablet Support** — Adapted for medium screen sizes
 - **Desktop Experience** — Full-featured desktop interface
-- **Cross-browser** — Modern browser support
+- **Cross-browser** — Current versions of major browsers
 
 ---
 
@@ -302,7 +320,7 @@ npm run lint
 - [**Architecture Guide**](./docs/STRUCTURE.md) — Folder structure and design decisions
 - [**Dependencies Reference**](./docs/DEPENDENCIES.md) — Package descriptions and selection rationale
 - [**Development Guide**](./docs/DEVELOPMENT.md) — Environment setup and development guidelines
-- [**SEO Guide**](./docs/SEO.md) — SEO, AEO and GEO implementation
+- [**SEO Guide**](./docs/SEO.md) — SEO, AEO, and GEO implementation
 
 ### Technical Documentation
 - [Next.js Documentation](https://nextjs.org/docs)
@@ -322,4 +340,4 @@ npm run lint
 - ✅ Dark mode
 - ✅ MDX content system
 - ✅ Comments system (Giscus)
-- 🚧 Continuous optimization and new features
+- 🚧 Ongoing improvements and new features

@@ -1,5 +1,6 @@
 import type { Locale } from "@/i18n/routing";
 import { profile } from "@/config/profile";
+import { projects } from "@/content/projects";
 import { getAllPosts } from "@/lib/posts";
 import { getCanonicalUrl, getFeedUrl, getSEOConfig } from "@/lib/seo";
 
@@ -23,6 +24,13 @@ export function GET() {
     "",
     `- [About ${profile.fullName}](${getCanonicalUrl("/about", "en")})`,
     `- [關於${profile.fullNameZh}](${getCanonicalUrl("/about", "zh-TW")})`,
+    "",
+    "## Projects",
+    "",
+    ...projects.flatMap((project) => [
+      `- [${project.name.en}](${getCanonicalUrl(`/projects/${project.slug}`, "en")}): ${project.tagline.en}`,
+      `- [${project.name["zh-TW"]}](${getCanonicalUrl(`/projects/${project.slug}`, "zh-TW")}): ${project.tagline["zh-TW"]}`,
+    ]),
     "",
     "## Articles (English)",
     "",

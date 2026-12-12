@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](./SEO.zh-TW.md)
 
-How the blog is made discoverable by search engines (SEO), answer engines (AEO) and AI crawlers (GEO). Everything is generated at build time. The layout and displayed content are unchanged, except that the article list is rendered on the server instead of showing a loading skeleton first, and the English About page shows the full name "Charmy Tseng".
+How the blog is made discoverable by search engines (SEO), answer engines (AEO), and AI crawlers (GEO). Everything is generated at build time.
 
 ---
 
@@ -22,10 +22,11 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO) 
 | Concern | Where |
 |---|---|
 | Title, description, canonical, hreflang, Open Graph, Twitter, RSS autodiscovery | `generatePageMetadata()` in `src/lib/seo.ts`. Every page calls it, because Next.js replaces (not merges) `alternates` and `openGraph` from parent layouts |
-| Structured data (JSON-LD) | `generateSchemaGraph()` in `src/lib/schema.ts`, rendered by `<JsonLd />`. One `@graph` per page: Person → WebSite → page → BreadcrumbList → BlogPosting, linked by stable `@id`s |
+| Structured data (JSON-LD) | `generateSchemaGraph()` in `src/lib/schema.ts`, rendered by `<JsonLd />`. One `@graph` per page: Person → WebSite → page → BreadcrumbList → BlogPosting on articles or SoftwareSourceCode on project pages, linked by stable `@id`s |
 | Author identity and name variants | `src/config/profile.ts` |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/llms.txt/route.ts` |
 | `feed.xml` (RSS 2.0, one per language) | `src/lib/feed.ts`, served at `/feed.xml` by `src/app/feed.xml/route.ts` and at `/en/feed.xml` by `src/app/[locale]/feed.xml/route.ts`. Linked from the site footer |
+| Project share images | `src/app/og/projects/[locale]/[image]/route.ts` renders each project's `cover.webp` as a 1200×630 JPEG at build time, because some crawlers skip WebP |
 
 ---
 
@@ -41,8 +42,9 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO) 
 
 ## Authoring Rules
 
-- A new article needs nothing besides its frontmatter. Metadata, JSON-LD, sitemap, RSS and `llms.txt` are derived from `title`, `excerpt`, `date` and `tags`
+- A new article needs nothing besides its frontmatter. Metadata, JSON-LD, the sitemap, RSS, and `llms.txt` are derived from `title`, `excerpt`, `date`, and `tags`
 - `excerpt` becomes the meta description and the Open Graph description. Make the first sentence stand on its own
+- Project pages use their cover screenshot as the Open Graph image. Every other page uses `public/og-image.png`
 - Link to other articles with `[text](/articles/<slug>)`. The link keeps the reader's language, so the target article must exist in both languages
 
 ---
@@ -51,7 +53,7 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO) 
 
 | Variable | Purpose |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | Production origin used for canonical, hreflang, sitemap and JSON-LD. No trailing slash. Defaults to `https://charmying-blog.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | Production origin used for canonical URLs, hreflang, the sitemap, and JSON-LD. No trailing slash. Defaults to `https://charmying-blog.vercel.app` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Google Search Console verification meta tag |
 | `NEXT_PUBLIC_TWITTER_HANDLE` | `twitter:creator` |
 | `NEXT_PUBLIC_GITHUB_URL` | Person `sameAs` |

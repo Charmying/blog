@@ -20,17 +20,18 @@
 
 ```
 blog/
-├── docs/                  # 專案文檔
+├── docs/                  # 專案文件
 ├── messages/              # i18n 翻譯檔案
 ├── public/                # 靜態資源
 ├── src/                   # 原始碼
 │   ├── app/               # Next.js App Router
+│   ├── assets/            # 隨網站打包的圖片
 │   ├── components/        # React 元件
 │   ├── config/            # 設定檔
+│   ├── content/           # 型別化的頁面內容
 │   ├── i18n/              # 國際化設定
 │   ├── lib/               # 工具函式
-│   ├── posts/             # MDX 文章內容
-│   └── types/             # TypeScript 型別
+│   └── posts/             # MDX 文章內容
 ├── .gitignore
 ├── eslint.config.mjs
 ├── next.config.ts
@@ -44,20 +45,20 @@ blog/
 
 ## 核心目錄說明
 
-### `/docs` — 專案文檔
+### `/docs` — 專案文件
 
 **職責：** 記錄專案的架構、依賴與開發規範
 
 **內容：**
-- `structure.md` — 架構說明與設計決策
-- `dependencies.md` — 套件清單與選擇理由
-- `development.md` — 開發環境與規範
-- `seo.md` — SEO、AEO 與 GEO 實作
+- `STRUCTURE.md` — 架構說明與設計決策
+- `DEPENDENCIES.md` — 套件清單與選擇理由
+- `DEVELOPMENT.md` — 開發環境與規範
+- `SEO.md` — SEO、AEO 與 GEO 實作
 
 **為什麼這樣設計：**
-- 將文檔與程式碼分離，保持 README 簡潔
+- 將文件與程式碼分離，保持 README 簡潔
 - 遵循「README 是入口，docs 是細節」的原則
-- 方便未來維護者快速理解專案
+- 讓新加入的開發者能快速上手
 
 ---
 
@@ -74,16 +75,17 @@ messages/
 
 **為什麼這樣設計：**
 - 放在根目錄是 next-intl 的慣例
-- JSON 格式易於編輯與版本控制
-- 按語言分檔，方便管理與擴充
+- JSON 容易編輯，也方便在版本控制中比對差異
+- 每種語言一個檔案，新增語言很容易
 
 **翻譯鍵組織：**
 ```json
 {
   "Site": { ... },           // 網站層級
-  "Nav": { ... },            // 導航
+  "Nav": { ... },            // 導覽
   "HomePage": { ... },       // 首頁
   "AboutPage": { ... },      // 關於頁面
+  "ProjectPage": { ... },    // 作品頁面
   "ArticlesPage": { ... }    // 文章頁面
 }
 ```
@@ -97,11 +99,11 @@ messages/
 **內容：**
 - 圖片 (頭像、圖示等)
 - favicon
-- 其他靜態資源
+- 其他靜態檔案
 
 **為什麼這樣設計：**
 - Next.js 會直接提供 `/public` 下的檔案
-- 不經過 webpack 處理，適合不需優化的資源
+- 不經過打包工具處理，適合不需最佳化的檔案
 - 可直接透過 `/filename` 存取
 
 ---
@@ -121,7 +123,10 @@ app/
 │   │   │   ├── [slug]/          # 動態文章路由
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx         # 文章列表
-│   │   ├── layout.tsx           # 網站佈局 (導航列等)
+│   │   ├── projects/            # 作品頁面
+│   │   │   └── [slug]/
+│   │   │       └── page.tsx
+│   │   ├── layout.tsx           # 網站佈局 (導覽列等)
 │   │   └── page.tsx             # 首頁
 │   ├── feed.xml/                # 其他語言的 RSS feed (/en/feed.xml)
 │   │   └── route.ts
@@ -130,6 +135,8 @@ app/
 │   └── route.ts
 ├── llms.txt/                    # 給 LLM 的 Markdown 索引
 │   └── route.ts
+├── og/projects/                 # 作品分享預覽圖 (/og/projects/en/<slug>.jpg)
+│   └── [locale]/[image]/route.ts
 ├── globals.css                  # 全域樣式
 ├── layout.tsx                   # 根佈局 (全站 metadata)
 ├── not-found.tsx                # 404 頁面
@@ -139,24 +146,24 @@ app/
 **為什麼這樣設計：**
 
 1. **`[locale]` 動態路由**
-    - 支援多語言路徑 (`/`, `/en`)
-    - 使用 `localePrefix: "as-needed"` 策略，預設語言不顯示前綴
+    - 支援多語言路徑 (`/`、`/en`)
+    - 使用 `localePrefix: "as-needed"`，預設語言的網址沒有前綴
 
 2. **`(site)` 路由群組**
-    - 括號表示不影響 URL 結構
-    - 將相關頁面組織在一起
-    - 共用同一個 layout (導航列、footer 等)
+    - 括號讓群組名稱不會出現在網址中
+    - 把相關頁面放在一起
+    - 共用同一個 layout (導覽列、頁尾等)
 
 3. **巢狀 layout**
     - 根 layout：全站 metadata (icons、manifest、robots)
     - 語言 layout：HTML 結構、metadata、主題 script、i18n provider
-    - 網站 layout：導航列、footer
+    - 網站 layout：導覽列、頁尾
 
 4. **檔案命名**
     - `page.tsx` — 頁面元件
     - `layout.tsx` — 佈局元件
-    - `loading.tsx` — 載入狀態 (未來可加)
-    - `error.tsx` — 錯誤處理 (未來可加)
+    - `not-found.tsx` — 404 頁面
+    - `loading.tsx` / `error.tsx` — 載入與錯誤狀態 (選用)
 
 ---
 
@@ -172,13 +179,17 @@ components/
 │   ├── mdx-components.tsx         # MDX 自訂元件
 │   └── mermaid-chart.tsx          # Mermaid 圖表元件
 ├── layout/                        # 佈局元件
-│   ├── main-nav.tsx               # 主導航列
+│   ├── main-nav.tsx               # 主導覽列
 │   ├── mobile-menu.tsx            # 行動版選單
 │   ├── mobile-menu-context.tsx    # 選單狀態管理
-│   ├── search-modal.tsx           # 搜尋彈窗
+│   ├── search-modal.tsx           # 搜尋視窗
 │   ├── site-footer.tsx            # 網站頁尾 (聯絡連結、RSS、版權)
 │   └── site-title.tsx             # 網站標題
+├── projects/                      # 作品相關元件
+│   ├── project-card.tsx           # 首頁的作品卡片
+│   └── project-screenshot.tsx     # 放在中性背景上的截圖
 ├── json-ld.tsx                    # JSON-LD 結構化資料
+├── labeled-list.tsx               # 標題與內容並排的列表
 ├── locale-switcher.tsx            # 語言切換器
 └── theme-toggle.tsx               # 主題切換器
 ```
@@ -186,18 +197,19 @@ components/
 **為什麼這樣設計：**
 
 1. **按功能分類**
-    - `article/` — 文章展示相關
-    - `layout/` — 佈局結構相關
+    - `article/` — 文章展示
+    - `layout/` — 頁面佈局
+    - `projects/` — 作品展示
     - 根層級 — 獨立功能元件
 
 2. **命名規則**
-    - 使用 kebab-case (與 Next.js 慣例一致)
-    - 檔名即元件名 (`theme-toggle.tsx` → `ThemeToggle`)
+    - 使用 kebab-case，與 Next.js 的路由檔案一致
+    - 檔名對應元件名稱 (`theme-toggle.tsx` → `ThemeToggle`)
 
 3. **元件職責**
     - 每個元件只負責一個明確的功能
     - 避免過度抽象或過度具體
-    - 優先使用 Server Component，需要互動才用 Client Component
+    - 優先使用 Server Component，需要互動時才用 Client Component
 
 ---
 
@@ -209,14 +221,14 @@ components/
 ```
 config/
 ├── profile.ts        # 作者身分、名稱變體與聯絡方式
-├── site.ts           # 網站設定 (導航項目、metadata 等)
+├── site.ts           # 網站設定 (導覽項目、metadata 等)
 └── theme.ts          # 主題設定 (storage key、預設主題)
 ```
 
 **為什麼這樣設計：**
 - 將設定與邏輯分離
 - 方便修改與維護
-- 型別安全的設定檔
+- 設定具備型別安全
 
 **範例：**
 ```typescript
@@ -232,6 +244,25 @@ export const siteConfig = {
 
 ---
 
+### `/src/content` — 頁面內容
+
+**職責：** 存放文章以外的頁面內容
+
+**結構：**
+```
+content/
+└── projects.ts       # 作品的文字、截圖與連結
+```
+
+**為什麼這樣設計：**
+- 內容與頁面元件分開，更新內容不必改動元件
+- 中英文以 `Localized` 值並排，漏掉翻譯就無法通過型別檢查
+- 結構化的短資料用有型別的模組管理，比 MDX 合適
+- 截圖以無損 WebP 從 `src/assets/projects` 靜態匯入，Next.js 能取得圖片尺寸並產生模糊預覽
+- 每個作品的 `cover.webp` 同時也是分享預覽圖的來源
+
+---
+
 ### `/src/i18n` — 國際化設定
 
 **職責：** 管理 i18n 相關的設定與工具
@@ -239,15 +270,15 @@ export const siteConfig = {
 **結構：**
 ```
 i18n/
-├── navigation.ts     # i18n 導航工具 (Link, redirect 等)
+├── navigation.ts     # i18n 導覽工具 (Link、redirect 等)
 ├── request.ts        # 請求層級 i18n 設定
 └── routing.ts        # 路由與語言設定
 ```
 
 **為什麼這樣設計：**
-- 遵循 next-intl 的最佳實踐
+- 依照 next-intl 文件建議的結構
 - 集中管理語言設定
-- 提供型別安全的導航工具
+- 提供型別安全的導覽工具
 
 **核心設定：**
 ```typescript
@@ -261,6 +292,8 @@ export const routing = defineRouting({
 });
 ```
 
+`routing.ts` 也匯出 `Localized<T>` (`Record<Locale, T>`)，讓同一段內容的兩種語言並排在一起。
+
 ---
 
 ### `/src/lib` — 工具函式
@@ -270,9 +303,10 @@ export const routing = defineRouting({
 **結構：**
 ```
 lib/
-├── feed.ts     # RSS feed 產生
-├── posts.ts    # 文章處理邏輯
-└── schema.ts   # JSON-LD 結構化資料圖
+├── feed.ts                 # RSS feed 產生
+├── posts.ts                # 文章處理邏輯
+├── project-share-image.ts  # 作品分享預覽圖的尺寸與網址
+└── schema.ts               # JSON-LD 結構化資料圖
 ```
 
 **為什麼這樣設計：**
@@ -307,12 +341,12 @@ posts/
 **為什麼這樣設計：**
 
 1. **按語言分離**
-    - 每個語言有獨立的文章目錄
+    - 每種語言都有自己的文章目錄
     - 方便管理不同語言的內容
-    - 支援語言特定的文章
+    - 支援只有特定語言版本的文章
 
 2. **檔案即路由**
-    - 檔名即文章 slug
+    - 檔名就是文章的 slug
     - `article-1.mdx` → `/articles/article-1`
 
 3. **MDX 格式**
@@ -334,37 +368,21 @@ export const metadata = {
 
 ---
 
-### `/src/types` — TypeScript 型別
-
-**職責：** 存放共用的型別定義
-
-**為什麼這樣設計：**
-- 集中管理型別定義
-- 避免重複定義
-- 提升型別安全性
-
-**使用時機：**
-- 跨多個檔案使用的型別
-- 複雜的型別定義
-- API 回應型別
-
----
-
 ## 設計決策
 
 ### 1. 為什麼使用 App Router？
 
-**決策：** 採用 Next.js 15 的 App Router
+**決策：** 採用 Next.js 的 App Router
 
 **理由：**
 - 更好的效能 (Server Components)
 - 更直觀的路由與佈局系統
 - 更好的 SEO 支援
-- 未來的主流方向
+- Next.js 未來發展的方向
 
 **權衡：**
 - 學習曲線較陡
-- 生態系統仍在成熟中
+- 部分舊套件仍以 Pages Router 為前提
 - 但長期收益大於短期成本
 
 ---
@@ -376,8 +394,8 @@ export const metadata = {
 **理由：**
 - 簡單：無需架設資料庫
 - 版本控制：內容與程式碼一起管理
-- 效能：靜態生成，無需查詢資料庫
-- 靈活：MDX 支援 React 元件
+- 效能：頁面靜態生成，不需查詢資料庫
+- 靈活：MDX 可嵌入 React 元件
 
 **適用情境：**
 - 個人部落格
@@ -386,12 +404,12 @@ export const metadata = {
 
 **不適用情境：**
 - 需要非技術人員編輯
-- 高頻率內容更新
+- 內容更新頻繁
 - 需要複雜的內容管理功能
 
 ---
 
-### 3. 為什麼使用 CSS Variables？
+### 3. 為什麼使用 CSS 變數？
 
 **決策：** 使用原生 CSS 變數實作主題系統
 
@@ -399,13 +417,13 @@ export const metadata = {
 - 無 runtime overhead
 - 瀏覽器原生支援
 - 易於維護與擴充
-- 支援即時切換
+- 主題可即時切換
 
 **替代方案：**
 - CSS-in-JS (styled-components, emotion)
-     - 缺點：runtime overhead, 增加 bundle size
+     - 缺點：有 runtime overhead，也會增加 bundle size
 - Tailwind 的 dark mode
-    - 缺點：需要重複寫 class，不夠語意化
+    - 缺點：每個顏色都要加 `dark:` 變體，class 也不夠語意化
 
 ---
 
@@ -443,9 +461,9 @@ export const metadata = {
 ```
 
 **理由：**
-- Next.js 官方慣例
+- 與網址和 npm 套件名稱的風格一致
 - 與路由檔案一致
-- 避免大小寫問題
+- 避免不同檔案系統的大小寫問題
 
 ---
 
@@ -509,7 +527,7 @@ export const metadata = {
 
 ### 1. 就近原則
 
-**原則：** 檔案應該放在最接近使用它的地方
+**原則：** 檔案盡量放在使用它的地方附近
 
 **範例：**
 ```
@@ -546,14 +564,14 @@ export const metadata = {
 
 **何時不抽象：**
 - 只用一次的邏輯
-- 過度簡單的邏輯
+- 非常簡單的邏輯
 - 抽象會降低可讀性
 
 ---
 
 ### 4. 明確的依賴關係
 
-**原則：** 依賴關係應該是單向的
+**原則：** 依賴關係只能單向
 
 **依賴層級：**
 ```
@@ -563,13 +581,13 @@ components/ (元件)
     ↓
 lib/ (工具)
     ↓
-config/ (設定)
+config/ · content/ (設定與內容)
 ```
 
 **禁止：**
 - config 依賴 components
 - lib 依賴 app
-- 循環依賴
+- 循環相依
 
 ---
 
@@ -583,6 +601,7 @@ src/
 ├── utils/        # 通用工具函式
 ├── styles/       # 共用樣式檔案
 ├── constants/    # 常數定義
+├── types/        # 共用的 TypeScript 型別
 └── api/          # API 相關邏輯
 ```
 
@@ -593,8 +612,8 @@ src/
 - 當 hooks 邏輯複雜且可重用
 
 **utils/**
-- 當有通用的工具函式 (非業務邏輯)
-- 例如：日期格式化、字串處理等
+- 當有與業務邏輯無關的通用工具函式
+- 例如：日期格式化、字串處理
 
 **styles/**
 - 當有共用的 CSS 模組
@@ -602,7 +621,10 @@ src/
 
 **constants/**
 - 當有大量的常數定義
-- 當常數需要分類管理
+- 當常數需要依類別分組管理
+
+**types/**
+- 當許多檔案共用相同的型別
 
 **api/**
 - 當需要串接後端 API
@@ -616,10 +638,10 @@ src/
 
 1. **清晰 > 完整**
     - 結構應該一目了然
-    - 不追求過度完美的分類
+    - 不必追求完美的分類
 
 2. **就近 > 集中**
-    - 檔案放在最接近使用的地方
+    - 檔案放在使用它的地方附近
     - 避免過度抽象
 
 3. **語意 > 形式**
@@ -639,7 +661,7 @@ src/
 
 ### 推翻規則的時機
 
-當你能清楚回答以下問題時，可以推翻規則：
+只有在能清楚回答以下問題時，才推翻規則：
 1. 為什麼現有結構不適合？
 2. 新結構如何解決問題？
 3. 新結構的長期維護成本如何？

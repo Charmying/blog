@@ -2,7 +2,7 @@
 
 **English** | [繁體中文](./DEVELOPMENT.zh-TW.md)
 
-This document explains the project's development environment setup, development guidelines, and common troubleshooting solutions.
+This document covers environment setup, development guidelines, and common tasks.
 
 ---
 
@@ -13,19 +13,18 @@ This document explains the project's development environment setup, development 
 - [Development Workflow](#development-workflow)
 - [Development Guidelines](#development-guidelines)
 - [Common Tasks](#common-tasks)
-- [Troubleshooting](#troubleshooting)
 - [Performance Optimization](#performance-optimization)
 
 ---
 
 ## Environment Requirements
 
-### Required Environment
+### Required Tools
 
 | Tool | Version | Description |
 |------|---------|-------------|
-| Node.js | >= 18.17.0 | JavaScript runtime |
-| npm | >= 9.0.0 | Package manager |
+| Node.js | >= 20.9.0 | JavaScript runtime |
+| npm | >= 10.0.0 | Package manager |
 | Git | >= 2.0.0 | Version control |
 
 ### Recommended Tools
@@ -38,7 +37,7 @@ This document explains the project's development environment setup, development 
 
 ---
 
-### VS Code Recommended Extensions
+### Recommended VS Code Extensions
 
 ```json
 {
@@ -56,7 +55,7 @@ This document explains the project's development environment setup, development 
 
 ## Quick Start
 
-### 1. Clone Project
+### 1. Clone the Repository
 
 ```bash
 git clone <repository-url>
@@ -72,12 +71,12 @@ npm install
 ```
 
 **Notes:**
-- Ensure Node.js version 18.17.0 or higher
-- If installation issues occur, try deleting `node_modules` and `package-lock.json` then reinstall
+- Requires Node.js 20.9.0 or later
+- If the install fails, delete `node_modules` and run `npm install` again
 
 ---
 
-### 3. Start Development Server
+### 3. Start the Development Server
 
 ```bash
 npm run dev
@@ -91,42 +90,42 @@ npm run dev
 
 ---
 
-### 4. Verify Environment
+### 4. Verify the Setup
 
-Open browser and visit `http://localhost:3000`, confirm:
-- ✅ Page displays correctly
+Open `http://localhost:3000` and check that:
+- ✅ The page renders correctly
 - ✅ Navigation works
 - ✅ Language switching works
 - ✅ Theme switching works
-- ✅ Article list displays correctly
+- ✅ The article list renders correctly
 
 ---
 
 ## Development Workflow
 
-### Daily Development Flow
+### Daily Workflow
 
 ```bash
-# 1. Update code
-git pull origin main
+# 1. Pull the latest changes
+git pull origin master
 
 # 2. Install new dependencies (if any)
 npm install
 
-# 3. Start development server
+# 3. Start the development server
 npm run dev
 
-# 4. Develop features...
+# 4. Make your changes...
 
 # 5. Check code quality
 npm run lint
 
-# 6. Test build
+# 6. Make sure the build passes
 npm run build
 
 # 7. Commit changes
 git add .
-git commit -m "feature: add new feature"
+git commit -m "feat: add new feature"
 git push
 ```
 
@@ -136,9 +135,9 @@ git push
 
 | Command | Description |
 |---------|-------------|
-| `npm run dev` | Start development server (port 3000) |
+| `npm run dev` | Start the development server (port 3000) |
 | `npm run build` | Build for production |
-| `npm start` | Start production server |
+| `npm start` | Start the production server |
 | `npm run lint` | Run ESLint checks |
 
 ---
@@ -147,29 +146,29 @@ git push
 
 **Branch strategy:**
 ```
-main                  # Main branch, always deployable
-    ├─ feature/xxx    # New feature development
+master                # Always deployable
+    ├─ feature/xxx    # New features
     ├─ fix/xxx        # Bug fixes
     └─ docs/xxx       # Documentation updates
 ```
 
 **Development flow:**
 ```bash
-# 1. Create new branch
+# 1. Create a branch
 git checkout -b feature/new-feature
 
 # 2. Develop and commit
 git add .
-git commit -m "feature: add new feature"
+git commit -m "feat: add new feature"
 
-# 3. Push branch
+# 3. Push the branch
 git push origin feature/new-feature
 
-# 4. Merge back to main (locally or via PR)
-git checkout main
+# 4. Merge into master (locally or through a PR)
+git checkout master
 git merge feature/new-feature
 
-# 5. Delete branch
+# 5. Delete the branch
 git branch -d feature/new-feature
 ```
 
@@ -182,8 +181,9 @@ git branch -d feature/new-feature
 **Format:** `<type>: <description>`
 
 **Type categories:**
-- `feature` — New feature
+- `feat` — New feature
 - `fix` — Bug fix
+- `content` — New or updated article
 - `docs` — Documentation update
 - `refactor` — Code refactoring
 - `style` — Code formatting
@@ -191,8 +191,9 @@ git branch -d feature/new-feature
 
 **Examples:**
 ```bash
-✅ feature: add search functionality
+✅ feat: add search
 ✅ fix: resolve mobile menu issue
+✅ content: add binary search
 ✅ docs: update README
 ✅ refactor: simplify post parsing logic
 ✅ chore: update dependencies
@@ -228,8 +229,8 @@ const { title, date } = metadata;
 const userName = user?.profile?.name;
 
 // ❌ Avoid any
-const data: any = {};     // Bad
-const data: User = {};    // Good
+const data: any = await res.json();     // Bad
+const data: User = await res.json();    // Good
 ```
 
 ---
@@ -257,7 +258,8 @@ export function ServerComponent() {
   return <div>Server Component</div>;
 }
 
-// ✅ Use Client Component when interaction needed
+// ✅ Use a Client Component only when it needs interactivity
+// ("use client" goes at the top of its own file)
 "use client";
 
 export function ClientComponent() {
@@ -274,12 +276,12 @@ export function ClientComponent() {
 <div className="flex items-center gap-4 p-4">
 
 // ✅ Use CSS variables
-<div style={{ color: "var(--foreground)" }}>
+<div className="text-(--secondary)">
 
 // ✅ Responsive design
 <div className="text-sm md:text-base lg:text-lg">
 
-// ❌ Avoid inline styles (unless dynamic values)
+// ❌ Avoid inline styles (except for dynamic values)
 <div style={{ color: "black" }}>     // Bad
 <div className="text-foreground">    // Good
 ```
@@ -382,7 +384,7 @@ export function getPostBySlug(slug: string): PostMetadata {
 
 ❌ const user_name = "Charmy";
 ❌ const PostList = [];
-❌ const loading = false;    // Boolean should start with is/has
+❌ const loading = false;    // Booleans should start with is/has
 ```
 
 **Constant naming:**
@@ -400,9 +402,9 @@ export function getPostBySlug(slug: string): PostMetadata {
 
 ### Adding Articles
 
-**1. Create MDX file**
+**1. Create the MDX file**
 
-Create new file in `src/posts/[locale]/`:
+Create a new file in `src/posts/[locale]/`:
 
 ```bash
 # Traditional Chinese article
@@ -412,9 +414,9 @@ src/posts/zh-TW/my-new-article.mdx
 src/posts/en/my-new-article.mdx
 ```
 
-**2. Write article content**
+**2. Write the article**
 
-```mdx
+````mdx
 export const metadata = {
   title: "My New Article",
   date: "2026-03-01",
@@ -443,20 +445,20 @@ graph LR
     Client --> Server
     Server --> Database
 ```
-```
+````
 
-**3. Verify article**
+**3. Check the article**
 
-- Start development server
-- Visit `/articles`
-- Confirm article appears in list
-- Click article to confirm content displays correctly
+- Start the development server
+- Open `/articles`
+- Confirm the article appears in the list
+- Open the article and check that it renders correctly
 
 ---
 
 ### Adding Translations
 
-**1. Add new keys in translation files**
+**1. Add the keys to both translation files**
 
 ```json
 // messages/zh-TW.json
@@ -476,10 +478,10 @@ graph LR
 }
 ```
 
-**2. Use in components**
+**2. Use them in components**
 
 ```typescript
-// Server Component
+// page.tsx (Server Component)
 import { getTranslations } from 'next-intl/server';
 
 export default async function Page() {
@@ -493,7 +495,7 @@ export default async function Page() {
   );
 }
 
-// Client Component
+// client-component.tsx (Client Component)
 "use client";
 
 import { useTranslations } from 'next-intl';
@@ -514,31 +516,34 @@ export function ClientComponent() {
 
 ### Adding Pages
 
-**1. Create page file**
+**1. Create the page file**
 
 ```bash
-# Create new page under (site) group
+# Create the page under the (site) group
 src/app/[locale]/(site)/new-page/page.tsx
 ```
 
-**2. Implement page component**
+**2. Implement the page component**
 
 ```typescript
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 
-export default async function NewPage() {
+export default async function NewPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations('NewPage');
 
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-4xl font-bold">{t('title')}</h1>
-      <p className="mt-4 text-secondary">{t('description')}</p>
+      <p className="mt-4 text-(--secondary)">{t('description')}</p>
     </div>
   );
 }
 
 // Metadata
-export async function generateMetadata({ params: { locale } }) {
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'NewPage' });
 
   return {
@@ -566,17 +571,17 @@ export const siteConfig = {
 
 ### Adding Components
 
-**1. Create component file**
+**1. Create the component file**
 
 ```bash
-# Create in appropriate directory
+# Put it in the right directory
 src/components/my-component.tsx
 ```
 
-**2. Implement component**
+**2. Implement the component**
 
 ```typescript
-// Add "use client" if interaction needed
+// Add "use client" only if the component needs interactivity
 "use client";
 
 import { useState } from "react";
@@ -600,7 +605,7 @@ export function MyComponent({ title, onAction }: MyComponentProps) {
 }
 ```
 
-**3. Use in pages**
+**3. Use it in a page**
 
 ```typescript
 import { MyComponent } from "@/components/my-component";
@@ -640,7 +645,7 @@ Edit `src/app/globals.css`:
 
 **2. Tailwind configuration**
 
-Edit `@theme` block in `src/app/globals.css`:
+Edit the `@theme` block in `src/app/globals.css`:
 
 ```css
 @theme {
@@ -648,18 +653,18 @@ Edit `@theme` block in `src/app/globals.css`:
   --breakpoint-3xl: 120rem;
 
   /* Add custom container */
-  --container-3xl: 100rem;
+  --container-8xl: 100rem;
 }
 ```
 
 **3. Component styles**
 
-Prefer Tailwind, use CSS variables when needed:
+Prefer Tailwind classes, and use CSS variables when needed:
 
 ```tsx
-<div className="p-4 bg-card-bg hover:bg-card-hover">
+<div className="p-4 bg-(--card-bg) border border-(--border)">
   <h2 className="text-2xl font-bold text-foreground">Title</h2>
-  <p className="text-secondary">Description</p>
+  <p className="text-(--secondary)">Description</p>
 </div>
 ```
 
@@ -667,36 +672,34 @@ Prefer Tailwind, use CSS variables when needed:
 
 ## Performance Optimization
 
-### Development Optimization
+### During Development
 
-**1. Use Fast Refresh**
-- Auto-update when modifying components
-- Preserve component state
-- Avoid full page reload
+**1. Fast Refresh**
+- Component edits show up immediately
+- Component state is preserved
+- No full page reload
 
-**2. Reduce unnecessary re-renders**
+**2. Let React Compiler handle memoization**
 ```typescript
-// ✅ Use React.memo (if needed)
-export const MyComponent = React.memo(function MyComponent({ data }) {
-  return <div>{data}</div>;
-});
+// ✅ Write plain components; React Compiler memoizes them at build time
+export function PostList({ posts }: { posts: Post[] }) {
+  return <ul>{posts.map((post) => <li key={post.slug}>{post.title}</li>)}</ul>;
+}
 
-// ✅ Use useCallback (if needed)
-const handleClick = useCallback(() => {
-  console.log('clicked');
-}, []);
+// ❌ No need for manual React.memo, useMemo or useCallback
+const handleClick = useCallback(() => setOpen(true), []);
 ```
 
 **3. Optimize imports**
 ```typescript
-// ❌ Import entire package
+// ❌ Import the whole package
 import _ from 'lodash';
 
-// ✅ Import only needed functions
-import { debounce } from 'lodash';
+// ✅ Import only the function you need
+import debounce from 'lodash/debounce';
 
-// ✅ Use dynamic import
-const Component = dynamic(() => import('./Component'));
+// ✅ Load heavy components on demand
+const HeavyChart = dynamic(() => import('./heavy-chart'));
 ```
 
 ---
@@ -705,7 +708,7 @@ const Component = dynamic(() => import('./Component'));
 
 **1. Image optimization**
 ```typescript
-// ✅ Use Next.js Image component
+// ✅ Use the Next.js Image component
 import Image from 'next/image';
 
 <Image
@@ -713,13 +716,13 @@ import Image from 'next/image';
   alt="Description"
   width={800}
   height={600}
-  priority  // Above-the-fold images
+  preload   // Above-the-fold images
 />
 ```
 
 **2. Font optimization**
-```typescript
-// Use system fonts, no external font loading needed
+```css
+/* System fonts only, so there are no web fonts to download */
 font-family: var(--font-sans);
 ```
 
@@ -728,7 +731,7 @@ font-family: var(--font-sans);
 // Dynamically load non-critical components
 import dynamic from 'next/dynamic';
 
-const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
+const HeavyComponent = dynamic(() => import('./heavy-component'), {
   loading: () => <p>Loading...</p>,
 });
 ```
@@ -742,18 +745,17 @@ const HeavyComponent = dynamic(() => import('./HeavyComponent'), {
 - Performance — Runtime performance analysis
 - Network — Network request analysis
 
-**2. Next.js built-in analysis**
+**2. Next.js bundle analyzer**
 ```bash
-# Analyze bundle size
-npm run build
-# Check .next/analyze/ directory
+# Inspect the bundles in an interactive UI (Turbopack only)
+npx next experimental-analyze
 ```
 
 **3. Key metrics**
 - FCP (First Contentful Paint)
 - LCP (Largest Contentful Paint)
 - CLS (Cumulative Layout Shift)
-- FID (First Input Delay)
+- INP (Interaction to Next Paint)
 
 ---
 
@@ -761,11 +763,11 @@ npm run build
 
 ### Development Checklist
 
-**Before starting development:**
-- ✅ Confirm Node.js version
+**Before you start:**
+- ✅ Check the Node.js version
 - ✅ Install dependencies
-- ✅ Start development server
-- ✅ Verify environment is working
+- ✅ Start the development server
+- ✅ Confirm everything works
 
 **During development:**
 - ✅ Follow naming conventions
@@ -777,13 +779,13 @@ npm run build
 - ✅ Run `npm run lint`
 - ✅ Run `npm run build`
 - ✅ Test core features
-- ✅ Check console for errors
+- ✅ Check the console for errors
 
 ---
 
-### Documentation Help
+### Further Reading
 
-**Documentation resources:**
+**Official docs:**
 - [Next.js Documentation](https://nextjs.org/docs)
 - [React Documentation](https://react.dev)
 - [TypeScript Documentation](https://www.typescriptlang.org/docs)

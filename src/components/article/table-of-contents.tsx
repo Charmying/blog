@@ -15,7 +15,7 @@ export function TableOfContents({ headings }: { headings: Heading[]; }) {
       <a
         href={`#${heading.id}`}
         aria-current={heading.id === activeId ? "location" : undefined}
-        className="block text-[15px] xl:text-[13px] leading-snug wrap-break-word no-underline opacity-60 transition-opacity duration-200 hover:opacity-100 aria-[current]:opacity-100"
+        className="block text-[15px] xl:text-[13px] leading-snug wrap-break-word no-underline opacity-65 transition-opacity duration-200 hover:opacity-100 aria-[current]:opacity-100"
       >
         {heading.text}
       </a>

@@ -7,7 +7,7 @@ export function PageHero({ title, subtitle, children }: { title: string; subtitl
         <h1 className="text-5xl xs:text-6xl sm:text-7xl font-semibold tracking-[-0.025em] leading-[0.9] mb-6 xs:mb-8 sm:mb-10 animate-fadeIn">
           {title}
         </h1>
-        <p className="text-xl xs:text-2xl sm:text-3xl leading-[1.2] opacity-70 font-light animate-fadeIn">
+        <p className="text-xl xs:text-2xl sm:text-3xl leading-[1.2] font-light animate-fadeIn">
           {subtitle}
         </p>
         {children}

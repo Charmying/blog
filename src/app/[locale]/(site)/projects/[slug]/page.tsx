@@ -95,7 +95,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ locale
       {/* ── Header ── */}
       <header className="px-4 pt-16 xs:pt-20 sm:pt-24 pb-12 xs:pb-14 sm:pb-16 text-center">
         <div className="mx-auto max-w-3xl">
-          <Link href={PROJECTS_ANCHOR} className="inline-flex items-center text-sm font-medium opacity-60 hover:opacity-100 hover:-translate-x-1 transition-all duration-300 mb-8 no-underline">
+          <Link href={PROJECTS_ANCHOR} className="inline-flex items-center text-sm font-medium opacity-65 hover:opacity-100 hover:-translate-x-1 transition-all duration-300 mb-8 no-underline">
             <BackArrow />
             <span>{t("allProjects")}</span>
           </Link>

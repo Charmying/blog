@@ -164,7 +164,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("placeholder")}
-                  className="w-full py-4 text-[15px] outline-none bg-transparent placeholder:opacity-50"
+                  className="w-full py-4 text-[15px] outline-none bg-transparent placeholder:text-(--secondary)"
                 />
                 <button
                   type="button"
@@ -187,7 +187,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                   <div className="max-h-[50vh] overflow-y-auto">
                     {matchedTags.length > 0 && (
                       <div className="p-4 border-b border-[var(--border)]">
-                        <div className="text-[12px] opacity-50 mb-3 uppercase tracking-wide font-medium">
+                        <div className="text-[12px] text-(--secondary) mb-3 uppercase tracking-wide font-medium">
                           {t("tags")}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -206,7 +206,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                     )}
                     {results.length > 0 && (
                       <div className="p-4">
-                        <div className="text-[12px] opacity-50 mb-3 uppercase tracking-wide font-medium">
+                        <div className="text-[12px] text-(--secondary) mb-3 uppercase tracking-wide font-medium">
                           {t("articles")}
                         </div>
                         {results.map((item) => (
@@ -218,7 +218,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                           >
                             <div className="text-[14px] font-medium mb-1">{item.title}</div>
                             {item.excerpt && (
-                              <div className="text-[12px] opacity-60 line-clamp-1">{item.excerpt}</div>
+                              <div className="text-[12px] text-(--secondary) line-clamp-1">{item.excerpt}</div>
                             )}
                           </button>
                         ))}
@@ -228,7 +228,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                 )}
                 {query.trim() && !hasResults && (
                   <div className="p-8 text-center">
-                    <p className="text-sm opacity-50">{t("noResults")}</p>
+                    <p className="text-sm">{t("noResults")}</p>
                   </div>
                 )}
               </div>

@@ -90,7 +90,7 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
         {/* ── Series filter (only shown when series exist) ── */}
         {series.length > 0 && (
           <div className="mb-6">
-            <p className="text-[11px] uppercase tracking-widest font-semibold opacity-60 mb-3">
+            <p className="text-[11px] uppercase tracking-widest font-semibold mb-3">
               {t("seriesFilter")}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -120,7 +120,7 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
               ))}
             </div>
             <div className="flex items-center justify-between gap-6 flex-wrap">
-              <p className="text-sm opacity-50 font-medium tracking-tight">
+              <p className="text-sm font-medium tracking-tight">
                 {activeTag || activeSeries ? `${sorted.length} / ${posts.length}` : t("articleCount", { count: posts.length })}
               </p>
               <div className="flex items-center gap-3">
@@ -216,9 +216,9 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
                   <h2 className="article-card__title">{post.title}</h2>
                   {post.excerpt && <p className="article-card__excerpt">{post.excerpt}</p>}
                   <div className="article-card__meta">
-                    <time className="article-card__date" dateTime={post.date}>{post.date}</time>
+                    <time dateTime={post.date}>{post.date}</time>
                     <span className="article-card__divider">·</span>
-                    <span className="article-card__time">
+                    <span>
                       {t("readingTime", { time: post.readingTime })}
                     </span>
                   </div>

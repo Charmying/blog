@@ -161,19 +161,19 @@ export default async function ArticlePage({ params }: {
                 {seriesBreadcrumbs.map((crumb, i) => (
                   <li key={crumb.label} className="inline-flex items-center gap-1.5">
                     {i > 0 && <ChevronRight />}
-                    <Link href={crumb.href} className="opacity-60 hover:opacity-100 transition-opacity duration-200 no-underline">
+                    <Link href={crumb.href} className="opacity-65 hover:opacity-100 transition-opacity duration-200 no-underline">
                       {crumb.label}
                     </Link>
                   </li>
                 ))}
                 <li className="inline-flex items-center gap-1.5" aria-current="page">
                   <ChevronRight />
-                  <span className="opacity-60 max-w-[20ch] truncate">{post.title}</span>
+                  <span className="opacity-65 max-w-[20ch] truncate">{post.title}</span>
                 </li>
               </ol>
             </nav>
           ) : (
-            <Link href="/articles" className="inline-flex items-center text-sm font-medium opacity-60 hover:opacity-100 hover:-translate-x-1 transition-all duration-300 mb-8 no-underline">
+            <Link href="/articles" className="inline-flex items-center text-sm font-medium opacity-65 hover:opacity-100 hover:-translate-x-1 transition-all duration-300 mb-8 no-underline">
               <BackArrow />
               <span>{t("backToArticles")}</span>
             </Link>
@@ -182,7 +182,7 @@ export default async function ArticlePage({ params }: {
           <h1 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.1] mb-6 wrap-break-word">
             {post.title}
           </h1>
-          <div className="flex flex-wrap justify-center items-center gap-4 text-xs sm:text-sm opacity-60 mb-6">
+          <div className="flex flex-wrap justify-center items-center gap-4 text-xs sm:text-sm opacity-65 mb-6">
             <time dateTime={post.date}>{post.date}</time>
             <span>{t("readingTime", { time: post.readingTime })}</span>
           </div>

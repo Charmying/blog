@@ -45,7 +45,7 @@ export default async function ArticlesPage({ params }: { params: Promise<{ local
           <h1 className="text-4xl xs:text-5xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.015em] leading-[1.05] mb-4 xs:mb-5 sm:mb-6 animate-fadeIn">
             {t("heroTitle")}
           </h1>
-          <p className="text-lg xs:text-xl sm:text-2xl leading-[1.14] opacity-60 animate-fadeIn">
+          <p className="text-lg xs:text-xl sm:text-2xl leading-[1.14] animate-fadeIn">
             {t("heroSubtitle")}
           </p>
         </div>

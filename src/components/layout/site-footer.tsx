@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { getFeedUrl } from "@/lib/seo";
 
-const LINK_CLASS_NAME = "no-underline opacity-60 transition-opacity duration-200 hover:opacity-100";
+const LINK_CLASS_NAME = "no-underline opacity-65 transition-opacity duration-200 hover:opacity-100";
 
 export async function SiteFooter() {
   const locale = (await getLocale()) as Locale;

@@ -411,7 +411,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
           <h1 className="text-5xl xs:text-6xl sm:text-7xl md:text-8xl font-semibold tracking-[-0.025em] leading-[0.9] mb-6 xs:mb-8 sm:mb-10 animate-fadeIn">
             {t("heroTitle")}
           </h1>
-          <p className="text-xl xs:text-2xl sm:text-3xl leading-[1.2] opacity-70 font-light animate-fadeIn">
+          <p className="text-xl xs:text-2xl sm:text-3xl leading-[1.2] font-light animate-fadeIn">
             {t("heroSubtitle")}
           </p>
         </div>
@@ -512,7 +512,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.1] mb-4">
               {t("skillsTitle")}
             </h2>
-            <p className="text-base xs:text-lg opacity-70">
+            <p className="text-base xs:text-lg">
               {t("skillsSubtitle")}
             </p>
           </div>
@@ -537,7 +537,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.1] mb-4">
               {t("timelineTitle")}
             </h2>
-            <p className="text-base xs:text-lg opacity-70">
+            <p className="text-base xs:text-lg">
               {t("timelineSubtitle")}
             </p>
           </div>
@@ -558,7 +558,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
                       <div className="group-hover:translate-x-1 transition-all duration-300">
                         <div className="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium border border-(--border) bg-background mb-4 sm:mb-6">
                           <span>{item.startDate}</span>
-                          <span className="mx-3 opacity-50">—</span>
+                          <span className="mx-3 text-(--secondary)">—</span>
                           <span>{endDate}</span>
                         </div>
                         <div className="rounded-2xl border border-(--border) bg-(--card-bg) p-6 sm:p-8 md:p-10 group-hover:shadow-lg transition-all duration-300">
@@ -648,7 +648,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.1] mb-4">
               {t("journeyTitle")}
             </h2>
-            <p className="text-base xs:text-lg opacity-70">
+            <p className="text-base xs:text-lg">
               {t("journeySubtitle")}
             </p>
           </div>
@@ -664,7 +664,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
                     <h3 className="text-lg sm:text-xl font-semibold tracking-tight mb-1">
                       {isZh ? item.titleZh : item.titleEn}
                     </h3>
-                    <p className="text-sm sm:text-[15px] opacity-70 leading-relaxed">
+                    <p className="text-sm sm:text-[15px] leading-relaxed">
                       {isZh ? item.descZh : item.descEn}
                     </p>
                   </div>
@@ -681,7 +681,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             <h2 className="text-3xl xs:text-4xl sm:text-5xl font-bold tracking-[-0.025em] leading-[1.1] mb-6">
               {t("contactTitle")}
             </h2>
-            <p className="text-base xs:text-lg opacity-70 mb-8 mx-auto max-w-xl">
+            <p className="text-base xs:text-lg mb-8 mx-auto max-w-xl">
               {t("contactSubtitle")}
             </p>
             <div className="flex flex-wrap justify-center gap-4">

@@ -167,9 +167,9 @@ export default async function ArticlePage({ params }: {
           </div>
           <div className="flex flex-wrap justify-center gap-1.5">
             {post.tags.map((tag) => (
-              <span key={tag} className="text-[11px] px-2.5 py-1 rounded-full font-medium bg-(--button-bg)">
+              <Link key={tag} href={`/articles?tag=${encodeURIComponent(tag)}`} className="text-[11px] px-2.5 py-1 rounded-full font-medium no-underline bg-(--button-bg) transition-colors duration-200 hover:bg-(--button-hover)">
                 {tag}
-              </span>
+              </Link>
             ))}
           </div>
         </div>

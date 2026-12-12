@@ -53,7 +53,7 @@ npm run dev
 - **File-based CMS** — MDX files are the content source
 - **Metadata Extraction** — Automatic article metadata parsing
 - **Multilingual Content** — One article directory per language
-- **Tag System** — Automatic tag aggregation and categorization
+- **Tag System** — Automatic tag aggregation, with the tags on each article linking to the filtered list
 - **Reading Time Calculation** — Counts English words and Chinese characters separately, plus time for code blocks
 
 ---

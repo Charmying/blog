@@ -7,8 +7,10 @@
     "home": "Home",
     "about": "About",
     "articles": "Articles",
+    "uses": "Uses",
     "mainNav": "Main navigation",
     "mobileNav": "Mobile navigation",
+    "footerNav": "Footer navigation",
     "mobileMenu": "Mobile menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
@@ -73,6 +75,13 @@
     "decisions": "Technical Decisions",
     "limitations": "Known Limitations",
     "projectNavigation": "Project navigation"
+  },
+  "UsesPage": {
+    "title": "Uses",
+    "metaTitle": "Uses: Charmy Tseng's Gear and Software",
+    "description": "The hardware, development tools, and apps Charmy Tseng uses every day, and the stack behind this site.",
+    "heroTitle": "Uses",
+    "heroSubtitle": "The gear and software I use every day"
   },
   "Search": {
     "placeholder": "Search articles or tags...",

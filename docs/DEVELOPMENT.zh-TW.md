@@ -555,6 +555,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 **3. 加入導覽 (如需要)**
 
+主要頁面放在 `navItems` (頁首)，次要頁面放在 `footerNavItems` (網站頁尾)，兩者的文字都來自 `Nav` 命名空間。
+
 ```typescript
 // src/config/site.ts
 export const siteConfig = {
@@ -562,6 +564,9 @@ export const siteConfig = {
     { href: "/", labelKey: "home" },
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
+  ],
+  footerNavItems: [
+    { href: "/uses", labelKey: "uses" },
     { href: "/new-page", labelKey: "newPage" },    // 新增
   ],
 } as const;

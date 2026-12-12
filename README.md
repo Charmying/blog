@@ -34,6 +34,7 @@ npm run dev
 - **Reading Time** — Automatic article reading time calculation
 - **Comments** — Giscus comments backed by GitHub Discussions
 - **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
+- **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
 - **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
@@ -76,6 +77,7 @@ blog/
 │   │   │   │   ├── about/            # About page
 │   │   │   │   ├── articles/         # Article list and details
 │   │   │   │   ├── projects/[slug]/  # Project pages
+│   │   │   │   ├── uses/             # Uses page
 │   │   │   │   ├── layout.tsx        # Site layout
 │   │   │   │   └── page.tsx          # Home page
 │   │   │   ├── feed.xml/             # RSS feed for other languages (/en/feed.xml)
@@ -100,7 +102,7 @@ blog/
 │   │   │   ├── main-nav.tsx          # Main navigation
 │   │   │   ├── mobile-menu.tsx       # Mobile menu
 │   │   │   ├── search-modal.tsx      # Search modal
-│   │   │   ├── site-footer.tsx       # Site footer (contact links, RSS, copyright)
+│   │   │   ├── site-footer.tsx       # Site footer (secondary pages, contact links, RSS, copyright)
 │   │   │   └── site-title.tsx        # Site title
 │   │   ├── projects/                 # Project components
 │   │   │   ├── project-card.tsx      # Project card on the home page
@@ -108,13 +110,15 @@ blog/
 │   │   ├── json-ld.tsx               # JSON-LD structured data
 │   │   ├── labeled-list.tsx          # Label-and-content rows
 │   │   ├── locale-switcher.tsx       # Language switcher
+│   │   ├── page-hero.tsx             # Page title and subtitle
 │   │   └── theme-toggle.tsx          # Theme toggle
 │   ├── config/                       # Configuration files
 │   │   ├── profile.ts                # Author identity, name variants, and contact links
-│   │   ├── site.ts                   # Site config (nav items, etc.)
+│   │   ├── site.ts                   # Site config (header and footer nav items)
 │   │   └── theme.ts                  # Theme configuration
 │   ├── content/                      # Typed page content in both languages
-│   │   └── projects.ts               # Projects and their pages
+│   │   ├── projects.ts               # Projects and their pages
+│   │   └── uses.ts                   # Uses page content
 │   ├── i18n/                         # Internationalization setup
 │   │   ├── navigation.ts             # i18n navigation utilities
 │   │   ├── request.ts                # Request-level i18n
@@ -186,6 +190,7 @@ Translation keys are grouped by page or feature:
 - `HomePage.*` — Home page content
 - `AboutPage.*` — About page content
 - `ProjectPage.*` — Project pages
+- `UsesPage.*` — Uses page
 - `ArticlesPage.*` — Articles page content
 - `Search.*` — Search functionality
 - `CodeBlock.*` — Code block
@@ -265,6 +270,9 @@ npm run lint
 2. Export the article metadata
 3. Write MDX content
 4. The article appears in the article list automatically
+
+### Updating the Uses Page
+Edit `src/content/uses.ts`. Each section lists items with a name and a description in both languages.
 
 ### Adding a Project
 1. Put the screenshots in `src/assets/projects/[slug]/[locale]/` as WebP, with the cover named `cover.webp`

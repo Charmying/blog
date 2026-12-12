@@ -32,7 +32,7 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO),
 
 ## Rendering Rules
 
-- **Every page is prerendered.** `src/app/[locale]/layout.tsx` sets `<html lang>` through `RootDocument` and the root layout is a pass-through, so each page is static. The root `not-found.tsx` renders its own `RootDocument` for 404 responses
+- **Every page is prerendered.** `src/app/[locale]/layout.tsx` sets `<html lang>` through `RootDocument` and the root layout is a pass-through, so each page is static. The root `not-found.tsx` renders its own `RootDocument` for 404 responses. It is a single static page that contains every language, and a script shows the one in the URL
 - **One URL, one language.** In `src/i18n/routing.ts`, `localeDetection: false` stops `Accept-Language` redirects, so every crawler and AI fetcher gets the same page at each URL (Google advises against redirecting by language). `alternateLinks: false` keeps the proxy from adding its own host-derived `Link` hreflang header, so hreflang comes only from the metadata and the sitemap and stays correct for an article that has not been translated yet
 - **The article list is in the HTML.** `useSearchParams` is isolated in a component that renders nothing inside `<Suspense>`, so crawlers receive every article link
 - **Code blocks are escaped in the HTML** (`code-block.tsx`), so crawlers receive the complete code text. Highlighting is applied in the browser

@@ -196,6 +196,7 @@ messages/
 - `ProjectPage.*` — 作品頁面
 - `UsesPage.*` — 工具與設備頁面
 - `PrivacyPage.*` — 隱私權政策
+- `NotFoundPage.*` — 404 頁面
 - `ArticlesPage.*` — 文章頁面內容
 - `Search.*` — 搜尋功能
 - `CodeBlock.*` — 程式碼區塊

@@ -12,6 +12,7 @@ import { ArticlePreviewList } from "@/components/article/article-preview-list";
 import { Comments } from "@/components/article/comments";
 import { TableOfContents } from "@/components/article/table-of-contents";
 import { JsonLd } from "@/components/json-ld";
+import { profile } from "@/config/profile";
 import { generatePageMetadata, getCanonicalUrl } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
 import remarkGfm from "remark-gfm";
@@ -183,6 +184,7 @@ export default async function ArticlePage({ params }: {
             {post.title}
           </h1>
           <div className="flex flex-wrap justify-center items-center gap-4 text-xs sm:text-sm opacity-65 mb-6">
+            <span>{locale === "zh-TW" ? profile.fullNameZh : profile.fullName}</span>
             <time dateTime={post.date}>{post.date}</time>
             <span>{t("readingTime", { time: post.readingTime })}</span>
           </div>

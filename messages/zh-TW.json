@@ -121,7 +121,7 @@
     "metaTitle": "前端與軟體開發技術文章",
     "description": "曾韋翰 (Charmy) 的技術文章與學習筆記，涵蓋前端開發、JavaScript、Angular、設計模式與 SOLID、資料結構與演算法、網路與資訊安全、瀏覽器原理與網頁效能，繁體中文與英文雙語。",
     "heroTitle": "技術文章",
-    "heroSubtitle": "探索程式開發的世界",
+    "heroSubtitle": "從前端、演算法到網路和資安的學習筆記",
     "all": "全部",
     "articleCount": "共 {count} 篇文章",
     "readingTime": "{time} 分鐘",

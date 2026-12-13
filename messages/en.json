@@ -121,7 +121,7 @@
     "metaTitle": "Frontend & Software Engineering Articles",
     "description": "Articles and study notes by Charmy Tseng on frontend development, JavaScript, Angular, design patterns, algorithms, networking, and security, in English and Chinese.",
     "heroTitle": "Articles",
-    "heroSubtitle": "Exploring the world of programming and development",
+    "heroSubtitle": "My notes on frontend, algorithms, networking, and security",
     "all": "All",
     "articleCount": "{count, plural, one {# article} other {# articles}}",
     "readingTime": "{time} min",

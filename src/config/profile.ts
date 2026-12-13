@@ -23,14 +23,15 @@ export const profile = {
     "WeiHan Tseng",
   ],
   jobTitle: {
-    "zh-TW": "前端工程師",
-    en: "Frontend Developer",
+    "zh-TW": "軟體工程師",
+    en: "Software Engineer",
   } satisfies Record<Locale, string>,
   description: {
-    "zh-TW": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 是來自台灣的前端工程師，從自學程式起步，具備企業級金融系統 Web 與 App 前端開發與維運經驗，並以繁體中文與英文撰寫技術文章。",
-    en: "Charmy Tseng (曾韋翰, also known as Charmy or Charmying) is a self-taught frontend developer from Taiwan with experience building and maintaining enterprise financial web and mobile apps. Charmy writes technical articles in Traditional Chinese and English.",
+    "zh-TW": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 是來自台灣、專注前端的軟體工程師，從自學程式起步，具備企業級金融系統 Web 與 App 的開發與維運經驗，並以繁體中文與英文撰寫技術文章。",
+    en: "Charmy Tseng (曾韋翰, also known as Charmy or Charmying) is a self-taught, frontend-focused software engineer from Taiwan with experience building and maintaining enterprise financial web and mobile apps. Charmy writes technical articles in Traditional Chinese and English.",
   } satisfies Record<Locale, string>,
   knowsAbout: [
+    "Software Engineering",
     "Frontend Development",
     "Front-end Development",
     "Web Development",
@@ -52,6 +53,7 @@ export const profile = {
     "Design Patterns",
     "Computer Networking",
     "Web Security",
+    "軟體開發",
     "前端開發",
     "前端工程師",
     "網頁開發",

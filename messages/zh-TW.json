@@ -1,7 +1,7 @@
 {
   "Site": {
     "title": "Charmy's Lab",
-    "description": "Charmy (曾韋翰) 的前端工程師技術部落格，分享前端開發、React、Next.js、TypeScript、Angular、Vue.js 等技術筆記與學習心得。"
+    "description": "Charmy (曾韋翰) 的技術部落格，分享前端與 Web 開發、軟體設計、演算法、網路與資訊安全的筆記與學習心得。"
   },
   "Nav": {
     "home": "首頁",
@@ -24,10 +24,10 @@
     "privacy": "隱私權政策"
   },
   "HomePage": {
-    "title": "曾韋翰 (Charmy)｜前端工程師部落格 | Charmy's Lab",
-    "description": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 的前端工程師技術部落格。以繁體中文與英文分享 JavaScript、Angular、設計模式、網路與 Web 技術的學習筆記，適合學習前端與網站開發。",
+    "title": "曾韋翰 (Charmy)｜專注前端的軟體工程師部落格 | Charmy's Lab",
+    "description": "軟體工程師曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 的技術部落格，以繁體中文與英文分享前端與 Web 開發、軟體設計、演算法、網路與資訊安全的學習筆記。",
     "heroTitle": "你好，我是 Charmy",
-    "heroSubtitle": "Frontend Developer & Digital Creator",
+    "heroSubtitle": "軟體開發者，專注前端與 Web",
     "projectsTitle": "作品",
     "latestTitle": "最新文章",
     "viewAll": "查看全部文章"
@@ -37,15 +37,15 @@
   },
   "AboutPage": {
     "title": "關於我",
-    "metaTitle": "關於曾韋翰 (Charmy Tseng)｜台灣前端工程師",
-    "description": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 是來自台灣的前端工程師，擅長 React、Next.js、TypeScript、Angular、Vue.js，具備企業級金融系統前端開發與維運經驗。",
+    "metaTitle": "關於曾韋翰 (Charmy Tseng)｜專注前端的台灣軟體工程師",
+    "description": "曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 是來自台灣、專注前端的軟體工程師，使用 Angular、React 與 TypeScript 開發並維護企業級金融系統。",
     "heroTitle": "About Me",
-    "heroSubtitle": "熱愛技術的前端開發者",
+    "heroSubtitle": "專注前端與 Web 的軟體開發者",
     "name": "曾韋翰",
-    "role": "前端工程師",
+    "role": "軟體開發者",
     "location": "📍 台灣",
     "greeting": "👋 嗨，我是曾韋翰",
-    "bio": "我是自學起步的前端工程師，一路累積了企業級金融系統 Web 與 App 的開發與維運經驗，擅長把複雜的商業流程轉化為穩定、可維護且可擴展的前端架構。",
+    "bio": "我是自學起步的軟體工程師，以前端開發為主，一路累積了企業級金融系統 Web 與 App 的開發與維運經驗，擅長把複雜的商業流程轉化為穩定、可維護且可擴展的應用程式。",
     "aboutMeTitle": "🧭 關於我",
     "aboutMe1": "非本科系出身，從自學程式起步，一路累積企業級金融系統的開發經驗",
     "aboutMe2": "專注於前端架構設計、系統重構與長期維護",
@@ -55,7 +55,7 @@
     "devFocus2": "將複雜商業與金融流程拆解為可重用模組與元件",
     "devFocus3": "以實務為核心，追求能實際交付的方案，而不只停留在概念",
     "currentFocusTitle": "🎯 目前焦點",
-    "currentFocus1": "從企業級前端工程師邁向全端產品工程師",
+    "currentFocus1": "深化前端專業，逐步拓展系統設計與全端開發能力",
     "currentFocus2": "累積 React / Next.js 的實戰經驗以拓展技術廣度",
     "currentFocus3": "結合後端與資料庫設計，打造貼近真實商業流程的 Side Project",
     "personalMission": "🌱 2026 年，我選擇重新整理自己的學習方式與職涯節奏，從追求速度轉為追求深度，從大量產出轉為扎實吸收，期望成為一位能穩定交付價值並持續精進的工程師。",
@@ -63,7 +63,7 @@
     "timelineSubtitle": "教育背景與工作經驗",
     "present": "在職中",
     "journeyTitle": "成長軌跡",
-    "journeySubtitle": "我的前端開發之路",
+    "journeySubtitle": "我的軟體開發之路",
     "skillsTitle": "技術能力",
     "skillsSubtitle": "持續學習與精進的技術棧",
     "contactTitle": "與我聯繫",
@@ -117,8 +117,8 @@
   },
   "ArticlesPage": {
     "title": "文章",
-    "metaTitle": "前端技術文章與學習筆記",
-    "description": "曾韋翰 (Charmy) 的前端技術文章與學習筆記，涵蓋 JavaScript、Angular、設計模式與 SOLID、網路與資訊安全、瀏覽器原理與網頁效能，繁體中文與英文雙語。",
+    "metaTitle": "前端與軟體開發技術文章",
+    "description": "曾韋翰 (Charmy) 的技術文章與學習筆記，涵蓋前端開發、JavaScript、Angular、設計模式與 SOLID、資料結構與演算法、網路與資訊安全、瀏覽器原理與網頁效能，繁體中文與英文雙語。",
     "heroTitle": "技術文章",
     "heroSubtitle": "探索程式開發的世界",
     "all": "全部",

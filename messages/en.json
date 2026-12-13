@@ -1,7 +1,7 @@
 {
   "Site": {
     "title": "Charmy's Lab",
-    "description": "Charmy's frontend development blog — technical notes on React, Next.js, TypeScript, Angular, Vue.js, and modern web development."
+    "description": "Charmy's software engineering blog, with notes on frontend and web development, software design, algorithms, networking, and security."
   },
   "Nav": {
     "home": "Home",
@@ -24,10 +24,10 @@
     "privacy": "Privacy Policy"
   },
   "HomePage": {
-    "title": "Charmy Tseng (曾韋翰) — Frontend Developer Blog | Charmy's Lab",
-    "description": "Charmy Tseng (曾韋翰, aka Charmying) is a frontend developer from Taiwan writing about JavaScript, Angular, design patterns, networking, and web development.",
+    "title": "Charmy Tseng (曾韋翰) — Frontend & Software Engineering Blog | Charmy's Lab",
+    "description": "Software engineer Charmy Tseng (曾韋翰, aka Charmying) writes about frontend and web development, software design, algorithms, networking, and security.",
     "heroTitle": "Hello, I'm Charmy",
-    "heroSubtitle": "Frontend Developer & Digital Creator",
+    "heroSubtitle": "Software engineer focused on frontend and web development",
     "projectsTitle": "Projects",
     "latestTitle": "Latest Articles",
     "viewAll": "View all articles"
@@ -37,15 +37,15 @@
   },
   "AboutPage": {
     "title": "About",
-    "metaTitle": "About Charmy Tseng (曾韋翰) — Frontend Developer",
-    "description": "Charmy Tseng (曾韋翰, aka Charmying) is a frontend developer from Taiwan experienced in React, Next.js, TypeScript, Angular, Vue.js, and building enterprise financial systems.",
+    "metaTitle": "About Charmy Tseng (曾韋翰) — Frontend-Focused Software Engineer",
+    "description": "Charmy Tseng (曾韋翰, aka Charmying) is a frontend-focused software engineer from Taiwan building enterprise financial applications with Angular, React, and TypeScript.",
     "heroTitle": "About Me",
-    "heroSubtitle": "A passionate frontend developer",
+    "heroSubtitle": "Software engineer focused on frontend and web development",
     "name": "Charmy Tseng",
-    "role": "Frontend Developer",
+    "role": "Software Engineer",
     "location": "📍 Taiwan",
     "greeting": "👋 Hi, I'm Charmy",
-    "bio": "I'm a self-taught frontend developer with experience building and maintaining enterprise financial web and mobile apps. I specialize in turning complex business workflows into stable, maintainable, and scalable frontend architecture.",
+    "bio": "I'm a self-taught software engineer specializing in frontend development, with experience building and maintaining enterprise financial web and mobile apps. I turn complex business workflows into stable, maintainable, and scalable software.",
     "aboutMeTitle": "🧭 About Me",
     "aboutMe1": "Self-taught without a CS degree, with experience in enterprise system development",
     "aboutMe2": "Focused on frontend architecture, system refactoring, and long-term maintainability",
@@ -55,15 +55,15 @@
     "devFocus2": "Breaking complex business and financial workflows down into reusable modules and components",
     "devFocus3": "Favoring practical, shippable solutions over purely conceptual ones",
     "currentFocusTitle": "🎯 Current Focus",
-    "currentFocus1": "Growing from an enterprise frontend developer into a full-stack product developer",
+    "currentFocus1": "Deepening my frontend expertise while expanding into system design and full-stack development",
     "currentFocus2": "Gaining hands-on experience with React and Next.js",
     "currentFocus3": "Building side projects that combine backend and database design to model real business workflows",
-    "personalMission": "🌱 In 2026, I decided to rethink how I learn and the pace of my career, shifting from speed to depth and from quantity to solid understanding. My goal is to become a developer who delivers value consistently and keeps improving.",
+    "personalMission": "🌱 In 2026, I decided to rethink how I learn and the pace of my career, shifting from speed to depth and from quantity to solid understanding. My goal is to become an engineer who delivers value consistently and keeps improving.",
     "timelineTitle": "Experience",
     "timelineSubtitle": "Education and work experience",
     "present": "Present",
     "journeyTitle": "Journey",
-    "journeySubtitle": "My path in frontend development",
+    "journeySubtitle": "My path in software development",
     "skillsTitle": "Skills",
     "skillsSubtitle": "A continuously evolving tech stack",
     "contactTitle": "Get in Touch",
@@ -117,8 +117,8 @@
   },
   "ArticlesPage": {
     "title": "Articles",
-    "metaTitle": "Frontend Articles & Study Notes",
-    "description": "Frontend articles and study notes by Charmy Tseng: JavaScript, Angular, design patterns, networking, security, and web performance, in English and Chinese.",
+    "metaTitle": "Frontend & Software Engineering Articles",
+    "description": "Articles and study notes by Charmy Tseng on frontend development, JavaScript, Angular, design patterns, algorithms, networking, and security, in English and Chinese.",
     "heroTitle": "Articles",
     "heroSubtitle": "Exploring the world of programming and development",
     "all": "All",

@@ -1,0 +1,506 @@
+export const metadata = {
+  title: '動態規劃 Dynamic Programming',
+  date: '2026-12-14',
+  excerpt: '動態規劃如何讓每個重疊的子問題只解一次：它需要的兩個性質、由上而下的記憶化與由下而上的填表、一套設計解法的步驟，以及三個逐步拆解的經典問題：用最少的硬幣找零、0/1 背包問題與編輯距離。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 動態規劃 Dynamic Programming
+
+動態規劃把問題拆成較小的子問題，每個子問題只解一次，並把答案存起來，之後就不必再算一遍。當遞迴解法一再重解同樣的子問題時，就該輪到它上場。把這些答案存起來，可以讓指數級的演算法變得很快。
+
+Richard Bellman 在 1950 年代提出了這個方法。英文名稱裡的 programming 指的是規劃，像擬定時程表那樣，而不是寫程式。
+
+前兩篇文章為這一篇鋪好了路。貪婪演算法每一步只押一個選擇，所以可能錯過最好的答案。回溯法嘗試每一個選擇，卻可能把同一個子問題解很多次。動態規劃同樣嘗試每一個選擇，但每個子問題只解一次。
+
+本文涵蓋動態規劃需要的兩個性質、由上而下與由下而上兩種寫法、一套設計解法的步驟，以及三個經典問題：用最少的硬幣找零、0/1 背包問題與編輯距離。內容建立在 [遞迴 Recursion](/articles/recursion) 與 [貪婪演算法 Greedy Algorithms](/articles/greedy-algorithms) 之上：前者介紹了記憶化，後者的硬幣與背包例子，正是本文要解的問題。
+
+```mermaid
+mindmap
+    root((動態規劃))
+        兩個性質
+            最佳子結構
+            重疊子問題
+        由上而下
+            遞迴
+            記憶化
+        由下而上
+            表格
+            計算順序
+        解題步驟
+        經典問題
+            最少硬幣
+            0/1 背包
+            編輯距離
+        與其他技巧比較
+        常見誤解
+```
+
+---
+
+## 動態規劃適用的時機
+
+動態規劃需要問題具備兩個性質：
+
+- 最佳子結構 (optimal substructure)：問題的最佳答案，是由子問題的最佳答案組成的
+- 重疊子問題 (overlapping subproblems)：單純的遞迴解法會一再碰到同樣的子問題
+
+以貪婪法出錯的那個硬幣問題為例：用面額 1、3、4 的硬幣湊出 6，最少需要幾枚？不論最後用的是哪一枚硬幣，在它之前的那些硬幣，都必須是湊出剩餘金額的最少枚數。這就是最佳子結構。所以對任何金額 a，把每一種能用的硬幣都當成最後一枚試一次，再取最好的結果：
+
+```text
+fewest(a) = 1 + min(
+  fewest(a - 1),
+  fewest(a - 3),
+  fewest(a - 4)
+)
+```
+
+只有不超過 a 的硬幣才納入比較，而 fewest(0) = 0。
+
+直接寫成遞迴，答案是對的，但很慢。為了算出 fewest(6)，它會呼叫 fewest(5)、fewest(3) 與 fewest(2)，而 fewest(5) 又會呼叫 fewest(4)、fewest(2) 與 fewest(1)，所以 fewest(2) 已經被解了兩次，而且這樣的重複每往下一層就再放大一次。金額為 30 時，單純的遞迴會呼叫超過 250 萬次，但不同的子問題只有 31 個：從 0 到 30 的每個金額。這就是重疊子問題。
+
+---
+
+## 由上而下：記憶化
+
+由上而下的動態規劃保留遞迴，再加上一個快取，就像 [遞迴 Recursion](/articles/recursion) 中記憶化的費氏數列。解一個金額之前，先查快取；解完之後，把答案存進去。
+
+```typescript
+// TypeScript
+// 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+function fewestCoinsTopDown(coins: number[], amount: number): number {
+  const memo = new Map<number, number>();
+  const solve = (a: number): number => {
+    if (a === 0) return 0;
+    const cached = memo.get(a);
+    if (cached !== undefined) return cached;
+    let best = Infinity; // Infinity：a 湊不出來
+    for (const coin of coins) {
+      if (coin <= a) best = Math.min(best, solve(a - coin) + 1);
+    }
+    memo.set(a, best);
+    return best;
+  };
+  const result = solve(amount);
+  return result === Infinity ? -1 : result;
+}
+
+console.log(fewestCoinsTopDown([1, 3, 4], 6)); // 2
+console.log(fewestCoinsTopDown([4, 3], 6)); // 2
+console.log(fewestCoinsTopDown([4, 3], 5)); // -1
+```
+
+```python
+# Python
+# 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+def fewest_coins_top_down(coins: list[int], amount: int) -> int:
+    memo: dict[int, float] = {}
+
+    def solve(a: int) -> float:
+        if a == 0:
+            return 0
+        if a in memo:
+            return memo[a]
+        best = float("inf")  # inf：a 湊不出來
+        for coin in coins:
+            if coin <= a:
+                best = min(best, solve(a - coin) + 1)
+        memo[a] = best
+        return best
+
+    result = solve(amount)
+    return -1 if result == float("inf") else int(result)
+
+
+print(fewest_coins_top_down([1, 3, 4], 6))  # 2
+print(fewest_coins_top_down([4, 3], 6))  # 2
+print(fewest_coins_top_down([4, 3], 5))  # -1
+```
+
+```java
+// Java
+public class CoinsTopDown {
+    // 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+    static int fewestCoins(int[] coins, int amount) {
+        int result = solve(coins, amount, new Integer[amount + 1]);
+        return result == Integer.MAX_VALUE ? -1 : result;
+    }
+
+    // Integer.MAX_VALUE 代表 a 湊不出來
+    private static int solve(int[] coins, int a, Integer[] memo) {
+        if (a == 0) return 0;
+        if (memo[a] != null) return memo[a];
+        int best = Integer.MAX_VALUE;
+        for (int coin : coins) {
+            if (coin > a) continue;
+            int rest = solve(coins, a - coin, memo);
+            if (rest != Integer.MAX_VALUE) best = Math.min(best, rest + 1);
+        }
+        memo[a] = best;
+        return best;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(fewestCoins(new int[] {1, 3, 4}, 6)); // 2
+        System.out.println(fewestCoins(new int[] {4, 3}, 6)); // 2
+        System.out.println(fewestCoins(new int[] {4, 3}, 5)); // -1
+    }
+}
+```
+
+幾個細節：
+
+- 面額為 4 和 3 時，貪婪法在 6 卡住了。動態規劃在每一步都把兩種硬幣試過，所以能找到 3 + 3，而且只有在完全沒有組合可行時才回報 −1，例如 5
+- 從 1 到 `amount` 的每個金額都只解一次，每次對每種硬幣各做一步，所以有 k 種硬幣時，執行時間是 O(amount × k)
+- 快取也會記下湊不出來的金額。否則每條走到這種金額的路徑，都會再搜尋它一次
+- 在 Java 中，`Integer.MAX_VALUE` 加 1 會溢位，所以 Java 版本會先檢查
+- Python 的 `functools.cache` 裝飾器可以取代手寫的快取
+
+---
+
+## 由下而上：填表
+
+由下而上的動態規劃不用遞迴。它依照一種特定的順序解子問題，確保每個子問題所依賴的一切都已經先解好，並把答案存在一張表裡。以硬幣來說，這個順序就是金額從 0 往上，因為每個金額只依賴比它小的金額。
+
+下面是面額 1、3、4 的表格：
+
+| 金額 | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 最少硬幣數 | 0 | 1 | 2 | 1 | 1 | 2 | 2 |
+
+最後一格比較三個選項：在 5 的最佳解上加一枚 1，共 3 枚；在 3 的最佳解上加一枚 3，共 2 枚；在 2 的最佳解上加一枚 4，共 3 枚。最好的是 2 枚，也就是兩枚 3。
+
+```typescript
+// TypeScript
+// 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+function fewestCoinsBottomUp(coins: number[], amount: number): number {
+  // fewest[a]：湊出 a 的最少硬幣數，湊不出來時為 Infinity
+  const fewest = new Array<number>(amount + 1).fill(Infinity);
+  fewest[0] = 0;
+  for (let a = 1; a <= amount; a++) {
+    for (const coin of coins) {
+      if (coin <= a) fewest[a] = Math.min(fewest[a], fewest[a - coin] + 1);
+    }
+  }
+  return fewest[amount] === Infinity ? -1 : fewest[amount];
+}
+
+console.log(fewestCoinsBottomUp([1, 3, 4], 6)); // 2
+```
+
+```python
+# Python
+# 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+def fewest_coins_bottom_up(coins: list[int], amount: int) -> int:
+    # fewest[a]：湊出 a 的最少硬幣數，湊不出來時為 inf
+    fewest = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for coin in coins:
+            if coin <= a:
+                fewest[a] = min(fewest[a], fewest[a - coin] + 1)
+    return -1 if fewest[amount] == float("inf") else int(fewest[amount])
+
+
+print(fewest_coins_bottom_up([1, 3, 4], 6))  # 2
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class CoinsBottomUp {
+    // 湊出 amount 的最少硬幣數，湊不出來時回傳 -1
+    static int fewestCoins(int[] coins, int amount) {
+        // fewest[a]：湊出 a 的最少硬幣數，湊不出來時為 MAX_VALUE
+        int[] fewest = new int[amount + 1];
+        Arrays.fill(fewest, Integer.MAX_VALUE);
+        fewest[0] = 0;
+        for (int a = 1; a <= amount; a++) {
+            for (int coin : coins) {
+                if (coin <= a && fewest[a - coin] != Integer.MAX_VALUE) {
+                    fewest[a] = Math.min(fewest[a], fewest[a - coin] + 1);
+                }
+            }
+        }
+        return fewest[amount] == Integer.MAX_VALUE ? -1 : fewest[amount];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(fewestCoins(new int[] {1, 3, 4}, 6)); // 2
+    }
+}
+```
+
+兩種寫法解的是同樣的子問題，用的是同樣的遞迴式，執行時間也都是 O(amount × k)。差別在其他地方：
+
+| | 由上而下 | 由下而上 |
+| :--- | :--- | :--- |
+| 程式碼 | 遞迴加上快取 | 填表的迴圈 |
+| 計算順序 | 由遞迴自然決定 | 必須自己想清楚 |
+| 解了哪些子問題 | 只有答案需要的那些 | 表中的每一格 |
+| 很深的輸入 | 可能讓呼叫堆疊溢位 | 沒有遞迴 |
+| 節省記憶體 | 不容易 | 通常很容易：只保留還用得到的格子 |
+
+由上而下通常比較好寫，因為它就是遞迴解法再多幾行。由下而上省去了函式呼叫的開銷，也不受遞迴深度的限制，而且讓後面幾節節省記憶體的做法成為可能。
+
+---
+
+## 動態規劃的解題步驟
+
+大多數動態規劃的解法，都來自同樣的五個步驟：
+
+1. 定義子問題：表中的一格代表什麼？以硬幣來說，`fewest[a]` 是湊出 a 的最少硬幣數
+2. 寫出遞迴式：一格要如何由較小的格子推出？通常是嘗試每一種可能的最後一個選擇，這裡就是最後一枚硬幣
+3. 設定基本情況：不需要遞迴式就能確定的格子，這裡是 `fewest[0] = 0`
+4. 決定計算順序：每一格都要排在它所依賴的格子之後
+5. 找出答案：回答原始問題的那一格，這裡是 `fewest[amount]`
+
+第一步最難。子問題涵蓋的資訊太少，就撐不起遞迴式；涵蓋得太多，表格又會太大。接下來的兩個問題，都需要兩個數字才能描述一個子問題。
+
+---
+
+## 0/1 背包問題
+
+再看一次貪婪演算法那篇的背包。它能裝 4 kg，而三個物品都不能分割：
+
+| 物品 | 重量 | 價值 |
+| :--- | :--- | :--- |
+| A | 3 kg | 30 |
+| B | 2 kg | 18 |
+| C | 2 kg | 16 |
+
+貪婪法先拿每公斤最值錢的 A，總價值是 30，但 B 和 C 加起來值 34。動態規劃對每個物品都試過拿與不拿兩種選擇，所以能找到 34。
+
+這裡一個數字不足以描述子問題：某個容量下的最大價值，取決於還有哪些物品可以用。所以 `best[i][c]` 代表只用前 i 個物品、容量為 c 時，能裝下的最大價值。第 i 個物品的重量是 w、價值是 v，它要不是被留下，得到 `best[i - 1][c]`；就是被拿走，這需要 w ≤ c，得到 `best[i - 1][c - w] + v`：
+
+```text
+best[i][c] = max(
+  best[i - 1][c],
+  best[i - 1][c - w] + v
+)
+```
+
+沒有任何物品時，每一格都是 0。下面是這張表，每一列多加入一個物品：
+
+| 可用的物品 | c = 0 | c = 1 | c = 2 | c = 3 | c = 4 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 無 | 0 | 0 | 0 | 0 | 0 |
+| A | 0 | 0 | 0 | 30 | 30 |
+| A、B | 0 | 0 | 18 | 30 | 30 |
+| A、B、C | 0 | 0 | 18 | 30 | 34 |
+
+答案在右下角。它來自拿走 C：C 的 16，加上前兩個物品在剩下的 2 kg 中能拿到的 18。不拿 C 的話，只有 30。
+
+每一列只依賴它上面那一列，所以程式只保留一列，一次處理一個物品，原地更新。麻煩在於方向。計算 `best[c]` 時，用的必須是上一列的 `best[c - w]`，所以 c 要從大往小跑：更新 `best[c]` 的時候，這個物品還沒更新過 `best[c - w]`。
+
+```typescript
+// TypeScript
+// 每個物品只能整個拿走或留下時，能裝下的最大價值
+function knapsack(items: [number, number][], capacity: number): number {
+  // best[c]：用目前為止的物品，在容量 c 內能拿到的最大價值
+  const best = new Array<number>(capacity + 1).fill(0);
+  for (const [weight, value] of items) {
+    // 由大往小，讓每個物品最多只用一次
+    for (let c = capacity; c >= weight; c--) {
+      best[c] = Math.max(best[c], best[c - weight] + value);
+    }
+  }
+  return best[capacity];
+}
+
+// 每組是 [weight, value]
+const items: [number, number][] = [[3, 30], [2, 18], [2, 16]];
+console.log(knapsack(items, 4)); // 34
+```
+
+```python
+# Python
+# 每個物品只能整個拿走或留下時，能裝下的最大價值
+def knapsack(items: list[tuple[int, int]], capacity: int) -> int:
+    # best[c]：用目前為止的物品，在容量 c 內能拿到的最大價值
+    best = [0] * (capacity + 1)
+    for weight, value in items:
+        # 由大往小，讓每個物品最多只用一次
+        for c in range(capacity, weight - 1, -1):
+            best[c] = max(best[c], best[c - weight] + value)
+    return best[capacity]
+
+
+items = [(3, 30), (2, 18), (2, 16)]  # 每組是 (weight, value)
+print(knapsack(items, 4))  # 34
+```
+
+```java
+// Java
+public class Knapsack {
+    // 每個物品只能整個拿走或留下時，能裝下的最大價值；
+    // 每個物品是一組 {weight, value}
+    static int knapsack(int[][] items, int capacity) {
+        // best[c]：用目前為止的物品，在容量 c 內能拿到的最大價值
+        int[] best = new int[capacity + 1];
+        for (int[] item : items) {
+            int weight = item[0], value = item[1];
+            // 由大往小，讓每個物品最多只用一次
+            for (int c = capacity; c >= weight; c--) {
+                best[c] = Math.max(best[c], best[c - weight] + value);
+            }
+        }
+        return best[capacity];
+    }
+
+    public static void main(String[] args) {
+        int[][] items = {{3, 30}, {2, 18}, {2, 16}};
+        System.out.println(knapsack(items, 4)); // 34
+    }
+}
+```
+
+幾個細節：
+
+- 如果由小往大跑，就會讀到已經算進目前這個物品的格子，同一個物品就可能被拿兩次。在這個例子上，由小往大的版本會回傳 36：B 被拿了兩次。這是另一個問題的正確答案，也就是每個物品都能拿任意次的無界背包問題 (unbounded knapsack)
+- n 個物品時，執行時間是 O(n × capacity)，記憶體是 O(capacity)。兩者都隨容量的數值增加：容量是十億，就需要十億格。目前沒有任何已知的演算法，能在輸入大小的多項式時間內解出每一個 0/1 背包問題
+- 想知道拿了哪些物品，就要保留完整的表格，從右下角往回走，在每一列檢查這個物品有沒有被拿
+
+---
+
+## 編輯距離
+
+兩個字串之間的編輯距離 (edit distance)，是把其中一個變成另一個所需的最少單一字元編輯次數，每次編輯可以插入、刪除或替換一個字元。把「kitten」變成「sitting」需要三次：把 k 換成 s、把 e 換成 i，再在結尾插入 g。Vladimir Levenshtein 在 1965 年定義了它，拼字建議、模糊搜尋與 DNA 序列比對，背後都用得到它。
+
+子問題同樣需要兩個數字。設兩個字串為 a 與 b，`d[i][j]` 是 a 的前 i 個字元與 b 的前 j 個字元之間的編輯距離。如果這兩個前綴的最後一個字元相同，這個字元就不需要編輯，`d[i][j] = d[i - 1][j - 1]`。否則，最後一次編輯是以下三種之一，而 `d[i][j]` 是 1 加上三者中最小的那個：
+
+- 替換：把 a 的前 i − 1 個字元變成 b 的前 j − 1 個，再把 a 的最後一個字元換成 b 的，來自 `d[i - 1][j - 1]`
+- 刪除：把 a 的前 i − 1 個字元變成 b 的前 j 個，再刪掉 a 的最後一個字元，來自 `d[i - 1][j]`
+- 插入：把 a 的前 i 個字元變成 b 的前 j − 1 個，再插入 b 的最後一個字元，來自 `d[i][j - 1]`
+
+基本情況是拿前綴和空字串比較：把 i 個字元變成空字串需要刪除 i 次，所以 `d[i][0] = i`；同理，`d[0][j] = j`。下面是「kitten」與「sitting」的完整表格：
+
+| | "" | s | i | t | t | i | n | g |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| "" | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| k | 1 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| i | 2 | 2 | 1 | 2 | 3 | 4 | 5 | 6 |
+| t | 3 | 3 | 2 | 1 | 2 | 3 | 4 | 5 |
+| t | 4 | 4 | 3 | 2 | 1 | 2 | 3 | 4 |
+| e | 5 | 5 | 4 | 3 | 2 | 2 | 3 | 4 |
+| n | 6 | 6 | 5 | 4 | 3 | 3 | 2 | 3 |
+
+答案 3 在右下角。從它往回讀：插入 g，是在左邊的 2 上加 1；那個 2 來自 n 與 n 相同；再前面的 2，則來自把 e 換成 i。上方對角線上那一串 1，是 k 換成 s 之後，i、t、t 逐一相同的地方。
+
+```typescript
+// TypeScript
+// 把 a 變成 b 所需的最少插入、刪除與替換次數
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  // d[i][j]：把 a 的前 i 個字元變成 b 的前 j 個所需的編輯次數
+  const d = Array.from({ length: m + 1 }, () => new Array<number>(n + 1));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        d[i][j] = d[i - 1][j - 1];
+      } else {
+        // 替換、刪除、插入三者取最小
+        d[i][j] = 1 + Math.min(d[i - 1][j - 1], d[i - 1][j], d[i][j - 1]);
+      }
+    }
+  }
+  return d[m][n];
+}
+
+console.log(editDistance('kitten', 'sitting')); // 3
+```
+
+```python
+# Python
+# 把 a 變成 b 所需的最少插入、刪除與替換次數
+def edit_distance(a: str, b: str) -> int:
+    m, n = len(a), len(b)
+    # d[i][j]：把 a 的前 i 個字元變成 b 的前 j 個所需的編輯次數
+    d = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        d[i][0] = i
+    for j in range(n + 1):
+        d[0][j] = j
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                d[i][j] = d[i - 1][j - 1]
+            else:
+                # 替換、刪除、插入三者取最小
+                d[i][j] = 1 + min(d[i - 1][j - 1], d[i - 1][j], d[i][j - 1])
+    return d[m][n]
+
+
+print(edit_distance("kitten", "sitting"))  # 3
+```
+
+```java
+// Java
+public class EditDistance {
+    // 把 a 變成 b 所需的最少插入、刪除與替換次數
+    static int editDistance(String a, String b) {
+        int m = a.length(), n = b.length();
+        // d[i][j]：把 a 的前 i 個字元變成 b 的前 j 個所需的編輯次數
+        int[][] d = new int[m + 1][n + 1];
+        for (int i = 0; i <= m; i++) d[i][0] = i;
+        for (int j = 0; j <= n; j++) d[0][j] = j;
+        for (int i = 1; i <= m; i++) {
+            for (int j = 1; j <= n; j++) {
+                if (a.charAt(i - 1) == b.charAt(j - 1)) {
+                    d[i][j] = d[i - 1][j - 1];
+                } else {
+                    // 替換、刪除、插入三者取最小
+                    d[i][j] = 1 + Math.min(d[i - 1][j - 1],
+                            Math.min(d[i - 1][j], d[i][j - 1]));
+                }
+            }
+        }
+        return d[m][n];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(editDistance("kitten", "sitting")); // 3
+    }
+}
+```
+
+表格有 (m + 1) × (n + 1) 格，每格只花 O(1)，所以編輯距離的時間與記憶體都是 O(mn)。每一格只依賴同一列和上一列的格子，所以只保留兩列，就能把記憶體降到 O(n)，前提是你不需要知道實際做了哪些編輯。
+
+---
+
+## 動態規劃與其他技巧
+
+要看懂動態規劃，最容易的方法是拿它和相近的技巧比較，也就是本系列的貪婪演算法與回溯法，以及 [分治法 (含 Master Theorem)](/articles/divide-and-conquer)。它們的差別在於如何處理選擇，以及如何處理重複出現的子問題：
+
+| 技巧 | 選擇 | 重複的子問題 | 例子 |
+| :--- | :--- | :--- | :--- |
+| 分治法 | 沒有：問題以固定的方式拆開 | 沒有：各部分互不重疊 | 合併排序 |
+| 貪婪演算法 | 只押看起來最好的那個 | 沒有：它只走一條路徑 | 區間排程 |
+| 回溯法 | 全部都試，並剪掉死路 | 每條路徑上都重解一次 | N 皇后 |
+| 動態規劃 | 全部都試 | 每個只解一次 | 編輯距離 |
+
+[Bellman-Ford 與 Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall) 中的 Floyd-Warshall 也是動態規劃。它的子問題是兩個頂點之間、中間只經過前 k 個頂點的最短路徑，而它的 V 輪計算，每一輪都多允許一個頂點。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 動態規劃就是填表格。 | 表格只是其中一種寫法。加上快取的遞迴解法，同樣是動態規劃。 |
+| 記憶化能讓任何遞迴函式變快。 | 只有子問題會重複時才有用。合併排序的兩半從不重疊，快取它們毫無幫助。 |
+| 由下而上一定比由上而下快。 | 由下而上省去了函式呼叫的開銷，但由上而下只解答案需要的子問題，數量可能少得多。 |
+| 迴圈的順序無關緊要。 | 每一格都必須排在它所依賴的格子之後。在只用一列的背包解法中，由小往大的迴圈會讓同一個物品被拿兩次。 |
+| 動態規劃一定在多項式時間內完成。 | 它的執行時間取決於子問題有多少。以背包問題來說，這個數量隨容量的數值增加，而不是隨輸入的長度增加。 |
+| 難的是寫程式。 | 難的是定義子問題。子問題定對了，遞迴式和程式碼通常就水到渠成。 |
+
+---
+
+## 總結
+
+動態規劃讓每個子問題只解一次，並把答案存起來。它適用於具有最佳子結構、而且子問題會重疊的問題，寫法有兩種：由上而下，為遞迴解法加上快取；由下而上，依照符合依賴關係的順序填表。大部分的功夫都花在定義子問題上。定好之後，遞迴式、基本情況和計算順序往往就跟著出來了。
+
+下一篇轉向陣列，介紹兩種技巧，它們常常能把兩層巢狀迴圈換成一趟掃描。詳見下一篇：[雙指標 Two Pointers 與滑動視窗 Sliding Window](/articles/two-pointers-and-sliding-window)。

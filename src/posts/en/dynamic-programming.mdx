@@ -1,0 +1,506 @@
+export const metadata = {
+  title: 'Dynamic Programming',
+  date: '2026-12-14',
+  excerpt: 'How dynamic programming solves a problem by solving each of its overlapping subproblems only once: the two properties it needs, top-down memoization and bottom-up tables, a recipe for designing a solution, and three classic problems worked through step by step: making change with the fewest coins, the 0/1 knapsack problem, and edit distance. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Dynamic Programming
+
+Dynamic programming solves a problem by breaking it into smaller subproblems, solving each one once, and storing the answers so they never have to be worked out again. It's what you reach for when a recursive solution keeps solving the same subproblems over and over. Storing those answers can turn an exponential algorithm into a fast one.
+
+Richard Bellman developed the method in the 1950s. The "programming" in the name means planning, as in a schedule, not writing code.
+
+The previous two articles set this one up. A greedy algorithm commits to one choice at each step, and it can miss the best answer. Backtracking tries every choice, but it can solve the same subproblem many times. Dynamic programming tries every choice too, and solves each subproblem only once.
+
+This article covers the two properties dynamic programming needs, the top-down and bottom-up ways to write it, a recipe for designing a solution, and three classic problems: making change with the fewest coins, the 0/1 knapsack problem, and edit distance. It builds on [Recursion](/articles/recursion), which introduces memoization, and [Greedy Algorithms](/articles/greedy-algorithms), whose coin and knapsack examples it solves.
+
+```mermaid
+mindmap
+    root((Dynamic Programming))
+        Two Properties
+            Optimal Substructure
+            Overlapping Subproblems
+        Top-Down
+            Recursion
+            Memoization
+        Bottom-Up
+            Tables
+            Order of Evaluation
+        A Recipe
+        Classic Problems
+            Fewest Coins
+            0/1 Knapsack
+            Edit Distance
+        Comparing Techniques
+        Common Misconceptions
+```
+
+---
+
+## When Dynamic Programming Applies
+
+Dynamic programming needs a problem with two properties:
+
+- Optimal substructure: a best answer to the problem is built from best answers to its subproblems
+- Overlapping subproblems: a plain recursive solution runs into the same subproblems again and again
+
+Take the coin problem that greedy got wrong: the fewest coins worth 1, 3, and 4 that add up to 6. Whichever coin you use last, the coins before it must be the fewest that make the rest of the amount. That's optimal substructure. So for any amount a, try every coin that fits as the last one, and keep the best:
+
+```text
+fewest(a) = 1 + min(
+  fewest(a - 1),
+  fewest(a - 3),
+  fewest(a - 4)
+)
+```
+
+Coins larger than a are left out, and fewest(0) = 0.
+
+Written as plain recursion, this is correct but slow. To solve fewest(6), it calls fewest(5), fewest(3), and fewest(2). In turn, fewest(5) calls fewest(4), fewest(2), and fewest(1), so fewest(2) is already being solved twice, and the repetition compounds at every level. For an amount of 30, the plain recursion makes over 2.5 million calls, yet there are only 31 different subproblems: the amounts from 0 to 30. Those are the overlapping subproblems.
+
+---
+
+## Top-Down: Memoization
+
+Top-down dynamic programming keeps the recursion and adds a cache, just like the memoized Fibonacci in [Recursion](/articles/recursion). Before solving an amount, look it up in the cache. After solving it, store the answer.
+
+```typescript
+// TypeScript
+// the fewest coins that add up to amount, or -1 if no combination does
+function fewestCoinsTopDown(coins: number[], amount: number): number {
+  const memo = new Map<number, number>();
+  const solve = (a: number): number => {
+    if (a === 0) return 0;
+    const cached = memo.get(a);
+    if (cached !== undefined) return cached;
+    let best = Infinity; // Infinity: a can't be made
+    for (const coin of coins) {
+      if (coin <= a) best = Math.min(best, solve(a - coin) + 1);
+    }
+    memo.set(a, best);
+    return best;
+  };
+  const result = solve(amount);
+  return result === Infinity ? -1 : result;
+}
+
+console.log(fewestCoinsTopDown([1, 3, 4], 6)); // 2
+console.log(fewestCoinsTopDown([4, 3], 6)); // 2
+console.log(fewestCoinsTopDown([4, 3], 5)); // -1
+```
+
+```python
+# Python
+# the fewest coins that add up to amount, or -1 if no combination does
+def fewest_coins_top_down(coins: list[int], amount: int) -> int:
+    memo: dict[int, float] = {}
+
+    def solve(a: int) -> float:
+        if a == 0:
+            return 0
+        if a in memo:
+            return memo[a]
+        best = float("inf")  # inf: a can't be made
+        for coin in coins:
+            if coin <= a:
+                best = min(best, solve(a - coin) + 1)
+        memo[a] = best
+        return best
+
+    result = solve(amount)
+    return -1 if result == float("inf") else int(result)
+
+
+print(fewest_coins_top_down([1, 3, 4], 6))  # 2
+print(fewest_coins_top_down([4, 3], 6))  # 2
+print(fewest_coins_top_down([4, 3], 5))  # -1
+```
+
+```java
+// Java
+public class CoinsTopDown {
+    // the fewest coins that add up to amount, or -1 if no combination does
+    static int fewestCoins(int[] coins, int amount) {
+        int result = solve(coins, amount, new Integer[amount + 1]);
+        return result == Integer.MAX_VALUE ? -1 : result;
+    }
+
+    // Integer.MAX_VALUE means a can't be made
+    private static int solve(int[] coins, int a, Integer[] memo) {
+        if (a == 0) return 0;
+        if (memo[a] != null) return memo[a];
+        int best = Integer.MAX_VALUE;
+        for (int coin : coins) {
+            if (coin > a) continue;
+            int rest = solve(coins, a - coin, memo);
+            if (rest != Integer.MAX_VALUE) best = Math.min(best, rest + 1);
+        }
+        memo[a] = best;
+        return best;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(fewestCoins(new int[] {1, 3, 4}, 6)); // 2
+        System.out.println(fewestCoins(new int[] {4, 3}, 6)); // 2
+        System.out.println(fewestCoins(new int[] {4, 3}, 5)); // -1
+    }
+}
+```
+
+A few details:
+
+- With coins worth 4 and 3, greedy got stuck on 6. Dynamic programming tries both coins at every step, so it finds 3 + 3, and it reports −1 only when no combination exists, as for 5
+- Each amount from 1 to `amount` is solved once, with one step per coin, so the running time is O(amount × k) for k coins
+- The cache stores the impossible amounts too. Otherwise, every path that reached one would search it again
+- Adding 1 to `Integer.MAX_VALUE` would overflow in Java, so the Java version checks first
+- Python's `functools.cache` decorator can replace the hand-written cache
+
+---
+
+## Bottom-Up: Tabulation
+
+Bottom-up dynamic programming drops the recursion. It solves the subproblems in an order where everything a subproblem depends on is already solved, and it stores the answers in a table. For the coins, that order is simply the amounts from 0 upward, since each amount depends only on smaller ones.
+
+Here's the table for coins worth 1, 3, and 4:
+
+| Amount | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Fewest coins | 0 | 1 | 2 | 1 | 1 | 2 | 2 |
+
+The last entry compares three options. A 1 on top of the best for 5 makes 3 coins, a 3 on top of the best for 3 makes 2, and a 4 on top of the best for 2 makes 3. The best is 2, from two 3s.
+
+```typescript
+// TypeScript
+// the fewest coins that add up to amount, or -1 if no combination does
+function fewestCoinsBottomUp(coins: number[], amount: number): number {
+  // fewest[a]: the fewest coins that make a, or Infinity if none do
+  const fewest = new Array<number>(amount + 1).fill(Infinity);
+  fewest[0] = 0;
+  for (let a = 1; a <= amount; a++) {
+    for (const coin of coins) {
+      if (coin <= a) fewest[a] = Math.min(fewest[a], fewest[a - coin] + 1);
+    }
+  }
+  return fewest[amount] === Infinity ? -1 : fewest[amount];
+}
+
+console.log(fewestCoinsBottomUp([1, 3, 4], 6)); // 2
+```
+
+```python
+# Python
+# the fewest coins that add up to amount, or -1 if no combination does
+def fewest_coins_bottom_up(coins: list[int], amount: int) -> int:
+    # fewest[a]: the fewest coins that make a, or inf if none do
+    fewest = [0] + [float("inf")] * amount
+    for a in range(1, amount + 1):
+        for coin in coins:
+            if coin <= a:
+                fewest[a] = min(fewest[a], fewest[a - coin] + 1)
+    return -1 if fewest[amount] == float("inf") else int(fewest[amount])
+
+
+print(fewest_coins_bottom_up([1, 3, 4], 6))  # 2
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class CoinsBottomUp {
+    // the fewest coins that add up to amount, or -1 if no combination does
+    static int fewestCoins(int[] coins, int amount) {
+        // fewest[a]: the fewest coins that make a, or MAX_VALUE if none do
+        int[] fewest = new int[amount + 1];
+        Arrays.fill(fewest, Integer.MAX_VALUE);
+        fewest[0] = 0;
+        for (int a = 1; a <= amount; a++) {
+            for (int coin : coins) {
+                if (coin <= a && fewest[a - coin] != Integer.MAX_VALUE) {
+                    fewest[a] = Math.min(fewest[a], fewest[a - coin] + 1);
+                }
+            }
+        }
+        return fewest[amount] == Integer.MAX_VALUE ? -1 : fewest[amount];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(fewestCoins(new int[] {1, 3, 4}, 6)); // 2
+    }
+}
+```
+
+Both styles solve the same subproblems with the same recurrence, and both take O(amount × k) time. They differ in everything around that:
+
+| | Top-Down | Bottom-Up |
+| :--- | :--- | :--- |
+| Code | Recursion plus a cache | Loops that fill a table |
+| Order of evaluation | Follows from the recursion | Has to be worked out |
+| Subproblems solved | Only the ones the answer needs | Every entry in the table |
+| Deep inputs | Can overflow the call stack | No recursion |
+| Saving memory | Hard | Often easy: keep only the entries still needed |
+
+Top-down is often easier to write, because it's the recursive solution plus a few lines. Bottom-up avoids the call overhead and the recursion limit, and it makes the space savings in the next sections possible.
+
+---
+
+## A Recipe for Dynamic Programming
+
+Most dynamic programming solutions come out of the same five steps:
+
+1. Define the subproblem: what does one entry mean? For the coins, `fewest[a]` is the fewest coins that make a
+2. Write the recurrence: how does an entry follow from smaller ones? Usually by trying every possible last choice, here the last coin
+3. Set the base cases: the entries that need no recurrence, here `fewest[0] = 0`
+4. Choose an order: one where every entry comes after the entries it depends on
+5. Find the answer: the entry that answers the original question, here `fewest[amount]`
+
+The first step is the hard one. A subproblem that captures too little can't support a recurrence, and one that captures too much makes the table too large. The next two problems need two numbers to describe a subproblem.
+
+---
+
+## The 0/1 Knapsack Problem
+
+Here's the bag from the greedy article again. It holds 4 kg, and the three items can't be split:
+
+| Item | Weight | Value |
+| :--- | :--- | :--- |
+| A | 3 kg | 30 |
+| B | 2 kg | 18 |
+| C | 2 kg | 16 |
+
+Greedy took A, the most valuable per kilogram, and got 30. B and C together are worth 34. Dynamic programming finds 34 by trying both choices, taking each item or leaving it.
+
+One number isn't enough to describe a subproblem here: the best value for a capacity depends on which items are still available. So `best[i][c]` is the most value that fits in capacity c using only the first i items. Item i, with weight w and value v, is either left behind, which gives `best[i - 1][c]`, or taken, which needs w ≤ c and gives `best[i - 1][c - w] + v`:
+
+```text
+best[i][c] = max(
+  best[i - 1][c],
+  best[i - 1][c - w] + v
+)
+```
+
+With no items, every entry is 0. Here's the table, one row per item added:
+
+| Items Available | c = 0 | c = 1 | c = 2 | c = 3 | c = 4 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| None | 0 | 0 | 0 | 0 | 0 |
+| A | 0 | 0 | 0 | 30 | 30 |
+| A, B | 0 | 0 | 18 | 30 | 30 |
+| A, B, C | 0 | 0 | 18 | 30 | 34 |
+
+The answer is in the bottom-right corner. It comes from taking C: C's 16, plus the 18 that the first two items get from the remaining 2 kg. Leaving C would only give 30.
+
+Each row depends only on the row above it, so the code keeps a single row and updates it in place, one item at a time. The catch is the direction. `best[c]` has to be computed from the previous row's `best[c - w]`, so c runs from high to low: when `best[c]` is updated, `best[c - w]` hasn't been touched yet for this item.
+
+```typescript
+// TypeScript
+// the most value that fits, with each item taken whole or left behind
+function knapsack(items: [number, number][], capacity: number): number {
+  // best[c]: the most value within capacity c, from the items so far
+  const best = new Array<number>(capacity + 1).fill(0);
+  for (const [weight, value] of items) {
+    // go downward, so each item is used at most once
+    for (let c = capacity; c >= weight; c--) {
+      best[c] = Math.max(best[c], best[c - weight] + value);
+    }
+  }
+  return best[capacity];
+}
+
+// [weight, value] pairs
+const items: [number, number][] = [[3, 30], [2, 18], [2, 16]];
+console.log(knapsack(items, 4)); // 34
+```
+
+```python
+# Python
+# the most value that fits, with each item taken whole or left behind
+def knapsack(items: list[tuple[int, int]], capacity: int) -> int:
+    # best[c]: the most value within capacity c, from the items so far
+    best = [0] * (capacity + 1)
+    for weight, value in items:
+        # go downward, so each item is used at most once
+        for c in range(capacity, weight - 1, -1):
+            best[c] = max(best[c], best[c - weight] + value)
+    return best[capacity]
+
+
+items = [(3, 30), (2, 18), (2, 16)]  # (weight, value)
+print(knapsack(items, 4))  # 34
+```
+
+```java
+// Java
+public class Knapsack {
+    // the most value that fits, with each item taken whole or left behind;
+    // each item is {weight, value}
+    static int knapsack(int[][] items, int capacity) {
+        // best[c]: the most value within capacity c, from the items so far
+        int[] best = new int[capacity + 1];
+        for (int[] item : items) {
+            int weight = item[0], value = item[1];
+            // go downward, so each item is used at most once
+            for (int c = capacity; c >= weight; c--) {
+                best[c] = Math.max(best[c], best[c - weight] + value);
+            }
+        }
+        return best[capacity];
+    }
+
+    public static void main(String[] args) {
+        int[][] items = {{3, 30}, {2, 18}, {2, 16}};
+        System.out.println(knapsack(items, 4)); // 34
+    }
+}
+```
+
+A few details:
+
+- Going upward would read entries that already include the current item, so an item could be taken twice. On this example, the upward version returns 36: B taken twice. That's the right answer to a different problem, the unbounded knapsack, where every item can be taken any number of times
+- The running time is O(n × capacity) for n items, and the memory is O(capacity). Both grow with the capacity's numeric value: a capacity of a billion means a billion entries. No known algorithm solves every 0/1 knapsack problem in time polynomial in the size of its input
+- To find out which items were taken, keep the full table and walk back from the bottom-right corner, checking at each row whether the item was taken
+
+---
+
+## Edit Distance
+
+The edit distance between two strings is the fewest single-character edits that turn one into the other, where an edit inserts, deletes, or replaces a character. Turning "kitten" into "sitting" takes three: replace k with s, replace e with i, and insert g at the end. Vladimir Levenshtein defined it in 1965, and it's behind spelling suggestions, fuzzy search, and comparisons of DNA sequences.
+
+Again, a subproblem needs two numbers. For strings a and b, `d[i][j]` is the edit distance between a's first i characters and b's first j. If those prefixes end in the same character, that character needs no edit, and `d[i][j] = d[i - 1][j - 1]`. Otherwise, the last edit is one of three, and `d[i][j]` is 1 plus the smallest of:
+
+- Replace: turn a's first i − 1 characters into b's first j − 1, then replace a's last character with b's, from `d[i - 1][j - 1]`
+- Delete: turn a's first i − 1 characters into b's first j, then delete a's last character, from `d[i - 1][j]`
+- Insert: turn a's first i characters into b's first j − 1, then insert b's last character, from `d[i][j - 1]`
+
+The base cases compare a prefix with the empty string: turning i characters into nothing takes i deletions, so `d[i][0] = i`, and likewise `d[0][j] = j`. Here's the full table for "kitten" and "sitting":
+
+| | "" | s | i | t | t | i | n | g |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| "" | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| k | 1 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| i | 2 | 2 | 1 | 2 | 3 | 4 | 5 | 6 |
+| t | 3 | 3 | 2 | 1 | 2 | 3 | 4 | 5 |
+| t | 4 | 4 | 3 | 2 | 1 | 2 | 3 | 4 |
+| e | 5 | 5 | 4 | 3 | 2 | 2 | 3 | 4 |
+| n | 6 | 6 | 5 | 4 | 3 | 3 | 2 | 3 |
+
+The answer, 3, is in the bottom-right corner. Reading backward from it: inserting g adds 1 to the 2 on its left, that 2 comes from matching n with n, and the 2 before it comes from replacing e with i. The run of 1s along the diagonal above is where i, t, and t match, after k was replaced with s.
+
+```typescript
+// TypeScript
+// the fewest inserts, deletes, and replacements that turn a into b
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  // d[i][j]: edits to turn a's first i characters into b's first j
+  const d = Array.from({ length: m + 1 }, () => new Array<number>(n + 1));
+  for (let i = 0; i <= m; i++) d[i][0] = i;
+  for (let j = 0; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        d[i][j] = d[i - 1][j - 1];
+      } else {
+        // the cheapest of replace, delete, and insert
+        d[i][j] = 1 + Math.min(d[i - 1][j - 1], d[i - 1][j], d[i][j - 1]);
+      }
+    }
+  }
+  return d[m][n];
+}
+
+console.log(editDistance('kitten', 'sitting')); // 3
+```
+
+```python
+# Python
+# the fewest inserts, deletes, and replacements that turn a into b
+def edit_distance(a: str, b: str) -> int:
+    m, n = len(a), len(b)
+    # d[i][j]: edits to turn a's first i characters into b's first j
+    d = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(m + 1):
+        d[i][0] = i
+    for j in range(n + 1):
+        d[0][j] = j
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                d[i][j] = d[i - 1][j - 1]
+            else:
+                # the cheapest of replace, delete, and insert
+                d[i][j] = 1 + min(d[i - 1][j - 1], d[i - 1][j], d[i][j - 1])
+    return d[m][n]
+
+
+print(edit_distance("kitten", "sitting"))  # 3
+```
+
+```java
+// Java
+public class EditDistance {
+    // the fewest inserts, deletes, and replacements that turn a into b
+    static int editDistance(String a, String b) {
+        int m = a.length(), n = b.length();
+        // d[i][j]: edits to turn a's first i characters into b's first j
+        int[][] d = new int[m + 1][n + 1];
+        for (int i = 0; i <= m; i++) d[i][0] = i;
+        for (int j = 0; j <= n; j++) d[0][j] = j;
+        for (int i = 1; i <= m; i++) {
+            for (int j = 1; j <= n; j++) {
+                if (a.charAt(i - 1) == b.charAt(j - 1)) {
+                    d[i][j] = d[i - 1][j - 1];
+                } else {
+                    // the cheapest of replace, delete, and insert
+                    d[i][j] = 1 + Math.min(d[i - 1][j - 1],
+                            Math.min(d[i - 1][j], d[i][j - 1]));
+                }
+            }
+        }
+        return d[m][n];
+    }
+
+    public static void main(String[] args) {
+        System.out.println(editDistance("kitten", "sitting")); // 3
+    }
+}
+```
+
+The table has (m + 1) × (n + 1) entries, each computed in O(1), so edit distance takes O(mn) time and memory. Each entry depends only on its own row and the row above, so keeping two rows cuts the memory to O(n), as long as you don't need the edits themselves.
+
+---
+
+## Dynamic Programming and Other Techniques
+
+Dynamic programming is easiest to understand next to its neighbors: greedy algorithms and backtracking from this series, and [Divide and Conquer (with Master Theorem)](/articles/divide-and-conquer). They differ in how they handle choices and repeated subproblems:
+
+| Technique | Choices | Repeated Subproblems | Example |
+| :--- | :--- | :--- | :--- |
+| Divide and conquer | None: the problem splits in a fixed way | None: the parts don't overlap | Merge sort |
+| Greedy | Commits to the one that looks best | None: it follows a single path | Interval scheduling |
+| Backtracking | Tries them all, pruning dead ends | Solved again on every path | N-Queens |
+| Dynamic programming | Tries them all | Each solved once | Edit distance |
+
+Floyd-Warshall, from [Bellman-Ford and Floyd-Warshall](/articles/bellman-ford-and-floyd-warshall), is dynamic programming too. Its subproblem is the shortest path between two vertices that passes only through the first k vertices, and each of its V rounds allows one more.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Dynamic programming means filling in a table. | A table is one way to do it. A recursive solution with a cache is dynamic programming too. |
+| Memoization speeds up any recursive function. | Only when subproblems repeat. Merge sort's halves never overlap, so caching them saves nothing. |
+| Bottom-up is always faster than top-down. | Bottom-up avoids the call overhead, but top-down solves only the subproblems the answer needs, which can be far fewer. |
+| The order of the loops doesn't matter. | Every entry must come after the entries it depends on. In the one-row knapsack, looping upward lets an item be taken twice. |
+| Dynamic programming always runs in polynomial time. | Its running time depends on how many subproblems there are. For the knapsack problem, that grows with the capacity's value, not with the length of the input. |
+| The hard part is the code. | The hard part is defining the subproblem. Once that's right, the recurrence and the code usually follow. |
+
+---
+
+## Conclusion
+
+Dynamic programming solves each subproblem once and stores the answer. It applies when a problem has optimal substructure and its subproblems overlap, and it comes in two styles: top-down, which adds a cache to a recursive solution, and bottom-up, which fills a table in an order that respects the dependencies. Most of the work is in defining the subproblem. After that, the recurrence, the base cases, and the order of evaluation tend to follow.
+
+The next article turns to arrays, and to two techniques that often replace a pair of nested loops with a single pass. See [Two Pointers and Sliding Window](/articles/two-pointers-and-sliding-window).

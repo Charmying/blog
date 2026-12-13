@@ -24,10 +24,11 @@
     "privacy": "隱私權政策"
   },
   "HomePage": {
-    "title": "曾韋翰 (Charmy)｜專注前端的軟體工程師部落格 | Charmy's Lab",
-    "description": "軟體工程師曾韋翰 (Charmy Tseng，網路暱稱 Charmy、Charmying) 的技術部落格，以繁體中文與英文分享前端與 Web 開發、軟體設計、演算法、網路與資訊安全的學習筆記。",
+    "title": "曾韋翰 (Charmying)｜專注前端的軟體工程師部落格 | Charmy's Lab",
+    "description": "曾韋翰 (Charmy、Charmying) 的部落格，有前端與 Web 開發、軟體設計、演算法、網路和資安的學習筆記，每篇都有中英文版本。",
     "heroTitle": "你好，我是 Charmy",
     "heroSubtitle": "軟體開發者，專注前端與 Web",
+    "heroIntro": "非本科系轉職，習慣邊學邊寫筆記。這個部落格放的就是這些筆記，有前端、軟體設計、演算法，也有網路和資安。",
     "projectsTitle": "作品",
     "latestTitle": "最新文章",
     "viewAll": "查看全部文章"

@@ -46,7 +46,11 @@ export default function HomePage({ params }: { params: Promise<{ locale: string 
     <>
       <JsonLd graph={graph} />
       {/* Hero */}
-      <PageHero title={t("heroTitle")} subtitle={t("heroSubtitle")} />
+      <PageHero title={t("heroTitle")} subtitle={t("heroSubtitle")}>
+        <p className="mx-auto mt-6 xs:mt-8 max-w-3xl text-base sm:text-lg leading-relaxed text-(--secondary) animate-fadeIn">
+          {t("heroIntro")}
+        </p>
+      </PageHero>
       {/* Projects */}
       <section id="projects" className="px-4 py-12 xs:py-14 sm:py-16 scroll-mt-13">
         <div className="mx-auto max-w-4xl">

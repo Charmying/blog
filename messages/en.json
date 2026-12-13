@@ -24,10 +24,11 @@
     "privacy": "Privacy Policy"
   },
   "HomePage": {
-    "title": "Charmy Tseng (曾韋翰) — Frontend & Software Engineering Blog | Charmy's Lab",
+    "title": "Charmy Tseng (Charmying) — Frontend & Software Engineering Blog | Charmy's Lab",
     "description": "Software engineer Charmy Tseng (曾韋翰, aka Charmying) writes about frontend and web development, software design, algorithms, networking, and security.",
     "heroTitle": "Hello, I'm Charmy",
     "heroSubtitle": "Software engineer focused on frontend and web development",
+    "heroIntro": "I came to software without a CS degree, and I write notes as I learn. This blog is where I keep them, on everything from frontend and software design to algorithms, networking, and security.",
     "projectsTitle": "Projects",
     "latestTitle": "Latest Articles",
     "viewAll": "View all articles"

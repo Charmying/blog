@@ -182,7 +182,7 @@ export class TruncatePipe implements PipeTransform {
     if (value.length <= limit) {
       return value;
     }
-    return value.slice(0, limit) + '...';
+    return value.slice(0, limit).trimEnd() + '...';
   }
 }
 ```
@@ -223,19 +223,21 @@ This is a very long...
   standalone: true,
 })
 export class HighlightPipe implements PipeTransform {
-  transform(value: string, keyword: string, color: string = 'yellow'): string {
+  transform(value: string, keyword: string, className: string = 'highlight'): string {
     if (!keyword) return value;
     return value.replace(
       new RegExp(keyword, 'gi'),
-      `<mark style="background:${color}">$&</mark>`
+      `<mark class="${className}">$&</mark>`
     );
   }
 }
 ```
 
 ```html
-<p [innerHTML]="text | highlight:'Angular':'lightblue'"></p>
+<p [innerHTML]="text | highlight:'Angular':'highlight-blue'"></p>
 ```
+
+`[innerHTML]` 會經過 Angular 的安全過濾，行內的 `style` 會被移除，所以這裡用 class 來上色，樣式則寫在全域的 CSS。
 
 ---
 
@@ -287,13 +289,14 @@ Impure Pipe 在每次變更偵測時都會重新計算，可以偵測到陣列�
 
 ## Pipe 與 Standalone
 
-Angular 17 之後，Pipe 預設就是 Standalone。
+Angular 19 之後，Pipe 預設就是 Standalone。
 
 使用內建 Pipe 時，需要在元件的 `imports` 中加入對應的模組或 Pipe：
 
 ```typescript
 import { Component } from '@angular/core';
 import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
+import { of } from 'rxjs';
 
 @Component({
   standalone: true,
@@ -307,13 +310,14 @@ import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
 export class DemoComponent {
   today = new Date();
   price = 1200;
-  data$ = this.someService.getData();
+  data$ = of('Hello');
 }
 ```
 
 或是匯入 `CommonModule` 一次取得所有常用 Pipe：
 
 ```typescript
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({

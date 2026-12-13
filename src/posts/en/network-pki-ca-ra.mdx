@@ -50,7 +50,7 @@ A CA (Certificate Authority) is the trust anchor of the PKI system. Its job is t
 - **Maintain the chain of trust**: the CA's digital signature on a certificate tells browsers that the certificate is legitimate
 - **Revoke certificates**: if a private key is compromised or information becomes invalid, the CA can revoke the certificate
 
-Well-known CAs include DigiCert, Comodo, and GlobalSign. Let's Encrypt provides free certificates and has become the most widely used CA on the web.
+Well-known CAs include DigiCert, Sectigo (formerly Comodo CA), and GlobalSign. Let's Encrypt provides free certificates and has become the most widely used CA on the web.
 
 ### The CA Hierarchy
 
@@ -141,7 +141,7 @@ The website installs the certificate on its server. When a browser connects, it 
 
 5. Revocation or Expiry
 
-Certificates have a validity period (typically 90 days to one year) and must be renewed. If a private key is compromised or the information becomes inaccurate, the CA can revoke the certificate early and publish the revocation through a CRL (Certificate Revocation List) or OCSP.
+Certificates have a validity period and must be renewed before it ends. Publicly trusted TLS certificates have been capped at 200 days since March 2026, and the cap is set to shrink further. If a private key is compromised or the information becomes inaccurate, the CA can revoke the certificate early and publish the revocation through a CRL (Certificate Revocation List) or OCSP.
 
 ---
 

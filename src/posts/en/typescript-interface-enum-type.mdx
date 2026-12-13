@@ -13,7 +13,7 @@ All three describe data shapes or type constraints, but they serve different pur
 
 ```mermaid
 mindmap
-    root((Interface Enum and Type))
+    root((Interface, Enum, and Type))
         Interface
         Type
         Enum
@@ -79,7 +79,7 @@ interface C extends A, B { ... }
 
 ### Declaration Merging
 
-Declaring the same interface name twice merges them; this is unique to `interface`:
+Declaring the same interface name twice merges them, which `type` can't do:
 
 ```typescript
 interface User {
@@ -206,7 +206,7 @@ var Status;
 })(Status || (Status = {}));
 ```
 
-This means the enum exists at runtime; you can iterate over it and look up names by value.
+This means the enum exists at runtime; you can iterate over it. Numeric enums also let you look up a name by its value; string enums don't.
 
 ---
 
@@ -222,6 +222,7 @@ This means the enum exists at runtime; you can iterate over it and look up names
 | Declaration merging | ✓ (same name merges) | ✗ (duplicate name errors) |
 | Extension syntax | `extends` | `&` |
 | Utility types | works as generic parameter | works as generic parameter |
+| Recursive types | ✓ | ✓ (with some limits) |
 
 ```typescript
 // interface style

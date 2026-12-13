@@ -208,7 +208,7 @@ React. `hydrateRoot(container, <App />)` (React 18, replacing the old `ReactDOM.
 
 Vue. Calling `createSSRApp(...).mount('#app')` triggers hydration instead of a fresh mount (`createApp` is the client-only counterpart). Vue 3.5 added lazy hydration for async components via `defineAsyncComponent` with strategies like `hydrateOnIdle`, `hydrateOnVisible`, `hydrateOnInteraction`, and `hydrateOnMediaQuery`.
 
-Angular. `provideClientHydration()` (Angular 16+) enables full non-destructive hydration. `withEventReplay()` captures events that fire before hydration finishes and replays them afterward, so early clicks aren't lost. `withIncrementalHydration()` (Angular 19) pairs `@defer` blocks with `hydrate on ...` triggers (such as `viewport`, `interaction`, `idle`, or `never`) to hydrate regions lazily.
+Angular. `provideClientHydration()` (Angular 16+) enables full non-destructive hydration. `withEventReplay()` captures events that fire before hydration finishes and replays them afterward, so early clicks aren't lost. Incremental hydration adds `hydrate` triggers to `@defer` blocks, such as `hydrate on viewport`, `hydrate on interaction`, or `hydrate never`, to hydrate regions lazily. Angular 19 introduced it behind `withIncrementalHydration()`, and since Angular 22 it's on by default and that function is deprecated.
 
 Svelte, SolidStart, Astro, Qwik. SvelteKit hydrates by default and compiles components down to small, targeted update code. SolidStart hydrates fine-grained reactive primitives rather than a virtual DOM. Astro is islands-first. Qwik is the resumability framework: it doesn't hydrate at all.
 

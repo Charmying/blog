@@ -9,7 +9,7 @@ export const metadata = {
 
 按下 `npm run build` 到使用者看到畫面，中間發生的事遠比「把檔案傳上伺服器」複雜。整個流程可以清楚地分成四個階段：Build Time → Deploy → Runtime → Browser Rendering。
 
-理解這條完整的鏈路，是進行效能優化、排查線上問題，以及深入理解各種渲染策略的必要基礎。
+了解整個流程，才知道效能問題出在哪、線上問題該從哪裡查，也更容易看懂各種渲染策略。
 
 ```mermaid
 mindmap
@@ -37,7 +37,7 @@ Build Time 是在開發環境或 CI/CD 流程 (例如 GitHub Actions) 中執行�
 
 ### 轉譯與打包 (Transpiling & Bundling)
 
-工具 (例如 SWC 或 esbuild) 把 TypeScript、JSX/TSX 轉成目標瀏覽器支援的 JavaScript。接著打包工具 (Vite 內建的 Rollup、Webpack) 分析整個模組依賴圖，將數百個分散的原始碼檔案合併成少數幾個 Bundle。
+工具 (例如 SWC 或 esbuild) 把 TypeScript、JSX/TSX 轉成目標瀏覽器支援的 JavaScript。接著打包工具 (例如 Vite、Webpack) 分析整個模組依賴圖，將數百個分散的原始碼檔案合併成少數幾個 Bundle。
 
 ### Tree-shaking 與 Code Splitting
 
@@ -72,7 +72,7 @@ CSR 與 SSG 的產出都是靜態檔案，直接部署到 Vercel、Netlify、Clo
 
 伺服器託管
 
-SSR 需要一個持續運行的 Node.js 環境接收請求並即時渲染 HTML。可以部署到傳統主機，或現代邊緣運算服務 (Vercel Edge Functions、Cloudflare Workers)，後者能把伺服器邏輯推到更靠近使用者的位置，進一步縮短 TTFB。
+SSR 需要一個持續運行的 Node.js 環境接收請求並即時渲染 HTML。可以部署到傳統主機，或現代邊緣運算服務 (例如 Cloudflare Workers)，後者能把伺服器邏輯推到更靠近使用者的位置，進一步縮短 TTFB。
 
 ---
 
@@ -88,7 +88,7 @@ SSR 需要一個持續運行的 Node.js 環境接收請求並即時渲染 HTML�
 
 ### Hydration
 
-SSG 和 SSR 的第一幀 HTML 有內容，使用者能立刻看到畫面，但此時頁面還沒有任何互動能力，JavaScript 還沒執行，事件監聽器都還沒綁定。
+SSG 和 SSR 的第一份 HTML 就有內容，使用者能立刻看到畫面，但此時頁面還沒有任何互動能力，JavaScript 還沒執行，事件監聽器都還沒綁定。
 
 Hydration (水合) 是讓靜態 HTML「活起來」的過程。框架不是重新建立整個 DOM，而是走過伺服器已渲染的 DOM 節點，和自己虛擬 DOM 的預期結構做比對，然後就地綁定事件監聽器：
 
@@ -109,10 +109,10 @@ hydrateRoot(container, <App />);
 
 ### Googlebot 如何索引動態頁面
 
-常見誤解：Googlebot 無法執行 JavaScript。事實上，Google 使用基於 Chromium 的 Web Rendering Service (WRS) 是可以跑 JS 的，但索引流程是兩階段的：
+常見誤解：Googlebot 無法執行 JavaScript。其實 Google 的 Web Rendering Service (WRS) 以 Chromium 為基礎，可以執行 JavaScript，只是索引分成兩個階段：
 
 1. 第一階段 (即時解析)：爬蟲抓到 HTML 後立刻解析文字內容。SSR/SSG 頁面此時已有完整內容，可以立刻被精確索引。
-2. 第二階段 (延遲渲染)：純 CSR 頁面在第一階段只有空殼，Googlebot 會把它放進「渲染佇列」，等到雲端計算資源空閒再執行 JavaScript，這個延遲可能是數天到數週。
+2. 第二階段 (延遲渲染)：純 CSR 頁面在第一階段只有空殼，Googlebot 會把它放進「渲染佇列」，等到有運算資源時再執行 JavaScript。通常只要幾秒，但也可能更久，Google 並不保證時間。
 
 對 SEO 有要求的頁面，SSR 或 SSG 能確保爬蟲在第一階段就拿到完整內容。
 
@@ -142,7 +142,7 @@ flowchart LR
 5. Paint：根據 Layout 結果繪製視覺元素 (文字、顏色、邊框、陰影)。
 6. Composite：各圖層提交給 GPU，按 z-index 順序合層輸出到螢幕。
 
-這條管線的快慢直接影響 Core Web Vital：FCP (First Contentful Paint) 衡量使用者首次看到有意義內容的時間；LCP (Largest Contentful Paint) 衡量最大可見元素完成渲染的時間。Chrome DevTools 的 Performance 面板可以錄製完整的渲染過程，幫助找出瓶頸所在。
+這條管線的快慢直接影響兩個載入指標：FCP (First Contentful Paint) 衡量使用者首次看到內容的時間；LCP (Largest Contentful Paint) 衡量最大可見元素完成渲染的時間，也是 Core Web Vitals 之一。Chrome DevTools 的 Performance 面板可以錄製完整的渲染過程，幫助找出瓶頸所在。
 
 ### 效能關鍵：只觸發 Composite，跳過 Layout 和 Paint
 
@@ -188,4 +188,4 @@ flowchart LR
 | Runtime | 伺服器回應請求、Hydration 接管 | 渲染策略選擇、避免 Hydration Mismatch |
 | 瀏覽器渲染 | CRP：DOM/CSSOM → Layout → Paint → Composite | 避免 Reflow，優先使用 GPU 加速屬性 |
 
-每個階段都有自己的效能瓶頸。理解整條鏈路，才能在排查問題時精準定位，而不是漫無目的地猜測。
+每個階段都有自己的效能瓶頸。了解整個流程，出問題時才知道該從哪裡找，而不是到處亂猜。

@@ -102,7 +102,7 @@ Output bit is 1 if the input bits are **different**.
   0110
 ```
 
-XOR is the most interesting operator. It flips bits where the mask is 1, and it has algebraic properties (covered in the next section) that make it useful for a surprising range of problems.
+XOR is the most interesting operator. It flips bits where the mask is 1, and it has algebraic properties (covered below) that make it useful for a surprising range of problems.
 
 ### NOT (`~`)
 
@@ -126,8 +126,8 @@ Shifts all bits to the left by `k` positions, filling the right with zeros. Equi
 
 Shifts all bits to the right by `k` positions. There are two variants:
 
-- **Arithmetic right shift (`>>`)** — fills the left with the sign bit. Preserves the sign of negative numbers. Equivalent to integer division by 2^k
-- **Logical right shift (`>>>`)** — fills the left with zeros, regardless of sign. In JavaScript, `>>>` always produces an unsigned 32-bit result
+- **Arithmetic right shift (`>>`)**: fills the left with the sign bit. Preserves the sign of negative numbers. Equivalent to dividing by 2^k and rounding down
+- **Logical right shift (`>>>`)**: fills the left with zeros, regardless of sign. In JavaScript, `>>>` always produces an unsigned 32-bit result
 
 ```text
 11110000 >> 2  = 11111100   (arithmetic: sign bit fills in)
@@ -197,7 +197,7 @@ const lowestSetBit = (n) => n & (-n);
 lowestSetBit(12); // 01100 & 10100 = 00100 = 4
 ```
 
-`-n` in two's complement is `~n + 1`. The lowest set bit and all bits below it flip, but the lowest set bit itself stays 1 after the +1 carry. ANDing with `n` keeps only that bit.
+`-n` in two's complement is `~n + 1`. In the result, every bit above the lowest set bit is flipped, the lowest set bit is still 1, and the bits below it are still 0. ANDing with `n` keeps only that one bit.
 
 ### Count set bits (popcount)
 
@@ -224,8 +224,8 @@ This runs in O(k) where k is the number of set bits, which is faster than checki
 
 XOR has three algebraic properties that make it uniquely useful:
 
-1. `a ^ a = 0` — a number XORed with itself is 0.
-2. `a ^ 0 = a` — a number XORed with 0 is unchanged.
+1. `a ^ a = 0`: a number XORed with itself is 0.
+2. `a ^ 0 = a`: a number XORed with 0 is unchanged.
 3. XOR is commutative and associative: order doesn't matter.
 
 These three facts together mean that if you XOR a collection of numbers, any number that appears an **even** number of times cancels out, and only numbers appearing an **odd** number of times survive.
@@ -311,7 +311,7 @@ This is O(2^n · n), which is unavoidable since there are 2^n subsets. The bitma
 
 ### Unix file permissions
 
-The classic example. Each file has three groups (owner, group, others), each with three bits (read, write, execute). The permission `755` in octal is `111 101 101` in binary: owner has all three, group and others have read and execute.
+The classic example. Each file has permissions for three classes (owner, group, others), each with three bits (read, write, execute). The permission `755` in octal is `111 101 101` in binary: owner has all three, group and others have read and execute.
 
 ### Bloom filters
 
@@ -319,7 +319,7 @@ A Bloom filter uses multiple hash functions to set bits in a large bit array. Ch
 
 ### Finding the missing number
 
-Given an array of n−1 distinct integers from 1 to n, find the missing one.
+Given an array of n distinct integers from 0 to n, find the missing one.
 
 ```javascript
 function missingNumber(nums) {

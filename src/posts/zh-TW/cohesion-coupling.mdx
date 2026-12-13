@@ -57,7 +57,7 @@ class UserComponent {
 
 低耦合的例子：
 
-```javascript
+```typescript
 // UserComponent 只依賴介面，不依賴實作
 class UserComponent {
   constructor(private userService: UserService) {}
@@ -197,7 +197,7 @@ class NotificationService {
 
 ### 前端元件設計
 
-回到前一篇提到的 Smart/Dumb Components 模式：
+[Smart/Dumb Components](/articles/smart-dumb-components) 模式就是高內聚低耦合的實際應用：
 
 - Dumb Component 只接收 props、發出事件，不依賴外部服務 → 低耦合
 - Dumb Component 只負責 UI 的呈現 → 高內聚

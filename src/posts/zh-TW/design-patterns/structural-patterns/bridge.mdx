@@ -87,7 +87,7 @@ class SoundBar implements Device {
   }
 }
 
-// Abstraction：遙控器持有一個指向 Device 的引用 (這就是橋)
+// Abstraction：遙控器持有一個指向 Device 的參考 (這就是橋)
 class RemoteControl {
   constructor(protected device: Device) {}
 

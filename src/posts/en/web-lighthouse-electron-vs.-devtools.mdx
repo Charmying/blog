@@ -90,7 +90,7 @@ An Electron runner spins up a completely fresh Chromium instance for every audit
 
 Even on identical hardware with identical configuration, running the same audit twice won't always produce the same score. The main sources of variance:
 
-- **OS scheduling**: macOS GCD and Linux CFS dynamically reallocate CPU time slices for background tasks (cloud sync, search indexing). An OS interruption during a JavaScript task inflates TBT by an unpredictable amount
+- **OS scheduling**: The macOS and Linux schedulers constantly reallocate CPU time slices for background tasks (cloud sync, search indexing). An OS interruption during a JavaScript task inflates TBT by an unpredictable amount
 - **V8 garbage collection**: As memory builds up during bulk testing, V8 periodically triggers a major GC cycle (mark-sweep-compact). If a GC cycle overlaps with an active audit, TBT can swing ±15 points based purely on timing coincidence
 - **Thermal throttling**: Sustained CPU load raises chip temperatures. When the hardware reaches its thermal ceiling, clock speed drops. A page audited at run 1 (CPU at 3.2 GHz) may score lower at run 20 (CPU throttled to 2.4 GHz). The page hasn't changed; the measurement environment has
 

@@ -32,7 +32,7 @@ Standalone components change that: each component declares its own dependencies 
 
 This makes components more self-contained and portable, and removes a lot of the boilerplate that came with NgModule-based projects.
 
-Standalone was introduced as an opt-in feature in Angular 14 and became the default in Angular 17.
+Standalone was introduced as an opt-in feature in Angular 14. The CLI has generated standalone projects by default since Angular 17, and `standalone: true` became the default value in Angular 19.
 
 ---
 
@@ -51,7 +51,7 @@ import { Component } from '@angular/core';
 export class HelloComponent {}
 ```
 
-In Angular 17+, `standalone: true` is the default and can be omitted:
+In Angular 19+, `standalone: true` is the default and can be omitted:
 
 ```typescript
 @Component({
@@ -169,7 +169,7 @@ bootstrapApplication(AppComponent, {
 | Dependency management | Centralized in NgModule | Each component manages its own |
 | Bootstrap | `platformBrowserDynamic().bootstrapModule()` | `bootstrapApplication()` |
 | Complexity | Higher, requires extra NgModules | Lower, flatter structure |
-| Angular version | All versions | v14+ (default in v17+) |
+| Angular version | All versions | v14+ (default in v19+) |
 
 Standalone doesn't replace NgModule; it's a simpler alternative. Existing NgModule-based code still works, and you can migrate gradually.
 
@@ -231,4 +231,4 @@ Standalone components simplify Angular development:
 - **Components manage their own dependencies**: no NgModule required
 - `bootstrapApplication` replaces the traditional module-based bootstrap
 - `loadComponent` makes lazy loading straightforward, without extra NgModule wrappers
-- Default since Angular 17, and the standard approach for modern Angular projects
+- The CLI default since Angular 17, implied without `standalone: true` since Angular 19, and the standard approach for modern Angular projects

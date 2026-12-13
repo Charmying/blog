@@ -117,7 +117,7 @@ const user = {
   name: 'Charmy',
   address: {
     city: 'Taichung',
-    zip: '100'
+    zip: '400'
   }
 };
 
@@ -225,9 +225,11 @@ console.log(email); // "charmy@example.com"
 
 ### Importing Modules
 
+The braces in a named import look like destructuring, but they're part of the `import` syntax itself. Renaming uses `as`, and default values aren't allowed:
+
 ```javascript
 import { useState, useEffect } from 'react';
-import { Router, Route } from '@angular/router';
+import { Router as AppRouter } from '@angular/router';
 ```
 
 ### Returning Multiple Values from a Function

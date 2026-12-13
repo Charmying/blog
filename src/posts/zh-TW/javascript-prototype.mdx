@@ -161,7 +161,7 @@ console.log(cat.constructor === Animal);              // true (沿原型鏈找�
 讀取 (read) 與寫入 (write) 屬性的行為並不對稱，這是很多 bug 的源頭。
 
 - 讀取屬性：沿原型鏈往上找
-- 寫入屬性：直接在「物件自己身上」建立或覆寫，不會改到原型。這個現象稱為屬性遮蔽 (shadowing)
+- 寫入屬性：直接在「物件自己身上」建立或覆寫，不會改到原型。這個現象稱為屬性遮蔽 (shadowing)。例外是原型鏈上有同名的 setter (會改成呼叫它) 或唯讀屬性 (寫不進去)
 
 ```javascript
 const animal = { legs: 4 };
@@ -316,7 +316,7 @@ console.log(Object.getPrototypeOf(Dog) === Animal); // true
 不過要注意，`class` 並不「完全等於」建構函式，有幾個實質差異：
 
 - `class` 內部一律以嚴格模式 (strict mode) 執行
-- `class` 宣告雖然會被提升 (hoisting)，但在宣告前處於暫時性死區 (TDZ)，無法提前使用
+- `class` 宣告雖然會被提升 (hoisting)，但在宣告前處於暫時死區 (TDZ)，無法提前使用
 - `class` 一定要用 `new` 呼叫，直接呼叫會丟出 `TypeError`
 - 定義在 `class` 上的方法是不可列舉的 (non-enumerable)，`for...in` 不會列出它們
 
@@ -394,7 +394,7 @@ const obj = {
 | `__proto__` | 存取 `[[Prototype]]` 的存取器 (歷史語法) |
 | `prototype` | 函式專屬，`new` 出的實例會以它為原型 |
 | 屬性讀取 | 沿原型鏈往上找，直到 `null` |
-| 屬性寫入 | 一律寫在實例自己身上 (遮蔽) |
+| 屬性寫入 | 寫在實例自己身上 (遮蔽) |
 | `constructor` | `prototype` 上指回函式本身的屬性 |
 | `instanceof` | 檢查 `Constructor.prototype` 是否在鏈上 |
 | `class` | 原型繼承的語法糖，底層仍是原型鏈 |

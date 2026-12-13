@@ -35,7 +35,7 @@ Header.Payload.Signature
 實際的 JWT 看起來像這樣：
 
 ```
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkNoYXJteSIsImlhdCI6MTUxNjIzOTAyMn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkNoYXJteSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxNTE2MjQyNjIyfQ.Mvp41HhtgWYqcw0zSZN_oInyIbIIQhX-T92Fl6J8XSQ
 ```
 
 每個部分都是 Base64Url 編碼 (不是加密)，可以直接解碼讀取。
@@ -91,7 +91,7 @@ HMACSHA256(
 )
 ```
 
-伺服器用密鑰 (Secret) 對 Header 和 Payload 計算簽章。驗證時，伺服器重新計算簽章，與 Token 中的簽章比對，若一致則 Token 有效。
+伺服器用金鑰 (Secret) 對 Header 和 Payload 計算簽章。驗證時，伺服器重新計算簽章，與 Token 中的簽章比對，若一致則 Token 有效。
 
 如果有人篡改了 Payload (例如把 `role: "user"` 改成 `role: "admin"`)，簽章就無法通過驗證。
 

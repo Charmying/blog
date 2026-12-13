@@ -9,7 +9,7 @@ export const metadata = {
 
 Quicksort picks one item, the pivot, and partitions the array around it: smaller items go to its left, the rest to its right, and the pivot lands in its final place. Then it sorts each side the same way. Tony Hoare came up with it in 1959, and more than sixty years later, its descendants are still how C++ and Java sort arrays of numbers.
 
-Like mergesort, it divides and conquers, but the work happens before the recursive calls instead of after: once both sides are sorted, there's nothing left to combine. It sorts in place, its inner loop is tiny, and on random data it's usually the fastest comparison sort there is. The catch is the pivot. Pivots that split the array evenly give O(n log n), and pivots that don't can give O(n²).
+Like merge sort, it divides and conquers, but the work happens before the recursive calls instead of after: once both sides are sorted, there's nothing left to combine. It sorts in place, its inner loop is tiny, and on random data it's usually the fastest comparison sort there is. The catch is the pivot. Pivots that split the array evenly give O(n log n), and pivots that don't can give O(n²).
 
 This article covers partitioning step by step, a complete implementation with a random pivot, why the pivot matters so much, three-way partitioning for arrays with many duplicates, quickselect for finding the k-th smallest item without sorting, and how libraries make quicksort safe. It builds on [Divide and Conquer (with Master Theorem)](/articles/divide-and-conquer) and [Merge Sort](/articles/merge-sort).
 

@@ -59,7 +59,7 @@ p = 61
 q = 53
 ```
 
-In real use, `p` and `q` are each over 1024 bits long.
+In real use, `p` and `q` are each at least 1024 bits long.
 
 2. Compute the modulus n
 
@@ -79,7 +79,7 @@ n = p × q = 61 × 53 = 3233
 
 `e` must satisfy: `1 < e < λ(n)` and `gcd(e, λ(n)) = 1`.
 
-The most common value is 65537 (`2^16 + 1`); it's prime, has only two 1-bits in binary, and is computationally efficient.
+The most common value is 65537 (`2^16 + 1`); it's prime, has only two 1-bits in binary, and is computationally efficient. To keep the numbers small, this example uses `e = 17`.
 
 5. Compute the private exponent d
 
@@ -150,7 +150,7 @@ RSA's security depends on how difficult it is to factor `n`. That difficulty sca
 
 | Key length | Security strength | Recommendation |
 | - | - | - |
-| 1024-bit | Broken | Never use |
+| 1024-bit | Not secure | Never use |
 | 2048-bit | 112-bit security | Current minimum |
 | 3072-bit | 128-bit security | Recommended for long-term protection |
 | 4096-bit | 140-bit security | Highest security, but slower |
@@ -180,7 +180,7 @@ RSA is a deeply established standard, but ECC is often the better choice for new
 | Speed | Slower | Faster |
 | Memory usage | Higher | Lower |
 | Adoption | Very widespread | Rapidly growing |
-| TLS 1.3 | Still supported | Preferred (ECDH) |
+| TLS 1.3 | Signatures only, no key exchange | Key exchange (ECDHE) and signatures |
 
 For new systems, ECC (especially Ed25519 or P-256) is generally the better choice. RSA remains important when backward compatibility with legacy systems is required.
 

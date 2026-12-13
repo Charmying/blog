@@ -180,7 +180,7 @@ export class TruncatePipe implements PipeTransform {
     if (value.length <= limit) {
       return value;
     }
-    return value.slice(0, limit) + '...';
+    return value.slice(0, limit).trimEnd() + '...';
   }
 }
 ```
@@ -221,19 +221,21 @@ This is a very long...
   standalone: true,
 })
 export class HighlightPipe implements PipeTransform {
-  transform(value: string, keyword: string, color: string = 'yellow'): string {
+  transform(value: string, keyword: string, className: string = 'highlight'): string {
     if (!keyword) return value;
     return value.replace(
       new RegExp(keyword, 'gi'),
-      `<mark style="background:${color}">$&</mark>`
+      `<mark class="${className}">$&</mark>`
     );
   }
 }
 ```
 
 ```html
-<p [innerHTML]="text | highlight:'Angular':'lightblue'"></p>
+<p [innerHTML]="text | highlight:'Angular':'highlight-blue'"></p>
 ```
+
+Angular sanitizes whatever goes through `[innerHTML]` and strips inline `style`, so the color comes from a class defined in your global CSS.
 
 ---
 
@@ -285,13 +287,14 @@ Default to pure pipes. Use impure pipes only when you need them, and be mindful 
 
 ## Pipes and Standalone
 
-In Angular 17+, pipes are standalone by default.
+In Angular 19+, pipes are standalone by default.
 
 To use built-in pipes, import them individually in the component's `imports`:
 
 ```typescript
 import { Component } from '@angular/core';
 import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
+import { of } from 'rxjs';
 
 @Component({
   standalone: true,
@@ -305,13 +308,14 @@ import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
 export class DemoComponent {
   today = new Date();
   price = 1200;
-  data$ = this.someService.getData();
+  data$ = of('Hello');
 }
 ```
 
 Or import `CommonModule` to get all the common pipes at once:
 
 ```typescript
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({

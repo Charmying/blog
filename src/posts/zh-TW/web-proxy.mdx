@@ -132,7 +132,7 @@ server {
 
 ## 前端開發環境的 Dev Server Proxy
 
-在前端開發中，Dev Server Proxy 是一種特殊的 Forward Proxy，用來解決開發環境的 CORS 問題。
+在前端開發中，Dev Server Proxy 是架在本機的 Reverse Proxy，用來解決開發環境的 CORS 問題。
 
 當前端 (`localhost:4200`) 需要呼叫後端 API (`https://api.example.com`) 時，會遇到跨來源問題。Dev Server Proxy 讓前端把請求發給自己的 Dev Server，再由 Dev Server 轉發給後端，繞過瀏覽器的 CORS 限制。
 
@@ -194,4 +194,4 @@ export default {
 
 - Forward Proxy：代替客戶端發送請求，用於突破限制、隱藏身份、存取控制
 - Reverse Proxy：代替伺服器接收請求，用於負載平衡、SSL 終止、隱藏後端架構
-- Dev Server Proxy：開發環境的 Forward Proxy，用來繞過 CORS，不適用於正式環境
+- Dev Server Proxy：開發環境的 Reverse Proxy，用來繞過 CORS，不適用於正式環境

@@ -37,7 +37,7 @@ mindmap
 
 ---
 
-## 實作範例：HTTP 中間件鏈
+## 實作範例：HTTP 中介軟體鏈
 
 ```typescript
 interface Request {
@@ -107,7 +107,7 @@ class RouteHandler extends Middleware {
   }
 }
 
-// 組裝中間件鏈
+// 組裝中介軟體鏈
 const logging = new LoggingMiddleware();
 const auth = new AuthMiddleware();
 const contentType = new ContentTypeMiddleware();
@@ -136,7 +136,7 @@ console.log(response); // { status: 200, message: '處理 /api/orders' }
 
 - 多個物件都可能處理同一個請求，而具體由誰處理要到執行期才知道
 - 處理步驟需要彈性組合，或請求經過的順序很重要
-- HTTP 中間件、事件冒泡、審批流程
+- HTTP 中介軟體、事件冒泡、簽核流程
 
 ---
 

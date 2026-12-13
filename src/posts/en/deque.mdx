@@ -65,7 +65,7 @@ Stacks and queues are deques with a rule about which end you use:
 - A stack only touches the back: `pushBack` and `popBack`
 - A queue fills at the back and empties from the front: `pushBack` and `popFront`
 
-If you've read [Understanding Stacks and Queues](/articles/stack-and-queue), you already know both halves. A deque is what you get when you stop choosing between them.
+If you've read [Stacks and Queues](/articles/stack-and-queue), you already know both halves. A deque is what you get when you stop choosing between them.
 
 ---
 
@@ -273,7 +273,7 @@ Each index is pushed once and popped at most once, so the whole pass is O(n) how
 
 ### Bounded History
 
-An undo history usually has a cap: keep the last 100 actions and forget anything older. New actions go on the back, and undo takes from the back, so far that's a stack. But once the history is full, the oldest action has to come off the front, and that's queue behavior. A deque does both in O(1):
+An undo history usually has a cap: keep the last 100 actions and forget anything older. New actions go on the back, and undo takes from the back. So far, that's a stack. But once the history is full, the oldest action has to come off the front, and that's queue behavior. A deque does both in O(1):
 
 ```javascript
 const MAX_HISTORY = 100;

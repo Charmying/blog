@@ -99,7 +99,7 @@ Like insert and search, delete is O(L).
 
 ## Implementing a Trie
 
-Here's a trie with insert, search, a prefix check, autocomplete, and delete. Each node keeps its children in a map from character to node, plus a flag that says whether a word ends there. The TypeScript and Python versions sort a node's children while collecting words, so the results come out in alphabetical order. The Java version stores the children in a `TreeMap`, which keeps them sorted already (it's [Red-Black Tree](/articles/red-black-tree)).
+Here's a trie with insert, search, a prefix check, autocomplete, and delete. Each node keeps its children in a map from character to node, plus a flag that says whether a word ends there. The TypeScript and Python versions sort a node's children while collecting words, so the results come out in alphabetical order. The Java version stores the children in a `TreeMap`, which keeps them sorted already (it's a [red-black tree](/articles/red-black-tree)).
 
 ```typescript
 // TypeScript

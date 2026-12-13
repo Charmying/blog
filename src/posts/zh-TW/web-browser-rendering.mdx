@@ -102,7 +102,7 @@ Paint (也稱為 Repaint) 階段，瀏覽器將每個元素繪製成像素，包
 - 邊框
 - 陰影
 
-Paint 分為多個層 (Layers) ，瀏覽器會對複雜的元素 (例如有 `transform`、`opacity` 的元素) 建立獨立的層。
+Paint 分為多個層 (Layers)，瀏覽器可能會為某些元素 (例如有 `will-change`、3D `transform`，或正在執行 `opacity` 動畫的元素) 建立獨立的層。
 
 ---
 
@@ -127,7 +127,7 @@ flowchart LR
 
 - 修改元素的尺寸 (`width`、`height`、`padding`、`margin`)
 - 新增或移除元素
-- 修改字體大小
+- 修改字型大小
 - 讀取某些屬性 (`offsetWidth`、`offsetHeight`、`getBoundingClientRect()`)
 
 讀取這些屬性會強制瀏覽器立即計算 Layout，即使還沒有渲染。

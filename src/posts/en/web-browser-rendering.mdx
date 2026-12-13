@@ -22,7 +22,7 @@ mindmap
     	4. Layout Reflow
     	5. Paint Repaint
     	6. Compositing
-    	Performance Reflow vs. Repaint vs. Compositing
+    	Performance: Reflow vs. Repaint vs. Compositing
 ```
 
 ---
@@ -102,7 +102,7 @@ In the Paint phase (also called Repaint), the browser fills in the pixels for ea
 - Borders
 - Shadows
 
-The browser divides the page into layers. Elements with complex styles (like those using `transform` or `opacity`) get their own layer.
+The browser divides the page into layers. Some elements (those with `will-change`, a 3D `transform`, or a running `opacity` animation, for example) may get a layer of their own.
 
 ---
 
@@ -110,7 +110,7 @@ The browser divides the page into layers. Elements with complex styles (like tho
 
 In the Compositing phase, the browser takes all the layers and combines them in the correct order to produce the final frame on screen.
 
-Elements on their own compositor layer (achieved with `transform: translateZ(0)` or `will-change: transform`) can be processed entirely on the GPU, skipping Layout and Paint entirely, making them the most performant to animate.
+Elements on their own compositor layer (achieved with `transform: translateZ(0)` or `will-change: transform`) can be processed on the GPU without going through Layout or Paint, which makes them the cheapest to animate.
 
 ```mermaid
 flowchart LR

@@ -161,7 +161,7 @@ console.log(cat.constructor === Animal);              // true (found via the cha
 Reading and writing properties don't behave symmetrically, and that asymmetry causes a lot of bugs.
 
 - Reading a property walks up the prototype chain
-- Writing a property creates or overwrites it directly *on the object itself*, never on the prototype. This is called shadowing
+- Writing a property creates or overwrites it directly *on the object itself*, never on the prototype. This is called shadowing. The exceptions are a setter on the prototype chain, which gets called instead, and a read-only property there, which blocks the write
 
 ```javascript
 const animal = { legs: 4 };
@@ -195,7 +195,7 @@ The fix is to keep mutable state on the instance (created with `this` inside the
 
 ## Why Methods Live on the Prototype
 
-If you assign methods inside the constructor with `this`, every instance gets its own copy of the function: wasted memory for no benefit:
+If you assign methods inside the constructor with `this`, every instance gets its own copy of the function, which wastes memory for no benefit:
 
 ```javascript
 function User(name) {
@@ -394,7 +394,7 @@ Every extra level adds a step to lookups that miss. You won't notice it most of 
 | `__proto__` | An accessor for `[[Prototype]]` (legacy syntax) |
 | `prototype` | A function-only property; the prototype `new` instances get |
 | Reading a property | Walks up the chain until `null` |
-| Writing a property | Always lands on the instance itself (shadowing) |
+| Writing a property | Lands on the instance itself (shadowing) |
 | `constructor` | A property on `prototype` pointing back to the function |
 | `instanceof` | Checks whether `Constructor.prototype` is on the chain |
 | `class` | Sugar over prototypal inheritance |

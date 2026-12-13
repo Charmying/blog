@@ -79,7 +79,7 @@ interface C extends A, B { ... }
 
 ### 宣告合併 (Declaration Merging)
 
-同名的 `interface` 會自動合併，這是 `interface` 獨有的特性：
+同名的 `interface` 會自動合併，這是 `type` 做不到的：
 
 ```typescript
 interface User {
@@ -207,7 +207,7 @@ var Status;
 })(Status || (Status = {}));
 ```
 
-這表示 Enum 在執行時是真實存在的物件，可以迭代，也可以用值反查名稱。
+這表示 Enum 在執行時是真實存在的物件，可以迭代。數字 Enum 還可以用值反查名稱，字串 Enum 則不行。
 
 ---
 

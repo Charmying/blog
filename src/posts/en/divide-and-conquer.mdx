@@ -36,9 +36,9 @@ mindmap
 
 Every divide-and-conquer algorithm follows the same skeleton:
 
-1. **Divide** — split the problem into `a` subproblems, each of size `n/b`.
-2. **Recurse** — solve each subproblem the same way.
-3. **Combine** — merge the subproblem solutions into an answer for the original problem.
+1. **Divide**: split the problem into `a` subproblems, each of size `n/b`.
+2. **Recurse**: solve each subproblem the same way.
+3. **Combine**: merge the subproblem solutions into an answer for the original problem.
 
 The recursion terminates at a base case, usually when the input is small enough (size 0 or 1) that the answer is immediate.
 
@@ -60,9 +60,9 @@ The key requirement is that the subproblems are **independent**: solving one doe
 
 Merge sort is the cleanest illustration of the pattern. To sort an array:
 
-1. **Divide** — split the array in half.
-2. **Recurse** — sort each half.
-3. **Combine** — merge the two sorted halves into one sorted array.
+1. **Divide**: split the array in half.
+2. **Recurse**: sort each half.
+3. **Combine**: merge the two sorted halves into one sorted array.
 
 The merge step is where the real work happens. Two sorted arrays can be merged in O(n) by walking a pointer through each and always picking the smaller front element.
 
@@ -103,9 +103,9 @@ function merge(left, right) {
 
 Quick sort also splits the array, but differently. Instead of splitting by position, it splits by value around a chosen **pivot**:
 
-1. **Divide** — pick a pivot, then partition the array so everything smaller than the pivot is on the left and everything larger is on the right. The pivot lands in its final sorted position.
-2. **Recurse** — sort the left and right partitions.
-3. **Combine** — nothing to do; the array is sorted in place.
+1. **Divide**: pick a pivot, then partition the array so everything smaller than the pivot is on the left and everything larger is on the right. The pivot lands in its final sorted position.
+2. **Recurse**: sort the left and right partitions.
+3. **Combine**: nothing to do; the array is sorted in place.
 
 ```javascript
 function quickSort(arr, lo = 0, hi = arr.length - 1) {
@@ -154,9 +154,9 @@ The pivot choice matters more than it might seem:
 
 Binary search is divide and conquer applied to searching. Given a sorted array, find a target value:
 
-1. **Divide** — check the middle element.
-2. **Recurse** — if the target is smaller, search the left half; if larger, search the right half.
-3. **Combine** — nothing to combine; the answer comes directly from the recursive call.
+1. **Divide**: check the middle element.
+2. **Recurse**: if the target is smaller, search the left half; if larger, search the right half.
+3. **Combine**: nothing to combine; the answer comes directly from the recursive call.
 
 ```javascript
 function binarySearch(arr, target, lo = 0, hi = arr.length - 1) {
@@ -200,15 +200,15 @@ T(n) = a · T(n/b) + f(n)
 ```
 
 where:
-- `a ≥ 1` — number of subproblems
-- `b > 1` — factor by which the input shrinks
-- `f(n)` — cost of the divide and combine steps
+- `a ≥ 1`: number of subproblems
+- `b > 1`: factor by which the input shrinks
+- `f(n)`: cost of the divide and combine steps
 
 The Master Theorem compares `f(n)` against `n^(log_b a)` (written n^log_b(a)), which is the total work done at the leaves of the recursion tree.
 
 ### The Three Cases
 
-**Case 1 — Leaves dominate:** If `f(n) = O(n^(log_b(a) − ε))` for some ε > 0, then:
+**Case 1 (Leaves dominate):** If `f(n) = O(n^(log_b(a) − ε))` for some ε > 0, then:
 
 ```text
 T(n) = Θ(n^log_b(a))
@@ -216,7 +216,7 @@ T(n) = Θ(n^log_b(a))
 
 The work at the leaves overwhelms the work at each level, so the total is just the leaf work.
 
-**Case 2 — Work is equal at every level:** If `f(n) = Θ(n^log_b(a) · log^k(n))` for some k ≥ 0, then:
+**Case 2 (Work is equal at every level):** If `f(n) = Θ(n^log_b(a) · log^k(n))` for some k ≥ 0, then:
 
 ```text
 T(n) = Θ(n^log_b(a) · log^(k+1)(n))
@@ -224,7 +224,7 @@ T(n) = Θ(n^log_b(a) · log^(k+1)(n))
 
 The most common subcase is k = 0: if `f(n) = Θ(n^log_b(a))`, then T(n) = Θ(n^log_b(a) · log n).
 
-**Case 3 — Root dominates:** If `f(n) = Ω(n^(log_b(a) + ε))` for some ε > 0, and `a · f(n/b) ≤ c · f(n)` for some c < 1 (the regularity condition), then:
+**Case 3 (Root dominates):** If `f(n) = Ω(n^(log_b(a) + ε))` for some ε > 0, and `a · f(n/b) ≤ c · f(n)` for some c < 1 (the regularity condition), then:
 
 ```text
 T(n) = Θ(f(n))
@@ -247,7 +247,7 @@ The work at the root level dominates everything below it.
 
 ### When the Master Theorem Doesn't Apply
 
-The theorem requires `f(n)` to be polynomially larger or smaller than n^log_b(a). If the gap is only logarithmic, none of the three cases apply. For example, T(n) = 2T(n/2) + n log n falls into Case 2 with k = 1, giving Θ(n log² n), but T(n) = 2T(n/2) + n / log n doesn't fit any case cleanly and requires a different approach (like the Akra-Bazzi method).
+Cases 1 and 3 require `f(n)` to be polynomially smaller or larger than n^log_b(a), and Case 2 only covers an extra factor of log^k(n) with k ≥ 0. That leaves gaps. For example, T(n) = 2T(n/2) + n log n falls into Case 2 with k = 1, giving Θ(n log² n), but T(n) = 2T(n/2) + n / log n doesn't fit any case and requires a different approach (like the Akra-Bazzi method).
 
 ---
 
@@ -285,9 +285,9 @@ It's the wrong tool when subproblems overlap heavily (use dynamic programming in
 
 Some less obvious applications:
 
-- **Closest pair of points** — find the two closest points in a 2D plane in O(n log n) by dividing the point set by x-coordinate and merging with a careful strip check
-- **Fast Fourier Transform (FFT)** — splits a polynomial evaluation into two half-size problems, achieving O(n log n) instead of O(n²)
-- **Karatsuba multiplication** — multiplies two n-digit numbers in O(n^1.585) instead of O(n²) by splitting each number into two halves and making only 3 recursive multiplications instead of 4
+- **Closest pair of points**: find the two closest points in a 2D plane in O(n log n) by dividing the point set by x-coordinate and merging with a careful strip check
+- **Fast Fourier Transform (FFT)**: splits a polynomial evaluation into two half-size problems, achieving O(n log n) instead of O(n²)
+- **Karatsuba multiplication**: multiplies two n-digit numbers in O(n^1.585) instead of O(n²) by splitting each number into two halves and making only 3 recursive multiplications instead of 4
 
 ---
 

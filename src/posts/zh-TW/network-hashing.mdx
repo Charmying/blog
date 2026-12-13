@@ -30,7 +30,7 @@ mindmap
 
 ```mermaid
 flowchart LR
-    A[Hello] -->|SHA-256| H1["185f8db32921bd46d35c... (64 個十六進位字元)"]
+    A[Hello] -->|SHA-256| H1["185f8db32271fe25f561... (64 個十六進位字元)"]
     B[Hello World] -->|SHA-256| H2["a591a6d40bf420404a01... (64 個十六進位字元)"]
     C["一個 1GB 的檔案"] -->|SHA-256| H3["... (64 個十六進位字元)"]
 ```
@@ -43,7 +43,7 @@ flowchart LR
 
 ### 單向性 (One-Way)
 
-雜湊是不可逆，雜湊值無法還原出原始資料。這和加密不同，加密有對應的解密操作。
+雜湊是不可逆的，雜湊值無法還原出原始資料。這和加密不同，加密有對應的解密操作。
 
 ```mermaid
 flowchart LR
@@ -56,7 +56,7 @@ flowchart LR
 相同的輸入永遠產生相同的輸出：
 
 ```
-SHA-256("Hello") = 185f8db32921bd46d35c...   (每次都一樣)
+SHA-256("Hello") = 185f8db32271fe25f561...   (每次都一樣)
 ```
 
 ### 雪崩效應 (Avalanche Effect)
@@ -64,7 +64,7 @@ SHA-256("Hello") = 185f8db32921bd46d35c...   (每次都一樣)
 輸入微小的變化，輸出會有大幅度的不同：
 
 ```
-SHA-256("Hello")  = 185f8db32921bd46d35c...
+SHA-256("Hello")  = 185f8db32271fe25f561...
 SHA-256("hello")  = 2cf24dba5fb0a30e26e8...   (完全不同)
 ```
 
@@ -99,7 +99,7 @@ SHA-1 也已被攻破，Google 在 2017 年展示了 SHA-1 的碰撞攻擊。不
 SHA-256 輸出 256 位元 (64 個十六進位字元)，SHA-512 輸出 512 位元。
 
 ```
-SHA-256("Hello") = 185f8db32921bd46d35c54d8e3d7e7b262f41f529a1caeb3...
+SHA-256("Hello") = 185f8db32271fe25f561a6fc938b2e264306ec304eda5180...
 ```
 
 目前最廣泛使用的安全雜湊演算法，用於 TLS、數位憑證、區塊鏈等。
@@ -129,7 +129,7 @@ SHA-3 是 SHA-2 的替代方案 (不是改進版)，使用不同的內部結構 
 ```javascript
 const bcrypt = require('bcrypt');
 
-// 儲存密碼 (注冊時)
+// 儲存密碼 (註冊時)
 const hash = await bcrypt.hash('userPassword', 12); // 12 是 work factor
 // 儲存 hash 到資料庫，不儲存原始密碼
 
@@ -151,7 +151,7 @@ sha256sum ubuntu.iso
 # 如果結果相同，表示檔案完整
 ```
 
-Git 也使用 SHA-1 (舊版) 和 SHA-256 (新版) 作為每個 commit 和檔案的識別碼，確保版本歷史的完整性。
+Git 也用雜湊值 (傳統上是 SHA-1，新版也支援 SHA-256) 作為每個 commit 和檔案的識別碼，確保版本歷史的完整性。
 
 ### 數位簽章
 
@@ -165,11 +165,13 @@ Git 也使用 SHA-1 (舊版) 和 SHA-256 (新版) 作為每個 commit 和檔案�
 
 ### HMAC (Hash-based Message Authentication Code)
 
-HMAC 結合雜湊和密鑰，用來驗證訊息的完整性和來源：
+HMAC 結合雜湊和金鑰，用來驗證訊息的完整性和來源：
 
 ```
-HMAC = Hash(key + message)
+HMAC = Hash((key ⊕ opad) + Hash((key ⊕ ipad) + message))
 ```
+
+`ipad` 和 `opad` 是兩個固定的常數。金鑰會分兩層混進去，因為單純的 `Hash(key + message)` 擋不住長度擴展攻擊 (Length Extension Attack)。
 
 JWT 的 HS256 簽章就是使用 HMAC-SHA256。
 

@@ -9,7 +9,7 @@ export const metadata = {
 
 A recursive function is one that calls itself. That sounds almost circular: how can something be defined in terms of itself without spinning forever? The trick is that every working recursion has a way out, and every step moves closer to it.
 
-Recursion isn't a clever party trick. Some problems are recursive by nature (trees, nested data, anything built from smaller copies of itself), and for those, recursion expresses the solution far more directly than a loop ever could. The cost is that it runs on the call stack, and the stack has limits worth understanding.
+Recursion isn't a party trick. Some problems are recursive by nature, such as trees, nested data, and anything else built from smaller copies of itself, and a recursive solution is more direct than a loop for those. The cost is that it uses the call stack, and the stack has a limit you need to know about.
 
 ```mermaid
 mindmap
@@ -123,7 +123,7 @@ Same answer, but the cost profile is completely different. The loop runs in cons
 | Failure mode | Stack overflow on deep input | None from depth |
 | Performance | Function-call overhead per step | Generally faster |
 
-The practical rule: reach for a loop when the work is a flat, linear sequence: counting, summing an array, walking a list. Reach for recursion when the structure branches or nests: a tree, a deeply nested object, a problem that splits into smaller versions of itself. For factorial specifically, the loop is the better choice; it's a linear sequence wearing a recursive disguise.
+The practical rule: reach for a loop when the work is a flat, linear sequence: counting, summing an array, walking a list. Reach for recursion when the structure branches or nests: a tree, a deeply nested object, a problem that splits into smaller versions of itself. For factorial specifically, the loop is the better choice, since it's really just a linear sequence of multiplications.
 
 ---
 
@@ -181,7 +181,7 @@ Now `fib(5)` computes each of `fib(1)` through `fib(5)` a single time and reads 
 
 ## Tail Call Optimization
 
-A tail call is a recursive call that is the very last thing a function does: its result is returned directly, with no work waiting to happen afterward.
+A tail call is a function call (in recursion, the call to itself) that is the very last thing a function does: its result is returned directly, with no work waiting to happen afterward.
 
 The standard factorial is *not* tail-recursive. Look closely at `return n * factorial(n - 1)`: after `factorial(n - 1)` returns, there's still a multiplication left to do. That pending work is exactly why the frame has to stick around.
 
@@ -196,19 +196,19 @@ function factorial(n, acc = 1) {
 
 When a call is in tail position, an engine *can* optimize it: instead of pushing a new frame, it reuses the current one, since there's nothing left to come back to. That turns the recursion into something with a constant stack footprint: no overflow, no matter how deep.
 
-Here's the catch, and it matters: in JavaScript you mostly can't count on this. The ES2015 spec did mandate proper tail calls, but adoption stalled. Among the major engines, only JavaScriptCore (Safari) actually ships it. V8 (Chrome and Node.js) implemented it behind a flag and then removed it; SpiderMonkey (Firefox) never shipped it. So in Node or Chrome, the tail-recursive factorial above still overflows on a large enough `n`, exactly like the original.
+In JavaScript, though, you mostly can't count on this. The ES2015 spec did mandate proper tail calls, but adoption stalled. Among the major engines, only JavaScriptCore (Safari) actually ships it. V8 (Chrome and Node.js) implemented it behind a flag and then removed it; SpiderMonkey (Firefox) never shipped it. So in Node or Chrome, the tail-recursive factorial above still overflows on a large enough `n`, exactly like the original.
 
-The takeaway: understand tail calls conceptually, but don't rely on tail-call optimization in JavaScript. When you need a deep recursion to run in bounded stack space, convert it to a loop, or manage the work yourself with an explicit stack (an array you push to and pop from).
+So it's worth knowing what a tail call is, but don't rely on tail-call optimization in JavaScript. When you need a deep recursion to run in bounded stack space, convert it to a loop, or manage the work yourself with an explicit stack (an array you push to and pop from).
 
 ---
 
 ## Where Recursion Shines
 
-Recursion is the right tool when the data itself is defined recursively: a structure that contains smaller versions of itself. When the shape of the code matches the shape of the data, the solution almost writes itself.
+Recursion is the right tool when the data itself is defined recursively: a structure that contains smaller versions of itself. When the code has the same structure as the data, it's easy to write.
 
 ### Trees and nested structures
 
-Trees are everywhere in frontend work: the DOM is a tree, a file system is a tree, JSON nests to arbitrary depth. Counting every node in a tree is three lines:
+Trees are everywhere in frontend work: the DOM is a tree, a file system is a tree, JSON nests to arbitrary depth. Counting every node in a tree takes only a few lines:
 
 ```javascript
 function countNodes(node) {
@@ -220,7 +220,7 @@ function countNodes(node) {
 }
 ```
 
-The loop handles the siblings at one level; the recursion handles the descent into depth. The elegance is that you never have to know how deep the tree goes; the recursion follows it as far as it reaches. Doing the same thing with a loop means maintaining your own explicit stack of nodes-to-visit, which is really just recursion done by hand.
+The loop handles the siblings at one level; the recursion handles the descent into depth. You never have to know how deep the tree goes, because the recursion follows it all the way down. Doing the same thing with a loop means maintaining your own explicit stack of nodes-to-visit, which is really just recursion done by hand.
 
 ### Divide and conquer
 
@@ -239,12 +239,12 @@ function binarySearch(arr, target, lo = 0, hi = arr.length - 1) {
 }
 ```
 
-Each call works on a strictly smaller range, and the answer travels straight back up with no combining step. Merge sort and quicksort share the same skeleton: split, recurse, then do the real work as the results come back together.
+Each call works on a strictly smaller range, and the answer travels straight back up with no combining step. Merge sort and quicksort share the same skeleton: split, recurse, combine. The difference is where the work happens: merge sort does it while combining, and quicksort does it while splitting.
 
 ---
 
 ## Conclusion
 
-Recursion isn't about being clever; it's about matching the shape of the problem. When a structure is built from smaller copies of itself, a function that calls itself on those smaller copies is the most honest description you can write. Get the base case and the progress right, keep an eye on the stack, and the rest follows.
+Recursion works best when the code follows the structure of the problem. When something is built from smaller copies of itself, the most direct solution is a function that calls itself on each smaller copy. As long as there's a base case, every step moves toward it, and the stack doesn't get too deep, the recursion will work.
 
-In practice the decision comes down to a few questions. Is the work linear, or does it branch and nest? Linear sequences belong in a loop; branching, self-similar structures belong in recursion. Is the same subproblem being solved more than once? Then memoize, and an exponential algorithm collapses to a linear one. And how deep can it go? Since JavaScript engines don't reliably optimize tail calls, any recursion whose depth grows with its input needs either a bounded depth or a rewrite as iteration. Answer those, and recursion stops being a source of mysterious stack overflows and becomes what it should be: the clearest way to express a self-similar problem.
+In practice the decision comes down to a few questions. Is the work linear, or does it branch and nest? Linear sequences belong in a loop; branching, self-similar structures belong in recursion. Is the same subproblem being solved more than once? Then memoize, and exponential time can drop to linear. And how deep can it go? Since JavaScript engines don't reliably optimize tail calls, any recursion whose depth grows with its input needs either a bounded depth or a rewrite as iteration. Think those through, and you won't run into mysterious stack overflows, and you'll know when recursion is the clearest option.

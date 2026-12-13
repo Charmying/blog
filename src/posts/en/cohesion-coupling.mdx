@@ -52,7 +52,7 @@ This component reaches directly into the database. If you switch to PostgreSQL, 
 
 Low coupling:
 
-```javascript
+```typescript
 class UserComponent {
   constructor(private userService: UserService) {}
 
@@ -189,7 +189,7 @@ class NotificationService {
 
 ### Frontend Component Design
 
-Smart/Dumb Components is cohesion and coupling in action:
+[Smart/Dumb Components](/articles/smart-dumb-components) is cohesion and coupling in action:
 
 - Dumb components only accept props and emit events, with no service dependencies → low coupling
 - Dumb components only handle UI rendering → high cohesion

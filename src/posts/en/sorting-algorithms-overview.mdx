@@ -119,7 +119,7 @@ You'll rarely need to write a sort yourself. Standard library sorts are hybrids 
 | C++ | `std::sort` | Introsort | No |
 | C++ | `std::stable_sort` | Merge sort | Yes |
 
-Timsort, designed by Tim Peters for Python in 2002, is a merge sort that looks for runs already in order and uses insertion sort to extend short ones, so it's stable and close to O(n) on nearly sorted data. Introsort starts as quicksort, switches to heapsort if the recursion gets too deep, and finishes small ranges with insertion sort, so its worst case stays O(n log n). Java can sort primitives with an unstable quicksort because two equal ints are indistinguishable, but objects need a stable sort.
+Timsort, designed by Tim Peters for Python in 2002, is a merge sort that looks for runs already in order and uses insertion sort to extend short ones, so it's stable and close to O(n) on nearly sorted data. Python since version 3.11 and recent versions of V8 use a newer rule, called Powersort, to decide which runs to merge first, but the rest works the same way. Introsort starts as quicksort, switches to heapsort if the recursion gets too deep, and finishes small ranges with insertion sort, so its worst case stays O(n log n). Java can sort primitives with an unstable quicksort because two equal ints are indistinguishable, but objects need a stable sort.
 
 ---
 

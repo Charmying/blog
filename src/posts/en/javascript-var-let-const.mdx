@@ -177,7 +177,7 @@ You might expect `0 1 2`, but you get `3 3 3`. There are two reasons:
 
 Reason 1: Async execution order
 
-`setTimeout` callbacks run after the `for` loop has already finished. JavaScript is asynchronous: during the 100ms delay, the loop completes entirely before any callback fires.
+`setTimeout` callbacks run after the `for` loop has already finished. The loop itself is synchronous, so it runs to completion well before the 100ms delay is up and any callback fires.
 
 Reason 2: `var` is function-scoped
 

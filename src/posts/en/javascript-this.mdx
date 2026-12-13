@@ -43,10 +43,11 @@ console.log(this); // window
 console.log(this === window); // true
 ```
 
-In Node.js, it's `global` (or `{}` at the module level):
+In a Node.js CommonJS module, it's `module.exports` instead, which starts out as an empty object:
 
 ```javascript
 console.log(this); // {}
+console.log(this === module.exports); // true
 ```
 
 ---
@@ -230,7 +231,7 @@ const timer = {
 
 | How the function is called | `this` points to |
 | - | - |
-| Global context | Global object (`window` / `global`) |
+| Global context | `window` in browsers, `module.exports` in CommonJS modules |
 | Regular function (non-strict) | Global object |
 | Regular function (strict mode) | `undefined` |
 | Object method | The object calling the method |

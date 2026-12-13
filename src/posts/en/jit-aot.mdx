@@ -45,15 +45,15 @@ graph LR
 
 ### TypeScript
 
-TypeScript is the AOT example frontend engineers encounter every day. `tsc` (or SWC and esbuild in modern build setups) compiles TypeScript to JavaScript during the build step, before the file reaches the browser. Type annotations are checked and stripped. The output is plain JavaScript.
+TypeScript is the AOT example frontend engineers encounter every day. `tsc` (or SWC and esbuild in modern build setups) compiles TypeScript to JavaScript during the build step, before the file reaches the browser. Type annotations are stripped, and the output is plain JavaScript. Type checking is the job of `tsc`; SWC and esbuild only strip the types without checking them.
 
 This is why TypeScript type errors are build-time errors: by the time code reaches the browser, the type system is already gone.
 
 ### Angular Templates
 
-Angular's production build applies AOT compilation to HTML templates. The Angular compiler converts template syntax (property bindings, structural directives, pipes) into TypeScript rendering functions during `ng build`, before anything reaches the browser.
+Angular's production build applies AOT compilation to HTML templates. The Angular compiler converts template syntax (property bindings, structural directives, pipes) into JavaScript rendering functions during `ng build`, before anything reaches the browser.
 
-Two direct consequences: template errors are caught at build time rather than surfaced to users, and the runtime bundle doesn't need to ship the Angular template compiler, which meaningfully reduces bundle size. This has been the default for Angular production builds since Angular 9.
+Two direct consequences: template errors are caught at build time rather than surfaced to users, and the runtime bundle doesn't need to ship the Angular template compiler, which meaningfully reduces bundle size. AOT has been Angular's default since version 9.
 
 ---
 
@@ -133,6 +133,8 @@ This is the mechanism behind the common advice to keep argument types consistent
 | Bundle size | Smaller (compiler not shipped) | Larger |
 | Examples | C, Go, TypeScript → JS | Java/JVM, JavaScript/V8 |
 
+The table compares the two approaches for the same language. C and Rust are compiled ahead of time and still have excellent peak performance.
+
 Neither is strictly better. The right choice depends on what the workload looks like.
 
 AOT suits cases where fast startup and predictable behavior matter more than peak throughput, particularly serverless functions, CLI tools, and static assets where cold start adds directly to the user experience.
@@ -147,10 +149,7 @@ For a detailed breakdown of each strategy, see [CSR vs. SSR vs. SSG](/articles/w
 
 ## Practical Impact
 
-- Benchmarks need a warmup phase
-- JavaScript in V8 starts interpreted and gradually heats up. A benchmark that records the first few runs is measuring cold performance, not steady-state performance. Proper benchmarks run warmup iterations before recording; tools like `benchmark.js` and Vitest's benchmark mode handle this automatically
-- Type consistency matters at runtime
-- TypeScript types are erased at build time and are invisible to V8. For V8, type stability means calling functions with consistent argument types at runtime, so TurboFan's type-specialized optimizations stay valid. Mixing types across calls to the same hot function triggers deoptimization
-- TypeScript and V8 are two independent compilation stages
-- TypeScript's AOT runs at build time and produces plain JavaScript. V8's JIT runs in the browser and compiles that JavaScript to machine code. They're independent steps in the same pipeline. Understanding both clarifies why TypeScript type safety is a developer-time guarantee: it has no effect on runtime behavior or performance
+- **Benchmarks need a warmup phase**: JavaScript in V8 starts interpreted and gradually heats up. A benchmark that records the first few runs is measuring cold performance, not steady-state performance. Proper benchmarks run warmup iterations before recording; tools like `benchmark.js` and Vitest's benchmark mode handle this automatically
+- **Type consistency matters at runtime**: TypeScript types are erased at build time and are invisible to V8. For V8, type stability means calling functions with consistent argument types at runtime, so TurboFan's type-specialized optimizations stay valid. Mixing types across calls to the same hot function triggers deoptimization
+- **TypeScript and V8 are two independent compilation stages**: TypeScript's AOT runs at build time and produces plain JavaScript. V8's JIT runs in the browser and compiles that JavaScript to machine code. They're independent steps in the same pipeline. Understanding both clarifies why TypeScript type safety is a developer-time guarantee: it has no effect on runtime behavior or performance
 - For the full lifecycle from source code to screen, see [From Source to Screen: The Frontend Execution Lifecycle](/articles/web-source-to-screen)

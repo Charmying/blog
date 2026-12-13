@@ -70,11 +70,12 @@ this.name.valueChanges.subscribe(value => {
 
 ```typescript
 import { Component } from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormGroup, FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, JsonPipe],
   template: `
     <form [formGroup]="form">
       <input formControlName="name" placeholder="Name" />
@@ -281,7 +282,7 @@ onSubmit() {
 ### Resetting
 
 ```typescript
-// reset to empty
+// reset every field (values become null)
 this.form.reset();
 
 // reset to specific values

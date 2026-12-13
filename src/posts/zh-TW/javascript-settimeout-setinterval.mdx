@@ -242,7 +242,7 @@ const id = setInterval(function () {
 
 ### 使用 setInterval 的注意事項
 
-`setInterval` 不考慮 callback 的執行時間。如果 callback 執行時間超過間隔時間，下一次執行可能會立刻觸發，造成任務堆疊。
+`setInterval` 不考慮 callback 的執行時間。如果 callback 執行時間超過間隔時間，下一次執行會緊接著觸發，中間幾乎沒有間隔。
 
 如果需要確保每次執行之間有固定間隔，可以用遞迴 `setTimeout` 代替：
 
@@ -264,4 +264,4 @@ setTimeout(repeat, 1000);
 - `setTimeout`：延遲指定時間後執行一次，用 `clearTimeout` 取消
 - `setInterval`：每隔指定時間重複執行，用 `clearInterval` 停止
 - 兩者的 delay 都是最短等待時間，不保證精確，實際執行時間受 Event Loop 影響
-- 需要精確間隔時，考慮用遞迴 `setTimeout` 代替 `setInterval`
+- 需要確保每次執行之間都有固定間隔時，用遞迴 `setTimeout` 代替 `setInterval`

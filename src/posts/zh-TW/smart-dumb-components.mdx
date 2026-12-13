@@ -92,25 +92,25 @@ Smart Component (頁面)
   selector: 'app-user-page',
   template: `
     <app-user-list
-      [users]="users"
+      [users]="users()"
       (deleteUser)="onDelete($event)"
     />
   `,
 })
 export class UserPageComponent implements OnInit {
-  users: User[] = [];
+  users = signal<User[]>([]);
 
   constructor(private userService: UserService) {}
 
   ngOnInit() {
     this.userService.getUsers().subscribe(users => {
-      this.users = users;
+      this.users.set(users);
     });
   }
 
   onDelete(userId: number) {
     this.userService.deleteUser(userId).subscribe(() => {
-      this.users = this.users.filter(u => u.id !== userId);
+      this.users.update(users => users.filter(u => u.id !== userId));
     });
   }
 }

@@ -86,10 +86,12 @@ export class UserService {
 
 ```typescript
 import { Component } from '@angular/core';
+import { NgFor } from '@angular/common';
 import { UserService } from './user.service';
 
 @Component({
   standalone: true,
+  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
@@ -98,7 +100,7 @@ import { UserService } from './user.service';
   `,
 })
 export class UserListComponent {
-  users = [];
+  users: { id: number; name: string }[] = [];
 
   constructor(private userService: UserService) {
     this.users = this.userService.getUsers();
@@ -152,7 +154,7 @@ Shared across multiple Angular applications running on the same page. Rarely nee
 
 ### `providedIn: 'any'`
 
-Each lazy-loaded module gets its own instance. Also rarely used.
+Each lazy-loaded module gets its own instance. This option is deprecated, so avoid it in new projects.
 
 ---
 

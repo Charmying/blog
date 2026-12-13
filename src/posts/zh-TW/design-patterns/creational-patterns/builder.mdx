@@ -127,7 +127,7 @@ const request = new HttpRequestBuilder()
 
 注意每個方法最後的 `return this`，是刻意的，它回傳 Builder 本身，所以呼叫可以一路串接下去。這正是 Builder 模式的標誌性寫法。
 
-你會在很多地方看到它：Fetch API、ORM 的 query builder、測試框架的 assertion chain。每當一個 API 用起來很自然就能一步步組合時，背後通常都是 Builder。
+你會在很多地方看到它：Java 的 `StringBuilder`、ORM 的 query builder、測試框架的 assertion chain。每當一個 API 用起來很自然就能一步步組合時，背後通常都是 Builder。
 
 ---
 

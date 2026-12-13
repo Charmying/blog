@@ -42,7 +42,7 @@ JMeter is a Java application, so Java needs to be installed before anything else
 
 ### Steps
 
-1. Install Java (Java 21 is recommended). Use [mise](https://mise.jdx.dev/), SDKMAN, or download directly from the Oracle or AdoptOpenJDK website.
+1. Install Java (Java 21 is recommended). Use [mise](https://mise.jdx.dev/), SDKMAN, or download directly from the Oracle or Adoptium website.
 2. Install JMeter: on macOS, `brew install jmeter` is the easiest option. On other platforms, download the binary archive from the [JMeter website](https://jmeter.apache.org/download_jmeter.cgi), extract it, and run `bin/jmeter`.
 3. Launch JMeter: type `jmeter` in the terminal (or run `bin/jmeter.bat` on Windows). The GUI should open.
 
@@ -196,9 +196,9 @@ Flags explained
 | `-t <file>` | The `.jmx` script to execute |
 | `-l <file>` | Save raw per-request data to a CSV file |
 | `-e` | Generate an HTML report after the test completes |
-| `-o <dir>` | Output directory for the HTML report (must not already exist) |
+| `-o <dir>` | Output directory for the HTML report (must not exist yet, or must be empty) |
 
-> The `-o` directory must not exist before running the command; JMeter creates it automatically. If it already exists, JMeter will throw an error and stop. Either delete the old directory or use a different name between runs.
+> If the `-o` directory doesn't exist, JMeter creates it automatically. If it already contains files, JMeter throws an error and stops. Either clear the old directory or use a different name before running it again.
 
 ![Running the CLI command](/images/test-jmeter-load-testing/020.webp)
 
@@ -256,36 +256,36 @@ APDEX = (Satisfied + Tolerating × 0.5) / Total Requests
 JMeter's default thresholds:
 
 - Satisfied: response time ≤ 500ms (the T value, configurable)
-- Tolerating: response time between 500ms and 2000ms (4T)
-- Frustrated: response time > 2000ms, or an error occurred
+- Tolerating: response time between 500ms and 1500ms (the F value, configurable)
+- Frustrated: response time > 1500ms, or an error occurred
 
 Score reference:
 
 | Score | Rating | What it means |
 | :--- | :--- | :--- |
-| 1.00 | Excellent | Perfect |
-| 0.94 – 0.99 | Good | Meets expectations |
-| 0.85 – 0.93 | Fair | Needs monitoring |
-| 0.70 – 0.84 | Poor | Needs improvement |
-| < 0.70 | Unacceptable | Requires immediate action |
+| 0.94 – 1.00 | Excellent | Users are happy |
+| 0.85 – 0.93 | Good | Meets expectations |
+| 0.70 – 0.84 | Fair | Needs monitoring |
+| 0.50 – 0.69 | Poor | Needs improvement |
+| < 0.50 | Unacceptable | Requires immediate action |
 
 APDEX table columns:
 
 | Column | Description |
 | :--- | :--- |
 | Apdex | The score, 0–1 |
-| T (Acceptable) | Satisfied threshold, default 500ms |
-| F (Tolerated) | Tolerating threshold, default 2000ms |
-| Label | The Thread Group or Sampler name |
+| T (Toleration threshold) | Anything slower than this is no longer Satisfied; default 500ms |
+| F (Frustration threshold) | Anything slower than this counts as Frustrated; default 1500ms |
+| Label | The sampler name, plus a Total row |
 
 ### Requests Summary
 
 A pie chart showing the overall pass/fail ratio:
 
-- **Green (OK)**: HTTP 2xx / 3xx, marked as successful
-- **Red (KO)**: HTTP 4xx / 5xx, or a Response Assertion failure
+- **Green (PASS)**: HTTP 2xx / 3xx, marked as successful
+- **Red (FAIL)**: HTTP 4xx / 5xx, or a Response Assertion failure
 
-One thing to be aware of: JMeter uses HTTP status codes to determine success by default. If an API returns HTTP 200 but the body contains an error like `{"error":"permission denied"}`, JMeter still counts it as a pass. To catch that kind of failure, add a Response Assertion or JSON Extractor to your test plan.
+One thing to be aware of: JMeter uses HTTP status codes to determine success by default. If an API returns HTTP 200 but the body contains an error like `{"error":"permission denied"}`, JMeter still counts it as a pass. To catch that kind of failure, add a Response Assertion or JSON Assertion to your test plan.
 
 ### Statistics
 
@@ -296,8 +296,8 @@ Request counts
 | Column | Description |
 | :--- | :--- |
 | #Samples | Total requests sent |
-| Fail | Total failures (KO) |
-| Error% | Failure rate = Fail ÷ #Samples × 100% |
+| FAIL | Total failures |
+| Error % | Failure rate = FAIL ÷ #Samples × 100% |
 
 Response times (in ms)
 
@@ -313,9 +313,9 @@ Response times (in ms)
 
 > Why percentiles matter more than the average
 >
-> Say 99 requests complete in 100ms and 1 request takes 10,000ms:
-> - Average ≈ 199ms, looks reasonable
-> - 99th pct = 10,000ms: 1 in every 100 users waited over 10 seconds
+> Say 98 requests complete in 100ms and 2 take 10,000ms:
+> - Average = 298ms, looks reasonable
+> - 99th pct = 10,000ms: the slowest users waited 10 seconds
 >
 > The average hides the problem. The 99th percentile reveals it.
 
@@ -323,7 +323,7 @@ Throughput
 
 | Column | Description |
 | :--- | :--- |
-| Throughput | Requests per second (req/s); higher means the system can handle more load |
+| Transactions/s | Throughput, in requests per second; higher means the system can handle more load |
 | Received KB/sec | Data received from the server per second |
 | Sent KB/sec | Data sent to the server per second |
 
@@ -351,34 +351,34 @@ Common error types
 
 ### Top 5 Errors by Sampler
 
-Groups the Errors breakdown by sampler (API endpoint), showing the five worst offenders. This is usually the first place to check when a test produces a lot of failures; it tells you exactly which endpoint is responsible and how often it fails.
+Groups the Errors breakdown by sampler (API endpoint), listing the five most frequent errors for each one. This is usually the first place to check when a test produces a lot of failures; it tells you exactly which endpoint is responsible and how often it fails.
 
 | Column | Description |
 | :--- | :--- |
-| Sampler | The Thread Group or HTTP Request name |
-| Type of error | The error type |
-| Number of errors | How many times this error occurred |
-| % in errors | This error's share of all errors |
-| % in all samples | This error's share of all requests |
+| Sample | The sampler name |
+| #Samples | Total requests sent |
+| #Errors (the first one) | Total failures for this sampler |
+| Error / #Errors (five pairs) | Each error type and how many times it occurred, most frequent first |
 
 ### Charts
 
-The report's Charts section has three sub-pages, each with interactive time-series graphs for tracking how the system behaves under load:
+The report's Charts section has three sub-pages, each with several interactive charts for tracking how the system behaves under load. These are the ones worth checking first:
 
 Over Time
 
-- **Response Time Over Time**: does response time climb as load increases? This is where you spot the moment the system starts struggling
+- **Response Times Over Time**: does response time climb as load increases? This is where you spot the moment the system starts struggling
+- **Response Time Percentiles Over Time**: tracks each percentile across the test duration
 - **Active Threads Over Time**: how the virtual user count changes over time
-- **Transactions Per Second**: throughput over time; look for any sudden drop-offs
 
 Throughput
 
 - **Hits Per Second**: the raw request rate hitting the server
-- **Throughput vs Threads**: as you add more users, does throughput scale linearly or level off? A plateau means the system has hit its ceiling
+- **Transactions Per Second**: throughput over time. If it stops rising while you keep adding users, the system has hit its ceiling
+- **Response Time Vs Request**: whether responses slow down as the number of requests per second grows
 
 Response Times
 
-- **Response Time Percentiles Over Time**: tracks each percentile across the test duration
+- **Time Vs Threads**: how the average response time changes as more users are active at once
 - **Response Time Distribution**: a histogram of response times; a wide spread or long tail points to variance issues
 
 ---
@@ -389,7 +389,7 @@ Response Times
 flowchart TD
     A["Start reading"] --> B{"Error% > 1%?"}
     B -- "Yes" --> C["Check the Errors table\nidentify error types and source"]
-    B -- "No" --> D{"APDEX ≥ 0.94?"}
+    B -- "No" --> D{"APDEX ≥ 0.85?"}
     C --> D
     D -- "No" --> E["Look at 90th / 99th pct\nfind which endpoints are slow"]
     D -- "Yes" --> F{"Throughput meets target?"}
@@ -406,7 +406,7 @@ Quick reference thresholds (general web services)
 | :--- | :--- | :--- |
 | Error% | < 1% | Above 5% indicates a serious problem |
 | 90th pct | < 2000ms | Reflects the experience of the majority of users |
-| APDEX | ≥ 0.94 | Below this, users are noticeably affected |
+| APDEX | ≥ 0.85 | Below this, users are noticeably affected |
 | Throughput | Depends on your target | Verify the server can sustain the required req/s |
 | Max vs 99th pct | Monitor the gap | A large gap means there are intermittent extreme outliers |
 

@@ -54,6 +54,10 @@ class Rectangle {
 }
 
 class Square extends Rectangle {
+  constructor(side: number) {
+    super(side, side);
+  }
+
   // A square's sides must always be equal
   setWidth(w: number) {
     this.width = w;
@@ -226,7 +230,7 @@ Before finalizing an inheritance hierarchy, ask:
 
 - Does every method in the subclass honor the behavioral contract of the parent?
 - If the subclass replaces the parent everywhere in the codebase, does existing code still work correctly?
-- Does any method in the subclass throw exceptions the parent's contract never mentioned?
+- Does the subclass throw only the exceptions the parent's contract already allows?
 
 If the answer to any of those is no, the inheritance relationship is probably wrong. Reach for interfaces or composition instead.
 

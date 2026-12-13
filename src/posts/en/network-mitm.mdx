@@ -87,7 +87,7 @@ The user intends to visit `https://bank.com`. The attacker intercepts the reques
 
 ```mermaid
 flowchart LR
-    User <-->|HTTP unencrypted| Attacker <-->|HTTPS encrypted| Server
+    User <-->|unencrypted HTTP| Attacker <-->|encrypted HTTPS| Server
 ```
 
 The user thinks they're browsing normally, but everything they send (including passwords) flows through the attacker in plain text.
@@ -98,7 +98,7 @@ The attacker sets up a rogue Wi-Fi hotspot with the same name (or a similar name
 
 ```mermaid
 flowchart LR
-    User -->|connects to Cafe_WiFi fake| Attacker["Attacker\n(sees all traffic)"]
+    User -->|connects to fake Cafe_WiFi| Attacker["Attacker\n(sees all traffic)"]
 ```
 
 ---
@@ -117,7 +117,7 @@ If a site you expect to be HTTPS is loading over HTTP, SSL stripping may be happ
 
 ### Unusual certificate details
 
-Click the padlock icon in your browser and inspect the certificate. Verify the issuing CA and expiry date look correct for the site you're visiting.
+Click the icon to the left of the URL (a padlock in some browsers) and open the certificate details. Verify the issuing CA and expiry date look correct for the site you're visiting.
 
 ### Suspicious ARP table entries
 

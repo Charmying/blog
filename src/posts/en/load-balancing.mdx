@@ -116,7 +116,7 @@ flowchart LR
 | Operates on | TCP/UDP, IP + port | HTTP/HTTPS request content |
 | Routing decisions | Per connection | Per request |
 | Can route by URL, host, cookie | No | Yes |
-| TLS termination | No (passes through) | Yes |
+| TLS termination | Usually no (passes through) | Yes |
 | Overhead | Low, just forwards packets | Higher, parses each request |
 | Typical use | Raw throughput, non-HTTP protocols | Web apps, microservice routing, APIs |
 

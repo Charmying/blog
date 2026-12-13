@@ -26,13 +26,13 @@ mindmap
 
 ## 什麼是 Standalone Component
 
-在傳統的 Angular 架構中，元件必須宣告在某個 NgModule 的 `declarations` 裡，才能被使用。NgModule 負責管理元件、指令、管道之間的依賴關係。
+在傳統的 Angular 架構中，元件必須宣告在某個 NgModule 的 `declarations` 裡，才能被使用。NgModule 負責管理元件、指令、Pipe 之間的依賴關係。
 
 Standalone Component 改變了這個模式：元件自己管理自己的依賴，不需要 NgModule。
 
 這讓元件更獨立、更容易移植，也讓新專案的結構更簡單。
 
-Angular 14 引入 Standalone 作為選用功能，Angular 17 開始成為預設。
+Angular 14 引入 Standalone 作為選用功能，Angular 17 起 CLI 預設建立 Standalone 專案，到了 Angular 19，`standalone: true` 成為預設值。
 
 ---
 
@@ -51,7 +51,7 @@ import { Component } from '@angular/core';
 export class HelloComponent {}
 ```
 
-Angular 17 之後，`standalone: true` 是預設值，可以省略不寫：
+Angular 19 之後，`standalone: true` 是預設值，可以省略不寫：
 
 ```typescript
 @Component({
@@ -65,7 +65,7 @@ export class HelloComponent {}
 
 ## 匯入依賴
 
-Standalone Component 透過 `imports` 陣列直接宣告需要的依賴，包括其他元件、指令、管道，以及 Angular 的內建模組。
+Standalone Component 透過 `imports` 陣列直接宣告需要的依賴，包括其他元件、指令、Pipe，以及 Angular 的內建模組。
 
 ### 使用 Angular 內建指令
 
@@ -169,7 +169,7 @@ bootstrapApplication(AppComponent, {
 | 依賴管理 | 由 NgModule 統一管理 | 元件自己管理 |
 | 啟動方式 | `platformBrowserDynamic().bootstrapModule()` | `bootstrapApplication()` |
 | 複雜度 | 較高，需要額外的 NgModule | 較低，結構更扁平 |
-| Angular 版本 | 所有版本 | v14+ (v17+ 為預設) |
+| Angular 版本 | 所有版本 | v14+ (v19+ 為預設值) |
 
 Standalone 不是要取代 NgModule，而是提供一個更簡單的替代方案。NgModule 仍然可以使用，現有的程式碼也可以逐步遷移。
 
@@ -233,4 +233,4 @@ Standalone Component 讓 Angular 的開發變得更簡單：
 - 元件自己管理依賴，不需要 NgModule
 - `bootstrapApplication` 取代傳統的模組啟動方式
 - `loadComponent` 讓 Lazy Loading 更直接
-- Angular 17 開始為預設，是現代 Angular 開發的標準方式
+- Angular 17 起 CLI 預設使用，Angular 19 起可以省略 `standalone: true`，是現代 Angular 開發的標準方式

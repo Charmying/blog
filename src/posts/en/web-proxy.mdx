@@ -132,7 +132,7 @@ This routes `/api/` requests to a backend on port 3000, and serves the frontend'
 
 ## Dev Server Proxy in Frontend Development
 
-In frontend development, the dev server proxy is a specialized forward proxy used to work around CORS during local development.
+In frontend development, the dev server proxy is a reverse proxy running on your own machine, used to work around CORS during local development.
 
 When your frontend on `localhost:4200` needs to call an API at `https://api.example.com`, the browser blocks the request due to cross-origin restrictions. The dev server proxy intercepts the request and forwards it on your behalf; the browser only sees `localhost:4200`, so no CORS error is triggered.
 
@@ -192,4 +192,4 @@ Important: The dev server proxy only works in development. In production, CORS m
 
 - **Forward Proxy**: acts on behalf of the client; used for bypassing restrictions, anonymity, and access control
 - **Reverse Proxy**: acts on behalf of the server; used for load balancing, SSL termination, and hiding backend infrastructure
-- **Dev Server Proxy**: a forward proxy for local development that bypasses CORS; not suitable for production
+- **Dev Server Proxy**: a reverse proxy for local development that bypasses CORS; not suitable for production

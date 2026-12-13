@@ -45,15 +45,15 @@ graph LR
 
 ### TypeScript
 
-TypeScript 是前端工程師每天都在接觸的 AOT 範例。`tsc` (或現代工具鏈中的 SWC、esbuild) 在建置步驟把 TypeScript 編譯成 JavaScript，在這份程式碼抵達瀏覽器之前完成。型別標注在這個階段被檢查、被剝除；產出是純 JavaScript。
+TypeScript 是前端工程師每天都在接觸的 AOT 範例。`tsc` (或現代工具鏈中的 SWC、esbuild) 在建置步驟把 TypeScript 編譯成 JavaScript，在這份程式碼抵達瀏覽器之前完成。型別標注在這個階段被移除，產出是純 JavaScript。型別檢查則由 `tsc` 負責，SWC 和 esbuild 只移除型別，不做檢查。
 
 這正是 TypeScript 型別錯誤屬於「建置期錯誤」的原因：程式碼到達瀏覽器時，型別系統早已不存在。
 
 ### Angular 樣板
 
-Angular 的正式建置對 HTML 樣板也套用 AOT 編譯。Angular 編譯器在 `ng build` 期間，把屬性繫結、結構型指令、pipe 等樣板語法全部轉換成 TypeScript 渲染函式，在任何程式碼抵達瀏覽器之前完成。
+Angular 的正式建置對 HTML 樣板也套用 AOT 編譯。Angular 編譯器在 `ng build` 期間，把屬性繫結、結構型指令、pipe 等樣板語法全部轉換成 JavaScript 渲染函式，在任何程式碼抵達瀏覽器之前完成。
 
-兩個直接效果：樣板錯誤在建置階段就被攔截，不會流到使用者端；同時，正式建置的 Bundle 不需要打包 Angular 樣板編譯器，有助於縮小 Bundle 體積。Angular 9 之後，AOT 是正式建置的預設選項。
+兩個直接效果：樣板錯誤在建置階段就被攔截，不會流到使用者端；同時，正式建置的 Bundle 不需要打包 Angular 樣板編譯器，有助於縮小 Bundle 體積。從 Angular 9 開始，AOT 就是預設的編譯方式。
 
 ---
 
@@ -98,11 +98,11 @@ Sparkplug 是輕量的 JIT 層，能將 Ignition 的 Bytecode 快速轉換為機
 
 Maglev (Chrome 117 加入) 介於 Sparkplug 和 TurboFan 之間，以遠低於 TurboFan 的編譯成本提供有意義的最佳化，處理「夠熱但還不值得動用 TurboFan」的程式碼。
 
-TurboFan 是 V8 的峰值最佳化編譯器。它從 Ignition 的性能分析資料中蒐集實際型別、呼叫頻率、分支走向，為熱點函式產生高度專門化的機器碼。TurboFan 最佳化後的程式碼，速度可以比直譯 Bytecode 快上一個數量級。
+TurboFan 是 V8 的峰值最佳化編譯器。它從 Ignition 的效能分析資料中蒐集實際型別、呼叫頻率、分支走向，為熱點函式產生高度專門化的機器碼。TurboFan 最佳化後的程式碼，速度可以比直譯 Bytecode 快上一個數量級。
 
 ### 最佳化與反最佳化
 
-TurboFan 的最佳化建立在執行期累積的假設之上。一個始終以整數呼叫的函式，會得到針對整數運算最佳化的機器碼。一旦假設被打破，V8 就進行反最佳化：丟棄已編譯的程式碼、退回到 Ignition，並重新累積性能分析資料。
+TurboFan 的最佳化建立在執行期累積的假設之上。一個始終以整數呼叫的函式，會得到針對整數運算最佳化的機器碼。一旦假設被打破，V8 就進行反最佳化：丟棄已編譯的程式碼、退回到 Ignition，並重新累積效能分析資料。
 
 ```javascript
 function add(a, b) {
@@ -133,6 +133,8 @@ add('hello', ' world');
 | Bundle 體積 | 較小 (不打包編譯器) | 較大 |
 | 典型例子 | C、Go、TypeScript → JS | Java/JVM、JavaScript/V8 |
 
+表格比較的是同一種語言用兩種方式執行的差異。C、Rust 這類語言雖然是 AOT，峰值效能一樣很高。
+
 兩者沒有絕對的優劣，選擇取決於工作負載的特性。
 
 AOT 適合啟動速度和可預測性比峰值效能更重要的場景：Serverless Function、CLI 工具、靜態資產，每毫秒的冷啟動時間都直接影響使用者體驗。
@@ -147,10 +149,7 @@ JIT 適合長期運行的程式，能接受暖機成本換取持續的高效能�
 
 ## 實際影響
 
-- 基準測試需要暖機
-- JavaScript 在 V8 中從直譯開始，隨著執行逐漸加溫。測量前幾次執行的基準測試，量到的是冷執行效能，而非最佳化後的穩態效能。完整的基準測試應在記錄結果前執行暖機，`benchmark.js` 和 Vitest 的 benchmark 模式都自動處理這件事
-- 型別一致性影響執行期效能
-- TypeScript 的型別在建置時已被抹除，V8 看不到它們。對 V8 而言，「型別穩定」意味著在執行期以一致的型別呼叫同一個函式，讓 TurboFan 的型別專用最佳化持續有效。同一個熱點函式混用不同型別，會觸發反最佳化
-- TypeScript 和 V8 是兩個獨立的編譯階段
-- TypeScript 的 AOT 在建置階段執行，產出純 JavaScript；V8 的 JIT 在瀏覽器中執行，把那份 JavaScript 再編譯成機器碼。兩者是同一條流水線上的獨立環節，理解這一點，能讓你清楚 TypeScript 的型別安全純粹是開發期保障，對執行期行為和效能完全沒有影響
+- 基準測試需要暖機：JavaScript 在 V8 中從直譯開始，隨著執行逐漸加溫。測量前幾次執行的基準測試，量到的是冷執行效能，而非最佳化後的穩態效能。完整的基準測試應在記錄結果前執行暖機，`benchmark.js` 和 Vitest 的 benchmark 模式都自動處理這件事
+- 型別一致性影響執行期效能：TypeScript 的型別在建置時已被抹除，V8 看不到它們。對 V8 而言，「型別穩定」意味著在執行期以一致的型別呼叫同一個函式，讓 TurboFan 的型別專用最佳化持續有效。同一個熱點函式混用不同型別，會觸發反最佳化
+- TypeScript 和 V8 是兩個獨立的編譯階段：TypeScript 的 AOT 在建置階段執行，產出純 JavaScript；V8 的 JIT 在瀏覽器中執行，把那份 JavaScript 再編譯成機器碼。兩者是同一條流水線上的獨立環節，理解這一點，能讓你清楚 TypeScript 的型別安全純粹是開發期保障，對執行期行為和效能完全沒有影響
 - 完整的前端執行生命週期，參考 [從原始碼到畫面：前端應用完整執行週期](/articles/web-source-to-screen)

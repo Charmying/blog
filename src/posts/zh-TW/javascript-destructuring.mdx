@@ -117,7 +117,7 @@ const user = {
   name: 'Charmy',
   address: {
     city: 'Taichung',
-    zip: '100'
+    zip: '400'
   }
 };
 
@@ -225,9 +225,11 @@ console.log(email); // "charmy@example.com"
 
 ### import 模組
 
+具名匯入的大括號看起來很像解構，其實是 `import` 自己的語法。重新命名要用 `as`，也不能設定預設值：
+
 ```javascript
 import { useState, useEffect } from 'react';
-import { Router, Route } from '@angular/router';
+import { Router as AppRouter } from '@angular/router';
 ```
 
 ### 函式回傳多個值

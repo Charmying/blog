@@ -150,7 +150,7 @@ const mockNotifier: Notifier = {
 const orderService = new OrderService(mockRepo, mockNotifier);
 ```
 
-測試獨立、決定性強。有需要時替換實作也很自然。
+測試彼此獨立，每次結果都一樣；需要換掉實作時也很容易。
 
 ---
 

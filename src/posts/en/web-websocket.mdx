@@ -7,7 +7,7 @@ export const metadata = {
 
 # WebSocket: Full-Duplex Real-Time Communication
 
-With traditional HTTP, every interaction follows the same pattern: the client sends a request, the server responds, and the connection closes.
+With traditional HTTP, every interaction follows the same pattern: the client sends a request and the server responds. The server can't speak first.
 
 WebSocket is different. It establishes a persistent connection between the client and server, letting either side send messages at any time, with no new request needed.
 
@@ -81,7 +81,7 @@ sequenceDiagram
 
 | | HTTP | WebSocket |
 | - | - | - |
-| Connection | New connection per request | Persistent |
+| Connection | One response per request | Persistent |
 | Direction | One-way (client initiates) | Full-duplex (either side) |
 | Latency | Overhead on every request | Low |
 | Server push | Requires polling or SSE | Native |

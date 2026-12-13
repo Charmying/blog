@@ -15,8 +15,8 @@ They're generated together by the same algorithm, each serving a distinct purpos
 mindmap
     root((Public and Private Keys))
         What Are Public and Private Keys
-        Public Key Encrypts Private Key Decrypts
-        Private Key Signs Public Key Verifies
+        Public Key Encrypts, Private Key Decrypts
+        Private Key Signs, Public Key Verifies
         Generating Keys
         Managing and Protecting Keys
         Real-World Applications
@@ -97,7 +97,7 @@ ECC (Elliptic Curve Cryptography) achieves the same security as RSA with much sh
 
 - **256-bit (P-256)**: equivalent strength to RSA-3072
 - **384-bit (P-384)**: higher security
-- **Ed25519**: a modern ECC variant; fast, secure, widely used in SSH and TLS 1.3
+- **Ed25519**: a modern ECC variant; fast, secure, widely used in SSH and supported in TLS 1.3
 
 ### Generating Keys with OpenSSL
 
@@ -128,7 +128,7 @@ If a private key is compromised, all data encrypted with the corresponding publi
 
 ### Key Rotation
 
-Private keys should be rotated periodically to limit the damage if one is ever compromised. TLS certificates typically expire after 90 days to one year and must be renewed.
+Private keys should be rotated periodically to limit the damage if one is ever compromised. Publicly trusted TLS certificates, for example, have been capped at 200 days since March 2026 and must be renewed before they expire.
 
 ### If a Key Is Compromised
 

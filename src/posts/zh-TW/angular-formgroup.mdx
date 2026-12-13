@@ -73,11 +73,12 @@ this.name.valueChanges.subscribe(value => {
 
 ```typescript
 import { Component } from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormGroup, FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, JsonPipe],
   template: `
     <form [formGroup]="form">
       <input formControlName="name" placeholder="姓名" />
@@ -284,7 +285,7 @@ onSubmit() {
 ### 重置表單
 
 ```typescript
-// 重置為初始空值
+// 重置所有欄位 (值會變成 null)
 this.form.reset();
 
 // 重置為指定值

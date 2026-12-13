@@ -52,12 +52,14 @@ console.log(original.b.c); // 99 — both point to the same object!
 Deep copy: copies everything, including nested objects. The two instances are fully independent.
 
 ```typescript
+const original = { a: 1, b: { c: 2 } };
+
 const deep = JSON.parse(JSON.stringify(original));
 deep.b.c = 99;
 console.log(original.b.c); // 2 — safe
 ```
 
-`JSON.parse(JSON.stringify(...))` is simple but limited: it doesn't handle `undefined`, `Date`, functions, or circular references. For complex objects, a proper `clone()` method is the right approach.
+`JSON.parse(JSON.stringify(...))` is simple but limited: it doesn't handle `undefined`, `Date`, functions, or circular references. The built-in `structuredClone()` handles dates and circular references, but it still can't copy functions and drops class methods. For complex objects, a proper `clone()` method is the right approach.
 
 ---
 

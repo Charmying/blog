@@ -106,7 +106,7 @@ B
 
 即使 `setTimeout` 的延遲是 `0`，`"B"` 仍然最後執行。
 
-原因：`setTimeout` 的 callback 被交給 Web APIs 處理，完成後進入 Task Queue，等 Call Stack 清空 ()`"A"` 和 `"C"` 都執行完) 之後，事件循環才把它推入 Call Stack 執行。
+原因：`setTimeout` 的 callback 被交給 Web APIs 處理，完成後進入 Task Queue，等 Call Stack 清空 (`"A"` 和 `"C"` 都執行完) 之後，事件循環才把它推入 Call Stack 執行。
 
 ---
 
@@ -202,7 +202,7 @@ async function getData() {
 getData();
 ```
 
-`await` 只能在 `async` 函式內使用，它會暫停函式的執行，等待 Promise 完成後再繼續，但不會阻塞整個程式。
+`await` 只能用在 `async` 函式內，或是 ES Module 的最外層。它會暫停函式的執行，等待 Promise 完成後再繼續，但不會阻塞整個程式。
 
 ---
 

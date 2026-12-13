@@ -24,17 +24,18 @@ mindmap
 
 ## Core Web Vitals
 
-These metrics measure loading performance, visual stability, and interactivity. Google uses them as direct ranking signals.
+Core Web Vitals are three metrics: LCP, INP, and CLS. They measure loading, interactivity, and visual stability, and Google uses them in ranking. The other three in the table (TBT, FCP, and SI) are supporting Lighthouse metrics that help you track down performance problems.
 
 | Metric | Full Name | What It Measures | Target |
 | :--- | :--- | :--- | :--- |
 | LCP | Largest Contentful Paint | Time for the largest visible content element (text block or image) to fully render in the viewport | ≤ 2.5s |
-| CLS | Cumulative Layout Shift | Total unexpected layout shift across the entire page load lifecycle | ≤ 0.1 |
+| INP | Interaction to Next Paint | Delay between a click, tap, or key press and the next visual update, represented by the slowest interactions of the visit | ≤ 200ms |
+| CLS | Cumulative Layout Shift | The largest burst of unexpected layout shifts over the page's whole lifetime | ≤ 0.1 |
 | TBT | Total Blocking Time | Total time the main thread is blocked by Long Tasks (>50ms) between FCP and TTI; used as a lab proxy for INP | ≤ 200ms |
 | FCP | First Contentful Paint | Time until the browser renders any DOM content: text, image, or canvas | ≤ 1.8s |
 | SI | Speed Index | How quickly visual content fills the viewport during load, calculated from frame-by-frame visual progression | ≤ 3.4s |
 
-All five metrics follow the same optimization direction: lower is better.
+For all six, lower is better.
 
 ---
 
@@ -46,9 +47,9 @@ These settings determine whether search engines can find, access, and correctly 
 - **robots.txt**: A file at the root path that tells crawlers which pages they can and can't access. Must be syntactically valid and must not accidentally block critical CSS or JS assets
 - **Sitemap**: An XML file listing your canonical URLs. Should be submitted to search consoles and must not include URLs returning 4xx/5xx errors or tagged with `noindex`
 - **Canonical tag**: `<link rel="canonical" href="..." />` points crawlers to the authoritative version of a page when duplicate or near-duplicate URLs exist. Prevents PageRank from being split across duplicates
-- **Robots meta tag**: `<meta name="robots">` controls crawl and index behavior per page. Public pages should use `index, follow`; admin or private pages should use `noindex, nofollow`
+- **Robots meta tag**: `<meta name="robots">` controls indexing and link following per page. Public pages should use `index, follow`; admin or private pages should use `noindex, nofollow`
 - **Viewport meta**: Required for mobile-first indexing. Standard: `<meta name="viewport" content="width=device-width, initial-scale=1">`
-- **Lang attribute**: `<html lang="...">` declares the primary language of the page. Must match the actual content language for correct geo-targeting and translation engine behavior
+- **Lang attribute**: `<html lang="...">` declares the primary language of the page. Must match the actual content language, because screen readers and browser translation rely on it. Google works out the language from the page content instead
 - **hreflang**: For multi-language or multi-region sites, maps each locale variant to the correct URL. Requires bidirectional linking: every paired page must reference the other
 - **Schema markup**: JSON-LD structured data helps search engines understand what a page is about (Article, Product, FAQ, etc.). Valid markup can trigger rich snippets in search results
 

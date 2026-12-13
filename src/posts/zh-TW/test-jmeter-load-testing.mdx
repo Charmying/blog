@@ -39,7 +39,7 @@ Apache JMeter 是 Java 應用程式，啟動前必須先確保系統已安裝 Ja
 
 ### 步驟
 
-1. 安裝 Java：版本建議 Java 21。可透過 [mise](https://mise.jdx.dev/)、SDKMAN，或直接從 Oracle / AdoptOpenJDK 官網下載安裝。
+1. 安裝 Java：版本建議 Java 21。可透過 [mise](https://mise.jdx.dev/)、SDKMAN，或直接從 Oracle / Adoptium 官網下載安裝。
 2. 安裝 JMeter：macOS 用 Homebrew 最方便 (`brew install jmeter`)；其他平台可至 [JMeter 官網](https://jmeter.apache.org/download_jmeter.cgi) 下載 Binary 壓縮檔，解壓後執行 `bin/jmeter` 即可。
 3. 啟動 JMeter：在終端機輸入 `jmeter` (Windows 執行 `bin/jmeter.bat`)，JMeter GUI 就會開啟。
 
@@ -105,7 +105,7 @@ HTTP Request 是實際發出 HTTP 請求的 Sampler，每新增一個就代表�
 3. 在右側面板填入：
 	- Name：自訂名稱，例如 `Blog Home Page`
 	- Method：`GET` (或依實際 API 選擇 POST / PUT 等)
-	- Path：`/` (首頁)或具體的 API 路徑，例如 `/api/users`
+	- Path：`/` (首頁) 或具體的 API 路徑，例如 `/api/users`
 	- Server Name 留空：JMeter 會自動套用 HTTP Request Defaults 中的網域設定
 
 ![Sampler 選單](/images/test-jmeter-load-testing/009.webp)
@@ -193,9 +193,9 @@ jmeter -n -t "Summary Report.jmx" -l test_result.csv -e -o "Summary Report"
 | `-t <file>` | 指定要執行的 `.jmx` 腳本 |
 | `-l <file>` | 將每筆請求的原始資料存成 CSV 檔 |
 | `-e` | 測試結束後自動產生 HTML 報告 |
-| `-o <dir>` | 指定 HTML 報告的輸出目錄 (必須是不存在的空目錄) |
+| `-o <dir>` | 指定 HTML 報告的輸出目錄 (目錄不能已存在，或必須是空的) |
 
-> `-o` 指定的目錄必須不存在，JMeter 會自動建立。如果目錄已存在，JMeter 會報錯並停止執行，重新執行前需要手動刪除舊目錄或換一個名稱。
+> `-o` 指定的目錄如果不存在，JMeter 會自動建立。如果目錄裡已經有檔案，JMeter 會報錯並停止執行，重新執行前需要手動清空舊目錄或換一個名稱。
 
 ![CLI 執行指令](/images/test-jmeter-load-testing/020.webp)
 
@@ -253,36 +253,36 @@ APDEX = (Satisfied + Tolerating × 0.5) / Total Requests
 JMeter 預設的閾值：
 
 - Satisfied (滿意)：回應時間 ≤ 500ms (T 值，可自訂)
-- Tolerating (可接受)：回應時間在 500ms ~ 2000ms 之間 (4T 值)
-- Frustrated (不滿意)：回應時間 > 2000ms 或發生錯誤
+- Tolerating (可接受)：回應時間在 500ms ~ 1500ms 之間 (F 值，可自訂)
+- Frustrated (不滿意)：回應時間 > 1500ms 或發生錯誤
 
 分數對照表：
 
 | 分數 | 等級 | 說明 |
 | :--- | :--- | :--- |
-| 1.00 | Excellent | 完美 |
-| 0.94 ~ 0.99 | Good | 良好，達標 |
-| 0.85 ~ 0.93 | Fair | 尚可，需持續觀察 |
-| 0.70 ~ 0.84 | Poor | 差，需要優化 |
-| < 0.70 | Unacceptable | 不可接受，需立即處理 |
+| 0.94 ~ 1.00 | Excellent | 優秀 |
+| 0.85 ~ 0.93 | Good | 良好，達標 |
+| 0.70 ~ 0.84 | Fair | 尚可，需持續觀察 |
+| 0.50 ~ 0.69 | Poor | 差，需要優化 |
+| < 0.50 | Unacceptable | 不可接受，需立即處理 |
 
 APDEX 區塊的欄位：
 
 | 欄位 | 說明 |
 | :--- | :--- |
 | Apdex | 分數，0 ~ 1 |
-| T (Acceptable) | Satisfied 閾值，預設 500ms |
-| F (Tolerated) | Tolerating 閾值，預設 2000ms |
-| Label | 對應的 Thread Group 或 Sampler 名稱 |
+| T (Toleration threshold) | 超過這個時間就不算 Satisfied，預設 500ms |
+| F (Frustration threshold) | 超過這個時間就算 Frustrated，預設 1500ms |
+| Label | 對應的 Sampler 名稱，Total 是全部合計 |
 
 ### Requests Summary
 
 這個圓餅圖顯示整體請求的成功與失敗比例：
 
-- 綠色 (OK)：HTTP 2xx / 3xx，JMeter 判定成功
-- 紅色 (KO)：HTTP 4xx / 5xx，或 Response Assertion 失敗
+- 綠色 (PASS)：HTTP 2xx / 3xx，JMeter 判定成功
+- 紅色 (FAIL)：HTTP 4xx / 5xx，或 Response Assertion 失敗
 
-注意：JMeter 預設只看 HTTP Status Code 判斷成功。如果 API 回傳的 JSON Body 中包含錯誤訊息但 HTTP Status 是 200，JMeter 仍會標記為成功。要真正驗證回應內容，需要搭配 Response Assertion 或 JSON Extractor 來斷言。
+注意：JMeter 預設只看 HTTP Status Code 判斷成功。如果 API 回傳的 JSON Body 中包含錯誤訊息但 HTTP Status 是 200，JMeter 仍會標記為成功。要真正驗證回應內容，需要搭配 Response Assertion 或 JSON Assertion 來斷言。
 
 ### Statistics
 
@@ -293,8 +293,8 @@ Statistics 是整份報告最核心的資料表，每個 Sampler (API) 都會有
 | 欄位 | 說明 |
 | :--- | :--- |
 | #Samples | 總共發出幾個請求 |
-| Fail | 失敗幾個 (KO) |
-| Error% | 失敗率 = Fail ÷ #Samples × 100% |
+| FAIL | 失敗幾個 |
+| Error % | 失敗率 = FAIL ÷ #Samples × 100% |
 
 回應時間 (單位：ms)
 
@@ -310,17 +310,17 @@ Statistics 是整份報告最核心的資料表，每個 Sampler (API) 都會有
 
 > 為什麼 Percentile 比 Average 更重要？
 >
-> 假設 100 個請求中 99 個是 100ms，只有 1 個是 10000ms：
-> - Average = 199ms，看起來還不錯
-> - 99th pct = 10000ms，說明每 100 個使用者中就有 1 個人等了超過 10 秒
+> 假設 100 個請求中有 98 個是 100ms，另外 2 個是 10000ms：
+> - Average = 298ms，看起來還不錯
+> - 99th pct = 10000ms，代表最慢的那一小群使用者等了 10 秒
 >
-> Average 被那 1 個極端值稀釋了。99th pct 才能真正反映最差情況。
+> Average 把那 2 個極端值稀釋掉了。99th pct 才能真正反映最差情況。
 
 吞吐量
 
 | 欄位 | 說明 |
 | :--- | :--- |
-| Throughput | 每秒處理幾個請求 (req/s)，數字越高代表系統的承載能力越強 |
+| Transactions/s | 每秒處理幾個請求，也就是 Throughput，數字越高代表系統的承載能力越強 |
 | Received KB/sec | 每秒從 Server 接收的資料量 |
 | Sent KB/sec | 每秒送出的資料量 |
 
@@ -348,34 +348,34 @@ Errors 表列出本次測試中所有錯誤的類型和數量：
 
 ### Top 5 Errors by Sampler
 
-把 Errors 依 Sampler (API endpoint) 分組，列出錯誤數最多的前五支 API。當測試出現大量錯誤時，這裡通常是最快找到問題根源的地方。
+把 Errors 依 Sampler (API endpoint) 分組，列出每個 Sampler 最常發生的前五種錯誤。當測試出現大量錯誤時，這裡通常是最快找到問題根源的地方。
 
 | 欄位 | 說明 |
 | :--- | :--- |
-| Sampler | 發生錯誤的 Thread Group 或 HTTP Request 名稱 |
-| Type of error | 錯誤類型 |
-| Number of errors | 發生次數 |
-| % in errors | 佔所有錯誤的比例 |
-| % in all samples | 佔所有請求的比例 |
+| Sample | Sampler 名稱 |
+| #Samples | 總共發出幾個請求 |
+| #Errors (第一個) | 這個 Sampler 總共失敗幾次 |
+| Error / #Errors (共五組) | 錯誤類型與發生次數，由多到少排列 |
 
 ### Charts
 
-報告側欄的 Charts 分頁包含三個子頁面，每個子頁面都是互動式時序圖，用來觀察系統在壓力過程中的動態變化：
+報告側欄的 Charts 分頁包含三個子頁面，每個子頁面都有好幾張互動式圖表，用來觀察系統在壓力過程中的變化。以下是最常看的幾張：
 
 Over Time
 
-- Response Time Over Time：壓力升高時，回應時間是否跟著拉長？有助於找出系統開始抖動的時間點
+- Response Times Over Time：壓力升高時，回應時間是否跟著拉長？有助於找出系統開始抖動的時間點
+- Response Time Percentiles Over Time：各 Percentile 隨時間的變化趨勢
 - Active Threads Over Time：虛擬使用者數量的變化曲線
-- Transactions Per Second：吞吐量隨時間的波動，確認是否出現瓶頸
 
 Throughput
 
 - Hits Per Second：每秒打到 Server 的 Request 數
-- Throughput vs Threads：加更多使用者時，吞吐量是線性上升還是開始走平？走平代表系統已達瓶頸
+- Transactions Per Second：吞吐量隨時間的波動。使用者增加、吞吐量卻不再上升，代表系統已達瓶頸
+- Response Time Vs Request：每秒請求數變多時，回應時間是否跟著拉長
 
 Response Times
 
-- Response Time Percentiles Over Time：各 Percentile 隨時間的變化趨勢
+- Time Vs Threads：同時在線的使用者越多，平均回應時間是否跟著變長
 - Response Time Distribution：次數分佈直方圖，看回應時間是否集中在某個區間，還是出現長尾
 
 ---
@@ -386,7 +386,7 @@ Response Times
 flowchart TD
     A["開始看報告"] --> B{"Error% > 1%？"}
     B -- "是" --> C["查 Errors 表\n找出錯誤類型與來源"]
-    B -- "否" --> D{"APDEX ≥ 0.94？"}
+    B -- "否" --> D{"APDEX ≥ 0.85？"}
     C --> D
     D -- "否" --> E["看 90th / 99th pct\n找哪支 API 回應慢"]
     D -- "是" --> F{"Throughput 達預期 req/s？"}
@@ -403,7 +403,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | Error% | < 1% | > 5% 代表系統嚴重異常，需立即排查 |
 | 90th pct | < 2000ms | 代表大多數使用者的實際體驗 |
-| APDEX | ≥ 0.94 | 低於此值使用者已有明顯感受 |
+| APDEX | ≥ 0.85 | 低於此值使用者已有明顯感受 |
 | Throughput | 依壓測設定而定 | 確認 Server 能否撐住預期的流量 |
 | Max | 觀察與 99th pct 的差距 | 差距過大代表有偶發性的極端慢請求 |
 

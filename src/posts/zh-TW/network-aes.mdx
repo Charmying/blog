@@ -35,7 +35,7 @@ AES 是一種對稱加密演算法，加密和解密使用同一把金鑰。
 
 它由比利時密碼學家 Joan Daemen 和 Vincent Rijmen 設計，原名 Rijndael，2001 年被美國國家標準與技術研究院 (NIST) 選為聯邦加密標準，正式命名為 AES。
 
-AES 是分組加密 (Block Cipher)，將資料切成固定大小的區塊 (128 位元)，逐塊加密。
+AES 是區塊加密 (Block Cipher)，將資料切成固定大小的區塊 (128 位元)，逐塊加密。
 
 ---
 
@@ -73,7 +73,7 @@ AES 將 128 位元的資料塊排列成一個 4×4 的位元組矩陣 (稱為 St
 ```mermaid
 flowchart TD
     A["明文 (128 位元)"] --> B["AddRoundKey (初始金鑰混入)"]
-    B --> C["重複 N 輪：\nSubBytes → ShiftRows → MixColumns → AddRoundKey"]
+    B --> C["重複 N − 1 輪：\nSubBytes → ShiftRows → MixColumns → AddRoundKey"]
     C --> D["最後一輪 (不含 MixColumns)"]
     D --> E["密文 (128 位元)"]
 ```
@@ -101,20 +101,20 @@ S-Box 是一個 256 個項目的查表，每個輸入值對應唯一的輸出值
 └────┴────┴────┴────┘      └────┴────┴────┴────┘
 ```
 
-### ShiftRows (行位移)
+### ShiftRows (列位移)
 
-將 State 矩陣的每一行向左循環位移：
+將 State 矩陣的每一列向左循環位移：
 
 ```text
-第 0 行：不移動          [a0, a1, a2, a3] → [a0, a1, a2, a3]
-第 1 行：左移 1 位       [b0, b1, b2, b3] → [b1, b2, b3, b0]
-第 2 行：左移 2 位       [c0, c1, c2, c3] → [c2, c3, c0, c1]
-第 3 行：左移 3 位       [d0, d1, d2, d3] → [d3, d0, d1, d2]
+第 0 列：不移動          [a0, a1, a2, a3] → [a0, a1, a2, a3]
+第 1 列：左移 1 位       [b0, b1, b2, b3] → [b1, b2, b3, b0]
+第 2 列：左移 2 位       [c0, c1, c2, c3] → [c2, c3, c0, c1]
+第 3 列：左移 3 位       [d0, d1, d2, d3] → [d3, d0, d1, d2]
 ```
 
 這讓資料在矩陣的各欄之間交錯混合，確保後續的 MixColumns 能影響整個矩陣的所有位置。
 
-### MixColumns (列混合)
+### MixColumns (欄混合)
 
 對 State 矩陣的每一欄進行數學運算，將每欄的四個位元組混合成新的四個位元組。
 
@@ -197,7 +197,7 @@ flowchart LR
 ## 總結
 
 - AES 是對稱加密演算法，加密和解密使用同一把金鑰
-- 加密流程由四個步驟組成：SubBytes (非線性替換)、ShiftRows (行位移)、MixColumns (列混合)、AddRoundKey (混入金鑰)，重複執行多輪
+- 加密流程由四個步驟組成：SubBytes (非線性替換)、ShiftRows (列位移)、MixColumns (欄混合)、AddRoundKey (混入金鑰)，重複執行多輪
 - 支援 128、192、256 位元三種金鑰長度，AES-256 安全性最高
 - 運作模式：ECB 不安全不應使用，CBC 安全但循序執行，GCM 推薦使用
 - 廣泛應用於 HTTPS、磁碟加密、通訊應用、密碼管理器等

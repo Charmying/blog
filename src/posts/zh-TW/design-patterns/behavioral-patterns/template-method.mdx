@@ -33,7 +33,7 @@ mindmap
 
 - AbstractClass：定義範本方法 (流程骨架) 以及抽象步驟
 - templateMethod()：依序呼叫各步驟，本身不應被覆寫
-- abstractStep()：留給子類別實作的掛勾
+- abstractStep()：留給子類別實作的步驟
 - ConcreteClass：提供各步驟的具體實作
 
 ---
@@ -42,7 +42,7 @@ mindmap
 
 ```typescript
 abstract class ReportGenerator {
-  // 樣板方法：固定的流程
+  // 範本方法：固定的流程
   generate(): string {
     const data = this.fetchData();
     const processed = this.processData(data);

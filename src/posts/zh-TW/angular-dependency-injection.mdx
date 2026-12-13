@@ -84,10 +84,12 @@ export class UserService {
 
 ```typescript
 import { Component } from '@angular/core';
+import { NgFor } from '@angular/common';
 import { UserService } from './user.service';
 
 @Component({
   standalone: true,
+  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
@@ -96,7 +98,7 @@ import { UserService } from './user.service';
   `,
 })
 export class UserListComponent {
-  users = [];
+  users: { id: number; name: string }[] = [];
 
   constructor(private userService: UserService) {
     this.users = this.userService.getUsers();
@@ -150,7 +152,7 @@ export class UserService {}
 
 ### `providedIn: 'any'`
 
-每個 Lazy Loaded Module 都有自己獨立的實例 (較少使用)。
+每個 Lazy Loaded Module 都有自己獨立的實例。這個選項已經被標記為棄用，新專案不建議使用。
 
 ---
 
@@ -181,7 +183,7 @@ bootstrapApplication(AppComponent, {
 });
 ```
 
-或是使用工廠函式提供值：
+或是直接提供一個值：
 
 ```typescript
 bootstrapApplication(AppComponent, {

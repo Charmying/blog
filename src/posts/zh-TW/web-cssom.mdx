@@ -71,7 +71,7 @@ flowchart TD
 
 CSS 是渲染阻塞資源：瀏覽器必須等 CSSOM 完整建立後才開始渲染，因為樣式未確定前無法正確計算 Render Tree。這就是為什麼 `<link>` 要放在 `<head>` 中，讓 CSS 盡早開始下載。
 
-JavaScript 也會阻塞 CSSOM：如果 `<script>` 標籤出現在樣式表之後，JavaScript 執行前必須等待 CSSOM 建立完成，因為 JavaScript 可能會查詢樣式。
+CSSOM 也會阻塞 JavaScript：如果 `<script>` 標籤出現在樣式表之後，JavaScript 必須等 CSSOM 建立完成才會執行，因為它可能會查詢樣式。
 
 ---
 
@@ -195,7 +195,7 @@ document.head.appendChild(style);
 element.offsetWidth
 element.offsetHeight
 element.getBoundingClientRect()
-window.getComputedStyle(element)
+window.getComputedStyle(element).width
 ```
 
 如果在迴圈中交替讀取和修改，會造成多次強制佈局 (Layout Thrashing)：
@@ -220,7 +220,7 @@ items.forEach(item => {
 
 ### 使用 CSS 動畫取代 JavaScript 動畫
 
-CSS 動畫 (`transition`、`animation`) 在瀏覽器的合成執行緒上執行，不需要觸發 JavaScript 和佈局計算，效能遠優於用 JavaScript 逐格修改樣式。
+CSS 動畫 (`transition`、`animation`) 如果只改變 `transform` 和 `opacity`，瀏覽器可以在合成執行緒上執行，不需要重新計算佈局，通常比用 JavaScript 逐格修改樣式更順暢。
 
 ---
 

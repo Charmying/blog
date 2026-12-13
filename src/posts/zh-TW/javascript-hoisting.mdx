@@ -59,7 +59,7 @@ name = "Charmy";
 
 `let` 和 `const` 也會被 Hoisting，但不會自動初始化。
 
-在宣告之前存取它們，會進入暫時死區 (Temporal Dead Zone，TDZ)，直接拋出 `ReferenceError`：
+在宣告之前，它們處於暫時死區 (Temporal Dead Zone，TDZ)，這時候存取會直接拋出 `ReferenceError`：
 
 ```javascript
 console.log(name); // ReferenceError: Cannot access 'name' before initialization

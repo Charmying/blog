@@ -37,7 +37,7 @@ Build Time runs in a developer's local environment or a CI/CD pipeline (like Git
 
 ### Transpiling and Bundling
 
-Tools like SWC or esbuild convert TypeScript, JSX, and TSX into JavaScript that target browsers can run. A bundler (Vite via Rollup, or Webpack) then analyzes the entire module dependency graph and merges hundreds of source files into a small set of bundles.
+Tools like SWC or esbuild convert TypeScript, JSX, and TSX into JavaScript that target browsers can run. A bundler (such as Vite or Webpack) then analyzes the entire module dependency graph and merges hundreds of source files into a small set of bundles.
 
 ### Tree-shaking and Code Splitting
 
@@ -72,7 +72,7 @@ For CSR and SSG, everything is a static file. These get deployed to platforms li
 
 Server hosting
 
-SSR requires a Node.js process running continuously to receive requests and render HTML on the fly. This can run on a traditional host or on edge compute platforms (Vercel Edge Functions, Cloudflare Workers), which push the server logic closer to the user and reduce TTFB.
+SSR requires a Node.js process running continuously to receive requests and render HTML on the fly. This can run on a traditional host or on edge compute platforms (such as Cloudflare Workers), which push the server logic closer to the user and reduce TTFB.
 
 ---
 
@@ -112,7 +112,7 @@ If the server-rendered HTML doesn't match what the client expects, React throws 
 A common misconception is that Googlebot can't run JavaScript. Google's Web Rendering Service (WRS) is Chromium-based and can execute JS, but indexing happens in two waves:
 
 1. Wave 1 (immediate): the crawler fetches the HTML and parses text content right away. For SSR and SSG pages, the content is already there, so Googlebot can index and rank the page immediately.
-2. Wave 2 (deferred): for pure CSR, Wave 1 only sees an empty shell. The URL gets queued for JavaScript rendering when cloud compute capacity is available, which can take days or weeks.
+2. Wave 2 (deferred): for pure CSR, Wave 1 only sees an empty shell. The URL is queued for JavaScript rendering until resources are available. That usually takes seconds, but it can take longer, and Google doesn't guarantee a time.
 
 For any page where SEO matters, SSR or SSG ensures the crawler gets full content in Wave 1.
 
@@ -142,7 +142,7 @@ Six steps:
 5. Paint: layout coordinates get filled in with visual content: text, colors, borders, shadows.
 6. Composite: the painted layers are handed to the GPU, which stacks them in the correct z-index order and outputs the final frame.
 
-How fast this pipeline runs directly affects Core Web Vitals: FCP (First Contentful Paint) measures when the user first sees meaningful content; LCP (Largest Contentful Paint) measures when the largest visible element finishes rendering. Chrome DevTools' Performance panel lets you record the full timeline and identify where the bottleneck is.
+How fast this pipeline runs directly affects two loading metrics: FCP (First Contentful Paint) measures when the user first sees any content; LCP (Largest Contentful Paint), one of the Core Web Vitals, measures when the largest visible element finishes rendering. Chrome DevTools' Performance panel lets you record the full timeline and identify where the bottleneck is.
 
 ### Performance: Avoid Layout and Paint
 

@@ -222,7 +222,7 @@ This is also why what you pick for `track` matters:
 
 - When items move, reorder, get inserted or deleted, use a unique, stable identity, e.g. `track item.id`
 - For append-only or never-changing lists, `track $index` is enough
-- Never track by a value that's recomputed each time (such as a changing object), which forces Angular to treat every item as brand new, which is slower than not tracking at all
+- Never track by a value that's recomputed each time (such as a changing object). That forces Angular to treat every item as brand new, which is slower than not tracking at all
 
 In other words, making `track` mandatory isn't Angular being difficult. It takes the one decision that used to be easiest to skip yet mattered most for performance, and moves it somewhere you can't avoid facing it.
 
@@ -282,7 +282,7 @@ graph TD
 
 Three concrete benefits fall out of this:
 
-- Smaller bundles. `NgIf`, `NgForOf`, and `NgSwitch` are no longer needed, and the whole `CommonModule` import can often go with them, and that runtime code leaving the bundle is what makes it smaller
+- Smaller bundles. `NgIf`, `NgForOf`, and `NgSwitch` are no longer needed, and the whole `CommonModule` import can often go with them, so there's less runtime code to ship
 - Faster runtime. Partly from `@for`'s new diffing algorithm (up to ~90% faster), and partly from dropping the DI and change-detection overhead of "a directive instance per node."
 - More precise type checking. With the syntax owned by the compiler, template type-checking and narrowing can go deeper and be more reliable
 
@@ -305,7 +305,7 @@ The good news is that this migration carries almost no risk.
 
 The two systems coexist. You can use `*ngIf` and `@if` in the same project, even in the same template. There's no need to convert everything at once; you can move over gradually.
 
-There's an official automated migration. Run one command and the schematic rewrites your project's templates into the new syntax, wiring up `else`, `@empty`, and `track` for you:
+There's an official automated migration. Run one command and the schematic rewrites your project's templates into the new syntax, wiring up `else` and `track` for you:
 
 ```bash
 ng generate @angular/core:control-flow
@@ -313,7 +313,7 @@ ng generate @angular/core:control-flow
 
 It's careful about imports, too: it only drops the `CommonModule` import when nothing else (`ngClass`, `ngStyle`, or pipes like `async` and `date`) still needs it, so the bundle savings land safely.
 
-Structural directives are not deprecated. As of Angular 20, `*ngIf`, `*ngFor`, and `*ngSwitch` still work normally; they aren't marked deprecated, and there's no removal timeline. Old code won't break; for new code, built-in control flow is simply the recommended default.
+The structural directives are deprecated. Angular 20 marked `*ngIf`, `*ngFor`, and `*ngSwitch` as deprecated, and the team intends to remove them in a later version. They still work, so old code won't break right away, but new code should use built-in control flow, and older projects should plan their migration sooner rather than later.
 
 ---
 
@@ -325,4 +325,4 @@ From `*ngIf` to `@if`, what changes isn't just the syntax but the mechanism unde
 - The `*` is syntactic sugar that desugars into an `<ng-template>` plus a directive; the microsyntax, the one-structural-directive-per-element limit, and the awkward else are the costs of that design
 - Built-in control flow needs no imports and type-checks more precisely; `@if`'s `@else if` / `@else` and `@for`'s `@empty` are native to the language
 - `@for`'s `track` went from optional to mandatory and, paired with a new diffing algorithm, runs up to ~90% faster in community benchmarks; picking the right `track` is what makes that work
-- As of Angular 20 the structural directives aren't deprecated and both syntaxes coexist; but for new code the `@`-blocks are the recommended default, and `ng generate @angular/core:control-flow` migrates for you
+- The structural directives have been deprecated since Angular 20, though both syntaxes still work side by side; use the `@`-blocks for new code, and let `ng generate @angular/core:control-flow` migrate the old code for you

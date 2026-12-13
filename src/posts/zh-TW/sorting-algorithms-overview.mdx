@@ -52,12 +52,12 @@ mindmap
 
 | 排序前 | 依年齡排序，穩定 | 一種可能的不穩定結果 |
 | :--- | :--- | :--- |
-| Charmy，29 | Ben，22 | Tommy，22 |
+| Tina，29 | Ben，22 | Tommy，22 |
 | Ben，22 | Tommy，22 | Ben，22 |
-| Tina，29 | Charmy，29 | Charmy，29 |
-| Tommy，22 | Tina，29 | Tina，29 |
+| Charmy，29 | Tina，29 | Tina，29 |
+| Tommy，22 | Charmy，29 | Charmy，29 |
 
-兩個結果都依年齡排好了，但只有穩定的那個，讓 Ben 維持在 Tommy 前面、Charmy 維持在 Tina 前面，和原本的清單一樣。不穩定的排序也可能剛好維持這個順序，但它不保證。
+兩個結果都依年齡排好了，但只有穩定的那個，讓 Ben 維持在 Tommy 前面、Tina 維持在 Charmy 前面，和原本的清單一樣。不穩定的排序也可能剛好維持這個順序，但它不保證。
 
 排序單純的數字時，穩定性根本看不出來，因為兩個相等的數字無從分辨。排序紀錄時，它讓你能先依一個鍵排序，再依另一個鍵排序：先依名字排序，再依年齡做一次穩定排序，結果就會依年齡排好，而同齡的人依名字的字母順序排列。
 
@@ -119,7 +119,7 @@ mindmap
 | C++ | `std::sort` | 內省排序 (introsort) | 否 |
 | C++ | `std::stable_sort` | 合併排序 | 是 |
 
-Timsort 由 Tim Peters 在 2002 年為 Python 設計，它是一種合併排序，會尋找原本就已經有序的連續片段 (run)，並用插入排序把太短的片段延長，所以它是穩定的，而且處理幾乎排好的資料時接近 O(n)。內省排序一開始用快速排序，遞迴太深時改用堆積排序，最後再用插入排序處理小範圍，所以最壞情況仍然是 O(n log n)。Java 能用不穩定的快速排序來排序基本型別，是因為兩個相等的 int 根本無從分辨；物件則需要穩定的排序。
+Timsort 由 Tim Peters 在 2002 年為 Python 設計，它是一種合併排序，會尋找原本就已經有序的連續片段 (run)，並用插入排序把太短的片段延長，所以它是穩定的，而且處理幾乎排好的資料時接近 O(n)。Python 3.11 以後的版本與較新的 V8，則改用稱為 Powersort 的新規則來決定先合併哪些片段，其餘做法不變。內省排序一開始用快速排序，遞迴太深時改用堆積排序，最後再用插入排序處理小範圍，所以最壞情況仍然是 O(n log n)。Java 能用不穩定的快速排序來排序基本型別，是因為兩個相等的 int 根本無從分辨；物件則需要穩定的排序。
 
 ---
 
@@ -135,19 +135,19 @@ console.log([...nums].sort((a, b) => a - b)); // [1, 9, 10, 100]
 
 type Person = { name: string; age: number };
 const people: Person[] = [
-  { name: 'Charmy', age: 29 },
-  { name: 'Ben', age: 22 },
   { name: 'Tina', age: 29 },
+  { name: 'Ben', age: 22 },
+  { name: 'Charmy', age: 29 },
   { name: 'Tommy', age: 22 },
 ];
 // sort 是穩定的，所以同齡的人會維持原本的順序
 const byAge = [...people].sort((a, b) => a.age - b.age);
-console.log(byAge.map((p) => p.name)); // ['Ben', 'Tommy', 'Charmy', 'Tina']
+console.log(byAge.map((p) => p.name)); // ['Ben', 'Tommy', 'Tina', 'Charmy']
 // 年紀大的在前，同齡的再依名字排序
 const byAgeDesc = [...people].sort(
   (a, b) => b.age - a.age || a.name.localeCompare(b.name),
 );
-console.log(byAgeDesc.map((p) => p.name)); // ['Tina', 'Charmy', 'Ben', 'Tommy']
+console.log(byAgeDesc.map((p) => p.name)); // ['Charmy', 'Tina', 'Ben', 'Tommy']
 ```
 
 ```python
@@ -155,13 +155,13 @@ console.log(byAgeDesc.map((p) => p.name)); // ['Tina', 'Charmy', 'Ben', 'Tommy']
 nums = [10, 9, 1, 100]
 print(sorted(nums))  # [1, 9, 10, 100]
 
-people = [("Charmy", 29), ("Ben", 22), ("Tina", 29), ("Tommy", 22)]
+people = [("Tina", 29), ("Ben", 22), ("Charmy", 29), ("Tommy", 22)]
 # sorted 是穩定的，所以同齡的人會維持原本的順序
 by_age = sorted(people, key=lambda p: p[1])
-print([name for name, _ in by_age])  # ['Ben', 'Tommy', 'Charmy', 'Tina']
+print([name for name, _ in by_age])  # ['Ben', 'Tommy', 'Tina', 'Charmy']
 # 年紀大的在前，同齡的再依名字排序
 by_age_desc = sorted(people, key=lambda p: (-p[1], p[0]))
-print([name for name, _ in by_age_desc])  # ['Tina', 'Charmy', 'Ben', 'Tommy']
+print([name for name, _ in by_age_desc])  # ['Charmy', 'Tina', 'Ben', 'Tommy']
 ```
 
 ```java
@@ -180,15 +180,15 @@ public class SortingInPractice {
         System.out.println(Arrays.toString(nums)); // [1, 9, 10, 100]
 
         List<Person> people = new ArrayList<>(List.of(
-                new Person("Charmy", 29), new Person("Ben", 22),
-                new Person("Tina", 29), new Person("Tommy", 22)));
+                new Person("Tina", 29), new Person("Ben", 22),
+                new Person("Charmy", 29), new Person("Tommy", 22)));
         // List.sort 是穩定的，所以同齡的人會維持原本的順序
         people.sort(Comparator.comparingInt(Person::age));
-        System.out.println(names(people)); // [Ben, Tommy, Charmy, Tina]
+        System.out.println(names(people)); // [Ben, Tommy, Tina, Charmy]
         // 年紀大的在前，同齡的再依名字排序
         people.sort(Comparator.comparingInt(Person::age).reversed()
                 .thenComparing(Person::name));
-        System.out.println(names(people)); // [Tina, Charmy, Ben, Tommy]
+        System.out.println(names(people)); // [Charmy, Tina, Ben, Tommy]
     }
 
     static List<String> names(List<Person> people) {

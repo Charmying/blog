@@ -27,7 +27,7 @@ mindmap
 
 CORS exists because of the Same-Origin Policy.
 
-The Same-Origin Policy is a browser security rule that restricts web pages from making requests to a different origin. Two URLs share the same origin only if all three of these match:
+The Same-Origin Policy is a browser security rule that stops a page's JavaScript from reading responses from a different origin. The request itself usually goes out, but without the other server's permission, the page can't read the result. Two URLs share the same origin only if all three of these match:
 
 - **Protocol**: `http` vs. `https`
 - **Domain**: `example.com` vs. `api.example.com`
@@ -72,7 +72,7 @@ Access-Control-Allow-Origin: *
 
 If the response doesn't include `Access-Control-Allow-Origin`, or the origin isn't on the allowed list, the browser blocks the response and logs a CORS error.
 
-Important: CORS is enforced by the browser, not the server. The server received and processed the request; the browser is simply preventing your JavaScript from reading the response.
+Important: CORS is enforced by the browser, not the server. In most cases the server received and processed the request, and the browser is simply preventing your JavaScript from reading the response. The exception is a request that needs a preflight (covered next): if the preflight fails, the real request is never sent.
 
 ---
 
@@ -214,8 +214,8 @@ The proxy only works in development. In production, the server still needs prope
 
 ## Summary
 
-- The Same-Origin Policy is a browser security rule that restricts cross-origin requests
+- The Same-Origin Policy is a browser security rule that restricts reading cross-origin responses
 - CORS lets servers declare which origins they'll accept requests from
-- CORS errors are the browser blocking the response; the server already handled the request
+- CORS errors are the browser blocking the response, not the server rejecting the request
 - Non-simple requests (`PUT`, `DELETE`, `application/json`, custom headers) trigger a preflight `OPTIONS` request first
 - CORS must be fixed on the server; the dev server proxy is a development-only workaround

@@ -137,6 +137,8 @@ username = session.get('username', 'Guest')
 session.pop('username', None)
 ```
 
+Flask's built-in `session` is a special case: the data lives in a signed cookie, not on the server. To keep it server-side, use the Flask-Session extension.
+
 ### PHP
 
 ```php

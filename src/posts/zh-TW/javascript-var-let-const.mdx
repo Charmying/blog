@@ -90,7 +90,7 @@ let i = 5;
 
 ### 變數生命週期
 `var`、`let`、`const` 的差異可以從變數生命週期理解，變數的生命週期分三個階段：
-1. 建立 (Creation)：執行上下文建立時，JavaScript 會掃描所有變數宣告並進行綁定，這就是提升。
+1. 建立 (Creation)：執行環境建立時，JavaScript 會掃描所有變數宣告並進行綁定，這就是提升。
 2. 初始化 (Initialization)：`var` 在建立階段就自動初始化為 `undefined`；`let` 和 `const` 則進入暫時死區，不會自動初始化。
 3. 賦值 (Assignment)：程式執行到宣告語句時才會賦值。`const` 必須在宣告時同時賦值。
 
@@ -177,7 +177,7 @@ for (var i = 0; i < 3; i++) {
 
 第一點：非同步執行順序
 
-`setTimeout` 的 callback 會在 `for` 迴圈執行完畢後才執行。JavaScript 是非同步語言，0.1 秒的等待期間，`for` 迴圈已經跑完了。
+`setTimeout` 的 callback 會在 `for` 迴圈執行完畢後才執行。迴圈本身是同步的，會一口氣跑完，0.1 秒後才輪到 callback 執行。
 
 第二點：`var` 的作用域
 

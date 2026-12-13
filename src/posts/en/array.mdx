@@ -84,7 +84,7 @@ scores[2] = 80; // O(1)
 
 If what you're looking for is where a value lives, the index can't help you. In an unsorted array, the only option is to compare elements one at a time from the front, and in the worst case you check every one of them: O(n).
 
-If the array is sorted, binary search can throw away half of the remaining range at each step, bringing that down to O(log n). Binary search is fast only because an array can jump to the middle element in O(1); on a linked list, just walking to the middle costs O(n). For an implementation, see [Understanding Big O Notation](/articles/big-o-notation).
+If the array is sorted, binary search can throw away half of the remaining range at each step, bringing that down to O(log n). Binary search is fast only because an array can jump to the middle element in O(1); on a linked list, just walking to the middle costs O(n). For an implementation, see [Binary Search and Other Search Algorithms](/articles/binary-search).
 
 ### Insertion and Deletion
 

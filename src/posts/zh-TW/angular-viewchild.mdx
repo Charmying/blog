@@ -64,24 +64,24 @@ export class DemoComponent implements AfterViewInit {
 子元件
 
 ```typescript
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 @Component({
   standalone: true,
   selector: 'app-timer',
-  template: `<p>{{ seconds }} 秒</p>`,
+  template: `<p>{{ seconds() }} 秒</p>`,
 })
 export class TimerComponent {
-  seconds = 0;
+  seconds = signal(0);
 
   start() {
     setInterval(() => {
-      this.seconds++;
+      this.seconds.update(seconds => seconds + 1);
     }, 1000);
   }
 
   reset() {
-    this.seconds = 0;
+    this.seconds.set(0);
   }
 }
 ```
@@ -137,7 +137,7 @@ import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@
     <input #item placeholder="項目 1" />
     <input #item placeholder="項目 2" />
     <input #item placeholder="項目 3" />
-    <button (click)="focusAll()">全部聚焦</button>
+    <button (click)="clearAll()">全部清空</button>
   `,
 })
 export class DemoComponent implements AfterViewInit {
@@ -147,8 +147,8 @@ export class DemoComponent implements AfterViewInit {
     console.log(this.items.length); // 3
   }
 
-  focusAll() {
-    this.items.forEach(item => item.nativeElement.focus());
+  clearAll() {
+    this.items.forEach(item => (item.nativeElement.value = ''));
   }
 }
 ```
@@ -209,7 +209,7 @@ ngOnInit() {
 Angular 17 引入了 Signal-based 的 `viewChild()` 函式，作為 `@ViewChild` 的現代替代：
 
 ```typescript
-import { Component, viewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, viewChild, ElementRef } from '@angular/core';
 
 @Component({
   standalone: true,

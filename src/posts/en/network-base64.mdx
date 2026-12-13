@@ -105,8 +105,8 @@ Base64URL is a URL-safe variant that swaps:
 - Trailing `=` padding is typically omitted
 
 ```text
-Base64:    TWFu+abc/def==
-Base64URL: TWFu-abc_def
+Base64:    TWFu+abc/dc=
+Base64URL: TWFu-abc_dc
 ```
 
 JWT uses Base64URL encoding, which is why a JWT can be placed directly in a URL query parameter without needing to be escaped.
@@ -128,8 +128,8 @@ console.log(decoded); // Hello World
 
 // For non-ASCII characters, encode first
 const text = 'こんにちは';
-const encoded = btoa(encodeURIComponent(text));
-const decoded = decodeURIComponent(atob(encoded));
+const encodedText = btoa(encodeURIComponent(text));
+const decodedText = decodeURIComponent(atob(encodedText));
 ```
 
 In Node.js, use Buffer:

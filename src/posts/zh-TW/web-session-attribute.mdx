@@ -43,7 +43,7 @@ Session 的特性：
 ## Session 的運作方式
 
 ```text
-1. 使用者第一次訪問，伺服器建立 Session
+1. 使用者第一次造訪，伺服器建立 Session
    Session ID: "abc123"
    Session Data: {}
 
@@ -136,6 +136,8 @@ username = session.get('username', 'Guest')
 # 刪除 Session Attribute
 session.pop('username', None)
 ```
+
+Flask 內建的 `session` 比較特別：資料是簽章後存在 Cookie 裡，不在伺服器上。要存在伺服器端，可以使用 Flask-Session 套件。
 
 ### PHP
 

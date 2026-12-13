@@ -62,24 +62,24 @@ export class DemoComponent implements AfterViewInit {
 Child component
 
 ```typescript
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 
 @Component({
   standalone: true,
   selector: 'app-timer',
-  template: `<p>{{ seconds }}s</p>`,
+  template: `<p>{{ seconds() }}s</p>`,
 })
 export class TimerComponent {
-  seconds = 0;
+  seconds = signal(0);
 
   start() {
     setInterval(() => {
-      this.seconds++;
+      this.seconds.update(seconds => seconds + 1);
     }, 1000);
   }
 
   reset() {
-    this.seconds = 0;
+    this.seconds.set(0);
   }
 }
 ```
@@ -135,7 +135,7 @@ import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@
     <input #item placeholder="Item 1" />
     <input #item placeholder="Item 2" />
     <input #item placeholder="Item 3" />
-    <button (click)="focusAll()">Focus all</button>
+    <button (click)="clearAll()">Clear all</button>
   `,
 })
 export class DemoComponent implements AfterViewInit {
@@ -145,8 +145,8 @@ export class DemoComponent implements AfterViewInit {
     console.log(this.items.length); // 3
   }
 
-  focusAll() {
-    this.items.forEach(item => item.nativeElement.focus());
+  clearAll() {
+    this.items.forEach(item => (item.nativeElement.value = ''));
   }
 }
 ```

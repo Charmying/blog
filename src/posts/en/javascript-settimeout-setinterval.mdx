@@ -242,7 +242,7 @@ const id = setInterval(function () {
 
 ### A Note on setInterval
 
-`setInterval` doesn't account for how long the callback takes to run. If the callback takes longer than the interval, the next execution can fire immediately after the previous one finishes, causing tasks to pile up.
+`setInterval` doesn't account for how long the callback takes to run. If the callback takes longer than the interval, the next execution fires right after the previous one finishes, leaving almost no gap in between.
 
 If you need a guaranteed gap between executions, use recursive `setTimeout` instead:
 
@@ -264,4 +264,4 @@ This ensures the 1-second delay starts only after `doSomething` completes.
 - **`setTimeout`**: runs once after a delay, cancelled with `clearTimeout`
 - **`setInterval`**: runs repeatedly at a fixed interval, stopped with `clearInterval`
 - Both delays are minimums, not guarantees; actual timing depends on the Event Loop
-- When precise intervals matter, recursive `setTimeout` is more reliable than `setInterval`
+- When you need a guaranteed gap between runs, use recursive `setTimeout` instead of `setInterval`

@@ -366,7 +366,7 @@ const unique = [...new Set(rawList)].sort();
 
 What sets them apart:
 
-- `WeakMap` keys and `WeakSet` values must be objects (no primitives)
+- `WeakMap` keys and `WeakSet` values must be objects or non-registered symbols (no strings, numbers, or other primitives)
 - They hold weak references; when an object has no other references, it can be garbage collected
 - They aren't iterable, have no `size`, and can't be cleared (since contents may vanish at any time, enumeration wouldn't be meaningful)
 

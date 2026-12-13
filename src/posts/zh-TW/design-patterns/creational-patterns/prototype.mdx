@@ -52,12 +52,14 @@ console.log(original.b.c); // 99，兩者指向同一個物件！
 深層複製：連內層的物件都一起複製，兩個實體完全獨立。
 
 ```typescript
+const original = { a: 1, b: { c: 2 } };
+
 const deep = JSON.parse(JSON.stringify(original)); // 簡單的深層複製
 deep.b.c = 99;
 console.log(original.b.c); // 2，安全
 ```
 
-`JSON.parse(JSON.stringify(...))` 簡單但有限，無法處理 `undefined`、`Date`、函式，也無法處理循環引用。物件一旦複雜，正確的做法是自己寫一個 `clone()` 方法。
+`JSON.parse(JSON.stringify(...))` 簡單但有限，無法處理 `undefined`、`Date`、函式，也無法處理循環參考。內建的 `structuredClone()` 可以處理 `Date` 和循環參考，但一樣不能複製函式，也不會保留 class 的方法。物件一旦複雜，正確的做法是自己寫一個 `clone()` 方法。
 
 ---
 
@@ -112,7 +114,7 @@ console.log(original.style.color); // 'red'，安全，是各自獨立的副本
 
 注意事項
 
-- 物件內部含有引用型別時，必須決定要做淺層還是深層複製
+- 物件內部含有參考型別時，必須決定要做淺層還是深層複製
 - `clone()` 方法要處理所有內部狀態，包括繼承而來的屬性
 
 ---
@@ -121,4 +123,4 @@ console.log(original.style.color); // 'red'，安全，是各自獨立的副本
 
 Prototype 讓你不必知道物件真正的類別，就能直接複製一個現有實體。它常被用於預設物件的複製、物件模板、狀態快照，以及物件池的初始化。
 
-永遠對淺層複製保持警覺：只要物件帶有引用型別的屬性，就應該主動實作 `clone()`。
+永遠對淺層複製保持警覺：只要物件帶有參考型別的屬性，就應該主動實作 `clone()`。

@@ -195,7 +195,7 @@ Reading certain properties forces the browser to finish style calculations and l
 element.offsetWidth
 element.offsetHeight
 element.getBoundingClientRect()
-window.getComputedStyle(element)
+window.getComputedStyle(element).width
 ```
 
 Interleaving reads and writes in a loop causes repeated forced layouts, a problem called Layout Thrashing:
@@ -220,7 +220,7 @@ Toggling a class is more efficient than setting individual `style` properties; t
 
 ### Use CSS Animations Instead of JavaScript Animations
 
-CSS `transition` and `animation` run on the browser's compositor thread, bypassing layout recalculation entirely. They're significantly faster than animating properties with JavaScript frame by frame.
+When a CSS `transition` or `animation` only changes `transform` and `opacity`, the browser can run it on the compositor thread without recalculating layout. That's usually smoother than changing styles frame by frame with JavaScript.
 
 ---
 

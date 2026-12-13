@@ -71,7 +71,7 @@ AES arranges 128 bits of data into a 4×4 matrix of bytes called the State, then
 ```mermaid
 flowchart TD
     A["Plaintext (128 bits)"] --> B["AddRoundKey (initial key mixing)"]
-    B --> C["Repeat N rounds:\nSubBytes → ShiftRows → MixColumns → AddRoundKey"]
+    B --> C["Repeat N − 1 rounds:\nSubBytes → ShiftRows → MixColumns → AddRoundKey"]
     C --> D["Final round (no MixColumns)"]
     D --> E["Ciphertext (128 bits)"]
 ```

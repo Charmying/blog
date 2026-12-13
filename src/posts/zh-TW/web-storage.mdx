@@ -7,7 +7,7 @@ export const metadata = {
 
 # Cookie vs. LocalStorage vs. SessionStorage：瀏覽器儲存方式比較
 
-瀏覽器提供了三種在客戶端儲存資料的方式：Cookie、LocalStorage、SessionStorage。
+在瀏覽器裡儲存資料，最常見的有三種方式：Cookie、LocalStorage、SessionStorage。
 
 三者的儲存位置都在瀏覽器，但在資料的生命週期、容量、存取方式和安全性上有明顯差異。
 
@@ -43,7 +43,7 @@ Cookie 是最早的瀏覽器儲存方式，主要用途是在伺服器和瀏覽�
 document.cookie = 'username=Charmy';
 
 // 設定帶有過期時間的 Cookie
-document.cookie = 'username=Charmy; expires=Fri, 31 Dec 2025 23:59:59 GMT';
+document.cookie = 'username=Charmy; expires=Fri, 31 Dec 2027 23:59:59 GMT';
 
 // 設定帶有路徑的 Cookie
 document.cookie = 'username=Charmy; path=/';
@@ -74,7 +74,7 @@ LocalStorage 是 HTML5 引入的儲存方式，資料會永久保存在瀏覽器
 - 容量較大：約 5MB
 - 永久儲存：關閉瀏覽器後資料仍然存在
 - 不會自動傳送給伺服器：只在客戶端使用
-- 同源限制：只有相同網域才能存取
+- 同源限制：協定、網域、埠號都相同的頁面才能存取
 - 只能儲存字串：物件需要先 `JSON.stringify`
 
 ### 基本操作

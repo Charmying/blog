@@ -27,7 +27,7 @@ mindmap
 
 ## What Is DNS
 
-The obvious approach would be to put every domain name and its IP address into one giant table and look things up as needed. But there are billions of domains on the internet, with new ones added and changed every day. That table would be too large for any single server to hold, and no single organization could keep it up to date in real time. Worse, if that single server ever failed, the entire internet would go down with it.
+The obvious approach would be to put every domain name and its IP address into one giant table and look things up as needed. But there are hundreds of millions of domains on the internet, with new ones added and changed every day. That table would be too large for any single server to hold, and no single organization could keep it up to date in real time. Worse, if that single server ever failed, the entire internet would go down with it.
 
 DNS solves this by splitting the table apart and distributing it across millions of servers worldwide, organized as a hierarchy. No single server knows every answer, but every server knows *who to ask next*. This design is called delegation: each level is responsible only for pointing the way, handing the actual answers off to the level below.
 
@@ -151,7 +151,7 @@ DNS answers more than just IP addresses. A domain can hold several types of reco
 | A | Points a domain to an IPv4 address | `example.com → 203.0.113.34` |
 | AAAA | Points a domain to an IPv6 address | `example.com → 2001:db8::1` |
 | CNAME | An alias, pointing one domain to another | `www.example.com → example.com` |
-| MX | Specifies the mail servers for the domain | `example.com → mail.example.com (priority 10)` |
+| MX | Specifies the servers that receive mail for the domain | `example.com → mail.example.com (priority 10)` |
 | NS | Specifies the authoritative name servers for the domain | `example.com → ns1.example.com` |
 | TXT | Stores arbitrary text, often for domain verification and email anti-spoofing (SPF, DKIM) | `v=spf1 include:_spf.example.com ~all` |
 | SOA | Administrative info for the DNS zone (primary server, serial number, default TTLs) | N/A |

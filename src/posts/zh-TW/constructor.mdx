@@ -218,7 +218,7 @@ class SavingsAccount extends Account {
 const acc = new SavingsAccount('Charmy', 0.02);
 ```
 
-在 JavaScript 裡，`super()` 執行完畢之前，`this` 處於暫時性死區 (Temporal Dead Zone)，提前存取會直接拋出 `ReferenceError`。這背後的道理很直觀：父類別都還沒把它負責的欄位設好，子類別就去動 `this`，等於操作一個尚未成形的物件。
+在 JavaScript 裡，`super()` 執行完畢之前，`this` 處於暫時死區 (Temporal Dead Zone)，提前存取會直接拋出 `ReferenceError`。這背後的道理很直觀：父類別都還沒把它負責的欄位設好，子類別就去動 `this`，等於操作一個尚未成形的物件。
 
 實際的建構順序是由內而外、先父後子：
 
@@ -332,7 +332,7 @@ const account = BankAccount('Charmy');
 // TypeError: Class constructor BankAccount cannot be invoked without 'new'
 ```
 
-`class` 的這個錯誤其實是好事，逼你當場修正。真正危險的是舊式的「函式建構函式」：在非嚴格模式下少了 `new`，`this` 會指向全域物件，賦值就這樣悄悄汙染了全域，連個錯誤都沒有 (嚴格模式下 `this` 是 `undefined`，賦值會直接拋錯，反而安全)。這也是現代程式碼偏好 `class` 的原因之一。
+`class` 的這個錯誤其實是好事，逼你當場修正。真正危險的是舊式的「函式建構函式」：在非嚴格模式下少了 `new`，`this` 會指向全域物件，賦值就這樣悄悄污染了全域，連個錯誤都沒有 (嚴格模式下 `this` 是 `undefined`，賦值會直接拋錯，反而安全)。這也是現代程式碼偏好 `class` 的原因之一。
 
 ### 2. 在建構函式裡回傳物件
 
@@ -399,7 +399,7 @@ class UserRepo2 {
 }
 ```
 
-建構函式無法是 `async`，所以凡是需要等待或可能失敗的初始化，靜態工廠 (例如 `static async create()`) 幾乎都是更乾淨的選擇。
+建構函式不能是 `async`，所以凡是需要等待或可能失敗的初始化，靜態工廠 (例如 `static async create()`) 幾乎都是更乾淨的選擇。
 
 ### 5. Python 的可變預設參數
 

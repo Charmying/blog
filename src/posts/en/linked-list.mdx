@@ -186,7 +186,7 @@ graph LR
     tail([tail]) -.-> C
 ```
 
-Now traversal works in both directions, and, crucially, if you're already holding a node, you can delete it in O(1) without scanning for anything. Its neighbors are one hop away through `prev` and `next`. Lists like this almost always track both `head` and `tail`.
+Now traversal works in both directions. More importantly, if you're already holding a node, you can delete it in O(1) without scanning for anything. Its neighbors are one hop away through `prev` and `next`. Lists like this almost always track both `head` and `tail`.
 
 ```javascript
 class DoublyLinkedList {
@@ -262,7 +262,7 @@ The trade-off is that the missing `null` removes your usual stopping signal. Loo
 
 ## Linked List vs. Array
 
-This is the comparison that actually decides which structure to reach for. On paper, Big-O makes linked lists look like the clear winner for insertion and deletion. In practice, the answer is more interesting.
+This is the comparison that actually decides which structure to reach for. On paper, Big O makes linked lists look like the clear winner for insertion and deletion. In practice, the answer is more interesting.
 
 ```mermaid
 graph TB
@@ -295,7 +295,7 @@ The table tells a clear story: arrays own random access, linked lists own restru
 
 ### The Cache Locality Catch
 
-Big-O counts operations; it says nothing about how long a single memory access takes. On modern hardware, that omission matters enormously. A CPU doesn't read one value from RAM at a time: it pulls in a whole cache line (typically 64 bytes) and, seeing sequential access, prefetches the next lines before you ask for them.
+Big O counts operations; it says nothing about how long a single memory access takes. On modern hardware, that omission matters enormously. A CPU doesn't read one value from RAM at a time: it pulls in a whole cache line (typically 64 bytes) and, seeing sequential access, prefetches the next lines before you ask for them.
 
 An array is laid out exactly for this. Iterating it streams through contiguous memory, so most reads are already sitting in cache. A linked list defeats the mechanism completely: its nodes are scattered across the heap, so following each `next` pointer is a jump to an unpredictable address, frequently a cache miss, where the CPU stalls waiting on main memory. A cache miss can cost two orders of magnitude more than a cache hit.
 
@@ -305,7 +305,7 @@ The consequence surprises people: for many real workloads, an array beats a link
 
 Reach for an array (the default) when you need indexed access, when you iterate far more than you restructure, or when `n` is small enough that cache behavior dominates the asymptotics, which covers the large majority of everyday code.
 
-Reach for a linked list when you're constantly inserting and removing at positions you already have a reference to (not searching for), when there's no natural index, or when you specifically need O(1) splicing and stable node identity; the next section's structures are exactly these cases.
+Reach for a linked list when you're constantly inserting and removing at positions you already have a reference to (not searching for), when there's no natural index, or when you specifically need O(1) splicing and stable node identity. The examples at the end of this article are exactly these cases.
 
 It's worth noting that JavaScript's built-in `Array` is a dynamic array, not a linked list, and the language ships no native linked list at all. When you need one, you build it, which is precisely why understanding the structure matters.
 
@@ -413,13 +413,13 @@ function reverse(head) {
 }
 ```
 
-The discipline of saving `next` before overwriting it is the whole trick. Lose that reference and the remainder of the list is unreachable, a dangling-pointer bug in miniature.
+The discipline of saving `next` before overwriting it is the whole trick. Lose that reference and the remainder of the list is unreachable.
 
 ---
 
 ## Where Linked Lists Show Up
 
-These structures aren't just interview fodder. They quietly run inside tools frontend engineers use every day.
+Linked lists aren't only for interviews. They also run inside tools you use every day.
 
 ### The LRU Cache
 
@@ -452,4 +452,4 @@ A linked list trades the array's contiguous memory (and the instant indexing tha
 
 The variants tune the deal: a singly linked list is the minimal forward chain, a doubly linked list adds backward pointers for two-way traversal and O(1) removal of a known node, and a circular list closes the loop for things that genuinely cycle. The pointer techniques (dummy heads, fast-and-slow, Floyd's cycle detection, in-place reversal) are the vocabulary for working with all of them.
 
-The honest takeaway is that arrays should be your default; cache locality means they win more often than Big-O alone suggests. But when the workload is constant splicing at known positions, with stable node identity that matters (an LRU cache, a reconciler, a history stack): the linked list isn't just viable, it's the structure those tools are built on.
+Arrays should be your default: cache locality means they win more often than Big O alone suggests. But when the work is constant splicing at known positions, and each node has to keep its identity (an LRU cache, a reconciler, a history stack), a linked list is the right choice.

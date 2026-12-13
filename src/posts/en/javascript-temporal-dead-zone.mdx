@@ -99,7 +99,7 @@ The difference comes down to initialization timing:
 
 The TDZ also applies inside functions that use default parameter values.
 
-Default values are evaluated left to right when the function is called. If a later parameter references an earlier one that hasn't been initialized yet, you'll hit the TDZ:
+Default values are evaluated left to right when the function is called. If an earlier parameter references a later one that hasn't been initialized yet, you'll hit the TDZ:
 
 ```javascript
 // Fine — b's default references a, which is already initialized

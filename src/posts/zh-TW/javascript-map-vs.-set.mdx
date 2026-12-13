@@ -366,7 +366,7 @@ const unique = [...new Set(rawList)].sort();
 
 差異整理：
 
-- `WeakMap` 的鍵、`WeakSet` 的值都只能是物件 (不能放原始型別)
+- `WeakMap` 的鍵、`WeakSet` 的值只能是物件或未註冊的 Symbol (不能放字串、數字這類原始型別)
 - 它們持有的是弱參考，當物件沒有其他地方參考時，會被垃圾回收
 - 不可迭代、沒有 `size`、不能 `clear` (因為內容隨時可能被回收，列舉沒有意義)
 

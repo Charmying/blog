@@ -7,7 +7,7 @@ export const metadata = {
 
 # String Algorithms
 
-A string is a sequence of characters. Simple enough — but that's exactly the right starting point: everything about string algorithms follows from the fact that a string is an ordered sequence, and that characters can be compared, counted, and rearranged.
+A string is a sequence of characters in a fixed order. It sounds simple, but everything about string algorithms follows from it: characters can be compared, counted, and rearranged.
 
 Strings are everywhere in software, and so are string problems. Most of them come down to a handful of techniques: two pointers, sliding window, and pattern matching. Understanding those techniques, and the true cost of the operations underneath them, is what actually lets you solve these problems rather than just recognize them.
 
@@ -39,13 +39,13 @@ mindmap
 
 ## How Strings Are Stored
 
-Under the hood, a string is an array of characters. In C, it's literally a `char[]` terminated by a null byte (`\0`). In Java and JavaScript, strings are objects wrapping an immutable array of characters.
+Under the hood, a string is an array of characters. In C, it's literally a `char[]` terminated by a null byte (`\0`). Java wraps the array in an immutable object. In JavaScript, a string is a primitive value, and it's immutable too.
 
 **Immutability** is the most important property to internalize. In Java, Python, and JavaScript, strings cannot be modified in place. Every operation that appears to change a string actually creates a new one.
 
 ```javascript
 let s = 'hello';
-s[0] = 'H'; // silently does nothing in JavaScript
+s[0] = 'H'; // does nothing (throws a TypeError in strict mode)
 console.log(s); // 'hello'
 
 s = s.toUpperCase(); // creates a new string 'HELLO', assigns it to s
@@ -64,7 +64,7 @@ for (const word of words) {
 const result = words.join('');
 ```
 
-Each `+=` copies the entire accumulated string into a new allocation. After `k` iterations, you've copied 1 + 2 + 3 + ... + k characters, which is O(k²) total. Collecting into an array and joining once is O(n).
+Each `+=` copies the entire accumulated string into a new allocation. After `k` iterations, you've copied 1 + 2 + 3 + ... + k characters, which is O(k²) total. Collecting into an array and joining once is O(n). Modern engines often optimize this pattern (V8, for example, links the two pieces and puts off the copying until it needs the full string), but the language doesn't guarantee it.
 
 **Encoding** matters when you move beyond ASCII. JavaScript strings are UTF-16: most common characters take one 16-bit code unit, but characters outside the Basic Multilingual Plane (emoji, some CJK characters) take two code units (a surrogate pair). `string.length` counts code units, not characters.
 
@@ -428,7 +428,7 @@ longestPalindrome('babad'); // 'bab' or 'aba'
 longestPalindrome('cbbd');  // 'bb'
 ```
 
-O(n²) time, O(1) space. The Manacher's algorithm can do this in O(n), but the expand-around-center approach is much easier to implement and remember.
+O(n²) time, O(1) space. Manacher's algorithm can do this in O(n), but the expand-around-center approach is much easier to implement and remember.
 
 ---
 

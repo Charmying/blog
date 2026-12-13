@@ -217,7 +217,7 @@ public class BreadthFirst {
 A few details:
 
 - The start's parent stays −1, which is how `pathTo` knows to stop. A target that was never reached keeps a distance of −1, so it has no path
-- The TypeScript version uses a plain array plus a moving `head` index as its queue, because `shift()` would move every remaining element each time (see [Understanding Stacks and Queues](/articles/stack-and-queue))
+- The TypeScript version uses a plain array plus a moving `head` index as its queue, because `shift()` would move every remaining element each time (see [Stacks and Queues](/articles/stack-and-queue))
 - This only works when every edge counts the same. With weighted edges, the path with the fewest edges isn't necessarily the cheapest, and that's the job of [Dijkstra's Algorithm](/articles/dijkstra)
 
 ---

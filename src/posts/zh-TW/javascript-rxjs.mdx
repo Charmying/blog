@@ -286,14 +286,17 @@ export class UserComponent {
 使用 `takeUntilDestroyed` (Angular 16+) 是最簡潔的方式：
 
 ```typescript
+import { signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export class UserComponent {
+  users = signal<User[]>([]);
+
   constructor(private userService: UserService) {
     this.userService.getUsers()
       .pipe(takeUntilDestroyed())
       .subscribe(users => {
-        this.users = users;
+        this.users.set(users);
       });
   }
 }
@@ -342,9 +345,11 @@ function useObservable(observable) {
   return value;
 }
 
-// 使用
+// 使用：Observable 要建立在元件外，否則每次渲染都會產生新的，導致不斷重新訂閱
+const users$ = fetchUsers();
+
 function UserList() {
-  const users = useObservable(fetchUsers());
+  const users = useObservable(users$);
   // ...
 }
 ```

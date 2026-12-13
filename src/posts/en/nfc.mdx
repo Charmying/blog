@@ -117,9 +117,9 @@ NFC's 4 cm range means an attacker has to be extremely close to intercept a tran
 
 ### How Mobile Payments Stay Secure
 
-Apple Pay and Google Pay never transmit your real card number; they transmit a one-time payment token that's useless if intercepted.
+Apple Pay and Google Pay never transmit your real card number; they transmit a substitute token plus a one-time code, so intercepted data can't be reused.
 
-Every transaction also requires biometric verification (Face ID or fingerprint). A stolen phone can't be used to pay.
+Paying usually also requires Face ID, a fingerprint, or your passcode, which makes it hard for someone else to pay with a stolen phone.
 
 ### The Risk of Unknown NFC Tags
 
@@ -129,7 +129,7 @@ Treat unknown NFC tags the same way you'd treat unknown links; don't tap them.
 
 ### Contactless Card Skimming
 
-Contactless credit cards can technically be read without physical contact, which raises questions about skimming. In practice, modern contactless cards also transmit tokens rather than real card numbers, and any transaction requires further authorization. The risk is lower than it sounds, but RFID-blocking wallets exist if you're concerned.
+Contactless credit cards can technically be read without physical contact, which raises questions about skimming. In practice, the card number and expiry date may be readable, but every tap uses a one-time code and the security code on the back is never transmitted, so the data is hard to reuse. The risk is lower than it sounds, but RFID-blocking wallets exist if you're concerned.
 
 ---
 

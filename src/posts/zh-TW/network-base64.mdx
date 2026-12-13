@@ -27,7 +27,7 @@ mindmap
 
 Base64 使用 64 個可列印的 ASCII 字元 (A-Z、a-z、0-9、+、/) 來表示二進位資料，每 3 個位元組的輸入會被編碼成 4 個字元的輸出。
 
-名稱「Base64」代表它的字符集大小是 64。
+名稱「Base64」代表它的字元集大小是 64。
 
 ```text
 輸入：任意二進位資料
@@ -40,7 +40,7 @@ Base64 使用 64 個可列印的 ASCII 字元 (A-Z、a-z、0-9、+、/) 來表�
 
 ## Base64 的編碼原理
 
-Base64 的核心是將每 3 個位元組 (24 位元) 拆分成 4 個 6 位元的群組，每個群組對應 Base64 字符集中的一個字元。
+Base64 的核心是將每 3 個位元組 (24 位元) 拆分成 4 個 6 位元的群組，每個群組對應 Base64 字元集中的一個字元。
 
 ### 編碼步驟
 
@@ -70,7 +70,7 @@ n: 01101110
 → 19     | 22     | 5      | 46
 ```
 
-步驟四：對應 Base64 字符集
+步驟四：對應 Base64 字元集
 
 ```
 19 → T
@@ -105,8 +105,8 @@ Base64URL 是 Base64 的變體，把：
 - 通常省略末尾的 `=` 填充
 
 ```text
-Base64：  TWFu+abc/def==
-Base64URL：TWFu-abc_def
+Base64：  TWFu+abc/dc=
+Base64URL：TWFu-abc_dc
 ```
 
 JWT 使用的就是 Base64URL，這也是為什麼 JWT 可以直接放在 URL 的查詢參數中。
@@ -128,8 +128,8 @@ console.log(decoded); // Hello World
 
 // 處理非 ASCII 字元 (例如中文)，需要先編碼
 const text = '你好';
-const encoded = btoa(encodeURIComponent(text));
-const decoded = decodeURIComponent(atob(encoded));
+const encodedText = btoa(encodeURIComponent(text));
+const decodedText = decodeURIComponent(atob(encodedText));
 ```
 
 Node.js 使用 Buffer：

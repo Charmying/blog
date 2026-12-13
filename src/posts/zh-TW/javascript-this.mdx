@@ -43,10 +43,11 @@ console.log(this); // window
 console.log(this === window); // true
 ```
 
-在 Node.js 中是 `global`：
+在 Node.js 的 CommonJS 模組中，則是 `module.exports`，預設是一個空物件：
 
 ```javascript
-console.log(this); // {} (模組層級)
+console.log(this); // {}
+console.log(this === module.exports); // true
 ```
 
 ---
@@ -230,7 +231,7 @@ const timer = {
 
 | 呼叫方式 | `this` 指向 |
 | - | - |
-| 全域環境 | 全域物件 (`window` / `global`) |
+| 全域環境 | 瀏覽器是 `window`，CommonJS 模組是 `module.exports` |
 | 一般函式呼叫 (非嚴格) | 全域物件 |
 | 一般函式呼叫 (嚴格模式) | `undefined` |
 | 物件方法呼叫 | 呼叫該方法的物件 |

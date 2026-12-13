@@ -283,14 +283,17 @@ Unsubscribing
 When subscribing manually, you must unsubscribe on destroy to avoid memory leaks. `takeUntilDestroyed` (Angular 16+) is the cleanest approach:
 
 ```typescript
+import { signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 export class UserComponent {
+  users = signal<User[]>([]);
+
   constructor(private userService: UserService) {
     this.userService.getUsers()
       .pipe(takeUntilDestroyed())
       .subscribe(users => {
-        this.users = users;
+        this.users.set(users);
       });
   }
 }
@@ -339,9 +342,11 @@ function useObservable(observable) {
   return value;
 }
 
-// usage
+// usage: create the Observable outside the component, or every render makes a new one and resubscribes
+const users$ = fetchUsers();
+
 function UserList() {
-  const users = useObservable(fetchUsers());
+  const users = useObservable(users$);
   // ...
 }
 ```

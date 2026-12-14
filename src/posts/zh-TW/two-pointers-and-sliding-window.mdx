@@ -1,0 +1,557 @@
+export const metadata = {
+  title: '雙指標 Two Pointers 與滑動視窗 Sliding Window',
+  date: '2026-12-15',
+  excerpt: '雙指標與滑動視窗如何把許多需要巢狀迴圈的陣列問題，變成一趟掃描：從兩端出發的指標與兩數之和、三數之和、同向移動的指標與原地移除重複值、找出最短與最長子陣列的滑動視窗、負數為什麼會讓視窗失效，以及這一切為什麼都是 O(n)。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 雙指標 Two Pointers 與滑動視窗 Sliding Window
+
+很多陣列問題都有一個顯而易見的 O(n²) 解法：檢查每一對元素，或是每一個子陣列。雙指標與滑動視窗常常能把它降到 O(n)。兩個索引在陣列中移動，各自只往一個方向走，而每一步都一次排除一整群候選答案，又不會漏掉你要找的那一個。
+
+難的是判斷這一步什麼時候安全，而這取決於問題裡的某種順序：一個已排序的陣列，或是一個越長、總和就只會越大的視窗。有這種順序時，這些技巧簡短、快速，而且幾乎不需要額外的記憶體。沒有的時候，它們會不動聲色地回傳錯誤的答案。
+
+[字串 String](/articles/string) 已經介紹過這兩種技巧，例子包括回文、反轉與子字串視窗。這篇則改用陣列，並著重在這些技巧為什麼正確、什麼時候適用。本文涵蓋從兩端出發的指標、兩數之和與三數之和、同向移動的指標、找出最短與最長子陣列的滑動視窗、什麼會讓視窗失效，以及這一切為什麼都是 O(n)。內容建立在 [字串 String](/articles/string) 與 [陣列：排列在連續記憶體上的序列](/articles/array) 之上。
+
+```mermaid
+mindmap
+    root((雙指標與滑動視窗))
+        從兩端出發
+            兩數之和
+            三數之和
+        同向移動
+            讀寫指標
+            快慢指標
+        滑動視窗
+            最短視窗
+            最長視窗
+        視窗失效的時候
+            負數
+            前綴和
+        線性時間
+        常見誤解
+```
+
+---
+
+## 從兩端出發的指標
+
+給一個已排序的陣列和一個目標值，找出兩個加總等於目標值的數字。檢查每一對需要 O(n²)。改成在兩端各放一個指標 `lo` 與 `hi`，看它們的和：
+
+- 如果等於目標值，就找到了
+- 如果太小，把 `lo` 往右移，換成比較大的數字
+- 如果太大，把 `hi` 往左移，換成比較小的數字
+
+下面是 [1, 2, 4, 7, 11, 15]、目標值為 15 的過程：
+
+| `lo` | `hi` | 和 | 下一步 |
+| :--- | :--- | :--- | :--- |
+| 0 | 5 | 1 + 15 = 16 | 太大：`hi` 往左移 |
+| 0 | 4 | 1 + 11 = 12 | 太小：`lo` 往右移 |
+| 1 | 4 | 2 + 11 = 13 | 太小：`lo` 往右移 |
+| 2 | 4 | 4 + 11 = 15 | 找到了 |
+
+為什麼移動指標是安全的？和太小時，`a[lo]` 加上範圍內最大的數字都還不夠，所以 `a[lo]` 加上範圍內的任何其他數字也都不夠。沒有任何用到 `a[lo]` 的組合行得通，捨棄它不會漏掉任何答案。和太大時，`a[hi]` 也是同樣的道理。每一步都永久排除一個數字，所以搜尋最多 n − 1 步就會結束。
+
+```typescript
+// TypeScript
+// 在已排序的 a 中，加總為 target 的兩個數字的索引，沒有就回傳 null
+function pairSum(a: number[], target: number): [number, number] | null {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (lo < hi) {
+    const sum = a[lo] + a[hi];
+    if (sum === target) return [lo, hi];
+    if (sum < target) lo++; // a[lo] 和誰配對都太小
+    else hi--; // a[hi] 和誰配對都太大
+  }
+  return null;
+}
+
+console.log(pairSum([1, 2, 4, 7, 11, 15], 15)); // [2, 4]
+console.log(pairSum([1, 2, 4, 7, 11, 15], 10)); // null
+```
+
+```python
+# Python
+# 在已排序的 a 中，加總為 target 的兩個數字的索引，沒有就回傳 None
+def pair_sum(a: list[int], target: int) -> tuple[int, int] | None:
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        total = a[lo] + a[hi]
+        if total == target:
+            return lo, hi
+        if total < target:
+            lo += 1  # a[lo] 和誰配對都太小
+        else:
+            hi -= 1  # a[hi] 和誰配對都太大
+    return None
+
+
+print(pair_sum([1, 2, 4, 7, 11, 15], 15))  # (2, 4)
+print(pair_sum([1, 2, 4, 7, 11, 15], 10))  # None
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class PairSum {
+    // 在已排序的 a 中，加總為 target 的兩個數字的索引，沒有就回傳 null
+    static int[] pairSum(int[] a, int target) {
+        int lo = 0;
+        int hi = a.length - 1;
+        while (lo < hi) {
+            int sum = a[lo] + a[hi];
+            if (sum == target) return new int[] {lo, hi};
+            if (sum < target) lo++; // a[lo] 和誰配對都太小
+            else hi--; // a[hi] 和誰配對都太大
+        }
+        return null;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 4, 7, 11, 15};
+        System.out.println(Arrays.toString(pairSum(a, 15))); // [2, 4]
+        System.out.println(Arrays.toString(pairSum(a, 10))); // null
+    }
+}
+```
+
+在未排序的陣列上，這個論證就不成立了，因為 `lo` 往右移不再代表換成比較大的數字。你可以先排序，這要花 O(n log n)；或是用雜湊表記錄目前為止看過的數字，不必排序，一趟 O(n) 的掃描就能找到一組。詳見 [雜湊表 Hash Table](/articles/hash-table)。
+
+---
+
+## 三數之和
+
+三數之和要找出所有加總為 0 的三個數字，每組只列一次。檢查每一組三個數字需要 O(n³)。先排序，再重複利用兩數之和，就能降到 O(n²)：對每個數字 `a[i]`，在它右邊的部分找兩個加總為 −`a[i]` 的數字。
+
+難的是重複值。[2, −1, 0, −2, 1, 0, 2, −2] 排序後是 [−2, −2, −1, 0, 0, 1, 2, 2]，而加總為 0 的組合只有兩組：[−2, 0, 2] 與 [−1, 0, 1]。粗心的搜尋會把 [−2, 0, 2] 列出四次。兩條規則可以避免這種情況：
+
+- `a[i]` 等於 `a[i - 1]` 時就跳過它。否則第二個 −2 會把第一個 −2 找到的組合全部再找一次
+- 找到一組之後，把 `lo` 移過剛才用到的那個數字的所有複本。否則因為有兩個 0 和兩個 2，第一個 −2 會找到 [−2, 0, 2] 兩次
+
+```typescript
+// TypeScript
+// 所有加總為 0 的三個數字，每組只列一次
+function threeSum(nums: number[]): number[][] {
+  const a = [...nums].sort((x, y) => x - y);
+  const result: number[][] = [];
+  for (let i = 0; i < a.length - 2; i++) {
+    if (i > 0 && a[i] === a[i - 1]) continue; // 第一個數字和上一輪相同
+    let lo = i + 1;
+    let hi = a.length - 1;
+    while (lo < hi) {
+      const sum = a[i] + a[lo] + a[hi];
+      if (sum < 0) {
+        lo++;
+      } else if (sum > 0) {
+        hi--;
+      } else {
+        result.push([a[i], a[lo], a[hi]]);
+        lo++;
+        hi--;
+        while (lo < hi && a[lo] === a[lo - 1]) lo++; // 跳過 a[lo] 的複本
+      }
+    }
+  }
+  return result;
+}
+
+// [[-2, 0, 2], [-1, 0, 1]]
+console.log(threeSum([2, -1, 0, -2, 1, 0, 2, -2]));
+```
+
+```python
+# Python
+# 所有加總為 0 的三個數字，每組只列一次
+def three_sum(nums: list[int]) -> list[list[int]]:
+    a = sorted(nums)
+    result: list[list[int]] = []
+    for i in range(len(a) - 2):
+        if i > 0 and a[i] == a[i - 1]:
+            continue  # 第一個數字和上一輪相同
+        lo, hi = i + 1, len(a) - 1
+        while lo < hi:
+            total = a[i] + a[lo] + a[hi]
+            if total < 0:
+                lo += 1
+            elif total > 0:
+                hi -= 1
+            else:
+                result.append([a[i], a[lo], a[hi]])
+                lo += 1
+                hi -= 1
+                while lo < hi and a[lo] == a[lo - 1]:
+                    lo += 1  # 跳過 a[lo] 的複本
+    return result
+
+
+# [[-2, 0, 2], [-1, 0, 1]]
+print(three_sum([2, -1, 0, -2, 1, 0, 2, -2]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class ThreeSum {
+    // 所有加總為 0 的三個數字，每組只列一次
+    static List<List<Integer>> threeSum(int[] nums) {
+        int[] a = nums.clone();
+        Arrays.sort(a);
+        List<List<Integer>> result = new ArrayList<>();
+        for (int i = 0; i < a.length - 2; i++) {
+            if (i > 0 && a[i] == a[i - 1]) continue; // 第一個數字重複
+            int lo = i + 1;
+            int hi = a.length - 1;
+            while (lo < hi) {
+                int sum = a[i] + a[lo] + a[hi];
+                if (sum < 0) {
+                    lo++;
+                } else if (sum > 0) {
+                    hi--;
+                } else {
+                    result.add(List.of(a[i], a[lo], a[hi]));
+                    lo++;
+                    hi--;
+                    // 跳過 a[lo] 的複本
+                    while (lo < hi && a[lo] == a[lo - 1]) lo++;
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {2, -1, 0, -2, 1, 0, 2, -2};
+        System.out.println(threeSum(nums)); // [[-2, 0, 2], [-1, 0, 1]]
+    }
+}
+```
+
+找到一組之後，只有 `lo` 需要跳過複本。一旦 `a[lo]` 換成新的值，舊的 `a[hi]` 就只能和舊的 `a[lo]` 配成一組，所以在 `hi` 也移過那些複本之前，和都不會是 0。
+
+---
+
+## 同向移動的指標
+
+兩個指標也可以往同一個方向移動。常見的用途是原地改寫陣列：讀取指標走過每一個元素，寫入指標則標出下一個值得保留的元素該放在哪裡。
+
+從已排序的陣列中移除重複值，就是這樣做的。前 `write` 個元素永遠依序存放目前為止找到的相異值。當 `a[read]` 和最後保留的值不同時，它就是新的值，所以把它複製到 `a[write]`，`write` 再往前一格：
+
+```typescript
+// TypeScript
+// 原地移除已排序的 a 中的重複值，並回傳新的長度
+function removeDuplicates(a: number[]): number {
+  if (a.length === 0) return 0;
+  let write = 1; // a[0..write) 存放目前為止的相異值
+  for (let read = 1; read < a.length; read++) {
+    if (a[read] !== a[write - 1]) {
+      a[write] = a[read];
+      write++;
+    }
+  }
+  return write;
+}
+
+const nums = [1, 1, 2, 3, 3, 3, 4];
+const k = removeDuplicates(nums);
+console.log(k); // 4
+console.log(nums.slice(0, k)); // [1, 2, 3, 4]
+```
+
+```python
+# Python
+# 原地移除已排序的 a 中的重複值，並回傳新的長度
+def remove_duplicates(a: list[int]) -> int:
+    if not a:
+        return 0
+    write = 1  # a[:write] 存放目前為止的相異值
+    for read in range(1, len(a)):
+        if a[read] != a[write - 1]:
+            a[write] = a[read]
+            write += 1
+    return write
+
+
+nums = [1, 1, 2, 3, 3, 3, 4]
+k = remove_duplicates(nums)
+print(k)  # 4
+print(nums[:k])  # [1, 2, 3, 4]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class RemoveDuplicates {
+    // 原地移除已排序的 a 中的重複值，並回傳新的長度
+    static int removeDuplicates(int[] a) {
+        if (a.length == 0) return 0;
+        int write = 1; // a[0..write) 存放目前為止的相異值
+        for (int read = 1; read < a.length; read++) {
+            if (a[read] != a[write - 1]) {
+                a[write] = a[read];
+                write++;
+            }
+        }
+        return write;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {1, 1, 2, 3, 3, 3, 4};
+        int k = removeDuplicates(nums);
+        System.out.println(k); // 4
+        // [1, 2, 3, 4]
+        System.out.println(Arrays.toString(Arrays.copyOf(nums, k)));
+    }
+}
+```
+
+幾個細節：
+
+- `write` 永遠不會超過 `read`，所以每個元素都會在可能被覆寫之前先被讀到
+- 前 k 個元素之後剩下什麼並不重要。這裡是 [3, 3, 4]，是原陣列留下來的
+- 同樣的模式也能移除某個值的所有複本、把 0 移到最後，以及分割陣列。[快速排序 Quick Sort](/articles/quicksort) 的 Lomuto 分割法就是一個例子
+- 在鏈結串列上，同向的指標通常以不同的速度移動：快指標每走兩步，慢指標才走一步，這樣就能找出串列的中點，或偵測串列中有沒有環。詳見 [鏈結串列：由節點與指標構成的序列](/articles/linked-list)
+
+---
+
+## 滑動視窗
+
+滑動視窗是陣列中從 `lo` 到 `hi` 的一段連續範圍，由左往右移動。固定大小的視窗每一步都在右邊加入一個元素、從左邊移除一個，[字串 String](/articles/string) 就用它找出 k 個連續數字的最大和。
+
+會改變大小的視窗比較有意思。`hi` 往右移會擴大視窗，`lo` 往右移會縮小視窗。有兩類問題一再出現：
+
+- 符合某個條件的最短視窗：擴大到視窗符合條件，再趁它仍然符合時縮小，每次都記錄長度
+- 符合某個條件的最長視窗：不斷擴大，每當視窗不再符合條件，就縮小到再次符合，然後記錄長度
+
+---
+
+## 最短的視窗
+
+在一個沒有負數的陣列中，找出總和至少為目標值的最短子陣列長度。以 [2, 1, 5, 2, 3, 2]、目標值 7 為例，答案是 2，來自 [5, 2]：
+
+| 視窗 | 總和 | 步驟 |
+| :--- | :--- | :--- |
+| [2] | 2 | 太小：擴大 |
+| [2, 1] | 3 | 太小：擴大 |
+| [2, 1, 5] | 8 | 長度 3 符合。縮小 |
+| [1, 5] | 6 | 太小：擴大 |
+| [1, 5, 2] | 8 | 長度 3 符合。縮小 |
+| [5, 2] | 7 | 長度 2 符合。縮小 |
+| [2] | 2 | 太小：擴大 |
+| [2, 3] | 5 | 太小：擴大 |
+| [2, 3, 2] | 7 | 長度 3 符合。縮小 |
+| [3, 2] | 5 | 太小，而且陣列已經走完 |
+
+為什麼可以永久捨棄 `a[lo]`？一旦從 `lo` 開始的視窗達到目標值，再往右延伸只會讓它更長，所以從 `lo` 開始的最短視窗已經找到了。而且因為沒有負數，視窗縮小時總和不可能增加，所以總和一旦低於目標值，任何以 `hi` 結尾、更短的視窗也都達不到。
+
+```typescript
+// TypeScript
+// 總和 >= target 的最短子陣列長度，沒有就回傳 0；
+// 數字不能是負數，target 必須是正數
+function shortestSubarray(a: number[], target: number): number {
+  let best = Infinity;
+  let sum = 0;
+  let lo = 0;
+  for (let hi = 0; hi < a.length; hi++) {
+    sum += a[hi]; // 擴大
+    while (sum >= target) {
+      best = Math.min(best, hi - lo + 1); // a[lo..hi] 符合條件
+      sum -= a[lo]; // 縮小
+      lo++;
+    }
+  }
+  return best === Infinity ? 0 : best;
+}
+
+console.log(shortestSubarray([2, 1, 5, 2, 3, 2], 7)); // 2
+```
+
+```python
+# Python
+# 總和 >= target 的最短子陣列長度，沒有就回傳 0；
+# 數字不能是負數，target 必須是正數
+def shortest_subarray(a: list[int], target: int) -> int:
+    best = float("inf")
+    total = 0
+    lo = 0
+    for hi in range(len(a)):
+        total += a[hi]  # 擴大
+        while total >= target:
+            best = min(best, hi - lo + 1)  # a[lo:hi + 1] 符合條件
+            total -= a[lo]  # 縮小
+            lo += 1
+    return 0 if best == float("inf") else int(best)
+
+
+print(shortest_subarray([2, 1, 5, 2, 3, 2], 7))  # 2
+```
+
+```java
+// Java
+public class ShortestSubarray {
+    // 總和 >= target 的最短子陣列長度，沒有就回傳 0；
+    // 數字不能是負數，target 必須是正數
+    static int shortestSubarray(int[] a, int target) {
+        int best = Integer.MAX_VALUE;
+        long sum = 0;
+        int lo = 0;
+        for (int hi = 0; hi < a.length; hi++) {
+            sum += a[hi]; // 擴大
+            while (sum >= target) {
+                best = Math.min(best, hi - lo + 1); // a[lo..hi] 符合條件
+                sum -= a[lo]; // 縮小
+                lo++;
+            }
+        }
+        return best == Integer.MAX_VALUE ? 0 : best;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {2, 1, 5, 2, 3, 2};
+        System.out.println(shortestSubarray(a, 7)); // 2
+    }
+}
+```
+
+目標值必須是正數。如果目標值是 0 或更小，連空的視窗都符合條件，內層迴圈就會一路縮小，越過 `hi`。
+
+---
+
+## 最長的視窗
+
+現在是相反的問題：最多包含 k 種相異值的最長子陣列。用一個雜湊表記錄每個值在視窗中出現幾次，雜湊表的大小就是相異值的數量。以 [1, 2, 1, 3, 4, 3, 3]、k = 2 為例，答案是 4，來自 [3, 4, 3, 3]。
+
+這次視窗會一直擴大，直到它納入第三種相異值、違反規則為止，然後縮小到再次符合條件。長度是在縮小之後、視窗符合條件時記錄的：
+
+```typescript
+// TypeScript
+// 最多包含 k 種相異值的最長子陣列長度
+function longestWithKDistinct(a: number[], k: number): number {
+  const count = new Map<number, number>(); // 值 -> 它在視窗中出現的次數
+  let best = 0;
+  let lo = 0;
+  for (let hi = 0; hi < a.length; hi++) {
+    count.set(a[hi], (count.get(a[hi]) ?? 0) + 1); // 擴大
+    while (count.size > k) {
+      // 縮小到最多只剩 k 種相異值為止
+      const copies = (count.get(a[lo]) ?? 0) - 1;
+      if (copies === 0) count.delete(a[lo]);
+      else count.set(a[lo], copies);
+      lo++;
+    }
+    best = Math.max(best, hi - lo + 1); // a[lo..hi] 符合條件
+  }
+  return best;
+}
+
+console.log(longestWithKDistinct([1, 2, 1, 3, 4, 3, 3], 2)); // 4
+```
+
+```python
+# Python
+# 最多包含 k 種相異值的最長子陣列長度
+def longest_with_k_distinct(a: list[int], k: int) -> int:
+    count: dict[int, int] = {}  # 值 -> 它在視窗中出現的次數
+    best = 0
+    lo = 0
+    for hi in range(len(a)):
+        count[a[hi]] = count.get(a[hi], 0) + 1  # 擴大
+        while len(count) > k:
+            # 縮小到最多只剩 k 種相異值為止
+            count[a[lo]] -= 1
+            if count[a[lo]] == 0:
+                del count[a[lo]]
+            lo += 1
+        best = max(best, hi - lo + 1)  # a[lo:hi + 1] 符合條件
+    return best
+
+
+print(longest_with_k_distinct([1, 2, 1, 3, 4, 3, 3], 2))  # 4
+```
+
+```java
+// Java
+import java.util.HashMap;
+import java.util.Map;
+
+public class LongestWithKDistinct {
+    // 最多包含 k 種相異值的最長子陣列長度
+    static int longestWithKDistinct(int[] a, int k) {
+        Map<Integer, Integer> count = new HashMap<>(); // 在視窗中出現的次數
+        int best = 0;
+        int lo = 0;
+        for (int hi = 0; hi < a.length; hi++) {
+            count.merge(a[hi], 1, Integer::sum); // 擴大
+            while (count.size() > k) {
+                // 縮小到最多只剩 k 種相異值為止
+                if (count.merge(a[lo], -1, Integer::sum) == 0) {
+                    count.remove(a[lo]);
+                }
+                lo++;
+            }
+            best = Math.max(best, hi - lo + 1); // a[lo..hi] 符合條件
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 1, 3, 4, 3, 3};
+        System.out.println(longestWithKDistinct(a, 2)); // 4
+    }
+}
+```
+
+這個論證和最短視窗的論證互相對應。加入一個元素只可能增加相異值，移除一個只可能減少。所以視窗一旦不符合條件，往右延伸仍然不會符合，`lo` 也就永遠不必往回移。對每個 `hi`，迴圈會停在讓視窗符合條件的最左邊的 `lo`，所以 `a[lo..hi]` 就是以 `hi` 結尾、符合條件的最長視窗。
+
+某個值的次數歸零時，必須把它從雜湊表中移除。否則雜湊表的大小，會把已經不在視窗裡的值也算進去。
+
+---
+
+## 視窗行不通的時候
+
+兩種視窗都依賴同一種順序：擴大視窗只會把它往同一個方向推，也就是總和變大或相異值變多；縮小視窗只會把它推回來。正因為如此，`lo` 才能只往前移。
+
+負數會破壞這種順序。以 [4, −2, 5]、目標值 5 為例。視窗擴大到 [4, −2, 5]，總和為 7，記錄長度 3。捨棄 4 之後剩下 [−2, 5]，總和為 3，所以視窗停止縮小，陣列也走完了。但如果再捨棄 −2，就會剩下 [5]，以長度 1 達到目標值。視窗永遠看不到它：視窗裡有負數時，總和低於目標值，不再代表繼續縮小也沒有用。
+
+有負數時，常用的工具是前綴和。`a[i..j]` 的總和，等於到 j 為止的前綴和減去 i 之前的前綴和，所以用雜湊表記錄前綴和，一趟 O(n) 的掃描就能算出總和恰好等於某個值的子陣列有幾個。總和至少為目標值的最短子陣列，也能在 O(n) 內找到，做法是前綴和加上單調雙端佇列。[雙端佇列：兩端都能進出的序列](/articles/deque) 中的滑動視窗最大值，用的就是這種結構，它和下一篇的單調堆疊也是近親。
+
+---
+
+## 為什麼是 O(n)
+
+`hi` 每走一步，視窗的內層迴圈都可能執行好幾次，這讓程式碼看起來像 O(n²)。其實不是。`lo` 只會往前移，而且永遠不會超過陣列的結尾，所以在整個執行過程中，內層迴圈總共最多執行 n 次。每個指標最多移動 n 次，所以整趟掃描是 O(n)。一次把視窗縮小三個元素的那一步，成本由先前擴大視窗的那三步分攤。
+
+| 問題 | 時間 | 額外記憶體 |
+| :--- | :--- | :--- |
+| 已排序陣列的兩數之和 | O(n) | O(1) |
+| 三數之和 | O(n²) | O(n)，用來存排序後的複本 |
+| 從已排序的陣列移除重複值 | O(n) | O(1) |
+| 總和至少為目標值的最短子陣列 | O(n) | O(1) |
+| 最多 k 種相異值的最長子陣列 | O(n) | O(k)，用來存雜湊表 |
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 從兩端出發的指標適用於任何陣列。 | 兩數之和需要已排序的資料。資料未排序時，可以先排序，或改用雜湊表，不必排序就能在 O(n) 內找到一組。 |
+| for 迴圈裡有 while 迴圈，滑動視窗就是 O(n²)。 | `lo` 總共最多往前移 n 次，所以整趟掃描是 O(n)。 |
+| 滑動視窗適用於任何子陣列總和的問題。 | 它需要沒有負數的資料。只要有一個負數，縮小視窗就可能讓總和變大，視窗會漏掉答案。 |
+| 最短視窗和最長視窗的運作方式相同。 | 最短視窗在縮小一個符合條件的視窗時記錄長度。最長視窗則是把不符合條件的視窗縮回符合條件之後，才記錄長度。 |
+| 三數之和只是把兩數之和放進迴圈。 | 它還必須跳過重複的值，否則同一組會被列出不只一次。 |
+| 同向移動的指標是鏈結串列專用的技巧。 | 它們在陣列上也行得通，例如原地移除重複值的讀寫指標。 |
+
+---
+
+## 總結
+
+雙指標與滑動視窗把兩層巢狀迴圈換成一趟掃描。從兩端出發的指標適用於已排序的資料，每一步都永久排除一個數字。同向移動的指標能原地改寫陣列。滑動視窗則能找出符合某個條件的最短或最長子陣列，前提是擴大視窗只會把它往同一個方向推，以總和來說，就是不能有負數。每個指標都只往前移，所以整趟掃描是 O(n)。
+
+本系列的最後一篇，會維護一個元素保持排序的堆疊，並用它在一趟掃描中，找出每個元素的下一個更大元素。詳見下一篇：[單調堆疊 Monotonic Stack](/articles/monotonic-stack)。

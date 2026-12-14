@@ -1,0 +1,557 @@
+export const metadata = {
+  title: 'Two Pointers and Sliding Window',
+  date: '2026-12-15',
+  excerpt: 'How two pointers and sliding windows turn many nested-loop array problems into a single pass: pointers that start at both ends, with pair sum and three sum, pointers that move the same way, with in-place deduplication, sliding windows for the shortest and longest subarrays, why negative numbers break a window, and why it all runs in O(n). Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Two Pointers and Sliding Window
+
+Plenty of array problems have an obvious O(n²) solution: check every pair, or every subarray. Two pointers and sliding windows often bring that down to O(n). Two indexes move through the array, each only ever in one direction, and every step rules out a whole group of candidates at once, without skipping the one you're looking for.
+
+The hard part is knowing when a step is safe, and that depends on some kind of order in the problem: a sorted array, or a window whose sum can only grow as it gets longer. When that order is there, these techniques are short and fast and need almost no extra memory. When it isn't, they quietly return wrong answers.
+
+[String Algorithms](/articles/string) introduced both techniques on strings, with palindromes, reversal, and substring windows. This article works with arrays, and focuses on why the techniques are correct and when they apply. It covers pointers that start at both ends, pair sum and three sum, pointers that move the same way, sliding windows for the shortest and longest subarrays, what breaks a window, and why it all runs in O(n). It builds on [String Algorithms](/articles/string) and [Arrays: Sequences Laid Out in Contiguous Memory](/articles/array).
+
+```mermaid
+mindmap
+    root((Two Pointers and Sliding Window))
+        Pointers at Both Ends
+            Pair Sum
+            Three Sum
+        Same Direction
+            Read and Write Pointers
+            Fast and Slow Pointers
+        Sliding Window
+            Shortest Window
+            Longest Window
+        When Windows Break
+            Negative Numbers
+            Prefix Sums
+        Linear Time
+        Common Misconceptions
+```
+
+---
+
+## Pointers at Both Ends
+
+Given a sorted array and a target, find two numbers that add up to the target. Checking every pair takes O(n²). Instead, put one pointer at each end, `lo` and `hi`, and look at their sum:
+
+- If it equals the target, you're done
+- If it's too small, move `lo` right, to a larger number
+- If it's too large, move `hi` left, to a smaller number
+
+Here's [1, 2, 4, 7, 11, 15] with a target of 15:
+
+| `lo` | `hi` | Sum | Next Step |
+| :--- | :--- | :--- | :--- |
+| 0 | 5 | 1 + 15 = 16 | Too large: move `hi` left |
+| 0 | 4 | 1 + 11 = 12 | Too small: move `lo` right |
+| 1 | 4 | 2 + 11 = 13 | Too small: move `lo` right |
+| 2 | 4 | 4 + 11 = 15 | Found it |
+
+Why is it safe to move a pointer? When the sum is too small, `a[lo]` plus the largest number still in range falls short, so `a[lo]` plus any other number in range falls short too. No pair that uses `a[lo]` can work, and dropping it skips nothing. The same goes for `a[hi]` when the sum is too large. Every step rules out one number for good, so the search ends after at most n − 1 steps.
+
+```typescript
+// TypeScript
+// indexes of two numbers in sorted a that add up to target, or null
+function pairSum(a: number[], target: number): [number, number] | null {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (lo < hi) {
+    const sum = a[lo] + a[hi];
+    if (sum === target) return [lo, hi];
+    if (sum < target) lo++; // a[lo] is too small for any partner
+    else hi--; // a[hi] is too large for any partner
+  }
+  return null;
+}
+
+console.log(pairSum([1, 2, 4, 7, 11, 15], 15)); // [2, 4]
+console.log(pairSum([1, 2, 4, 7, 11, 15], 10)); // null
+```
+
+```python
+# Python
+# indexes of two numbers in sorted a that add up to target, or None
+def pair_sum(a: list[int], target: int) -> tuple[int, int] | None:
+    lo, hi = 0, len(a) - 1
+    while lo < hi:
+        total = a[lo] + a[hi]
+        if total == target:
+            return lo, hi
+        if total < target:
+            lo += 1  # a[lo] is too small for any partner
+        else:
+            hi -= 1  # a[hi] is too large for any partner
+    return None
+
+
+print(pair_sum([1, 2, 4, 7, 11, 15], 15))  # (2, 4)
+print(pair_sum([1, 2, 4, 7, 11, 15], 10))  # None
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class PairSum {
+    // indexes of two numbers in sorted a that add up to target, or null
+    static int[] pairSum(int[] a, int target) {
+        int lo = 0;
+        int hi = a.length - 1;
+        while (lo < hi) {
+            int sum = a[lo] + a[hi];
+            if (sum == target) return new int[] {lo, hi};
+            if (sum < target) lo++; // a[lo] is too small for any partner
+            else hi--; // a[hi] is too large for any partner
+        }
+        return null;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 4, 7, 11, 15};
+        System.out.println(Arrays.toString(pairSum(a, 15))); // [2, 4]
+        System.out.println(Arrays.toString(pairSum(a, 10))); // null
+    }
+}
+```
+
+On an unsorted array, the argument falls apart, because moving `lo` right no longer means moving to a larger number. Either sort first, in O(n log n), or use a hash map of the numbers seen so far, which finds a pair in a single O(n) pass without sorting. See [Hash Table](/articles/hash-table).
+
+---
+
+## Three Sum
+
+Three sum asks for every triple of numbers that adds up to 0, with each triple listed once. Checking every triple takes O(n³). Sorting first and reusing pair sum brings it down to O(n²): for each number `a[i]`, search the part of the array to its right for two numbers that add up to −`a[i]`.
+
+The hard part is duplicates. [2, −1, 0, −2, 1, 0, 2, −2] sorts to [−2, −2, −1, 0, 0, 1, 2, 2], and only two triples add up to 0: [−2, 0, 2] and [−1, 0, 1]. A careless search lists [−2, 0, 2] four times. Two rules prevent that:
+
+- Skip `a[i]` when it equals `a[i - 1]`. Otherwise, the second −2 finds every triple the first one found
+- After finding a triple, move `lo` past every copy of the number it just used. Otherwise, with two 0s and two 2s, the first −2 finds [−2, 0, 2] twice
+
+```typescript
+// TypeScript
+// every triple of numbers that adds up to 0, each listed once
+function threeSum(nums: number[]): number[][] {
+  const a = [...nums].sort((x, y) => x - y);
+  const result: number[][] = [];
+  for (let i = 0; i < a.length - 2; i++) {
+    if (i > 0 && a[i] === a[i - 1]) continue; // same first number as before
+    let lo = i + 1;
+    let hi = a.length - 1;
+    while (lo < hi) {
+      const sum = a[i] + a[lo] + a[hi];
+      if (sum < 0) {
+        lo++;
+      } else if (sum > 0) {
+        hi--;
+      } else {
+        result.push([a[i], a[lo], a[hi]]);
+        lo++;
+        hi--;
+        while (lo < hi && a[lo] === a[lo - 1]) lo++; // skip copies of a[lo]
+      }
+    }
+  }
+  return result;
+}
+
+// [[-2, 0, 2], [-1, 0, 1]]
+console.log(threeSum([2, -1, 0, -2, 1, 0, 2, -2]));
+```
+
+```python
+# Python
+# every triple of numbers that adds up to 0, each listed once
+def three_sum(nums: list[int]) -> list[list[int]]:
+    a = sorted(nums)
+    result: list[list[int]] = []
+    for i in range(len(a) - 2):
+        if i > 0 and a[i] == a[i - 1]:
+            continue  # same first number as before
+        lo, hi = i + 1, len(a) - 1
+        while lo < hi:
+            total = a[i] + a[lo] + a[hi]
+            if total < 0:
+                lo += 1
+            elif total > 0:
+                hi -= 1
+            else:
+                result.append([a[i], a[lo], a[hi]])
+                lo += 1
+                hi -= 1
+                while lo < hi and a[lo] == a[lo - 1]:
+                    lo += 1  # skip copies of a[lo]
+    return result
+
+
+# [[-2, 0, 2], [-1, 0, 1]]
+print(three_sum([2, -1, 0, -2, 1, 0, 2, -2]))
+```
+
+```java
+// Java
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+public class ThreeSum {
+    // every triple of numbers that adds up to 0, each listed once
+    static List<List<Integer>> threeSum(int[] nums) {
+        int[] a = nums.clone();
+        Arrays.sort(a);
+        List<List<Integer>> result = new ArrayList<>();
+        for (int i = 0; i < a.length - 2; i++) {
+            if (i > 0 && a[i] == a[i - 1]) continue; // same first number
+            int lo = i + 1;
+            int hi = a.length - 1;
+            while (lo < hi) {
+                int sum = a[i] + a[lo] + a[hi];
+                if (sum < 0) {
+                    lo++;
+                } else if (sum > 0) {
+                    hi--;
+                } else {
+                    result.add(List.of(a[i], a[lo], a[hi]));
+                    lo++;
+                    hi--;
+                    // skip copies of a[lo]
+                    while (lo < hi && a[lo] == a[lo - 1]) lo++;
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {2, -1, 0, -2, 1, 0, 2, -2};
+        System.out.println(threeSum(nums)); // [[-2, 0, 2], [-1, 0, 1]]
+    }
+}
+```
+
+Only `lo` needs skipping after a match. Once `a[lo]` has moved to a new value, any triple with the old `a[hi]` would need the old `a[lo]` back, so the sum can't be 0 until `hi` moves past those copies too.
+
+---
+
+## Pointers Moving the Same Way
+
+Two pointers can also move in the same direction. A common use is rewriting an array in place: a read pointer visits every element, and a write pointer marks where the next element worth keeping goes.
+
+Removing duplicates from a sorted array works this way. The first `write` elements always hold the distinct values found so far, in order. When `a[read]` differs from the last value kept, it's new, so it's copied to `a[write]` and `write` moves on:
+
+```typescript
+// TypeScript
+// removes duplicates from sorted a in place and returns the new length
+function removeDuplicates(a: number[]): number {
+  if (a.length === 0) return 0;
+  let write = 1; // a[0..write) holds the distinct values so far
+  for (let read = 1; read < a.length; read++) {
+    if (a[read] !== a[write - 1]) {
+      a[write] = a[read];
+      write++;
+    }
+  }
+  return write;
+}
+
+const nums = [1, 1, 2, 3, 3, 3, 4];
+const k = removeDuplicates(nums);
+console.log(k); // 4
+console.log(nums.slice(0, k)); // [1, 2, 3, 4]
+```
+
+```python
+# Python
+# removes duplicates from sorted a in place and returns the new length
+def remove_duplicates(a: list[int]) -> int:
+    if not a:
+        return 0
+    write = 1  # a[:write] holds the distinct values so far
+    for read in range(1, len(a)):
+        if a[read] != a[write - 1]:
+            a[write] = a[read]
+            write += 1
+    return write
+
+
+nums = [1, 1, 2, 3, 3, 3, 4]
+k = remove_duplicates(nums)
+print(k)  # 4
+print(nums[:k])  # [1, 2, 3, 4]
+```
+
+```java
+// Java
+import java.util.Arrays;
+
+public class RemoveDuplicates {
+    // removes duplicates from sorted a in place and returns the new length
+    static int removeDuplicates(int[] a) {
+        if (a.length == 0) return 0;
+        int write = 1; // a[0..write) holds the distinct values so far
+        for (int read = 1; read < a.length; read++) {
+            if (a[read] != a[write - 1]) {
+                a[write] = a[read];
+                write++;
+            }
+        }
+        return write;
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {1, 1, 2, 3, 3, 3, 4};
+        int k = removeDuplicates(nums);
+        System.out.println(k); // 4
+        // [1, 2, 3, 4]
+        System.out.println(Arrays.toString(Arrays.copyOf(nums, k)));
+    }
+}
+```
+
+A few details:
+
+- `write` never passes `read`, so every element is read before anything can overwrite it
+- What's left after the first k elements doesn't matter. Here it's [3, 3, 4], left over from the original array
+- The same pattern removes every copy of a value, moves zeros to the end, and partitions an array. [Quicksort](/articles/quicksort)'s Lomuto partition is one example
+- On linked lists, same-direction pointers usually move at different speeds: a fast pointer that takes two steps for each step of a slow one finds the middle of a list or detects a cycle. See [Linked Lists: Sequences Built from Nodes and Pointers](/articles/linked-list)
+
+---
+
+## The Sliding Window
+
+A sliding window is a contiguous range of the array, from `lo` to `hi`, that moves from left to right. A fixed-size window adds one element on the right and drops one on the left at each step, and [String Algorithms](/articles/string) uses one to find the largest sum of k consecutive numbers.
+
+The more interesting windows change size. Moving `hi` right grows the window, and moving `lo` right shrinks it. Two kinds of questions come up again and again:
+
+- The shortest window that meets a condition: grow until the window meets it, then shrink while it still does, recording the length each time
+- The longest window that meets a condition: grow, and whenever the window stops meeting it, shrink until it does again, then record the length
+
+---
+
+## The Shortest Window
+
+Find the length of the shortest subarray whose sum is at least a target, in an array of non-negative numbers. With [2, 1, 5, 2, 3, 2] and a target of 7, the answer is 2, from [5, 2]:
+
+| Window | Sum | Step |
+| :--- | :--- | :--- |
+| [2] | 2 | Too small: grow |
+| [2, 1] | 3 | Too small: grow |
+| [2, 1, 5] | 8 | Length 3 works. Shrink |
+| [1, 5] | 6 | Too small: grow |
+| [1, 5, 2] | 8 | Length 3 works. Shrink |
+| [5, 2] | 7 | Length 2 works. Shrink |
+| [2] | 2 | Too small: grow |
+| [2, 3] | 5 | Too small: grow |
+| [2, 3, 2] | 7 | Length 3 works. Shrink |
+| [3, 2] | 5 | Too small, and the array is done |
+
+Why is it safe to drop `a[lo]` for good? Once a window starting at `lo` reaches the target, extending it further right only makes it longer, so the shortest window starting at `lo` has already been found. And because no number is negative, the sum of a window can't go up when it shrinks, so when it falls below the target, no shorter window ending at `hi` can reach it either.
+
+```typescript
+// TypeScript
+// the length of the shortest subarray with sum >= target, or 0 if none;
+// the numbers must be non-negative and the target positive
+function shortestSubarray(a: number[], target: number): number {
+  let best = Infinity;
+  let sum = 0;
+  let lo = 0;
+  for (let hi = 0; hi < a.length; hi++) {
+    sum += a[hi]; // grow
+    while (sum >= target) {
+      best = Math.min(best, hi - lo + 1); // a[lo..hi] works
+      sum -= a[lo]; // shrink
+      lo++;
+    }
+  }
+  return best === Infinity ? 0 : best;
+}
+
+console.log(shortestSubarray([2, 1, 5, 2, 3, 2], 7)); // 2
+```
+
+```python
+# Python
+# the length of the shortest subarray with sum >= target, or 0 if none;
+# the numbers must be non-negative and the target positive
+def shortest_subarray(a: list[int], target: int) -> int:
+    best = float("inf")
+    total = 0
+    lo = 0
+    for hi in range(len(a)):
+        total += a[hi]  # grow
+        while total >= target:
+            best = min(best, hi - lo + 1)  # a[lo:hi + 1] works
+            total -= a[lo]  # shrink
+            lo += 1
+    return 0 if best == float("inf") else int(best)
+
+
+print(shortest_subarray([2, 1, 5, 2, 3, 2], 7))  # 2
+```
+
+```java
+// Java
+public class ShortestSubarray {
+    // the length of the shortest subarray with sum >= target, or 0 if none;
+    // the numbers must be non-negative and the target positive
+    static int shortestSubarray(int[] a, int target) {
+        int best = Integer.MAX_VALUE;
+        long sum = 0;
+        int lo = 0;
+        for (int hi = 0; hi < a.length; hi++) {
+            sum += a[hi]; // grow
+            while (sum >= target) {
+                best = Math.min(best, hi - lo + 1); // a[lo..hi] works
+                sum -= a[lo]; // shrink
+                lo++;
+            }
+        }
+        return best == Integer.MAX_VALUE ? 0 : best;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {2, 1, 5, 2, 3, 2};
+        System.out.println(shortestSubarray(a, 7)); // 2
+    }
+}
+```
+
+The target has to be positive. With a target of 0 or less, even an empty window would qualify, and the inner loop would keep shrinking past `hi`.
+
+---
+
+## The Longest Window
+
+Now the opposite question: the longest subarray with at most k distinct values. A map counts how many times each value appears in the window, so the map's size is the number of distinct values. With [1, 2, 1, 3, 4, 3, 3] and k = 2, the answer is 4, from [3, 4, 3, 3].
+
+This time, the window grows until it breaks the rule by holding a third distinct value, and then shrinks until it's valid again. The length is recorded after the shrinking, when the window is valid:
+
+```typescript
+// TypeScript
+// the length of the longest subarray with at most k distinct values
+function longestWithKDistinct(a: number[], k: number): number {
+  const count = new Map<number, number>(); // value -> copies in the window
+  let best = 0;
+  let lo = 0;
+  for (let hi = 0; hi < a.length; hi++) {
+    count.set(a[hi], (count.get(a[hi]) ?? 0) + 1); // grow
+    while (count.size > k) {
+      // shrink until at most k distinct values are left
+      const copies = (count.get(a[lo]) ?? 0) - 1;
+      if (copies === 0) count.delete(a[lo]);
+      else count.set(a[lo], copies);
+      lo++;
+    }
+    best = Math.max(best, hi - lo + 1); // a[lo..hi] is valid
+  }
+  return best;
+}
+
+console.log(longestWithKDistinct([1, 2, 1, 3, 4, 3, 3], 2)); // 4
+```
+
+```python
+# Python
+# the length of the longest subarray with at most k distinct values
+def longest_with_k_distinct(a: list[int], k: int) -> int:
+    count: dict[int, int] = {}  # value -> copies in the window
+    best = 0
+    lo = 0
+    for hi in range(len(a)):
+        count[a[hi]] = count.get(a[hi], 0) + 1  # grow
+        while len(count) > k:
+            # shrink until at most k distinct values are left
+            count[a[lo]] -= 1
+            if count[a[lo]] == 0:
+                del count[a[lo]]
+            lo += 1
+        best = max(best, hi - lo + 1)  # a[lo:hi + 1] is valid
+    return best
+
+
+print(longest_with_k_distinct([1, 2, 1, 3, 4, 3, 3], 2))  # 4
+```
+
+```java
+// Java
+import java.util.HashMap;
+import java.util.Map;
+
+public class LongestWithKDistinct {
+    // the length of the longest subarray with at most k distinct values
+    static int longestWithKDistinct(int[] a, int k) {
+        Map<Integer, Integer> count = new HashMap<>(); // copies in the window
+        int best = 0;
+        int lo = 0;
+        for (int hi = 0; hi < a.length; hi++) {
+            count.merge(a[hi], 1, Integer::sum); // grow
+            while (count.size() > k) {
+                // shrink until at most k distinct values are left
+                if (count.merge(a[lo], -1, Integer::sum) == 0) {
+                    count.remove(a[lo]);
+                }
+                lo++;
+            }
+            best = Math.max(best, hi - lo + 1); // a[lo..hi] is valid
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 1, 3, 4, 3, 3};
+        System.out.println(longestWithKDistinct(a, 2)); // 4
+    }
+}
+```
+
+The argument mirrors the one for the shortest window. Adding an element can only add distinct values, and removing one can only take them away. So once a window is invalid, extending it to the right keeps it invalid, and `lo` never has to move back. For each `hi`, the loop stops at the leftmost `lo` that gives a valid window, which makes `a[lo..hi]` the longest valid window ending at `hi`.
+
+A value has to leave the map when its count reaches zero. Otherwise, the map's size would count values that are no longer in the window.
+
+---
+
+## When a Window Doesn't Work
+
+Both windows rely on the same kind of order: growing a window can only push it one way, toward a larger sum or more distinct values, and shrinking it can only push it back. That's what lets `lo` move only forward.
+
+Negative numbers break that order. Take [4, −2, 5] with a target of 5. The window grows to [4, −2, 5], with sum 7, and records length 3. Dropping 4 leaves [−2, 5], with sum 3, so the window stops shrinking, and the array is done. But dropping −2 as well would leave [5], which reaches the target with length 1. The window never sees it: with a negative number inside, a sum below the target no longer means that shrinking further can't help.
+
+With negative numbers, prefix sums are the usual tool. The sum of `a[i..j]` is the prefix sum up to j minus the prefix sum before i, so a hash map of prefix sums counts the subarrays with a given sum in one O(n) pass. The shortest subarray with sum at least a target can also be found in O(n), with prefix sums and a monotonic deque: the structure behind the sliding window maximum in [Deques: Sequences Open at Both Ends](/articles/deque), and a close relative of the monotonic stack in the next article.
+
+---
+
+## Why It's O(n)
+
+A window's inner loop can run several times for a single step of `hi`, which makes the code look O(n²). It isn't. `lo` only moves forward and never passes the end of the array, so over the whole run, the inner loop runs at most n times in total. Each pointer makes at most n moves, so the pass takes O(n). A step that shrinks the window by three elements is paid for by the three steps that grew it.
+
+| Problem | Time | Extra Memory |
+| :--- | :--- | :--- |
+| Pair sum in a sorted array | O(n) | O(1) |
+| Three sum | O(n²) | O(n) for the sorted copy |
+| Removing duplicates from a sorted array | O(n) | O(1) |
+| Shortest subarray with sum at least a target | O(n) | O(1) |
+| Longest subarray with at most k distinct values | O(n) | O(k) for the map |
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Pointers at both ends work on any array. | Pair sum needs sorted data. On unsorted data, sort it first, or use a hash map, which finds a pair in O(n) without sorting. |
+| A while loop inside a for loop makes a sliding window O(n²). | `lo` moves forward at most n times in total, so the whole pass is O(n). |
+| A sliding window works for any subarray sum problem. | It needs non-negative numbers. With a negative number, shrinking can raise the sum, and the window misses answers. |
+| The shortest and longest windows work the same way. | The shortest window records its length while shrinking a valid window. The longest records it after shrinking an invalid one back to valid. |
+| Three sum is just pair sum in a loop. | It also has to skip repeated values, or the same triple is listed more than once. |
+| Same-direction pointers are a linked-list trick. | They work on arrays too, such as the read and write pointers that remove duplicates in place. |
+
+---
+
+## Conclusion
+
+Two pointers and sliding windows replace a pair of nested loops with a single pass. Pointers at both ends work on sorted data, where every step rules out one number for good. Pointers moving the same way rewrite an array in place. And a sliding window finds the shortest or longest subarray that meets a condition, as long as growing the window can only push it one way, which for sums means no negative numbers. Each pointer only moves forward, which is why the whole pass takes O(n).
+
+The last article in this series keeps a stack whose items stay in sorted order, and uses it to find the next greater element of every item in one pass. See [Monotonic Stack](/articles/monotonic-stack).

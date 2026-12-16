@@ -1,0 +1,385 @@
+export const metadata = {
+  title: 'Monotonic Stack',
+  date: '2026-12-16',
+  excerpt: 'How a monotonic stack, an ordinary stack whose items stay in sorted order, finds the next greater element of every item in a single pass: a walkthrough, why it runs in O(n), the four variants for next and previous, greater and smaller, the largest rectangle in a histogram, removing digits to make the smallest number, and how it relates to the monotonic deque. Includes examples in TypeScript, Python, and Java.',
+  tags: ['Algorithm'],
+};
+
+# Monotonic Stack
+
+For each day in a list of temperatures, how many days until a warmer one? For each bar in a bar chart, how far can it stretch before it runs into a shorter bar? Questions like these come down to finding, for every item, the nearest item to its left or right that's larger or smaller. Checking every pair answers them in O(n²). A monotonic stack answers them for every item in a single O(n) pass.
+
+A monotonic stack is an ordinary stack with one rule: its items stay in sorted order from bottom to top. Before pushing a new item, you pop every item that would break the order. Those pops are where the answers come from, because the item doing the popping is usually exactly what the popped item was looking for.
+
+This article covers the next greater element, why the stack runs in O(n), the four variants of the question, the largest rectangle in a histogram, removing digits to make the smallest number, and how a monotonic stack relates to a monotonic deque. It builds on [Stacks and Queues: LIFO and FIFO](/articles/stack-and-queue), and it's the last of five articles on problem-solving techniques.
+
+```mermaid
+mindmap
+    root((Monotonic Stack))
+        Next Greater Element
+            Popping Smaller Items
+            Answers on Pop
+        Linear Time
+        Four Variants
+            Next or Previous
+            Greater or Smaller
+        Largest Rectangle
+        Removing Digits
+        Monotonic Deque
+        Common Misconceptions
+```
+
+---
+
+## Next Greater Element
+
+For each item in an array, find the first item to its right that's larger, or −1 if there isn't one. For [5, 3, 1, 4, 2, 6], the answer is [6, 4, 4, 6, 6, −1].
+
+Scan from left to right, and keep a stack of the items still waiting for an answer. When a new item arrives, it's the answer for every waiting item that's smaller than it. Pop those, record the new item as their answer, and then push the new item, which now waits too.
+
+The smaller items are always at the top. Every item that's still waiting is no smaller than every item pushed after it, or that later item would have popped it. So from bottom to top, the stack never increases, and the popping stops at the first item that isn't smaller than the new one.
+
+| Item | Popped, with This Item as Their Answer | Stack Afterward |
+| :--- | :--- | :--- |
+| 5 | None | 5 |
+| 3 | None | 5, 3 |
+| 1 | None | 5, 3, 1 |
+| 4 | 1, 3 | 5, 4 |
+| 2 | None | 5, 4, 2 |
+| 6 | 2, 4, 5 | 6 |
+
+At the end, 6 is still on the stack. Nothing larger comes after it, so its answer stays −1.
+
+```typescript
+// TypeScript
+// for each item, the first larger item to its right, or -1 if none
+function nextGreater(a: number[]): number[] {
+  const result = new Array<number>(a.length).fill(-1);
+  const stack: number[] = []; // indexes still waiting for an answer
+  for (let i = 0; i < a.length; i++) {
+    while (stack.length > 0 && a[stack[stack.length - 1]] < a[i]) {
+      result[stack.pop()!] = a[i]; // a[i] answers the popped item
+    }
+    stack.push(i);
+  }
+  return result;
+}
+
+console.log(nextGreater([5, 3, 1, 4, 2, 6])); // [6, 4, 4, 6, 6, -1]
+```
+
+```python
+# Python
+# for each item, the first larger item to its right, or -1 if none
+def next_greater(a: list[int]) -> list[int]:
+    result = [-1] * len(a)
+    stack: list[int] = []  # indexes still waiting for an answer
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] < x:
+            result[stack.pop()] = x  # x answers the popped item
+        stack.append(i)
+    return result
+
+
+print(next_greater([5, 3, 1, 4, 2, 6]))  # [6, 4, 4, 6, 6, -1]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+
+public class NextGreater {
+    // for each item, the first larger item to its right, or -1 if none
+    static int[] nextGreater(int[] a) {
+        int[] result = new int[a.length];
+        Arrays.fill(result, -1);
+        // indexes still waiting for an answer
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < a.length; i++) {
+            while (!stack.isEmpty() && a[stack.peek()] < a[i]) {
+                result[stack.pop()] = a[i]; // a[i] answers the popped item
+            }
+            stack.push(i);
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {5, 3, 1, 4, 2, 6};
+        // [6, 4, 4, 6, 6, -1]
+        System.out.println(Arrays.toString(nextGreater(a)));
+    }
+}
+```
+
+A few details:
+
+- The stack holds indexes, not values. An index gives you the value, and it also tells you where to write the answer
+- The comparison is strict, so an equal item doesn't count as greater. Popping on `<=` instead would find the next item that's greater or equal
+- Java's `ArrayDeque` serves as the stack here. The older `Stack` class works, but its methods are synchronized, which adds overhead for nothing
+- The temperature question from the opening is the same algorithm with distances: record i − j, the number of days between the popped day j and day i, instead of the warmer temperature
+
+---
+
+## Why It's O(n)
+
+A while loop inside a for loop looks like O(n²), but each index is pushed exactly once and popped at most once. Over the whole scan, the while loop pops at most n times in total, so the work adds up to O(n). A step that pops many items is paid for by the earlier steps that pushed them, the same accounting that makes a sliding window O(n).
+
+The stack itself can hold every index at once, as it does for a decreasing input like [5, 4, 3, 2, 1], where nothing ever gets popped. So the extra memory is O(n).
+
+---
+
+## Four Variants
+
+Next greater is one of four closely related questions. Each one sets its own popping rule and gets its answer at its own moment:
+
+| Question | Pop While the Top Is | Answer for an Item |
+| :--- | :--- | :--- |
+| Next greater | Smaller than the new item | The item that pops it |
+| Next smaller | Larger than the new item | The item that pops it |
+| Previous greater | Smaller than or equal to the new item | The top of the stack once the popping stops |
+| Previous smaller | Larger than or equal to the new item | The top of the stack once the popping stops |
+
+For the "previous" questions, an item's answer is ready when the item arrives. Every item still on the stack came earlier, and the popping has just removed the ones that are too small, or too large, so whatever is on top is the nearest earlier item that qualifies. A popped item is never needed again: the new item that popped it is closer to everything that comes later, and at least as large, or as small.
+
+Every "next" question can also be answered from the other direction, by scanning from right to left and treating it as a "previous" question.
+
+---
+
+## Largest Rectangle in a Histogram
+
+A histogram is a row of bars, each one unit wide. What's the area of the largest rectangle that fits inside it? For the heights [2, 1, 4, 5, 3], it's 9: three bars wide and 3 high, across the bars of height 4, 5, and 3.
+
+```text
+      #
+    # #
+    # # #
+#   # # #
+# # # # #
+2 1 4 5 3
+```
+
+Every rectangle is only as tall as the shortest bar it spans. So for each bar, consider the widest rectangle that's exactly as tall as that bar. It stretches left and right until it runs into a shorter bar on each side, so it spans everything between the bar's previous smaller bar and its next smaller bar. That's two of the four variants at once.
+
+A stack of indexes whose heights increase from bottom to top provides both. When a shorter bar arrives, it's the next smaller bar for every bar it pops. And for a popped bar, the bar just below it on the stack is its previous smaller bar. With both boundaries known, the popped bar's rectangle is complete:
+
+| Arriving Bar | Popped Bar | Rectangle Spans | Area |
+| :--- | :--- | :--- | :--- |
+| 1 | 2 | The 2 alone | 2 × 1 = 2 |
+| 3 | 5 | The 5 alone | 5 × 1 = 5 |
+| 3 | 4 | The 4 and the 5 | 4 × 2 = 8 |
+| End | 3 | The 4, the 5, and the 3 | 3 × 3 = 9 |
+| End | 1 | All five bars | 1 × 5 = 5 |
+
+The bars still on the stack at the end have no shorter bar to their right, so their rectangles reach the end of the histogram. The code handles them by treating the position just past the last bar as a bar of height 0, which pops everything.
+
+```typescript
+// TypeScript
+// the area of the largest rectangle that fits in the histogram
+function largestRectangle(heights: number[]): number {
+  const stack: number[] = []; // indexes of bars, heights increasing
+  let best = 0;
+  for (let i = 0; i <= heights.length; i++) {
+    // past the end, a height of 0 pops every remaining bar
+    const h = i < heights.length ? heights[i] : 0;
+    while (stack.length > 0 && heights[stack[stack.length - 1]] >= h) {
+      const height = heights[stack.pop()!];
+      // the bar now on top is the previous smaller bar, if there is one
+      const left = stack.length > 0 ? stack[stack.length - 1] : -1;
+      best = Math.max(best, height * (i - left - 1));
+    }
+    stack.push(i);
+  }
+  return best;
+}
+
+console.log(largestRectangle([2, 1, 4, 5, 3])); // 9
+```
+
+```python
+# Python
+# the area of the largest rectangle that fits in the histogram
+def largest_rectangle(heights: list[int]) -> int:
+    stack: list[int] = []  # indexes of bars, heights increasing
+    best = 0
+    for i in range(len(heights) + 1):
+        # past the end, a height of 0 pops every remaining bar
+        h = heights[i] if i < len(heights) else 0
+        while stack and heights[stack[-1]] >= h:
+            height = heights[stack.pop()]
+            # the bar now on top is the previous smaller bar, if there is one
+            left = stack[-1] if stack else -1
+            best = max(best, height * (i - left - 1))
+        stack.append(i)
+    return best
+
+
+print(largest_rectangle([2, 1, 4, 5, 3]))  # 9
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class LargestRectangle {
+    // the area of the largest rectangle that fits in the histogram
+    static long largestRectangle(int[] heights) {
+        // indexes of bars, heights increasing
+        Deque<Integer> stack = new ArrayDeque<>();
+        long best = 0;
+        for (int i = 0; i <= heights.length; i++) {
+            // past the end, a height of 0 pops every remaining bar
+            int h = i < heights.length ? heights[i] : 0;
+            while (!stack.isEmpty() && heights[stack.peek()] >= h) {
+                int height = heights[stack.pop()];
+                // the bar now on top is the previous smaller bar, if any
+                int left = stack.isEmpty() ? -1 : stack.peek();
+                best = Math.max(best, (long) height * (i - left - 1));
+            }
+            stack.push(i);
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] heights = {2, 1, 4, 5, 3};
+        System.out.println(largestRectangle(heights)); // 9
+    }
+}
+```
+
+A few details:
+
+- A popped bar's rectangle runs from just after `left`, its previous smaller bar, to just before i, its next smaller bar, so its width is i − `left` − 1. When the stack is empty, there's no shorter bar to the left, and `left` = −1 lets the rectangle reach the start
+- When two bars have the same height, the later one pops the earlier one, and the earlier bar's rectangle stops short. Nothing is lost: the later bar's rectangle has the same height and spans everything the earlier bar's full rectangle would have
+- Java computes the area as a `long`, since a height times a width can overflow an `int`
+- Every bar is pushed and popped once, so the algorithm takes O(n) time, against O(n²) for trying every pair of ends
+
+---
+
+## Removing Digits
+
+Given a number as a string of digits, remove k of them to leave the smallest possible number. Removing two digits from "52381" leaves "231" at best.
+
+A number is smaller when its leading digits are smaller. So whenever a digit is followed by a smaller one, removing the larger, earlier digit makes the number smaller, and the earlier in the number that happens, the more it helps. A stack whose digits never decrease from bottom to top finds those spots in a single scan: while removals are left, pop every digit larger than the incoming one, then push the incoming digit.
+
+| Digit | Action | Stack | Removals Left |
+| :--- | :--- | :--- | :--- |
+| 5 | Push | 5 | 2 |
+| 2 | Pop 5, push 2 | 2 | 1 |
+| 3 | Push | 2, 3 | 1 |
+| 8 | Push | 2, 3, 8 | 1 |
+| 1 | Pop 8, push 1 | 2, 3, 1 | 0 |
+
+When the 1 arrives, there's only one removal left, so the 3 stays, and the answer is "231".
+
+This is a greedy algorithm, like the ones in [Greedy Algorithms](/articles/greedy-algorithms): each removal is the best one available at that moment, and it's never undone.
+
+```typescript
+// TypeScript
+// the smallest number left after removing k digits from num
+function removeKDigits(num: string, k: number): string {
+  const stack: string[] = []; // digits that never decrease
+  for (const digit of num) {
+    while (k > 0 && stack.length > 0 && stack[stack.length - 1] > digit) {
+      // a larger digit before a smaller one: remove it
+      stack.pop();
+      k--;
+    }
+    stack.push(digit);
+  }
+  stack.length -= k; // any removals left come off the end
+  const result = stack.join('').replace(/^0+/, '');
+  return result === '' ? '0' : result;
+}
+
+console.log(removeKDigits('52381', 2)); // 231
+console.log(removeKDigits('10200', 1)); // 200
+```
+
+```python
+# Python
+# the smallest number left after removing k digits from num
+def remove_k_digits(num: str, k: int) -> str:
+    stack: list[str] = []  # digits that never decrease
+    for digit in num:
+        while k > 0 and stack and stack[-1] > digit:
+            # a larger digit before a smaller one: remove it
+            stack.pop()
+            k -= 1
+        stack.append(digit)
+    if k > 0:
+        del stack[-k:]  # any removals left come off the end
+    return "".join(stack).lstrip("0") or "0"
+
+
+print(remove_k_digits("52381", 2))  # 231
+print(remove_k_digits("10200", 1))  # 200
+```
+
+```java
+// Java
+public class RemoveKDigits {
+    // the smallest number left after removing k digits from num
+    static String removeKDigits(String num, int k) {
+        // used as a stack of digits that never decrease
+        StringBuilder stack = new StringBuilder();
+        for (char digit : num.toCharArray()) {
+            while (k > 0 && stack.length() > 0
+                    && stack.charAt(stack.length() - 1) > digit) {
+                // a larger digit before a smaller one: remove it
+                stack.deleteCharAt(stack.length() - 1);
+                k--;
+            }
+            stack.append(digit);
+        }
+        // any removals left come off the end
+        stack.setLength(stack.length() - k);
+        String result = stack.toString().replaceFirst("^0+", "");
+        return result.isEmpty() ? "0" : result;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(removeKDigits("52381", 2)); // 231
+        System.out.println(removeKDigits("10200", 1)); // 200
+    }
+}
+```
+
+A few details:
+
+- If removals are left once the scan ends, the digits on the stack never decrease, so the largest ones are at the end, and that's where the remaining removals come from
+- Leading zeros are dropped at the end. Removing the 1 from "10200" leaves "0200", which is just "200", and if nothing is left at all, the answer is "0"
+- Each digit is pushed once and popped at most once, so the algorithm runs in O(n) for a number with n digits
+
+---
+
+## Monotonic Stack vs. Monotonic Deque
+
+A monotonic stack only works at one end. Items are pushed and popped at the top, and an item leaves only when a newer item makes it useless. That's enough for questions about the nearest larger or smaller item, which look at the whole array.
+
+The maximum of every sliding window needs one more thing. Items also have to leave when they slide out of the window, and the oldest items, the ones at the bottom of the stack, are the ones that expire. Removing items from both ends takes a deque, and the resulting structure, a monotonic deque, finds the maximum of every window in O(n). [Deques: Sequences Open at Both Ends](/articles/deque) walks through it.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A monotonic stack is a special data structure. | It's an ordinary stack with one rule: before pushing, pop whatever would break the order. |
+| A while loop inside a for loop makes it O(n²). | Each item is pushed once and popped at most once, so a full scan is O(n). |
+| The stack should hold the values. | It usually holds indexes. An index gives you the value, where to write the answer, and how far apart two items are. |
+| `<` and `<=` are interchangeable in the popping rule. | They decide what happens to equal items. Popping on `<` finds the next strictly greater item, and popping on `<=` finds the next greater or equal one. |
+| For next greater, the answers are what's left on the stack. | They come from the popping: the item doing the popping is the answer. Whatever is left at the end has no answer. |
+| A monotonic stack can find the maximum of every sliding window. | Items also have to leave from the bottom as they slide out of the window, and that takes a monotonic deque. |
+
+---
+
+## Conclusion
+
+A monotonic stack is an ordinary stack that stays in sorted order, because every push first pops the items that would break it. Those pops carry the answers: the item doing the popping is the next greater or next smaller item for each item it pops, and the item left on top when a new one arrives is its previous greater or previous smaller item. Each item is pushed and popped at most once, so a whole scan takes O(n), and the same idea handles problems as different as the largest rectangle in a histogram and the smallest number left after removing digits.
+
+That also wraps up this series. Greedy algorithms commit to the choice that looks best right now, backtracking tries every choice and prunes the hopeless ones, and dynamic programming tries every choice but solves each subproblem only once. Two pointers, sliding windows, and monotonic stacks take a different route: they find some kind of order in the data, and use it to replace a nested loop with a single pass.

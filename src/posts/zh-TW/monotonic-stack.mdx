@@ -1,0 +1,385 @@
+export const metadata = {
+  title: '單調堆疊 Monotonic Stack',
+  date: '2026-12-16',
+  excerpt: '單調堆疊，也就是元素保持排序的普通堆疊，如何在一趟掃描中找出每個元素的下一個更大元素：逐步追蹤的例子、它為什麼是 O(n)、下一個或上一個、更大或更小的四種變化、直方圖中的最大矩形、移除數字得到最小的數，以及它和單調雙端佇列的關係。內含 TypeScript、Python 與 Java 範例。',
+  tags: ['演算法'],
+};
+
+# 單調堆疊 Monotonic Stack
+
+在一串每日氣溫中，每一天要再等幾天，才會遇到更暖的一天？在一張長條圖中，每根長條往兩側能延伸多遠，才會碰到更矮的長條？這類問題要為每個元素找出左邊或右邊最近、比它大或比它小的元素。檢查每一對元素需要 O(n²)。單調堆疊只要一趟 O(n) 的掃描，就能為每個元素找出答案。
+
+單調堆疊就是多了一條規則的普通堆疊：它的元素從底部到頂端始終保持排序。推入新元素之前，先彈出所有會破壞這個順序的元素。答案就來自這些彈出，因為負責彈出的那個元素，通常正是被彈出的元素在找的那一個。
+
+本文涵蓋下一個更大元素、這個堆疊為什麼是 O(n)、這類問題的四種變化、直方圖中的最大矩形、移除數字得到最小的數，以及單調堆疊和單調雙端佇列的關係。內容建立在 [堆疊 Stack 與佇列 Queue：後進先出與先進先出](/articles/stack-and-queue) 之上，這也是五篇解題技巧文章的最後一篇。
+
+```mermaid
+mindmap
+    root((單調堆疊))
+        下一個更大元素
+            彈出較小的元素
+            在彈出時得到答案
+        線性時間
+        四種變化
+            下一個或上一個
+            更大或更小
+        最大矩形
+        移除數字
+        單調雙端佇列
+        常見誤解
+```
+
+---
+
+## 下一個更大元素
+
+對陣列中的每個元素，找出它右邊第一個比它大的元素，沒有的話就是 −1。[5, 3, 1, 4, 2, 6] 的答案是 [6, 4, 4, 6, 6, −1]。
+
+由左往右掃描，並用一個堆疊存放還在等答案的元素。新元素到來時，它就是所有比它小、還在等待的元素的答案。把這些元素彈出，記下新元素是它們的答案，再把新元素推入堆疊，換它開始等待。
+
+較小的元素永遠在頂端。每個還在等待的元素，都不小於在它之後推入的每個元素，否則它早就被那個較晚的元素彈出了。所以從底部到頂端，堆疊永遠不會遞增，而彈出會停在第一個不比新元素小的元素上。
+
+| 元素 | 被彈出、以這個元素為答案的元素 | 處理後的堆疊 |
+| :--- | :--- | :--- |
+| 5 | 無 | 5 |
+| 3 | 無 | 5、3 |
+| 1 | 無 | 5、3、1 |
+| 4 | 1、3 | 5、4 |
+| 2 | 無 | 5、4、2 |
+| 6 | 2、4、5 | 6 |
+
+最後，6 還留在堆疊上。它後面沒有更大的元素，所以它的答案維持 −1。
+
+```typescript
+// TypeScript
+// 每個元素右邊第一個比它大的元素，沒有就是 -1
+function nextGreater(a: number[]): number[] {
+  const result = new Array<number>(a.length).fill(-1);
+  const stack: number[] = []; // 還在等答案的索引
+  for (let i = 0; i < a.length; i++) {
+    while (stack.length > 0 && a[stack[stack.length - 1]] < a[i]) {
+      result[stack.pop()!] = a[i]; // a[i] 就是被彈出元素的答案
+    }
+    stack.push(i);
+  }
+  return result;
+}
+
+console.log(nextGreater([5, 3, 1, 4, 2, 6])); // [6, 4, 4, 6, 6, -1]
+```
+
+```python
+# Python
+# 每個元素右邊第一個比它大的元素，沒有就是 -1
+def next_greater(a: list[int]) -> list[int]:
+    result = [-1] * len(a)
+    stack: list[int] = []  # 還在等答案的索引
+    for i, x in enumerate(a):
+        while stack and a[stack[-1]] < x:
+            result[stack.pop()] = x  # x 就是被彈出元素的答案
+        stack.append(i)
+    return result
+
+
+print(next_greater([5, 3, 1, 4, 2, 6]))  # [6, 4, 4, 6, 6, -1]
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
+
+public class NextGreater {
+    // 每個元素右邊第一個比它大的元素，沒有就是 -1
+    static int[] nextGreater(int[] a) {
+        int[] result = new int[a.length];
+        Arrays.fill(result, -1);
+        // 還在等答案的索引
+        Deque<Integer> stack = new ArrayDeque<>();
+        for (int i = 0; i < a.length; i++) {
+            while (!stack.isEmpty() && a[stack.peek()] < a[i]) {
+                result[stack.pop()] = a[i]; // a[i] 就是被彈出元素的答案
+            }
+            stack.push(i);
+        }
+        return result;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {5, 3, 1, 4, 2, 6};
+        // [6, 4, 4, 6, 6, -1]
+        System.out.println(Arrays.toString(nextGreater(a)));
+    }
+}
+```
+
+幾個細節：
+
+- 堆疊存的是索引，而不是值。有了索引就能取得值，也能知道答案該寫到哪裡
+- 比較是嚴格的，所以相等的元素不算更大。如果改成在 `<=` 時彈出，找到的就是下一個大於或等於的元素
+- 這裡用 Java 的 `ArrayDeque` 當作堆疊。較舊的 `Stack` 類別也能用，但它的方法都是同步的 (synchronized)，平白增加了開銷
+- 開頭的氣溫問題用的是同一個演算法，只是改記距離：記下 i − j，也就是被彈出的第 j 天與第 i 天相隔的天數，而不是那個更暖的氣溫
+
+---
+
+## 為什麼是 O(n)
+
+for 迴圈裡有 while 迴圈，看起來像 O(n²)，但每個索引都只被推入一次，最多被彈出一次。在整趟掃描中，while 迴圈總共最多彈出 n 次，所以全部的工作加起來是 O(n)。一次彈出許多元素的那一步，成本由先前推入它們的那些步驟分攤，這和滑動視窗是 O(n) 的道理相同。
+
+堆疊本身可能同時存放所有的索引，例如遞減的輸入 [5, 4, 3, 2, 1]，沒有任何元素會被彈出。所以額外的記憶體是 O(n)。
+
+---
+
+## 四種變化
+
+下一個更大元素是四個密切相關的問題之一。每一個都有自己的彈出規則，也在各自的時機得到答案：
+
+| 問題 | 彈出條件 | 元素的答案 |
+| :--- | :--- | :--- |
+| 下一個更大 | 頂端比新元素小 | 把它彈出的那個元素 |
+| 下一個更小 | 頂端比新元素大 | 把它彈出的那個元素 |
+| 上一個更大 | 頂端小於或等於新元素 | 彈出停止後的堆疊頂端 |
+| 上一個更小 | 頂端大於或等於新元素 | 彈出停止後的堆疊頂端 |
+
+對「上一個」的問題來說，元素一到來，答案就已經確定。堆疊上剩下的每個元素都比它早出現，而剛才的彈出已經移除了太小或太大的元素，所以頂端的元素，就是最近一個符合條件的較早元素。被彈出的元素再也用不到了：把它彈出的新元素，離之後的每個元素都更近，而且至少一樣大，或一樣小。
+
+每個「下一個」的問題，也都能從另一個方向回答：由右往左掃描，把它當成「上一個」的問題來處理。
+
+---
+
+## 直方圖中的最大矩形
+
+直方圖是一排長條，每根寬一個單位。能放進直方圖的最大矩形，面積是多少？高度為 [2, 1, 4, 5, 3] 時，答案是 9：寬三根長條、高 3，橫跨高度為 4、5、3 的長條。
+
+```text
+      #
+    # #
+    # # #
+#   # # #
+# # # # #
+2 1 4 5 3
+```
+
+每個矩形的高度，都受限於它橫跨的最矮長條。所以對每根長條，考慮剛好和它一樣高的最寬矩形。這個矩形往左右延伸，直到兩側各碰上一根更矮的長條為止，所以它橫跨的，是這根長條的上一個更矮長條與下一個更矮長條之間的所有長條。四種變化中的兩種，在這裡同時派上用場。
+
+一個存放索引、高度從底部到頂端遞增的堆疊，能同時提供這兩者。當一根更矮的長條到來時，它就是每根被它彈出的長條的下一個更矮長條。而對被彈出的長條來說，堆疊上緊鄰在它下面的長條，就是它的上一個更矮長條。兩側的邊界都確定之後，被彈出長條的矩形就完整了：
+
+| 到來的長條 | 被彈出的長條 | 矩形橫跨 | 面積 |
+| :--- | :--- | :--- | :--- |
+| 1 | 2 | 只有 2 | 2 × 1 = 2 |
+| 3 | 5 | 只有 5 | 5 × 1 = 5 |
+| 3 | 4 | 4 和 5 | 4 × 2 = 8 |
+| 結尾 | 3 | 4、5 和 3 | 3 × 3 = 9 |
+| 結尾 | 1 | 全部五根長條 | 1 × 5 = 5 |
+
+掃描結束時還留在堆疊上的長條，右邊都沒有更矮的長條，所以它們的矩形會延伸到直方圖的盡頭。程式碼的處理方式，是把最後一根長條之後的位置，當成一根高度為 0 的長條，把所有長條都彈出。
+
+```typescript
+// TypeScript
+// 能放進直方圖的最大矩形面積
+function largestRectangle(heights: number[]): number {
+  const stack: number[] = []; // 長條的索引，高度遞增
+  let best = 0;
+  for (let i = 0; i <= heights.length; i++) {
+    // 越過結尾後，高度 0 會彈出所有剩下的長條
+    const h = i < heights.length ? heights[i] : 0;
+    while (stack.length > 0 && heights[stack[stack.length - 1]] >= h) {
+      const height = heights[stack.pop()!];
+      // 現在的頂端就是上一個更矮的長條，如果有的話
+      const left = stack.length > 0 ? stack[stack.length - 1] : -1;
+      best = Math.max(best, height * (i - left - 1));
+    }
+    stack.push(i);
+  }
+  return best;
+}
+
+console.log(largestRectangle([2, 1, 4, 5, 3])); // 9
+```
+
+```python
+# Python
+# 能放進直方圖的最大矩形面積
+def largest_rectangle(heights: list[int]) -> int:
+    stack: list[int] = []  # 長條的索引，高度遞增
+    best = 0
+    for i in range(len(heights) + 1):
+        # 越過結尾後，高度 0 會彈出所有剩下的長條
+        h = heights[i] if i < len(heights) else 0
+        while stack and heights[stack[-1]] >= h:
+            height = heights[stack.pop()]
+            # 現在的頂端就是上一個更矮的長條，如果有的話
+            left = stack[-1] if stack else -1
+            best = max(best, height * (i - left - 1))
+        stack.append(i)
+    return best
+
+
+print(largest_rectangle([2, 1, 4, 5, 3]))  # 9
+```
+
+```java
+// Java
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class LargestRectangle {
+    // 能放進直方圖的最大矩形面積
+    static long largestRectangle(int[] heights) {
+        // 長條的索引，高度遞增
+        Deque<Integer> stack = new ArrayDeque<>();
+        long best = 0;
+        for (int i = 0; i <= heights.length; i++) {
+            // 越過結尾後，高度 0 會彈出所有剩下的長條
+            int h = i < heights.length ? heights[i] : 0;
+            while (!stack.isEmpty() && heights[stack.peek()] >= h) {
+                int height = heights[stack.pop()];
+                // 現在的頂端就是上一個更矮的長條，如果有的話
+                int left = stack.isEmpty() ? -1 : stack.peek();
+                best = Math.max(best, (long) height * (i - left - 1));
+            }
+            stack.push(i);
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        int[] heights = {2, 1, 4, 5, 3};
+        System.out.println(largestRectangle(heights)); // 9
+    }
+}
+```
+
+幾個細節：
+
+- 被彈出長條的矩形，從它的上一個更矮長條 `left` 之後開始，到它的下一個更矮長條 i 之前結束，所以寬度是 i − `left` − 1。堆疊是空的時候，左邊沒有更矮的長條，而 `left` = −1 讓矩形能一路延伸到開頭
+- 兩根長條一樣高時，後面那根會彈出前面那根，前面那根的矩形就會提早截斷。但這不會漏掉任何答案：後面那根長條的矩形一樣高，而且涵蓋了前面那根完整的矩形應有的整個範圍
+- Java 用 `long` 計算面積，因為高度乘以寬度可能超出 `int` 的範圍
+- 每根長條都只被推入、彈出一次，所以演算法是 O(n)，而嘗試每一對左右端點需要 O(n²)
+
+---
+
+## 移除數字
+
+給一個以數字字串表示的數，從中移除 k 個數字，讓剩下的數盡可能小。從「52381」移除兩個數字，最小只能得到「231」。
+
+開頭的數字越小，整個數就越小。所以每當某個數字後面跟著一個更小的數字，移除前面那個較大的數字，就能讓整個數變小，而且這發生在越前面的位置，效果越大。一個數字從底部到頂端永不遞減的堆疊，一趟掃描就能找出這些位置：只要還有移除次數，就彈出每個比新數字大的數字，再推入新數字。
+
+| 數字 | 動作 | 堆疊 | 剩餘移除次數 |
+| :--- | :--- | :--- | :--- |
+| 5 | 推入 | 5 | 2 |
+| 2 | 彈出 5，推入 2 | 2 | 1 |
+| 3 | 推入 | 2、3 | 1 |
+| 8 | 推入 | 2、3、8 | 1 |
+| 1 | 彈出 8，推入 1 | 2、3、1 | 0 |
+
+1 到來時只剩一次移除，所以 3 留了下來，答案是「231」。
+
+這是一個貪婪演算法，就像 [貪婪演算法 Greedy Algorithms](/articles/greedy-algorithms) 中的那些：每一次移除都是當下最好的選擇，而且從不撤銷。
+
+```typescript
+// TypeScript
+// 從 num 移除 k 個數字後，能留下的最小的數
+function removeKDigits(num: string, k: number): string {
+  const stack: string[] = []; // 永不遞減的數字
+  for (const digit of num) {
+    while (k > 0 && stack.length > 0 && stack[stack.length - 1] > digit) {
+      // 較大的數字在較小的之前：移除它
+      stack.pop();
+      k--;
+    }
+    stack.push(digit);
+  }
+  stack.length -= k; // 剩下的移除次數，從結尾刪掉數字
+  const result = stack.join('').replace(/^0+/, '');
+  return result === '' ? '0' : result;
+}
+
+console.log(removeKDigits('52381', 2)); // 231
+console.log(removeKDigits('10200', 1)); // 200
+```
+
+```python
+# Python
+# 從 num 移除 k 個數字後，能留下的最小的數
+def remove_k_digits(num: str, k: int) -> str:
+    stack: list[str] = []  # 永不遞減的數字
+    for digit in num:
+        while k > 0 and stack and stack[-1] > digit:
+            # 較大的數字在較小的之前：移除它
+            stack.pop()
+            k -= 1
+        stack.append(digit)
+    if k > 0:
+        del stack[-k:]  # 剩下的移除次數，從結尾刪掉數字
+    return "".join(stack).lstrip("0") or "0"
+
+
+print(remove_k_digits("52381", 2))  # 231
+print(remove_k_digits("10200", 1))  # 200
+```
+
+```java
+// Java
+public class RemoveKDigits {
+    // 從 num 移除 k 個數字後，能留下的最小的數
+    static String removeKDigits(String num, int k) {
+        // 當作堆疊使用，存放永不遞減的數字
+        StringBuilder stack = new StringBuilder();
+        for (char digit : num.toCharArray()) {
+            while (k > 0 && stack.length() > 0
+                    && stack.charAt(stack.length() - 1) > digit) {
+                // 較大的數字在較小的之前：移除它
+                stack.deleteCharAt(stack.length() - 1);
+                k--;
+            }
+            stack.append(digit);
+        }
+        // 剩下的移除次數，從結尾刪掉數字
+        stack.setLength(stack.length() - k);
+        String result = stack.toString().replaceFirst("^0+", "");
+        return result.isEmpty() ? "0" : result;
+    }
+
+    public static void main(String[] args) {
+        System.out.println(removeKDigits("52381", 2)); // 231
+        System.out.println(removeKDigits("10200", 1)); // 200
+    }
+}
+```
+
+幾個細節：
+
+- 如果掃描結束時還有移除次數，因為堆疊上的數字永不遞減，最大的數字都在結尾，剩下的移除就從那裡扣
+- 開頭的 0 會在最後去掉。從「10200」移除 1 會留下「0200」，也就是「200」；如果什麼都沒留下，答案就是「0」
+- 每個數字都只被推入一次，最多被彈出一次，所以對 n 位數的數，演算法是 O(n)
+
+---
+
+## 單調堆疊與單調雙端佇列
+
+單調堆疊只在一端操作。元素在頂端推入與彈出，而且只有在較新的元素讓它失去作用時，元素才會離開。對於最近的更大或更小元素這類著眼整個陣列的問題，這樣就夠了。
+
+每個滑動視窗的最大值，則還需要一件事。元素滑出視窗時也必須離開，而過期的正是最舊的元素，也就是堆疊底部的那些。要從兩端移除元素，就需要雙端佇列，這樣得到的結構稱為單調雙端佇列，能在 O(n) 內找出每個視窗的最大值。[雙端佇列：兩端都能進出的序列](/articles/deque) 一文有逐步的說明。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| 單調堆疊是一種特殊的資料結構。 | 它就是多了一條規則的普通堆疊：推入之前，先彈出會破壞順序的元素。 |
+| for 迴圈裡有 while 迴圈，所以是 O(n²)。 | 每個元素都只被推入一次，最多被彈出一次，所以一趟完整的掃描是 O(n)。 |
+| 堆疊應該存放值。 | 它通常存放索引。有了索引，就能取得值、知道答案該寫到哪裡，也能算出兩個元素相隔多遠。 |
+| 彈出規則中的 `<` 和 `<=` 可以互換。 | 它們決定相等的元素會怎麼處理。在 `<` 時彈出，找到的是下一個嚴格更大的元素；在 `<=` 時彈出，找到的是下一個大於或等於的元素。 |
+| 下一個更大元素的答案，就是堆疊上剩下的元素。 | 答案來自彈出：負責彈出的那個元素就是答案。最後還留在堆疊上的元素，都沒有答案。 |
+| 單調堆疊能找出每個滑動視窗的最大值。 | 元素滑出視窗時，也必須從底部離開，這需要單調雙端佇列。 |
+
+---
+
+## 總結
+
+單調堆疊是一個保持排序的普通堆疊，因為每次推入之前，都會先彈出會破壞順序的元素。這些彈出帶來了答案：負責彈出的元素，就是每個被它彈出的元素的下一個更大或下一個更小元素；而新元素到來時留在頂端的那個元素，就是新元素的上一個更大或上一個更小元素。每個元素最多被推入、彈出各一次，所以一趟完整的掃描是 O(n)。同樣的想法，能處理像直方圖中的最大矩形、移除數字後的最小的數這樣天差地遠的問題。
+
+這個系列也到此告一段落。貪婪演算法押在當下看起來最好的選擇上；回溯法嘗試每一個選擇，並剪掉沒有希望的那些；動態規劃同樣嘗試每一個選擇，但每個子問題只解一次。雙指標、滑動視窗與單調堆疊則走另一條路：它們在資料中找出某種順序，再利用它把巢狀迴圈換成一趟掃描。

@@ -1,0 +1,224 @@
+export const metadata = {
+  title: 'Software Development Life Cycle (SDLC)',
+  date: '2026-12-17',
+  excerpt: 'How the software development life cycle takes software from an idea to a running system: its seven phases, followed through one example project, the models that arrange them, from waterfall and the V-model to agile and DevOps, and how to choose among them.',
+  tags: ['Software Engineering'],
+};
+
+# Software Development Life Cycle (SDLC)
+
+Every piece of software goes through the same broad stages. Someone decides it's worth building, works out what it should do, designs it, writes it, tests it, and releases it, and then it has to be kept running and changing for as long as people use it. The software development life cycle, or SDLC, is the name for those stages taken together.
+
+The stages themselves aren't controversial. What teams argue about is how to arrange them: finish each one before starting the next, or run through all of them every two weeks. That choice shapes how a project runs day to day and what happens when it goes wrong.
+
+This article covers the seven phases, followed through one example project, and the models that arrange them: waterfall, the V-model, iterative and incremental development, the spiral model, agile, and DevOps, plus how to choose among them. The section on testing builds on [Black-Box, White-Box, and Gray-Box Testing](/articles/test-black-white-gray-box-testing).
+
+```mermaid
+mindmap
+    root((SDLC))
+        Seven Phases
+            Planning
+            Requirements
+            Design
+            Implementation
+            Testing
+            Deployment
+            Maintenance
+        Sequential Models
+            Waterfall
+            V-Model
+        Iterative Models
+            Iterative and Incremental
+            Spiral
+        Short Cycles
+            Agile
+            DevOps
+        Choosing a Model
+        Common Misconceptions
+```
+
+---
+
+## The Seven Phases
+
+Textbooks and companies divide the work differently. Some fold planning into requirements, and some split design in two. But most versions cover the same seven phases:
+
+| Phase | Goal | Typical Output |
+| :--- | :--- | :--- |
+| Planning | Decide whether to build it, and with what budget and team | Scope, schedule, budget, risks |
+| Requirements | Pin down what it must do | User stories, acceptance criteria |
+| Design | Decide how it will work | Architecture, data model, interfaces |
+| Implementation | Write the code | Reviewed code with automated tests |
+| Testing | Check that it works and does what was asked | Test results, fixed defects |
+| Deployment | Get it to users safely | A release in production |
+| Maintenance | Keep it working and useful | Fixes, updates, new requests |
+
+But the work doesn't only move forward. Testing finds design mistakes, users ask for things nobody thought of, and maintenance turns into planning for the next version. That loop is why it's called a life cycle.
+
+---
+
+## One Project, Seven Phases
+
+A company has 40 meeting rooms across three floors, and the same two problems keep coming up: two teams show up for the same room, and rooms sit empty because someone booked them and never came. The office manager wants a booking system. Here's how that request moves through each phase.
+
+### Planning
+
+Planning decides whether the project should happen at all, and if so, how big it is. What problem does it solve, who will use it, what is it worth, and what will it cost? One legitimate answer at this stage is not to build anything: if an existing booking tool does most of what's needed for a monthly fee, buying it may beat months of engineering.
+
+Here, the company decides to build, because the system has to work with its own badge readers. People will check in by tapping their badge on a reader outside the room, and if nobody checks in within ten minutes of a booking's start, the room is freed up for someone else. The plan sets the scope: booking, cancelling, and checking in for all 40 rooms, with visitor management left for later. It also sets a team of three and a three-month deadline, and it names the biggest risk: the badge reader integration, which nobody on the team has done before.
+
+### Requirements
+
+Requirements turn "we need a booking system" into statements specific enough to build and test. Functional requirements say what the system does. Non-functional requirements say how well it does it: how fast, how reliably, how securely, and on which devices.
+
+A common format is the user story, one need written from the user's side:
+
+> As an employee, I want to book a room for a time slot, so that my team has a place to meet.
+
+Acceptance criteria then spell out when the story is done:
+
+- Given room 3B is free from 2 to 3 p.m., when I book it for that hour, then everyone sees it as taken
+- Given room 3B is booked from 2 to 3 p.m., when someone else tries to book it from 2:30 to 3:30, then the booking is refused
+
+Requirements also cover what users don't think to mention. For this system, a booking must show up for everyone within a second, the app must work on phones, and employees must sign in with their existing company accounts.
+
+This is the cheapest place to catch a mistake. "Book a room" sounds clear until someone asks who can cancel someone else's booking, or what happens when two people book the same room at the same instant. Caught now, a mistake costs an edit to a document. Caught after release, it costs code, data, and users' trust.
+
+### Design
+
+Design decides how the system will meet its requirements. At the high level, that's the architecture: here, a web app, an API server, a database, and a small service that listens to the badge readers. At the lower level, it's the data model, the interfaces between the parts, and every decision that will be hard to change later.
+
+The most important decision in this project is how to prevent double bookings. Checking for a clash in the application code and then saving the booking looks right, but two requests that arrive at the same moment can both pass the check before either one is saved. Putting the rule in the database, as a constraint that rejects overlapping bookings for the same room, makes the second request fail however the timing falls. Design is where that gets settled, before any code depends on the wrong choice.
+
+A good design document records why each decision was made, not just what it was, so the next person who wonders why the rule lives in the database doesn't have to work it out again.
+
+### Implementation
+
+Implementation is writing the code, but on a real team, it's more than typing. Changes go into version control, another engineer reviews each one before it's merged, and a continuous integration (CI) server builds the project and runs the automated tests on every change, so a broken build is caught within minutes instead of weeks later.
+
+This is also where most tests get written, alongside the code they check. A unit test for the overlap rule, for example, tries to book 2:30 to 3:30 when 2 to 3 is already taken and expects a refusal, then tries 3 to 4 and expects it to succeed, since a meeting that ends at 3 doesn't clash with one that starts at 3.
+
+### Testing
+
+If tests are written during implementation, what's left for the testing phase? Checking the system as a whole, against the requirements rather than against the code. Testing usually happens in layers:
+
+- Unit tests check one function or class at a time
+- Integration tests check that parts work together, such as the API server and the database
+- System tests check the whole system end to end, including non-functional requirements like speed
+- Acceptance tests check that it does what users asked for, and users often run them themselves
+
+For the booking system, one system test sends 50 requests for the same room and time at once and checks that exactly one succeeds. For acceptance testing, the office manager and a few teams use the app for a week. [Black-Box, White-Box, and Gray-Box Testing](/articles/test-black-white-gray-box-testing) covers the techniques behind tests like these.
+
+### Deployment
+
+Deployment gets the software to its users. For a website, the release itself can be a single command. The hard part is doing it safely: moving existing data, choosing when to switch over, watching for errors afterward, and having a way back if something breaks.
+
+The booking system goes live on one floor first, with that floor's upcoming bookings copied over from the old shared calendar. For a week, the team watches error rates and feedback, fixes two problems the tests missed, and then turns it on for the other two floors. The old calendar stays readable for a month as a fallback.
+
+Rolling out in stages like this is one common technique. Others include feature flags, which turn new code on and off without a new release, and blue-green deployment, which runs the old and new versions side by side and moves traffic from one to the other.
+
+### Maintenance
+
+Once software is in use, the work changes, but it doesn't stop. Maintenance covers fixing bugs, patching security holes, keeping up with new browsers and dependencies, and adding what users ask for next. Most software spends far longer in maintenance than in development: the booking system took three months to build and could run for ten years.
+
+Two months after launch, the requests start coming in: weekly recurring bookings, a screen outside each room, and a report on which rooms go unused. None of them is a quick fix, so they go back to planning, and the cycle starts again.
+
+---
+
+## Waterfall and the V-Model
+
+The phases say what work has to happen. A life cycle model says in what order, and how often.
+
+### Waterfall
+
+Waterfall runs the phases once, in order. Each phase finishes, and its documents are signed off, before the next one starts. Work flows downhill like water over a series of falls, and it doesn't flow back up.
+
+Its strength is predictability. Everyone knows what's being built, what it will cost, and when each phase ends, which suits fixed-price contracts, regulated industries that require documented sign-offs, and projects whose requirements really won't change. Its weakness is late feedback. Users see working software only at the end, so a misunderstood requirement surfaces after everything built on it is finished.
+
+Waterfall is usually traced to a 1970 paper by Winston Royce, "Managing the Development of Large Software Systems". But Royce presented the strict one-pass version as risky and likely to fail, and recommended feedback between phases and building a pilot version first. The name "waterfall" came later, in the mid-1970s.
+
+### The V-Model
+
+The V-model is waterfall with testing planned from the start. Put the design phases down one side of a V and the testing levels up the other, and each design phase lines up with the test level that checks it:
+
+| Design Phase | Paired Test Level | What the Tests Check |
+| :--- | :--- | :--- |
+| Requirements | Acceptance testing | It does what users need |
+| System design | System testing | The whole system meets its specification |
+| Architecture design | Integration testing | The components work together |
+| Module design | Unit testing | Each module does what its design says |
+
+The tests for each level are designed during the matching phase, long before there's code to run them against. Writing acceptance tests while writing the requirements is also a quick way to find a requirement too vague to test. The V-model is common where failures are expensive and regulators want evidence, as with medical devices, cars, and aircraft.
+
+---
+
+## Iterative and Spiral Models
+
+### Iterative and Incremental Development
+
+Instead of one long pass, iterative development makes several short ones. Each iteration runs through requirements, design, implementation, and testing for one slice of the system and ends with something that works. Incremental means each slice adds to the last. The booking system might ship booking and cancelling first, then check-in.
+
+The payoff is early feedback. After the first iteration, users can book a real room and say what's wrong, while there's still time and budget to change course. The cost is that the design has to absorb changes nobody planned for, and someone has to make sure the slices still add up to one coherent system.
+
+### The Spiral Model
+
+Barry Boehm described the spiral model in 1986. It's iterative, but each loop is driven by risk: set the loop's objectives, find the biggest risk, reduce it, often by building a prototype, then develop and test, and plan the next loop. Early loops are small and cheap, and they grow as the riskiest unknowns get resolved.
+
+In the booking project, the badge readers are the biggest risk. A spiral approach would spend the first loop on a prototype that reads one badge and records one check-in, before anyone designs the rest. If the readers can't be integrated, the team finds out in two weeks instead of two months. The spiral model suits large projects with serious unknowns. For small, well-understood ones, its risk analysis is more process than the project needs.
+
+---
+
+## Agile and DevOps
+
+### Agile
+
+In 2001, seventeen software developers met in Snowbird, Utah, and wrote the Manifesto for Agile Software Development. It values:
+
+- Individuals and interactions over processes and tools
+- Working software over comprehensive documentation
+- Customer collaboration over contract negotiation
+- Responding to change over following a plan
+
+The manifesto adds that the items on the right still have value. It's a statement of priorities, not a rejection of plans or documents.
+
+Agile isn't one process, but most agile teams work in short, fixed cycles. In Scrum, the most widely used agile framework, each cycle is called a sprint, and it lasts a month or less, often two weeks. A sprint starts with sprint planning, where the team chooses what to finish from the backlog, a prioritized list of the work still to do. It ends with a review, where the team shows the working result to stakeholders, and a retrospective, where the team looks at how it could work better. Every phase of the life cycle still happens, in small pieces, every sprint.
+
+### DevOps
+
+Agile shortened the loop from requirements to working code. DevOps, a name that caught on around 2009, extends that loop through deployment and operations. Instead of developers handing finished software to a separate operations team, one team builds the software, ships it, and runs it.
+
+Automation makes that possible. Continuous integration builds and tests every change. Continuous delivery keeps every change that passes ready to release with one click, and continuous deployment goes a step further and releases it automatically. Monitoring then feeds what happens in production straight back into planning. Teams that work this way can release many times a day, and each release is small enough to understand and easy to roll back.
+
+---
+
+## Choosing a Model
+
+No model is best for every project. A few questions narrow it down:
+
+- How stable are the requirements? If they're fixed and well understood, a sequential model works. If users will only know what they want once they see it, iterate
+- What does a failure cost? Where a defect can hurt someone, regulators usually expect documented, traceable testing, which is what the V-model provides
+- How often can you release? A web app can deploy several times a day. Software in a medical device might ship a few times a year, and needs a slower, more careful cycle
+- Where is the risk? If one unknown could sink the project, deal with it first, as the spiral model does
+
+Real teams mix models. A medical device company might run two-week sprints inside a V-model that satisfies its regulators, and a startup might run Scrum for its product while delivering one fixed-scope integration for a customer waterfall-style.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| The SDLC is the waterfall model. | The SDLC is the set of phases. Waterfall is one way to arrange them, and agile is another. |
+| Royce proposed waterfall as the ideal process. | His 1970 paper called the strict one-pass version risky and recommended feedback between phases. The name came later. |
+| Agile teams skip planning and documentation. | They plan and document in smaller pieces, more often. The Agile Manifesto values working software over documentation, not instead of it. |
+| Testing starts once the code is finished. | Tests are planned from the requirements on and written alongside the code. The testing phase checks the system as a whole. |
+| Deployment is the end of the life cycle. | Maintenance usually lasts far longer than development, and its requests start the next round of planning. |
+| Every project should be agile. | The right model depends on how stable the requirements are, what a failure costs, and how often you can release. Many teams mix models. |
+
+---
+
+## Conclusion
+
+The software development life cycle is the path every piece of software takes: planning, requirements, design, implementation, testing, deployment, and maintenance. The phases are the same everywhere. What differs is the arrangement. Waterfall runs them once, in order. The V-model pairs each design phase with a test level. Iterative and spiral models loop through them a slice at a time, agile loops every few weeks, and DevOps carries the loop all the way into production.
+
+The best arrangement is the one that gets the right feedback early enough to act on it. A misunderstood requirement is cheap to fix when it's found in the requirements, and expensive when it's found by users.

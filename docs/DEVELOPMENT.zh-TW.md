@@ -421,7 +421,7 @@ export const metadata = {
   title: "我的新文章",
   date: "2026-03-01",
   excerpt: "這是文章摘要",
-  tags: ["React", "Next.js"],
+  tags: ["前端", "JavaScript"], // 從 src/config/tags.ts 挑 1 到 3 個
 };
 
 # 文章標題

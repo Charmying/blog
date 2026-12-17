@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { articleTags } from "@/config/tags";
 import type { Locale } from "@/i18n/routing";
 
 const METADATA_REGEX = /export const metadata = ({[\s\S]*?});/;
@@ -95,14 +96,32 @@ function filePathToSlugParts(filePath: string, postsDir: string): string[] {
   return relative.replace(/\.mdx$/, "").replace(/\\/g, "/").split("/");
 }
 
+const MAX_TAGS = 3;
+
+/** Reads an article's metadata, with its tags in the order of `config/tags.ts`. Throws unless it has 1 to 3 different tags from that list, so a typo or an unlisted tag stops the build instead of reaching the site. */
+function readPost(locale: Locale, slugParts: string[]): PostMetadata {
+  const slug = slugParts.join("/");
+  const post = parseMetadata(fs.readFileSync(path.join(getPostsDir(locale), `${slug}.mdx`), "utf8"), slug, slugParts);
+  const allowed = articleTags.map((tag) => tag[locale]);
+
+  if (
+    post.tags.length === 0 || post.tags.length > MAX_TAGS ||
+    new Set(post.tags).size !== post.tags.length ||
+    !post.tags.every((tag) => allowed.includes(tag))
+  ) {
+    throw new Error(
+      `Invalid tags in src/posts/${locale}/${slug}.mdx. Expected 1 to ${MAX_TAGS} different tags from src/config/tags.ts: ${allowed.join(", ")}.`,
+    );
+  }
+
+  return { ...post, tags: allowed.filter((tag) => post.tags.includes(tag)) };
+}
+
 export function getAllPosts(locale: Locale): PostMetadata[] {
   const dir = getPostsDir(locale);
-  return collectMdxFiles(dir).map((filePath) => {
-    const slugParts = filePathToSlugParts(filePath, dir);
-    const slug = slugParts.join("/");
-    const content = fs.readFileSync(filePath, "utf8");
-    return parseMetadata(content, slug, slugParts);
-  }).sort((a, b) => b.date.localeCompare(a.date));
+  return collectMdxFiles(dir)
+    .map((filePath) => readPost(locale, filePathToSlugParts(filePath, dir)))
+    .sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Returns `{ slugParts }` for every post — used by `generateStaticParams`. */
@@ -114,10 +133,7 @@ export function getAllPostSlugs(locale: Locale): { slugParts: string[] }[] {
 }
 
 export function getPostMetadata(locale: Locale, slug: string): PostMetadata {
-  const postsDir = getPostsDir(locale);
-  const filePath = path.join(postsDir, `${slug}.mdx`);
-  const content = fs.readFileSync(filePath, "utf8");
-  return parseMetadata(content, slug, slug.split("/"));
+  return readPost(locale, slug.split("/"));
 }
 
 export function getPostContent(locale: Locale, slug: string): string {
@@ -127,11 +143,10 @@ export function getPostContent(locale: Locale, slug: string): string {
   return content.replace(/^\uFEFF/, "").replace(METADATA_REGEX, "");
 }
 
+/** The tags in use, in the order of `config/tags.ts`. */
 export function getAllTags(locale: Locale): string[] {
-  const posts = getAllPosts(locale);
-  const tags = new Set<string>();
-  posts.forEach((post) => post.tags.forEach((tag) => tags.add(tag)));
-  return Array.from(tags).sort();
+  const used = new Set(getAllPosts(locale).flatMap((post) => post.tags));
+  return articleTags.map((tag) => tag[locale]).filter((tag) => used.has(tag));
 }
 
 export function getAllSeries(locale: Locale): string[] {

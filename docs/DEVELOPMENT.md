@@ -421,7 +421,7 @@ export const metadata = {
   title: "My New Article",
   date: "2026-03-01",
   excerpt: "This is the article excerpt",
-  tags: ["React", "Next.js"],
+  tags: ["Frontend", "JavaScript"], // 1 to 3 tags from src/config/tags.ts
 };
 
 # Article Title

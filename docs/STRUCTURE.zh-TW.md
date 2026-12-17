@@ -234,6 +234,7 @@ config/
 ├── analytics.ts      # Google Analytics 同意聲明模式的預設值
 ├── profile.ts        # 作者身分、名稱變體與聯絡方式
 ├── site.ts           # 網站設定 (頁首與頁尾導覽項目)
+├── tags.ts           # 文章標籤與排列順序
 └── theme.ts          # 主題設定 (storage key、預設主題)
 ```
 
@@ -337,7 +338,7 @@ lib/
 - 讀取 MDX 檔案
 - 解析 metadata
 - 計算閱讀時間
-- 聚合標籤
+- 依 `config/tags.ts` 檢查標籤，並列出使用中的標籤
 - 排序與過濾
 - 挑選延伸閱讀的文章
 
@@ -380,7 +381,7 @@ export const metadata = {
   title: "文章標題",
   date: "2026-03-01",
   excerpt: "文章摘要",
-  tags: ["React", "Next.js"],
+  tags: ["前端", "JavaScript"], // 從 src/config/tags.ts 挑 1 到 3 個
 };
 
 // MDX 內容

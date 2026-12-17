@@ -234,6 +234,7 @@ config/
 ├── analytics.ts      # Google Analytics consent defaults
 ├── profile.ts        # Author identity, name variants, and contact links
 ├── site.ts           # Site config (header and footer nav items)
+├── tags.ts           # Article tags and their order
 └── theme.ts          # Theme config (storage key, default theme)
 ```
 
@@ -337,7 +338,7 @@ lib/
 - Read MDX files
 - Parse metadata
 - Calculate reading time
-- Aggregate tags
+- Check tags against `config/tags.ts` and list the ones in use
 - Sort and filter
 - Pick related articles
 
@@ -380,7 +381,7 @@ export const metadata = {
   title: "Article Title",
   date: "2026-03-01",
   excerpt: "Article excerpt",
-  tags: ["React", "Next.js"],
+  tags: ["Frontend", "JavaScript"], // 1 to 3 tags from src/config/tags.ts
 };
 
 // MDX content

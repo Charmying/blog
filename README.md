@@ -55,7 +55,7 @@ npm run dev
 - **File-based CMS** — MDX files are the content source
 - **Metadata Extraction** — Automatic article metadata parsing
 - **Multilingual Content** — One article directory per language
-- **Tag System** — Automatic tag aggregation, with the tags on each article linking to the filtered list
+- **Tag System** — Tags come from a single list and appear in its order, with the tags on each article linking to the filtered list
 - **Reading Time Calculation** — Counts English words and Chinese characters separately, plus time for code blocks
 
 ---
@@ -122,6 +122,7 @@ blog/
 │   │   ├── analytics.ts                  # Google Analytics consent defaults
 │   │   ├── profile.ts                    # Author identity, name variants, and contact links
 │   │   ├── site.ts                       # Site config (header and footer nav items)
+│   │   ├── tags.ts                       # Article tags and their order
 │   │   └── theme.ts                      # Theme configuration
 │   ├── content/                          # Typed page content in both languages
 │   │   ├── privacy.ts                    # Privacy policy content
@@ -230,7 +231,7 @@ export const metadata = {
   title: "Article Title",
   date: "2026-03-01",
   excerpt: "Article excerpt",
-  tags: ["React", "Next.js"],
+  tags: ["Frontend", "JavaScript"], // 1 to 3 tags from src/config/tags.ts
 };
 
 // Article content using MDX syntax
@@ -250,7 +251,7 @@ src/posts/
 ### Content Features
 - **Automatic Metadata Extraction** — Parses metadata from MDX files
 - **Reading Time Calculation** — Counts English words and Chinese characters separately, plus time for code blocks
-- **Tag Aggregation** — Automatic collection and categorization of all tags
+- **Tag Check** — Every tag must be in `src/config/tags.ts`, so a typo stops the build
 - **Date Sorting** — Articles automatically sorted by date
 - **Syntax Highlighting** — Automatic code block highlighting
 - **Mermaid Diagram Rendering** — Diagrams rendered client-side with theme-aware styling
@@ -279,7 +280,7 @@ npm run lint
 
 ### Adding Articles
 1. Create a new `.mdx` file in `src/posts/[locale]/`
-2. Export the article metadata
+2. Export the article metadata, with 1 to 3 tags from `src/config/tags.ts`, the same ones in both languages
 3. Write MDX content
 4. The article appears in the article list automatically
 

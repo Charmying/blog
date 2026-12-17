@@ -29,6 +29,16 @@ interface SearchModalProps {
   tags: string[];
 }
 
+function normalize(text: string): string {
+  return text.toLowerCase().replace(/-/g, "");
+}
+
+function matchRank(post: PostMetadata, query: string): number {
+  if (normalize(post.title).includes(query)) return 0;
+  if (post.tags.some((tag) => normalize(tag).includes(query))) return 1;
+  return normalize(post.excerpt).includes(query) ? 2 : -1;
+}
+
 export function SearchButton({ onClick }: { onClick: () => void }) {
   const t = useTranslations("Search");
   return (
@@ -54,22 +64,20 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
   const resultsId = useId();
 
   const results = useMemo(() => {
-    if (!query.trim()) return [];
-    const q = query.toLowerCase();
+    const q = normalize(query.trim());
+    if (!q) return [];
     return posts
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.excerpt.toLowerCase().includes(q) ||
-          p.tags.some((tag) => tag.toLowerCase().includes(q)),
-      )
-      .slice(0, 5);
+      .map((post) => ({ post, rank: matchRank(post, q) }))
+      .filter(({ rank }) => rank >= 0)
+      .sort((a, b) => a.rank - b.rank)
+      .slice(0, 5)
+      .map(({ post }) => post);
   }, [query, posts]);
 
   const matchedTags = useMemo(() => {
-    if (!query.trim()) return [];
-    const q = query.toLowerCase();
-    return tags.filter((tag) => tag.toLowerCase().includes(q)).slice(0, 8);
+    const q = normalize(query.trim());
+    if (!q) return [];
+    return tags.filter((tag) => normalize(tag).includes(q)).slice(0, 8);
   }, [query, tags]);
 
   const closeModal = useCallback(() => {

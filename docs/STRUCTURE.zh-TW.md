@@ -198,6 +198,8 @@ components/
 ├── projects/                       # 作品相關元件
 │   ├── project-card.tsx            # 首頁的作品卡片
 │   └── project-screenshot.tsx      # 放在中性背景上的截圖
+├── back-arrow.tsx                  # 返回連結的箭頭
+├── empty-state.tsx                 # 清單沒有內容時的提示
 ├── json-ld.tsx                     # JSON-LD 結構化資料
 ├── labeled-list.tsx                # 標題與內容並排的列表
 ├── locale-switcher.tsx             # 語言切換器
@@ -324,8 +326,10 @@ export const routing = defineRouting({
 lib/
 ├── feed.ts                 # RSS feed 產生
 ├── headings.ts             # 收集文章標題，供目錄使用
+├── mdx-metadata.ts         # 讀取與移除 MDX 的 metadata
 ├── posts.ts                # 文章處理邏輯
 ├── project-share-image.ts  # 作品分享預覽圖的尺寸與網址
+├── render-mdx.ts           # 編譯文章頁面的 MDX
 └── schema.ts               # JSON-LD 結構化資料圖
 ```
 

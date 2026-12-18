@@ -198,6 +198,8 @@ components/
 ├── projects/                       # Project components
 │   ├── project-card.tsx            # Project card on the home page
 │   └── project-screenshot.tsx      # Screenshot on a neutral backdrop
+├── back-arrow.tsx                  # Arrow for back links
+├── empty-state.tsx                 # Message for an empty list
 ├── json-ld.tsx                     # JSON-LD structured data
 ├── labeled-list.tsx                # Label-and-content rows
 ├── locale-switcher.tsx             # Language switcher
@@ -324,8 +326,10 @@ export const routing = defineRouting({
 lib/
 ├── feed.ts                 # RSS feed generation
 ├── headings.ts             # Collects article headings for the table of contents
+├── mdx-metadata.ts         # Reads and strips MDX metadata
 ├── posts.ts                # Article processing logic
 ├── project-share-image.ts  # Share image size and URL for project pages
+├── render-mdx.ts           # Compiles MDX for article pages
 └── schema.ts               # JSON-LD structured data graph
 ```
 

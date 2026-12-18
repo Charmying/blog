@@ -1,25 +1,19 @@
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { getTranslations } from "next-intl/server";
-import { compileMDX } from "next-mdx-remote/rsc";
 import { Link } from "@/i18n/navigation";
 import { getAllPostSlugs, getPostMetadata, getPostContent, getRelatedPosts } from "@/lib/posts";
-import { rehypeCollectHeadings, type Heading } from "@/lib/headings";
+import { renderMdx } from "@/lib/render-mdx";
 import { getSeriesName } from "@/lib/series-utils";
 import { routing, type Locale } from "@/i18n/routing";
-import { mdxComponents } from "@/components/article/mdx-components";
 import { ArticlePreviewList } from "@/components/article/article-preview-list";
 import { Comments } from "@/components/article/comments";
 import { TableOfContents } from "@/components/article/table-of-contents";
+import { BackArrow } from "@/components/back-arrow";
 import { JsonLd } from "@/components/json-ld";
 import { profile } from "@/config/profile";
 import { generatePageMetadata, getCanonicalUrl } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeSlug from "rehype-slug";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeKatex from "rehype-katex";
 
 export function generateStaticParams() {
   return routing.locales.flatMap((locale) =>
@@ -65,14 +59,6 @@ export async function generateMetadata({ params }: {
   }
 }
 
-function BackArrow() {
-  return (
-    <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-    </svg>
-  );
-}
-
 function ChevronRight() {
   return (
     <svg className="w-3.5 h-3.5 opacity-40 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -99,22 +85,7 @@ export default async function ArticlePage({ params }: {
     notFound();
   }
 
-  const headings: Heading[] = [];
-  const { content } = await compileMDX({
-    source,
-    components: mdxComponents,
-    options: {
-      mdxOptions: {
-        remarkPlugins: [remarkGfm, remarkMath],
-        rehypePlugins: [
-          rehypeSlug,
-          [rehypeCollectHeadings, headings],
-          [rehypeAutolinkHeadings, { behavior: "wrap" }],
-          rehypeKatex,
-        ],
-      },
-    },
-  });
+  const { content, headings } = await renderMdx(source);
 
   const relatedPosts = getRelatedPosts(locale as Locale, decodedSlug);
   const articlesLabel = t("title");

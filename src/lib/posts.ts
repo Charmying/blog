@@ -2,8 +2,7 @@ import fs from "fs";
 import path from "path";
 import { articleTags } from "@/config/tags";
 import type { Locale } from "@/i18n/routing";
-
-const METADATA_REGEX = /export const metadata = ({[\s\S]*?});/;
+import { readMetadata, stripMetadata } from "@/lib/mdx-metadata";
 
 export interface PostMetadata {
   slug: string;
@@ -22,7 +21,7 @@ function getPostsDir(locale: Locale): string {
 }
 
 function calculateReadingTime(content: string): number {
-  const text = content.replace(METADATA_REGEX, "").replace(/<[^>]*>/g, "");
+  const text = stripMetadata(content).replace(/<[^>]*>/g, "");
   const words = text.trim().split(/\s+/).length;
   const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
   const codeLines = (content.match(/```[\s\S]*?```/g) || []).join("\n").split("\n").length;
@@ -39,39 +38,18 @@ function calculateReadingTime(content: string): number {
 }
 
 function parseMetadata(content: string, slug: string, slugParts: string[]): PostMetadata {
-  const match = content.replace(/^\uFEFF/, "").match(METADATA_REGEX);
-  const series = slugParts.length >= 2 ? slugParts[0] : undefined;
-  const category = slugParts.length >= 3 ? slugParts[1] : undefined;
-
-  if (match) {
-    try {
-      const metadata = new Function(`'use strict'; return ${match[1]}`)() as Record<string, unknown>;
-      return {
-        slug,
-        slugParts,
-        title: typeof metadata.title === "string" ? metadata.title : slug,
-        date: typeof metadata.date === "string" ? metadata.date : "",
-        excerpt: typeof metadata.excerpt === "string" ? metadata.excerpt : "",
-        tags: Array.isArray(metadata.tags) ? metadata.tags.filter((t): t is string => typeof t === "string") : [],
-        readingTime: calculateReadingTime(content),
-        series,
-        category,
-      };
-    } catch {
-      /* fallback below */
-    }
-  }
+  const metadata = readMetadata(content);
 
   return {
     slug,
     slugParts,
-    title: slug,
-    date: "",
-    excerpt: "",
-    tags: [],
+    title: typeof metadata.title === "string" ? metadata.title : slug,
+    date: typeof metadata.date === "string" ? metadata.date : "",
+    excerpt: typeof metadata.excerpt === "string" ? metadata.excerpt : "",
+    tags: Array.isArray(metadata.tags) ? metadata.tags.filter((t): t is string => typeof t === "string") : [],
     readingTime: calculateReadingTime(content),
-    series,
-    category,
+    series: slugParts.length >= 2 ? slugParts[0] : undefined,
+    category: slugParts.length >= 3 ? slugParts[1] : undefined,
   };
 }
 
@@ -140,7 +118,7 @@ export function getPostContent(locale: Locale, slug: string): string {
   const postsDir = getPostsDir(locale);
   const filePath = path.join(postsDir, `${slug}.mdx`);
   const content = fs.readFileSync(filePath, "utf8");
-  return content.replace(/^\uFEFF/, "").replace(METADATA_REGEX, "");
+  return stripMetadata(content);
 }
 
 /** The tags in use, in the order of `config/tags.ts`. */

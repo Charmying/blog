@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { BackArrow } from "@/components/back-arrow";
 import { JsonLd } from "@/components/json-ld";
 import { LabeledItem, LabeledList } from "@/components/labeled-list";
 import { ProjectScreenshot } from "@/components/projects/project-screenshot";
@@ -37,14 +38,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: project.overview[0][localeKey],
     image: { url: getFullUrl(getProjectShareImagePath(localeKey, slug)), ...PROJECT_SHARE_IMAGE, alt: project.cover.alt[localeKey] },
   });
-}
-
-function BackArrow() {
-  return (
-    <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-    </svg>
-  );
 }
 
 function ForwardArrow() {

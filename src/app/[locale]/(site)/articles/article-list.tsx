@@ -3,6 +3,7 @@
 import { Suspense, useState, useMemo, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
+import { EmptyState } from "@/components/empty-state";
 import { Link } from "@/i18n/navigation";
 import type { PostMetadata } from "@/lib/posts";
 import { getSeriesName } from "@/lib/series-utils";
@@ -176,15 +177,7 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
 
         {/* ── Article grid / list ── */}
         {sorted.length === 0 ? (
-          <div className="article-empty" role="status">
-            {/* Exclamation-circle: bar at top, filled dot at bottom */}
-            <svg className="article-empty__icon" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="7.5" x2="12" y2="13.5" />
-              <circle cx="12" cy="16.5" r="1" fill="currentColor" stroke="none" />
-            </svg>
-            <p className="article-empty__text">{t("noArticles")}</p>
-          </div>
+          <EmptyState message={t("noArticles")} />
         ) : (
           <div className={viewMode === "grid" ? "article-grid" : "article-list"}>
             {sorted.map((post) =>

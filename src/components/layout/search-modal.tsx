@@ -46,9 +46,9 @@ export function SearchButton({ onClick }: { onClick: () => void }) {
       type="button"
       aria-label={t("openSearch")}
       onClick={onClick}
-      className="inline-flex items-center justify-center w-9 h-9 text-[var(--foreground)] cursor-pointer transition-colors duration-200"
+      className="inline-flex items-center justify-center w-9 h-9 text-foreground cursor-pointer transition-colors duration-200"
     >
-      <SearchIcon className="w-[18px] h-[18px]" />
+      <SearchIcon className="w-4.5 h-4.5" />
     </button>
   );
 }
@@ -156,12 +156,12 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
           aria-modal="true"
           aria-label={t("searchDialog")}
           onMouseDown={handleBackdropMouseDown}
-          className="fixed h-[100vh] inset-0 z-[200] bg-black/60 backdrop-blur-sm"
+          className="fixed h-screen inset-0 z-200 bg-black/60 backdrop-blur-sm"
         >
-          <div className="mx-auto max-w-[600px] px-4 mt-[15vh]">
-            <div ref={contentRef} className="rounded-2xl overflow-hidden bg-[var(--card-bg)] border border-[var(--border)] shadow-[0_8px_32px_var(--shadow)]">
-              <div className="flex items-center gap-3 px-5 border-b border-[var(--border)]">
-                <SearchIcon className="w-5 h-5 opacity-40 flex-shrink-0" />
+          <div className="mx-auto max-w-150 px-4 mt-[15vh]">
+            <div ref={contentRef} className="rounded-2xl overflow-hidden bg-(--card-bg) border border-(--border) shadow-[0_8px_32px_var(--shadow)]">
+              <div className="flex items-center gap-3 px-5 border-b border-(--border)">
+                <SearchIcon className="w-5 h-5 opacity-40 shrink-0" />
                 <input
                   ref={inputRef}
                   type="search"
@@ -194,7 +194,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                 {hasResults && (
                   <div className="max-h-[50vh] overflow-y-auto">
                     {matchedTags.length > 0 && (
-                      <div className="p-4 border-b border-[var(--border)]">
+                      <div className="p-4 border-b border-(--border)">
                         <div className="text-[12px] text-(--secondary) mb-3 uppercase tracking-wide font-medium">
                           {t("tags")}
                         </div>
@@ -204,7 +204,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                               key={tag}
                               type="button"
                               onClick={() => navigate(`/articles?tag=${encodeURIComponent(tag)}`)}
-                              className="text-[12px] px-3 py-1.5 rounded-full bg-[var(--button-bg)] hover:opacity-60 transition-opacity duration-300 cursor-pointer"
+                              className="text-[12px] px-3 py-1.5 rounded-full bg-(--button-bg) hover:opacity-60 transition-opacity duration-300 cursor-pointer"
                             >
                               {tag}
                             </button>
@@ -222,7 +222,7 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                             key={item.slug}
                             type="button"
                             onClick={() => navigate(`/articles/${item.slug}`)}
-                            className="w-full text-left p-3 rounded-xl hover:bg-[var(--button-bg)] mb-2 last:mb-0 transition-colors duration-300 cursor-pointer"
+                            className="w-full text-left p-3 rounded-xl hover:bg-(--button-bg) mb-2 last:mb-0 transition-colors duration-300 cursor-pointer"
                           >
                             <div className="text-[14px] font-medium mb-1">{item.title}</div>
                             {item.excerpt && (

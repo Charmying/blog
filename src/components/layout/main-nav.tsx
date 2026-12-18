@@ -26,7 +26,7 @@ export function MainNav() {
           <Link
             key={item.href}
             href={item.href}
-            className="text-[14px] font-medium text-[var(--foreground)] no-underline transition-opacity duration-400 ease-out hover:opacity-60"
+            className="text-[14px] font-medium text-foreground no-underline transition-opacity duration-400 ease-out hover:opacity-60"
           >
             {t(item.labelKey)}
           </Link>
@@ -39,7 +39,7 @@ export function MainNav() {
         aria-label={t("openMenu")}
         aria-expanded={open}
         aria-controls="mobile-menu"
-        className="order-1 xs:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--button-bg)] text-[var(--foreground)] cursor-pointer transition-colors duration-200 hover:bg-[var(--button-hover)]"
+        className="order-1 xs:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-(--border) bg-(--button-bg) text-foreground cursor-pointer transition-colors duration-200 hover:bg-(--button-hover)"
         onClick={toggle}
       >
         <MenuIcon />

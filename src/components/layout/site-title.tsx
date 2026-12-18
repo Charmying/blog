@@ -9,7 +9,7 @@ export async function SiteTitle() {
   return (
     <Link
       href="/"
-      className="text-[17px] font-semibold tracking-[-0.01em] text-[var(--foreground)] no-underline transition-opacity duration-400 ease-out hover:opacity-60"
+      className="text-[17px] font-semibold tracking-[-0.01em] text-foreground no-underline transition-opacity duration-400 ease-out hover:opacity-60"
     >
       {t("title")}
     </Link>

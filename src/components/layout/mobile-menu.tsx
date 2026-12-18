@@ -74,15 +74,15 @@ export function MobileMenu() {
       aria-label={t("mobileMenu")}
       aria-hidden={!open}
       inert={!open ? true : undefined}
-      className={`xs:hidden fixed inset-0 z-[100] bg-[var(--background)] transition-[opacity,visibility] duration-300 ease-out ${open ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}
+      className={`xs:hidden fixed inset-0 z-100 bg-background transition-[opacity,visibility] duration-300 ease-out ${open ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}
     >
-      <div className="flex h-[52px] items-center justify-end px-4">
+      <div className="flex h-13 items-center justify-end px-4">
         <button
           ref={closeButtonRef}
           type="button"
           aria-label={t("closeMenu")}
           onClick={close}
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--button-bg)] text-[var(--foreground)] cursor-pointer transition-colors duration-200 hover:bg-[var(--button-hover)]"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-(--border) bg-(--button-bg) text-foreground cursor-pointer transition-colors duration-200 hover:bg-(--button-hover)"
         >
           <CloseIcon />
         </button>
@@ -93,7 +93,7 @@ export function MobileMenu() {
             key={item.href}
             href={item.href}
             onClick={close}
-            className="block px-2 py-3 text-[16px] font-medium text-[var(--foreground)] no-underline border-b border-[var(--divider)] transition-opacity duration-200 hover:opacity-60"
+            className="block px-2 py-3 text-[16px] font-medium text-foreground no-underline border-b border-(--divider) transition-opacity duration-200 hover:opacity-60"
           >
             {t(item.labelKey)}
           </Link>

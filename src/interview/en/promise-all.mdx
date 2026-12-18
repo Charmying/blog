@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "Write your own Promise.all",
+  topic: "JavaScript",
+  order: 4,
+  isHandsOn: true,
+  article: "javascript-promise",
+};
+
+Return a new promise. Save each result as it arrives, resolve once they are all in, and reject as soon as one fails.
+
+```javascript
+function promiseAll(promises) {
+  return new Promise((resolve, reject) => {
+    const items = [...promises];
+    const results = [];
+    let remaining = items.length;
+
+    if (remaining === 0) resolve(results);
+
+    items.forEach((item, index) => {
+      Promise.resolve(item).then((value) => {
+        results[index] = value;
+        remaining -= 1;
+        if (remaining === 0) resolve(results);
+      }, reject);
+    });
+  });
+}
+```
+
+Four details are easy to miss:
+
+- Store each result by index, so the order matches the input no matter which one finishes first
+- Use a counter to tell when everything is done. `results.length` won't work, because it's already full if the last item finishes first
+- Wrap each item in `Promise.resolve`, so values that aren't promises work too
+- Resolve right away for an empty list, or it waits forever
+
+**Follow-up: If one of them fails, do the others stop?**
+
+No. The combined promise rejects immediately, but the others keep running, and their results are simply ignored. To wait for everything and then check what succeeded and what failed, use `Promise.allSettled`.

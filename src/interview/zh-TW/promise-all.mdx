@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "自己寫一個 Promise.all",
+  topic: "JavaScript",
+  order: 4,
+  isHandsOn: true,
+  article: "javascript-promise",
+};
+
+回傳一個新的 Promise：每完成一項就存下結果，全部完成才算成功，任何一項失敗就立刻失敗。
+
+```javascript
+function promiseAll(promises) {
+  return new Promise((resolve, reject) => {
+    const items = [...promises];
+    const results = [];
+    let remaining = items.length;
+
+    if (remaining === 0) resolve(results);
+
+    items.forEach((item, index) => {
+      Promise.resolve(item).then((value) => {
+        results[index] = value;
+        remaining -= 1;
+        if (remaining === 0) resolve(results);
+      }, reject);
+    });
+  });
+}
+```
+
+有四個容易漏掉的地方：
+
+- 用索引存結果，順序才會和傳入時一樣，和誰先完成無關
+- 用計數器判斷是否全部完成，不能看 `results.length`。最後一項先完成時，長度就已經是滿的
+- 用 `Promise.resolve` 包住每一項，才能接受不是 Promise 的值
+- 傳入空的清單要直接完成，不然會永遠等下去
+
+**追問：其中一個失敗時，其他的會停下來嗎？**
+
+不會。整個 Promise 會立刻失敗，但其他的還是會繼續執行，只是結果不再被使用。如果想等全部做完，再看每一項成功還是失敗，就用 `Promise.allSettled`。

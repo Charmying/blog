@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "什麼是閉包？",
+  topic: "JavaScript",
+  order: 1,
+  article: "javascript-closure",
+};
+
+閉包是函式加上它建立時所在的作用域。就算外層函式已經執行完，內層函式還是讀得到、也改得到裡面的變數。
+
+```javascript
+function makeCounter() {
+  let count = 0;
+  return () => ++count;
+}
+
+const counter = makeCounter();
+counter(); // 1
+counter(); // 2
+```
+
+從外面拿不到 `count`，只能透過 `counter` 改變它，所以閉包常用來保存私有狀態。
+
+**追問：閉包會造成記憶體洩漏嗎？**
+
+閉包本身不會。但只要函式還被引用，它用到的變數就不會被回收。例如忘了移除的事件監聽器，會讓它用到的大型物件一直留在記憶體裡。

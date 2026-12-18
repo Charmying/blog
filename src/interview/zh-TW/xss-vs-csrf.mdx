@@ -1,0 +1,18 @@
+export const metadata = {
+  question: "XSS 和 CSRF 差在哪裡？",
+  topic: "資訊安全",
+  order: 1,
+  article: "web-storage",
+};
+
+XSS 是攻擊者的程式碼在你的網站上執行。CSRF 是攻擊者的網站利用使用者的登入狀態，冒名送出請求。
+
+| 比較 | XSS | CSRF |
+| :--- | :--- | :--- |
+| 利用的弱點 | 網站把使用者輸入當成程式碼執行 | 瀏覽器會自動帶上 Cookie |
+| 能做什麼 | 讀取頁面資料，也能代替使用者操作 | 只能送出請求，通常讀不到回應 |
+| 主要的防範 | 輸出時跳脫、不把使用者輸入放進 `innerHTML`、CSP | CSRF Token，再搭配 `SameSite` Cookie |
+
+**追問：Cookie 設了 HttpOnly，就不用擔心 XSS 了嗎？**
+
+還是要防。`HttpOnly` 只能讓 JavaScript 讀不到 Cookie。攻擊者的程式碼已經在頁面裡執行，可以直接用使用者的身分送出請求，連頁面上的 CSRF Token 也拿得到。

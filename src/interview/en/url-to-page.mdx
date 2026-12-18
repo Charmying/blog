@@ -1,0 +1,18 @@
+export const metadata = {
+  question: "What happens between entering a URL and seeing the page?",
+  topic: "Web",
+  order: 1,
+  article: "web-browser-rendering",
+};
+
+1. **DNS**: the domain name is turned into an IP address, straight from the cache if it's there
+2. **Connection**: the browser opens a TCP connection to the server, plus a TLS handshake for HTTPS. HTTP/3 uses QUIC, which combines the two
+3. **Request**: the browser sends an HTTP request, and the server or a CDN returns the HTML
+4. **Parsing**: HTML becomes the DOM, and CSS becomes the CSSOM. Any CSS, JavaScript, and images found along the way are downloaded separately
+5. **Rendering**: the DOM and CSSOM are combined into the render tree. The browser then works out sizes and positions (layout), draws the content (paint), and puts the layers together on screen (composite)
+
+This question covers a lot of ground. Walk through the whole flow in about a minute, then go deeper on the part you know best. That's clearer than saying a little about everything.
+
+**Follow-up: Which resources block the page from showing?**
+
+CSS blocks rendering, because the browser can't tell what to draw without the full styles. A regular `<script>` blocks HTML parsing. With `defer`, it waits until parsing is done before it runs.

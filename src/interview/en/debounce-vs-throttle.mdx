@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between debounce and throttle?",
+  topic: "JavaScript",
+  order: 3,
+};
+
+Both cut down how often a function runs. The difference is when it runs:
+
+- **Debounce**: runs once, after things have been quiet for a while. It suits a search box, where you want to wait until the user stops typing before sending a request
+- **Throttle**: runs at a steady interval for as long as the events keep coming. It suits scrolling and dragging, where the page has to respond along the way
+
+Say the interval is 300 milliseconds and the user types nonstop for 3 seconds. Debounce runs once, after they stop. Throttle runs about 10 times.
+
+**Follow-up: How would you write debounce yourself?**
+
+```javascript
+function debounce(fn, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+```
+
+Every call cancels the previous timer and starts a new one. `timer` lives in a closure, so all the calls share it. Passing along `this` and the arguments means the wrapped function can be used just like the original.

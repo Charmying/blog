@@ -1,0 +1,16 @@
+export const metadata = {
+  question: "CORS 錯誤是誰擋下來的？",
+  topic: "Web",
+  order: 2,
+  article: "web-cors",
+};
+
+是瀏覽器，不是伺服器。網頁向不同來源 (協定、網域或埠號不同) 發出請求時，瀏覽器會檢查回應的 `Access-Control-Allow-Origin` 標頭有沒有允許這個網頁的來源。沒有的話，就不讓 JavaScript 讀取回應。
+
+所以同一支 API 用 Postman 或後端呼叫都正常，只有在網頁裡才會出錯。
+
+解法在伺服器端，由 API 回傳允許的來源。本機開發時，可以用開發伺服器的 proxy 轉發請求，對瀏覽器來說就是同源。
+
+**追問：伺服器有收到那個請求嗎？**
+
+簡單的請求有，只是網頁讀不到結果。如果是送 JSON 或用 `PUT`、`DELETE`，瀏覽器會先送出預檢請求 (preflight) 詢問。沒通過的話，真正的請求就不會送出。

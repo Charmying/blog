@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "在 Angular 裡，什麼時候要自己取消訂閱？",
+  topic: "Angular",
+  order: 1,
+  article: "javascript-rxjs",
+};
+
+看這個 Observable 會不會自己結束。`HttpClient` 的請求收到回應後就會完成，通常不用管。`interval`、Service 裡的 `Subject`、`Router` 的 `events` 不會自己結束，元件銷毀後還會繼續執行，就要取消。
+
+最簡單的做法是交給 Angular。樣板裡用 `async` pipe，程式碼裡用 `takeUntilDestroyed`，元件銷毀時都會自動取消：
+
+```typescript
+@Component({ ... })
+export class ChatComponent {
+  private readonly chat = inject(ChatService);
+  readonly messages = signal<Message[]>([]);
+
+  constructor() {
+    this.chat.message$
+      .pipe(takeUntilDestroyed())
+      .subscribe((message) => this.messages.update((list) => [...list, message]));
+  }
+}
+```
+
+`takeUntilDestroyed` 要在建構子或屬性初始化時呼叫。在其他地方使用，就要自己傳入 `DestroyRef`。
+
+**追問：HttpClient 的請求真的都不用取消嗎？**
+
+不取消也不會一直佔用資源，但如果使用者先離開了，回應抵達時還是會執行 `subscribe` 裡的程式碼。如果裡面會跳轉頁面或顯示提示，就應該取消。取消訂閱時，還沒完成的請求也會一起中止。

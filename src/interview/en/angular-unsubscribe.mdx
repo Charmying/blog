@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "In Angular, when do you need to unsubscribe yourself?",
+  topic: "Angular",
+  order: 1,
+  article: "javascript-rxjs",
+};
+
+It depends on whether the Observable ends by itself. An `HttpClient` request completes once the response arrives, so you can usually leave it alone. `interval`, a `Subject` in a service, and the router's `events` never end on their own. They keep running after the component is destroyed, so you need to unsubscribe.
+
+The easiest way is to let Angular do it. Use the `async` pipe in templates and `takeUntilDestroyed` in code, and the subscription ends when the component is destroyed:
+
+```typescript
+@Component({ ... })
+export class ChatComponent {
+  private readonly chat = inject(ChatService);
+  readonly messages = signal<Message[]>([]);
+
+  constructor() {
+    this.chat.message$
+      .pipe(takeUntilDestroyed())
+      .subscribe((message) => this.messages.update((list) => [...list, message]));
+  }
+}
+```
+
+Call `takeUntilDestroyed` in the constructor or a field initializer. Anywhere else, you have to pass in a `DestroyRef`.
+
+**Follow-up: Is it really fine to never unsubscribe from HttpClient?**
+
+It won't hold on to resources forever, but if the user leaves first, the code in `subscribe` still runs when the response arrives. If that code navigates or shows a message, you should unsubscribe. Doing so also aborts a request that hasn't finished.

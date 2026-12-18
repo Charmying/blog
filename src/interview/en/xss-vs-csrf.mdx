@@ -1,0 +1,18 @@
+export const metadata = {
+  question: "What's the difference between XSS and CSRF?",
+  topic: "Security",
+  order: 1,
+  article: "web-storage",
+};
+
+With XSS, the attacker's code runs on your site. With CSRF, the attacker's site takes advantage of the user being logged in and sends requests in their name.
+
+| Comparison | XSS | CSRF |
+| :--- | :--- | :--- |
+| Weakness it exploits | The site runs user input as code | The browser attaches cookies automatically |
+| What it can do | Read data on the page and act as the user | Only send requests, usually without seeing the response |
+| Main defenses | Escape output, keep user input out of `innerHTML`, CSP | CSRF tokens, backed up by `SameSite` cookies |
+
+**Follow-up: If the cookie is HttpOnly, can you stop worrying about XSS?**
+
+No. `HttpOnly` only keeps JavaScript from reading the cookie. The attacker's code is already running on the page, so it can send requests as the user directly, and it can read any CSRF token on the page too.

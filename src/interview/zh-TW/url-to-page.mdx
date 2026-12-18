@@ -1,0 +1,18 @@
+export const metadata = {
+  question: "從輸入網址到看到畫面，中間發生了什麼事？",
+  topic: "Web",
+  order: 1,
+  article: "web-browser-rendering",
+};
+
+1. **DNS**：把網域名稱換成 IP 位址，有快取就直接使用
+2. **連線**：和伺服器建立 TCP 連線，HTTPS 還要完成 TLS 握手。HTTP/3 改用 QUIC，把兩件事合在一起
+3. **請求**：瀏覽器送出 HTTP 請求，由伺服器或 CDN 回傳 HTML
+4. **解析**：HTML 變成 DOM，CSS 變成 CSSOM。途中遇到的 CSS、JavaScript 和圖片會另外下載
+5. **渲染**：把 DOM 和 CSSOM 合併成 Render Tree，計算位置和大小 (Layout)，畫出內容 (Paint)，最後合成到畫面上 (Composite)
+
+這題的範圍很大。先用一分鐘講完整個流程，再挑最熟的一段深入，會比每一步都講一點更清楚。
+
+**追問：哪些資源會擋住畫面？**
+
+CSS 會擋住渲染，因為沒有完整的樣式，瀏覽器就不知道該怎麼畫。一般的 `<script>` 會擋住 HTML 的解析，加上 `defer` 就會等解析完成才執行。

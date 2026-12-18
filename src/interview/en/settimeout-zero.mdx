@@ -1,0 +1,22 @@
+export const metadata = {
+  question: "Why doesn't setTimeout(fn, 0) run right away?",
+  topic: "JavaScript",
+  order: 2,
+  article: "javascript-event-loop",
+};
+
+JavaScript does one thing at a time. When the timer is up, `setTimeout` only puts the function in the task queue. It still has to wait for the current synchronous code to finish and the microtask queue to empty.
+
+```javascript
+console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+console.log(4);
+// 1, 4, 3, 2
+```
+
+1 and 4 are synchronous, 3 is a microtask, and 2 is a timer. So `0` is the earliest the function can join the queue, not the moment it runs.
+
+**Follow-up: What if a microtask keeps adding more microtasks?**
+
+The page freezes. Until the microtask queue is empty, the browser won't run the next task or update the screen, so even clicks get no response.

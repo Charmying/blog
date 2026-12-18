@@ -1,0 +1,19 @@
+export const metadata = {
+  question: "Users say a page is slow. How do you find out why?",
+  topic: "Performance",
+  order: 1,
+  isHandsOn: true,
+  article: "web-technical-seo-performance-glossary",
+};
+
+Measure before you change anything, and don't guess:
+
+1. **Ask what "slow" means**: it takes a long time to open, it doesn't react to clicks, or the layout keeps jumping. Look at LCP, INP, and CLS respectively
+2. **Find out who is affected**: use data from real users to see whether it's everyone or only certain pages, devices, or regions
+3. **Reproduce it**: throttle the CPU and network in DevTools, because your development machine is usually much faster than what your users have
+4. **See where the time goes**: check server response times and file sizes in the Network panel, and long tasks on the main thread in the Performance panel
+5. **Change one thing at a time**: measure again under the same conditions to confirm it really got faster
+
+**Follow-up: What usually makes a page slow to open?**
+
+Too much JavaScript, oversized images, a slow server, or poor use of caching. Check which part of LCP takes the most time before you decide where to start. If the server takes 3 seconds to respond, compressing images won't help.

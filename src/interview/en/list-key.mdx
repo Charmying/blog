@@ -1,0 +1,13 @@
+export const metadata = {
+  question: "Why do list items need a key?",
+  topic: "Frontend",
+  order: 1,
+};
+
+A key tells the framework which item is which. When the data changes, the framework uses keys to compare the old list with the new one and work out which items were added, removed, or just moved. Each item then keeps its own DOM and component state.
+
+React and Vue call it `key`, and Angular's `@for` calls it `track`, but the purpose is the same. Use a unique ID from the data itself. With something like `Math.random()`, every item looks brand new on every render, so the whole list gets rebuilt.
+
+**Follow-up: Can you use the index as the key?**
+
+Yes, if the list never gets reordered and items are only added or removed at the end. Otherwise, removing the first item shifts every index after it, and the framework thinks the last item is the one that went away. The usual symptom is that the data updates, but the text in an input stays on the wrong row.

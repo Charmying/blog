@@ -1,0 +1,22 @@
+export const metadata = {
+  question: "setTimeout(fn, 0) 為什麼不會立刻執行？",
+  topic: "JavaScript",
+  order: 2,
+  article: "javascript-event-loop",
+};
+
+因為 JavaScript 一次只能做一件事。`setTimeout` 只是在時間到了之後，把函式放進 Task Queue 排隊，還要等目前的同步程式碼跑完、Microtask Queue 也清空，才會輪到它。
+
+```javascript
+console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+console.log(4);
+// 1、4、3、2
+```
+
+1 和 4 是同步程式碼，3 是 Microtask，2 是計時器。所以 `0` 的意思是「最快什麼時候可以排隊」，不是「馬上執行」。
+
+**追問：如果 Microtask 裡一直新增 Microtask 呢？**
+
+頁面會卡住。Microtask Queue 清空之前，瀏覽器不會執行下一個任務，也不會更新畫面，所以連點擊都沒有反應。

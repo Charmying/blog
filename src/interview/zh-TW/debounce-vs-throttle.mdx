@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "debounce 和 throttle 差在哪裡？",
+  topic: "JavaScript",
+  order: 3,
+};
+
+兩者都是為了減少函式執行的次數，差別在什麼時候執行：
+
+- **debounce**：停下來一段時間之後，才執行一次。適合搜尋框，等使用者打完字再送出請求
+- **throttle**：持續觸發時，每隔一段時間執行一次。適合捲動和拖曳，過程中也要有反應
+
+假設間隔都是 300 毫秒，使用者連續打字 3 秒。debounce 只會在停下來之後執行 1 次，throttle 大約會執行 10 次。
+
+**追問：怎麼自己寫一個 debounce？**
+
+```javascript
+function debounce(fn, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+```
+
+每次呼叫都先取消上一次的計時，再重新開始。`timer` 存在閉包裡，所以每次呼叫用的是同一個計時器。保留 `this` 和參數，是為了讓包裝後的函式和原本的用法一樣。

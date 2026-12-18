@@ -1,0 +1,16 @@
+export const metadata = {
+  question: "When you get a CORS error, who is blocking you?",
+  topic: "Web",
+  order: 2,
+  article: "web-cors",
+};
+
+The browser, not the server. When a page sends a request to a different origin (a different protocol, domain, or port), the browser checks whether the response's `Access-Control-Allow-Origin` header allows the page's origin. If it doesn't, JavaScript isn't allowed to read the response.
+
+That's why the same API works fine in Postman or from a backend and only fails on a web page.
+
+The fix belongs on the server: the API has to return the origins it allows. In local development, you can have the dev server proxy the requests, so to the browser everything comes from the same origin.
+
+**Follow-up: Did the server receive the request?**
+
+For a simple request, yes. The page just can't read the result. If you send JSON or use `PUT` or `DELETE`, the browser asks first with a preflight request. If that fails, the real request is never sent.

@@ -1,10 +1,24 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect } from "react";
 import { useTranslations } from "next-intl";
-import { THEME_STORAGE_KEY } from "@/config/theme";
+import { THEME_STORAGE_KEY, THEME_DEFAULT } from "@/config/theme";
 
 type Theme = "light" | "dark";
+
+function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+}
+
+function restoreTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    applyTheme(saved === "dark" || saved === "light" ? saved : THEME_DEFAULT);
+  } catch {
+    // Ignore
+  }
+}
 
 function SunIcon() {
   return (
@@ -26,6 +40,8 @@ export function ThemeToggle() {
   const t = useTranslations("Nav");
   const [isDark, setIsDark] = useState(true);
 
+  useLayoutEffect(restoreTheme, []);
+
   useEffect(() => {
     setIsDark(document.documentElement.dataset.theme !== "light");
   }, []);
@@ -35,8 +51,7 @@ export function ThemeToggle() {
     const nextTheme: Theme = current === "light" ? "dark" : "light";
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     document.body.classList.add("theme-ready");
-    document.documentElement.dataset.theme = nextTheme;
-    document.documentElement.style.colorScheme = nextTheme;
+    applyTheme(nextTheme);
     setIsDark(nextTheme === "dark");
   }
 

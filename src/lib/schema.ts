@@ -11,7 +11,7 @@ interface SchemaGraphInput {
   description: string;
   type?: "WebPage" | "ProfilePage" | "CollectionPage";
   breadcrumbs?: { name: string; path: string }[];
-  article?: { date: string; tags: string[]; readingTime: number };
+  article?: { date: string; tags: string[]; readingTime?: number };
   sourceCode?: { codeRepository: string; programmingLanguage: string; keywords: string[]; image: string };
 }
 
@@ -99,7 +99,7 @@ export function generateSchemaGraph({
     dateModified: new Date(article.date).toISOString(),
     keywords: article.tags.join(", "),
     inLanguage: locale,
-    timeRequired: `PT${article.readingTime}M`,
+    ...(article.readingTime && { timeRequired: `PT${article.readingTime}M` }),
   };
 
   const softwareSourceCode = sourceCode && {

@@ -10,6 +10,7 @@ export const siteConfig = {
     { href: "/articles", labelKey: "articles" },
   ] satisfies NavItem[],
   footerNavItems: [
+    { href: "/leetcode", labelKey: "leetcode" },
     { href: "/uses", labelKey: "uses" },
   ] satisfies NavItem[],
 } as const;

@@ -7,6 +7,7 @@
     "home": "首頁",
     "about": "關於我",
     "articles": "文章",
+    "leetcode": "LeetCode",
     "uses": "工具與設備",
     "mainNav": "主要導覽",
     "mobileNav": "行動版導覽",
@@ -79,6 +80,22 @@
     "decisions": "技術決策",
     "limitations": "已知限制",
     "projectNavigation": "作品導覽"
+  },
+  "LeetCodePage": {
+    "title": "LeetCode",
+    "metaTitle": "LeetCode 解題筆記",
+    "description": "曾韋翰 (Charmy) 的 LeetCode 解題筆記，每一題都有思路、TypeScript 程式碼、逐步推演，以及時間與空間複雜度。",
+    "heroTitle": "LeetCode",
+    "heroSubtitle": "每一題的思路、程式碼與複雜度",
+    "allProblems": "所有題目",
+    "viewOnLeetCode": "在 LeetCode 查看",
+    "topics": "主題",
+    "noProblems": "目前沒有題目",
+    "difficulty": {
+      "Easy": "簡單",
+      "Medium": "中等",
+      "Hard": "困難"
+    }
   },
   "UsesPage": {
     "title": "工具與設備",

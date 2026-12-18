@@ -38,6 +38,7 @@ npm run dev
 - **RSS Feeds** — One RSS 2.0 feed per language, linked in the footer and auto-discoverable from every page
 - **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
 - **Privacy Policy** — A `/privacy` page covering analytics, cookies, and comments, linked next to the copyright in the footer
+- **LeetCode** — A `/leetcode` page listing the problems I have solved, with a page for each one covering the approach, the code, a walkthrough, and the complexity
 - **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
@@ -79,6 +80,7 @@ blog/
 │   │   │   ├── (site)/                   # Main site pages group
 │   │   │   │   ├── about/                # About page
 │   │   │   │   ├── articles/             # Article list and details
+│   │   │   │   ├── leetcode/             # LeetCode list and problem pages
 │   │   │   │   ├── privacy/              # Privacy policy
 │   │   │   │   ├── projects/[slug]/      # Project pages
 │   │   │   │   ├── uses/                 # Uses page
@@ -134,13 +136,17 @@ blog/
 │   │   ├── navigation.ts                 # i18n navigation utilities
 │   │   ├── request.ts                    # Request-level i18n
 │   │   └── routing.ts                    # Routing and language config
+│   ├── leetcode/                         # MDX LeetCode solutions
+│   │   ├── en/                           # English solutions
+│   │   └── zh-TW/                        # Traditional Chinese solutions
 │   ├── lib/                              # Utility functions
 │   │   ├── feed.ts                       # RSS feed generation
 │   │   ├── headings.ts                   # Collects article headings for the table of contents
+│   │   ├── leetcode.ts                   # LeetCode problem processing logic
 │   │   ├── mdx-metadata.ts               # Reads and strips MDX metadata
 │   │   ├── posts.ts                      # Article processing logic
 │   │   ├── project-share-image.ts        # Share image size and URL for project pages
-│   │   ├── render-mdx.ts                 # Compiles MDX for article pages
+│   │   ├── render-mdx.ts                 # Compiles MDX for article and problem pages
 │   │   └── schema.ts                     # JSON-LD structured data graph
 │   └── posts/                            # MDX article content
 │       ├── en/                           # English articles
@@ -205,6 +211,7 @@ Translation keys are grouped by page or feature:
 - `ArticlePreview.*` — Article rows on the home page and below each article
 - `AboutPage.*` — About page content
 - `ProjectPage.*` — Project pages
+- `LeetCodePage.*` — LeetCode pages
 - `UsesPage.*` — Uses page
 - `PrivacyPage.*` — Privacy policy
 - `NotFoundPage.*` — 404 page
@@ -287,6 +294,13 @@ npm run lint
 2. Export the article metadata, with 1 to 3 tags from `src/config/tags.ts`, the same ones in both languages
 3. Write MDX content
 4. The article appears in the article list automatically
+
+### Adding a LeetCode Problem
+1. Create `src/leetcode/[locale]/[slug].mdx` for both languages, using the slug from the problem's URL on leetcode.com
+2. Export the metadata: `number`, `title`, `difficulty` (`Easy`, `Medium`, or `Hard`), `topics`, `date`, and `excerpt`
+3. The list, the problem page, the sitemap, and `llms.txt` pick it up automatically
+
+The build fails and names the file if a problem is missing in one language or a metadata field is missing or invalid.
 
 ### Updating the Uses Page
 Edit `src/content/uses.ts`. Each section lists items with a name and a description in both languages.

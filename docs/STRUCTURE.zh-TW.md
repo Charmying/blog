@@ -30,6 +30,7 @@ blog/
 │   ├── config/            # 設定檔
 │   ├── content/           # 型別化的頁面內容
 │   ├── i18n/              # 國際化設定
+│   ├── leetcode/          # MDX LeetCode 解題筆記
 │   ├── lib/               # 工具函式
 │   └── posts/             # MDX 文章內容
 ├── .gitignore
@@ -87,6 +88,7 @@ messages/
   "ArticlePreview": { ... }, // 文章列表項目
   "AboutPage": { ... },      // 關於頁面
   "ProjectPage": { ... },    // 作品頁面
+  "LeetCodePage": { ... },   // LeetCode 頁面
   "UsesPage": { ... },       // 工具與設備頁面
   "PrivacyPage": { ... },    // 隱私權政策
   "NotFoundPage": { ... },   // 404 頁面
@@ -127,6 +129,10 @@ app/
 │   │   │   ├── [slug]/             # 動態文章路由
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # 文章列表
+│   │   ├── leetcode/               # LeetCode 頁面
+│   │   │   ├── [slug]/             # 題目頁面
+│   │   │   │   └── page.tsx
+│   │   │   └── page.tsx            # 題目列表
 │   │   ├── privacy/                # 隱私權政策
 │   │   │   └── page.tsx
 │   │   ├── projects/               # 作品頁面
@@ -255,6 +261,7 @@ export const siteConfig = {
     { href: "/articles", labelKey: "articles" },
   ],
   footerNavItems: [
+    { href: "/leetcode", labelKey: "leetcode" },
     { href: "/uses", labelKey: "uses" },
   ],
 } as const;
@@ -317,6 +324,41 @@ export const routing = defineRouting({
 
 ---
 
+### `/src/leetcode` — MDX LeetCode 解題筆記
+
+**職責：** 存放 LeetCode 題目的解題筆記
+
+**結構：**
+```
+leetcode/
+├── en/                   # 英文解題筆記
+│   └── two-sum.mdx
+└── zh-TW/                # 繁體中文解題筆記
+    └── two-sum.mdx
+```
+
+**為什麼這樣設計：**
+- 檔名就是題目在 leetcode.com 的 slug，題目連結不需要另外填寫
+- 與 `src/posts` 分開，篇幅較短的解題筆記不會出現在文章列表、首頁、搜尋與 RSS
+- 與文章使用相同的 MDX 設定 (`render-mdx.ts`)
+- `leetcode.ts` 讀取時會檢查每個檔案，題目少了其中一種語言或 metadata 打錯時，建置會直接失敗，不會帶著錯誤上線
+
+**題目結構：**
+```typescript
+export const metadata = {
+  number: 1,
+  title: "Two Sum",
+  difficulty: "Easy", // "Easy"、"Medium" 或 "Hard"
+  topics: ["陣列", "雜湊表"],
+  date: "2026-12-12",
+  excerpt: "題目摘要",
+};
+
+// MDX 內容
+```
+
+---
+
 ### `/src/lib` — 工具函式
 
 **職責：** 存放純函式與工具邏輯
@@ -326,10 +368,11 @@ export const routing = defineRouting({
 lib/
 ├── feed.ts                 # RSS feed 產生
 ├── headings.ts             # 收集文章標題，供目錄使用
+├── leetcode.ts             # LeetCode 題目處理邏輯
 ├── mdx-metadata.ts         # 讀取與移除 MDX 的 metadata
 ├── posts.ts                # 文章處理邏輯
 ├── project-share-image.ts  # 作品分享預覽圖的尺寸與網址
-├── render-mdx.ts           # 編譯文章頁面的 MDX
+├── render-mdx.ts           # 編譯文章與題目頁面的 MDX
 └── schema.ts               # JSON-LD 結構化資料圖
 ```
 

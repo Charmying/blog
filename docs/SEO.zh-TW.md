@@ -22,7 +22,7 @@
 | 項目 | 位置 |
 |---|---|
 | 標題、描述、canonical、hreflang、Open Graph、Twitter、RSS 自動探索 | `src/lib/seo.ts` 的 `generatePageMetadata()`。每個頁面都要呼叫它，因為 Next.js 會取代 (而不是合併) 父 layout 的 `alternates` 與 `openGraph` |
-| 結構化資料 (JSON-LD) | `src/lib/schema.ts` 的 `generateSchemaGraph()`，由 `<JsonLd />` 輸出。每頁一個 `@graph`：Person → WebSite → 頁面 → BreadcrumbList → BlogPosting (文章) 或 SoftwareSourceCode (作品頁面)，以固定的 `@id` 互相關聯 |
+| 結構化資料 (JSON-LD) | `src/lib/schema.ts` 的 `generateSchemaGraph()`，由 `<JsonLd />` 輸出。每頁一個 `@graph`：Person → WebSite → 頁面 → BreadcrumbList → BlogPosting (文章與 LeetCode 題目) 或 SoftwareSourceCode (作品頁面)，以固定的 `@id` 互相關聯 |
 | 作者身分與名稱變體 | `src/config/profile.ts` |
 | `sitemap.xml`、`robots.txt`、`llms.txt` | `src/app/sitemap.ts`、`src/app/robots.ts`、`src/app/llms.txt/route.ts` |
 | `feed.xml` (RSS 2.0，每種語言各一個) | `src/lib/feed.ts`，由 `src/app/feed.xml/route.ts` 提供 `/feed.xml`，由 `src/app/[locale]/feed.xml/route.ts` 提供 `/en/feed.xml`。網站頁尾有連結 |

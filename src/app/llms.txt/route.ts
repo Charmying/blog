@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 import { profile } from "@/config/profile";
 import { projects } from "@/content/projects";
+import { getAllProblems } from "@/lib/leetcode";
 import { getAllPosts } from "@/lib/posts";
 import { getCanonicalUrl, getFeedUrl, getSEOConfig } from "@/lib/seo";
 
@@ -8,6 +9,26 @@ export const dynamic = "force-static";
 
 function getArticleLinks(locale: Locale): string[] {
   return getAllPosts(locale).map((post) => `- [${post.title}](${getCanonicalUrl(`/articles/${post.slug}`, locale)}): ${post.excerpt}`);
+}
+
+function getProblemLinks(locale: Locale): string[] {
+  return getAllProblems(locale).map((problem) => `- [${problem.number}. ${problem.title}](${getCanonicalUrl(`/leetcode/${problem.slug}`, locale)}): ${problem.excerpt}`);
+}
+
+function getProblemSections(): string[] {
+  const englishLinks = getProblemLinks("en");
+  if (englishLinks.length === 0) return [];
+
+  return [
+    "## LeetCode (English)",
+    "",
+    ...englishLinks,
+    "",
+    "## LeetCode (繁體中文)",
+    "",
+    ...getProblemLinks("zh-TW"),
+    "",
+  ];
 }
 
 export function GET() {
@@ -42,6 +63,7 @@ export function GET() {
     "",
     ...getArticleLinks("zh-TW"),
     "",
+    ...getProblemSections(),
     "## Optional",
     "",
     `- [Privacy Policy](${getCanonicalUrl("/privacy", "en")})`,

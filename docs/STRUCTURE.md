@@ -30,6 +30,7 @@ blog/
 │   ├── config/           # Configuration files
 │   ├── content/          # Typed page content
 │   ├── i18n/             # Internationalization setup
+│   ├── leetcode/         # MDX LeetCode solutions
 │   ├── lib/              # Utility functions
 │   └── posts/            # MDX article content
 ├── .gitignore
@@ -87,6 +88,7 @@ messages/
   "ArticlePreview": { ... }, // Article rows
   "AboutPage": { ... },      // About page
   "ProjectPage": { ... },    // Project pages
+  "LeetCodePage": { ... },   // LeetCode pages
   "UsesPage": { ... },       // Uses page
   "PrivacyPage": { ... },    // Privacy policy
   "NotFoundPage": { ... },   // 404 page
@@ -127,6 +129,10 @@ app/
 │   │   │   ├── [slug]/             # Dynamic article routing
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # Article list
+│   │   ├── leetcode/               # LeetCode pages
+│   │   │   ├── [slug]/             # Problem pages
+│   │   │   │   └── page.tsx
+│   │   │   └── page.tsx            # Problem list
 │   │   ├── privacy/                # Privacy policy
 │   │   │   └── page.tsx
 │   │   ├── projects/               # Project pages
@@ -255,6 +261,7 @@ export const siteConfig = {
     { href: "/articles", labelKey: "articles" },
   ],
   footerNavItems: [
+    { href: "/leetcode", labelKey: "leetcode" },
     { href: "/uses", labelKey: "uses" },
   ],
 } as const;
@@ -317,6 +324,41 @@ export const routing = defineRouting({
 
 ---
 
+### `/src/leetcode` — MDX LeetCode Solutions
+
+**Responsibility:** Store the solutions to LeetCode problems
+
+**Structure:**
+```
+leetcode/
+├── en/                   # English solutions
+│   └── two-sum.mdx
+└── zh-TW/                # Traditional Chinese solutions
+    └── two-sum.mdx
+```
+
+**Why this design:**
+- The filename is the problem's slug on leetcode.com, so the link to the problem needs no extra field
+- Kept apart from `src/posts`, so short solutions stay out of the article list, the home page, search, and RSS
+- Rendered with the same MDX setup as the articles (`render-mdx.ts`)
+- `leetcode.ts` checks every file when it reads it, so a problem missing in one language or a typo in the metadata fails the build instead of reaching the site
+
+**Problem structure:**
+```typescript
+export const metadata = {
+  number: 1,
+  title: "Two Sum",
+  difficulty: "Easy", // "Easy", "Medium", or "Hard"
+  topics: ["Array", "Hash Table"],
+  date: "2026-12-12",
+  excerpt: "Problem summary",
+};
+
+// MDX content
+```
+
+---
+
 ### `/src/lib` — Utility Functions
 
 **Responsibility:** Store pure functions and utility logic
@@ -326,10 +368,11 @@ export const routing = defineRouting({
 lib/
 ├── feed.ts                 # RSS feed generation
 ├── headings.ts             # Collects article headings for the table of contents
+├── leetcode.ts             # LeetCode problem processing logic
 ├── mdx-metadata.ts         # Reads and strips MDX metadata
 ├── posts.ts                # Article processing logic
 ├── project-share-image.ts  # Share image size and URL for project pages
-├── render-mdx.ts           # Compiles MDX for article pages
+├── render-mdx.ts           # Compiles MDX for article and problem pages
 └── schema.ts               # JSON-LD structured data graph
 ```
 

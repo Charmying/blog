@@ -7,6 +7,7 @@
     "home": "Home",
     "about": "About",
     "articles": "Articles",
+    "leetcode": "LeetCode",
     "uses": "Uses",
     "mainNav": "Main navigation",
     "mobileNav": "Mobile navigation",
@@ -79,6 +80,22 @@
     "decisions": "Technical Decisions",
     "limitations": "Known Limitations",
     "projectNavigation": "Project navigation"
+  },
+  "LeetCodePage": {
+    "title": "LeetCode",
+    "metaTitle": "LeetCode Solutions in TypeScript",
+    "description": "LeetCode solutions by Charmy Tseng, each with the approach, TypeScript code, a step-by-step walkthrough, and the time and space complexity.",
+    "heroTitle": "LeetCode",
+    "heroSubtitle": "The approach, code, and complexity for every problem",
+    "allProblems": "All problems",
+    "viewOnLeetCode": "View on LeetCode",
+    "topics": "Topics",
+    "noProblems": "No problems yet",
+    "difficulty": {
+      "Easy": "Easy",
+      "Medium": "Medium",
+      "Hard": "Hard"
+    }
   },
   "UsesPage": {
     "title": "Uses",

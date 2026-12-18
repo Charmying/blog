@@ -22,7 +22,7 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO),
 | Concern | Where |
 |---|---|
 | Title, description, canonical, hreflang, Open Graph, Twitter, RSS autodiscovery | `generatePageMetadata()` in `src/lib/seo.ts`. Every page calls it, because Next.js replaces (not merges) `alternates` and `openGraph` from parent layouts |
-| Structured data (JSON-LD) | `generateSchemaGraph()` in `src/lib/schema.ts`, rendered by `<JsonLd />`. One `@graph` per page: Person → WebSite → page → BreadcrumbList → BlogPosting on articles or SoftwareSourceCode on project pages, linked by stable `@id`s |
+| Structured data (JSON-LD) | `generateSchemaGraph()` in `src/lib/schema.ts`, rendered by `<JsonLd />`. One `@graph` per page: Person → WebSite → page → BreadcrumbList → BlogPosting on articles and LeetCode problems or SoftwareSourceCode on project pages, linked by stable `@id`s |
 | Author identity and name variants | `src/config/profile.ts` |
 | `sitemap.xml`, `robots.txt`, `llms.txt` | `src/app/sitemap.ts`, `src/app/robots.ts`, `src/app/llms.txt/route.ts` |
 | `feed.xml` (RSS 2.0, one per language) | `src/lib/feed.ts`, served at `/feed.xml` by `src/app/feed.xml/route.ts` and at `/en/feed.xml` by `src/app/[locale]/feed.xml/route.ts`. Linked from the site footer |

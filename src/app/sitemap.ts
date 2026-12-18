@@ -1,11 +1,13 @@
 import { MetadataRoute } from 'next';
 import { projects } from '@/content/projects';
+import { getAllProblems } from '@/lib/leetcode';
 import { getAllPosts } from '@/lib/posts';
 import { routing, type Locale } from '@/i18n/routing';
 import { getAlternateLanguages, getCanonicalUrl } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const posts = getAllPosts(routing.defaultLocale);
+  const problems = getAllProblems(routing.defaultLocale);
   const slugs = Object.fromEntries(
     routing.locales.map((locale) => [locale, new Set(getAllPosts(locale).map((post) => post.slug))]),
   );
@@ -21,11 +23,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
   add('/', routing.locales, posts[0].date);
   add('/articles', routing.locales, posts[0].date);
   add('/about', routing.locales);
+  add('/leetcode', routing.locales, problems.map((problem) => problem.date).sort().at(-1));
   add('/uses', routing.locales);
   add('/privacy', routing.locales);
 
   for (const project of projects) {
     add(`/projects/${project.slug}`, routing.locales);
+  }
+
+  for (const problem of problems) {
+    add(`/leetcode/${problem.slug}`, routing.locales, problem.date);
   }
 
   for (const post of posts) {

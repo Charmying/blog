@@ -1,0 +1,96 @@
+export const metadata = {
+  number: 1143,
+  title: 'Longest Common Subsequence',
+  difficulty: 'Medium',
+  topics: ['字串', '動態規劃'],
+  date: '2026-12-17',
+  excerpt: '找出兩個字串最長公共子序列的長度。比較兩個前綴的最後一個字元，就能把問題拆成更短的前綴，再用一張 O(mn) 的表格從短到長填出答案。',
+};
+
+# 1143. Longest Common Subsequence
+
+## 題目
+
+給兩個字串 `text1` 和 `text2`，回傳它們最長公共子序列的長度，沒有公共子序列就回傳 0。子序列是從字串中挑出一些字元 (也可以全部挑)，保持原本的順序，但不必相鄰。
+
+```text
+輸入：text1 = "react", text2 = "trace"
+輸出：3，因為兩個字串都依序含有 "rac"
+```
+
+---
+
+## 思路
+
+比較兩個字串的最後一個字元：
+
+- 相同的話，這個字元可以當作公共子序列的結尾，答案是兩邊都去掉它之後的答案再加 1
+- 不同的話，兩個字元至少有一個用不到，答案是兩個較小問題中較大的那個：去掉 `text1` 的最後一個字元，或去掉 `text2` 的最後一個字元
+
+不管哪一種，問題都會變成更短的前綴，而且同一組前綴會被反覆問到。用 `dp[i][j]` 表示 `text1` 前 i 個字元和 `text2` 前 j 個字元的答案，從短的前綴往長的填滿整張表，每一格只需要左邊、上面和左上角這三格。
+
+動態規劃的完整說明，可以參考 [動態規劃 Dynamic Programming](/articles/dynamic-programming)。
+
+---
+
+## 程式碼
+
+```typescript
+// TypeScript
+function longestCommonSubsequence(text1: string, text2: string): number {
+  const m = text1.length;
+  const n = text2.length;
+  // dp[i][j]：text1 前 i 個字元和 text2 前 j 個字元的答案
+  const dp = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (text1[i - 1] === text2[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+
+  return dp[m][n];
+}
+
+console.log(longestCommonSubsequence("react", "trace")); // 3
+```
+
+---
+
+## 逐步推演
+
+以 `text1 = "react"`、`text2 = "trace"` 為例，列對應 `text1`，欄對應 `text2`：
+
+| | "" | t | r | a | c | e |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| "" | 0 | 0 | 0 | 0 | 0 | 0 |
+| r | 0 | 0 | 1 | 1 | 1 | 1 |
+| e | 0 | 0 | 1 | 1 | 1 | 2 |
+| a | 0 | 0 | 1 | 2 | 2 | 2 |
+| c | 0 | 0 | 1 | 2 | 3 | 3 |
+| t | 0 | 1 | 1 | 2 | 3 | 3 |
+
+答案 3 在右下角。從它往回找，沿著對角線加 1 的格子是 r、a、c 這三個相同的字元，組成 `rac`。e 也有相同的字元，但以它結尾最長只能組成 `re`，比較短。
+
+---
+
+## 複雜度
+
+| 解法 | 時間 | 空間 |
+| :--- | :--- | :--- |
+| 遞迴，不記錄結果 | 指數級 | O(m + n) |
+| 動態規劃 | O(mn) | O(mn) |
+
+m 和 n 是 `text1` 和 `text2` 的長度。表格有 (m + 1) × (n + 1) 格，每一格只花 O(1)。
+
+---
+
+## 重點
+
+- 表格多開一列和一欄代表空字串，答案都是 0。這樣迴圈可以從 1 開始，不必另外處理邊界
+- 字元相同時，直接取左上角加 1，不用再和左邊、上面比較。任一個字串多一個字元，答案最多只會多 1，所以左上角加 1 不會比它們小
+- 每一列只用到自己和上一列，所以只留兩列就夠了。把較短的字串放在欄的方向，空間可以降到 O(min(m, n))

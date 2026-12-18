@@ -1,0 +1,84 @@
+export const metadata = {
+  number: 1,
+  title: 'Two Sum',
+  difficulty: 'Easy',
+  topics: ['Array', 'Hash Table'],
+  date: '2026-12-12',
+  excerpt: 'Find the two numbers in an array that add up to a target. A hash table remembers the numbers already seen, which turns an O(n²) nested loop into a single O(n) pass.',
+};
+
+# 1. Two Sum
+
+## Problem
+
+You have an array of integers `nums` and a number `target`. Exactly one pair in the array adds up to `target`. Find it and return the two indexes, in either order. The pair has to be two different elements, but their values can be equal.
+
+```text
+Input:  nums = [4, 9, 2, 5], target = 7
+Output: [2, 3], because nums[2] + nums[3] = 2 + 5 = 7
+```
+
+---
+
+## Approach
+
+The direct way is to check every pair with two nested loops, which takes O(n²) time. Most of that time goes into the inner loop, and it's wasted, because we already know the value it's looking for: the only number that can pair with `nums[i]` is `target - nums[i]`, its complement.
+
+So the problem comes down to a simpler question: has this number's complement come up before? A hash table can answer that in O(1) on average. Walk the array once, and for each number, look up its complement first. If it's there, that's the pair. If it isn't, store the number with its index and move on.
+
+For why hash table lookups are so fast, see [Hash Table](/articles/hash-table).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function twoSum(nums: number[], target: number): number[] {
+  const seen = new Map<number, number>(); // number -> index
+
+  for (let i = 0; i < nums.length; i++) {
+    const j = seen.get(target - nums[i]);
+    if (j !== undefined) return [j, i];
+    seen.set(nums[i], i);
+  }
+
+  return []; // never reached, because an answer is guaranteed
+}
+
+console.log(twoSum([4, 9, 2, 5], 7)); // [2, 3]
+```
+
+---
+
+## Walkthrough
+
+With `nums = [4, 9, 2, 5]` and `target = 7`:
+
+| Number | Needs | Seen Before? |
+| :--- | :--- | :--- |
+| 4 | 3 | No |
+| 9 | -2 | No |
+| 2 | 5 | No |
+| 5 | 2 | Yes, at index 2 |
+
+At 2, the loop needs a 5, which hasn't come up yet, so it stores the 2 and moves on. At 5, it needs a 2, finds one at index 2, and returns `[2, 3]`. The answer always turns up at the later number of the pair, so one pass is enough.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Nested loops | O(n²) | O(1) |
+| Hash table | O(n) on average | O(n) |
+
+The hash table uses O(n) extra memory, and in return there's no inner loop.
+
+---
+
+## Key Points
+
+- Look up first, then store. In the opposite order, `nums = [4, 1, 7]` with `target = 8` would pair 4 with itself and return `[0, 0]`, which is wrong
+- Check `j !== undefined`, not `if (j)`. Index 0 is a valid answer, but 0 is falsy in JavaScript
+- Sorting and then using two pointers also finds the two numbers, but sorting changes the indexes, so you'd have to save each number's original position first

@@ -1,0 +1,89 @@
+export const metadata = {
+  number: 739,
+  title: 'Daily Temperatures',
+  difficulty: 'Medium',
+  topics: ['Array', 'Stack', 'Monotonic Stack'],
+  date: '2026-12-17',
+  excerpt: 'For each day, count how many days it takes to reach a warmer one. A monotonic stack holds the days still waiting, and since each day enters and leaves the stack at most once, the whole pass is O(n).',
+};
+
+# 739. Daily Temperatures
+
+## Problem
+
+The array `temperatures` holds one temperature per day. For each day, return how many days you have to wait for a warmer one. If no warmer day comes later, use 0.
+
+```text
+Input:  temperatures = [21, 18, 19, 23, 20, 22]
+Output: [3, 1, 1, 0, 1, 0]
+```
+
+---
+
+## Approach
+
+The direct way is for each day to scan forward until it finds a warmer one. When the temperatures keep falling, that takes O(n²).
+
+Turn it around: instead of each day searching ahead, settle the earlier days that are still waiting whenever you reach a new day. Walk from left to right and keep the waiting days on a stack. Say today is day i. If it's warmer than day j on top of the stack, today is day j's answer, and the wait is `i - j`. Pop day j and compare the next one, until the day on top is no colder than today. Then push today.
+
+From bottom to top, the temperatures on the stack never rise, which is why it's called a monotonic stack. For a full explanation, see [Monotonic Stack](/articles/monotonic-stack).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function dailyTemperatures(temperatures: number[]): number[] {
+  const answer = new Array<number>(temperatures.length).fill(0);
+  const stack: number[] = []; // indexes of the days still waiting
+
+  for (let i = 0; i < temperatures.length; i++) {
+    while (stack.length > 0 && temperatures[stack[stack.length - 1]] < temperatures[i]) {
+      const j = stack.pop()!;
+      answer[j] = i - j;
+    }
+    stack.push(i);
+  }
+
+  return answer;
+}
+
+console.log(dailyTemperatures([21, 18, 19, 23, 20, 22])); // [3, 1, 1, 0, 1, 0]
+```
+
+---
+
+## Walkthrough
+
+The stack holds indexes, but the table shows temperatures to make it easier to read:
+
+| Day | Temperature | Popped | Stack After |
+| :--- | :--- | :--- | :--- |
+| 0 | 21 | None | 21 |
+| 1 | 18 | None | 21, 18 |
+| 2 | 19 | Day 1, after 1 day | 21, 19 |
+| 3 | 23 | Day 2 after 1 day, day 0 after 3 days | 23 |
+| 4 | 20 | None | 23, 20 |
+| 5 | 22 | Day 4, after 1 day | 23, 22 |
+
+Days 3 and 5 are still on the stack at the end. No warmer day comes after them, so their answers stay 0.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Scan forward from every day | O(n²) | O(1) |
+| Monotonic stack | O(n) | O(n) |
+
+Every day is pushed once and popped at most once, so the while loop runs at most n times in total, even though it sits inside the for loop. The space doesn't count the returned array.
+
+---
+
+## Key Points
+
+- The stack holds indexes, not temperatures. The answer is a number of days, which needs the index, and the temperature can always be read from the index
+- Compare with `<`, not `<=`. An equal temperature isn't warmer. With `<=`, `[20, 20, 25]` would give day 0 an answer of 1 instead of 2
+- Days still on the stack at the end never get a warmer day. The answer array starts out filled with 0, so they need no extra work

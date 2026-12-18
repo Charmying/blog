@@ -1,0 +1,96 @@
+export const metadata = {
+  number: 42,
+  title: 'Trapping Rain Water',
+  difficulty: 'Hard',
+  topics: ['Array', 'Two Pointers', 'Dynamic Programming', 'Stack', 'Monotonic Stack'],
+  date: '2026-12-17',
+  excerpt: 'Work out how much rain collects between a row of bars. The water above each bar is limited by the shorter of the tallest bars on its two sides, and two pointers moving inward find it in O(n) time and O(1) space.',
+};
+
+# 42. Trapping Rain Water
+
+## Problem
+
+The array `height` describes a row of bars, each 1 unit wide. After it rains, water collects between the bars. Return how many units of water the row holds.
+
+```text
+Input:  height = [3, 0, 1, 4, 0, 2]
+Output: 7, with 3, 2, and 2 units above indexes 1, 2, and 4
+```
+
+---
+
+## Approach
+
+The water above a bar depends on the tallest bar to its left and the tallest bar to its right. The water level is the shorter of those two. The bar holds as much water as the level rises above it, and none if the level isn't higher than the bar.
+
+Applying that directly means searching both sides for every bar, which takes O(n²) time. Recording the tallest bar on each side of every position in two arrays brings it down to O(n), at the cost of O(n) extra space.
+
+Two pointers can do without those arrays. Start one pointer at each end and always process the side with the shorter bar. Say the left bar is shorter. The left pointer only moves past a bar when a taller bar stands at the right pointer, so the tallest bar on the left so far always has a taller one somewhere on the right. The left side therefore sets the water level, and the water above the current bar can be counted right away. When the right bar is shorter, or the two are equal, do the same from the right.
+
+For other ways to use two pointers, see [Two Pointers and Sliding Window](/articles/two-pointers-and-sliding-window).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function trap(height: number[]): number {
+  let left = 0;
+  let right = height.length - 1;
+  let leftMax = 0;
+  let rightMax = 0;
+  let water = 0;
+
+  while (left < right) {
+    if (height[left] < height[right]) {
+      leftMax = Math.max(leftMax, height[left]);
+      water += leftMax - height[left];
+      left++;
+    } else {
+      rightMax = Math.max(rightMax, height[right]);
+      water += rightMax - height[right];
+      right--;
+    }
+  }
+
+  return water;
+}
+
+console.log(trap([3, 0, 1, 4, 0, 2])); // 7
+```
+
+---
+
+## Walkthrough
+
+With `height = [3, 0, 1, 4, 0, 2]`:
+
+| Bar | Height | Tallest on That Side | Water |
+| :--- | :--- | :--- | :--- |
+| Right, index 5 | 2 | 2 | 0 |
+| Right, index 4 | 0 | 2 | 2 |
+| Left, index 0 | 3 | 3 | 0 |
+| Left, index 1 | 0 | 3 | 3 |
+| Left, index 2 | 1 | 3 | 2 |
+
+At first the left bar (3) is taller than the right one (2), so the right side goes first. Once the right pointer reaches the 4 at index 3, the left bar is the shorter one, and the left pointer moves right until the two pointers meet at index 3. The tallest bar holds no water above it, and the total is 2 + 3 + 2 = 7.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Search both sides for every bar | O(n²) | O(1) |
+| Save the tallest bars in two arrays | O(n) | O(n) |
+| Two pointers | O(n) | O(1) |
+
+---
+
+## Key Points
+
+- Update the tallest height before adding the water. When the current bar is the tallest on its side so far, the water then comes out as 0 instead of a negative number
+- The version with two arrays is dynamic programming: the tallest bar up to index i is the larger of the tallest up to i − 1 and `height[i]`. Two pointers keep the same idea and drop the arrays
+- A monotonic stack also solves it, filling the water one layer at a time: when a bar is taller than the one on top of the stack, pop the top and count the layer of water above it, held in by the bars on both sides. See [Monotonic Stack](/articles/monotonic-stack)

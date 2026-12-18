@@ -1,0 +1,90 @@
+export const metadata = {
+  number: 3,
+  title: 'Longest Substring Without Repeating Characters',
+  difficulty: 'Medium',
+  topics: ['Hash Table', 'String', 'Sliding Window'],
+  date: '2026-12-17',
+  excerpt: 'Find the longest substring with no repeated characters. A hash table remembers where each character last appeared, so the window can jump past a repeat and the answer takes a single O(n) pass.',
+};
+
+# 3. Longest Substring Without Repeating Characters
+
+## Problem
+
+Given a string `s`, find the longest substring that has no repeated characters and return its length. A substring has to be one continuous piece of `s`.
+
+```text
+Input:  s = "abcbdea"
+Output: 5, the length of "cbdea"
+```
+
+---
+
+## Approach
+
+The direct way is to start at every position and extend to the right until a character repeats, which takes O(n²) time. Each new starting point rechecks a stretch that was just confirmed to have no repeats.
+
+Instead, keep a window that always holds a substring with no repeats, and grow its right end one character at a time. If the new character is already inside the window, move the left end to just past that character's previous position, and the window has no repeats again. A hash table that stores where each character last appeared makes that step O(1) on average. Both ends only move right, so one pass over the string is enough.
+
+For more on sliding windows, see [Two Pointers and Sliding Window](/articles/two-pointers-and-sliding-window).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function lengthOfLongestSubstring(s: string): number {
+  const lastSeen = new Map<string, number>(); // character -> last index
+  let start = 0;
+  let longest = 0;
+
+  for (let end = 0; end < s.length; end++) {
+    const last = lastSeen.get(s[end]);
+    if (last !== undefined && last >= start) start = last + 1;
+    lastSeen.set(s[end], end);
+    longest = Math.max(longest, end - start + 1);
+  }
+
+  return longest;
+}
+
+console.log(lengthOfLongestSubstring("abcbdea")); // 5
+```
+
+---
+
+## Walkthrough
+
+With `s = "abcbdea"`:
+
+| Index | Character | Last Seen | Window |
+| :--- | :--- | :--- | :--- |
+| 0 | a | Never | a |
+| 1 | b | Never | ab |
+| 2 | c | Never | abc |
+| 3 | b | Index 1, inside the window | cb |
+| 4 | d | Never | cbd |
+| 5 | e | Never | cbde |
+| 6 | a | Index 0, outside the window | cbdea |
+
+At index 3, the previous b is at index 1, still inside the window, so the window now starts at index 2. At index 6, the previous a is at index 0, which left the window long ago, so the start stays where it is. The longest window is `cbdea`, with length 5.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Extend from every start | O(n²) | O(k) |
+| Sliding window | O(n) on average | O(k) |
+
+k is the number of distinct characters in `s`, so it's never more than n.
+
+---
+
+## Key Points
+
+- Check that the previous position is still inside the window (`last >= start`). Without that check, the last a would move the start back from index 2 to index 1, the window would become `bcbdea` with two b's, and the function would return 6, which is wrong
+- The left end jumps instead of shrinking one step at a time. Another way is to keep the window's characters in a Set and remove them from the left until the repeat is gone. That's still O(n), but each character can be handled twice
+- JavaScript indexes strings by UTF-16 code units, and most emoji take up more than one position. The input for this problem only has English letters, digits, symbols, and spaces, so it isn't affected

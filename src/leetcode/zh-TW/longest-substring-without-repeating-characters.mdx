@@ -1,0 +1,90 @@
+export const metadata = {
+  number: 3,
+  title: 'Longest Substring Without Repeating Characters',
+  difficulty: 'Medium',
+  topics: ['雜湊表', '字串', '滑動視窗'],
+  date: '2026-12-17',
+  excerpt: '找出字串中不含重複字元的最長子字串。用雜湊表記住每個字元最後出現的位置，視窗遇到重複時左端直接跳過去，一趟 O(n) 就能找到答案。',
+};
+
+# 3. Longest Substring Without Repeating Characters
+
+## 題目
+
+給一個字串 `s`，找出其中不含重複字元的最長子字串，回傳它的長度。子字串必須是 `s` 裡連續的一段。
+
+```text
+輸入：s = "abcbdea"
+輸出：5，也就是 "cbdea" 的長度
+```
+
+---
+
+## 思路
+
+最直接的做法是從每個位置出發，往右延伸到出現重複字元為止，時間是 O(n²)。每換一個起點，剛才確認過沒有重複的那一段，就要重新檢查一次。
+
+換個做法：用一個視窗框住目前沒有重複字元的子字串，右端每次往右多納入一個字元。新字元如果已經在視窗裡，就把左端移到它上一次出現位置的下一格，視窗又恢復成沒有重複。用雜湊表記住每個字元最後出現的索引，這一步平均只要 O(1)。左右兩端都只會往右移，所以整個字串只要走一次。
+
+滑動視窗的其他用法，可以參考 [雙指標 Two Pointers 與滑動視窗 Sliding Window](/articles/two-pointers-and-sliding-window)。
+
+---
+
+## 程式碼
+
+```typescript
+// TypeScript
+function lengthOfLongestSubstring(s: string): number {
+  const lastSeen = new Map<string, number>(); // 字元 -> 最後出現的索引
+  let start = 0;
+  let longest = 0;
+
+  for (let end = 0; end < s.length; end++) {
+    const last = lastSeen.get(s[end]);
+    if (last !== undefined && last >= start) start = last + 1;
+    lastSeen.set(s[end], end);
+    longest = Math.max(longest, end - start + 1);
+  }
+
+  return longest;
+}
+
+console.log(lengthOfLongestSubstring("abcbdea")); // 5
+```
+
+---
+
+## 逐步推演
+
+以 `s = "abcbdea"` 為例：
+
+| 索引 | 字元 | 上次出現 | 視窗 |
+| :--- | :--- | :--- | :--- |
+| 0 | a | 沒有 | a |
+| 1 | b | 沒有 | ab |
+| 2 | c | 沒有 | abc |
+| 3 | b | 索引 1，在視窗內 | cb |
+| 4 | d | 沒有 | cbd |
+| 5 | e | 沒有 | cbde |
+| 6 | a | 索引 0，在視窗外 | cbdea |
+
+走到索引 3 的 b 時，上一個 b 在索引 1，還在視窗裡，所以視窗改從索引 2 開始。走到索引 6 的 a 時，上一個 a 在索引 0，早就不在視窗裡了，起點不動。最長的視窗是 `cbdea`，長度 5。
+
+---
+
+## 複雜度
+
+| 解法 | 時間 | 空間 |
+| :--- | :--- | :--- |
+| 從每個起點往右延伸 | O(n²) | O(k) |
+| 滑動視窗 | 平均 O(n) | O(k) |
+
+k 是 `s` 裡不同字元的數量，最多等於 n。
+
+---
+
+## 重點
+
+- 要確認上次出現的位置還在視窗裡 (`last >= start`)。少了這個條件，走到最後的 a 時，起點會從索引 2 退回索引 1，視窗變成有兩個 b 的 `bcbdea`，回傳錯誤的 6
+- 左端是直接跳過去，不是一格一格縮。另一種寫法是用 Set 存視窗裡的字元，遇到重複就從左邊一個一個移除，時間一樣是 O(n)，只是每個字元最多會被處理兩次
+- JavaScript 的字串索引以 UTF-16 為單位，大部分的 emoji 都會佔掉不只一個位置。LeetCode 這題的輸入只有英文字母、數字、符號和空白，所以不受影響

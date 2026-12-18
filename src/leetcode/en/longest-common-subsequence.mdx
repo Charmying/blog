@@ -1,0 +1,96 @@
+export const metadata = {
+  number: 1143,
+  title: 'Longest Common Subsequence',
+  difficulty: 'Medium',
+  topics: ['String', 'Dynamic Programming'],
+  date: '2026-12-17',
+  excerpt: 'Find the length of the longest subsequence two strings share. Comparing the last characters of two prefixes breaks the problem into shorter prefixes, and an O(mn) table fills in the answer from the shortest up.',
+};
+
+# 1143. Longest Common Subsequence
+
+## Problem
+
+Given two strings `text1` and `text2`, return the length of their longest common subsequence, or 0 if they have none. A subsequence keeps some of a string's characters, possibly all of them, in their original order, but they don't have to be next to each other.
+
+```text
+Input:  text1 = "react", text2 = "trace"
+Output: 3, because both strings contain "rac" in that order
+```
+
+---
+
+## Approach
+
+Compare the last characters of the two strings:
+
+- If they're the same, that character can end the common subsequence, so the answer is 1 plus the answer for both strings without it
+- If they're different, at least one of them can't be used, so the answer is the larger of two smaller problems: drop the last character of `text1`, or drop the last character of `text2`
+
+Either way, the problem turns into the same question about shorter prefixes, and the same pair of prefixes comes up again and again. Let `dp[i][j]` be the answer for the first i characters of `text1` and the first j characters of `text2`. Fill the table from short prefixes to long ones, and each cell only needs the cells to its left, above it, and diagonally up and to the left.
+
+For the full picture of dynamic programming, see [Dynamic Programming](/articles/dynamic-programming).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function longestCommonSubsequence(text1: string, text2: string): number {
+  const m = text1.length;
+  const n = text2.length;
+  // dp[i][j]: the answer for the first i characters of text1 and the first j of text2
+  const dp = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (text1[i - 1] === text2[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+
+  return dp[m][n];
+}
+
+console.log(longestCommonSubsequence("react", "trace")); // 3
+```
+
+---
+
+## Walkthrough
+
+With `text1 = "react"` and `text2 = "trace"`, the rows follow `text1` and the columns follow `text2`:
+
+| | "" | t | r | a | c | e |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| "" | 0 | 0 | 0 | 0 | 0 | 0 |
+| r | 0 | 0 | 1 | 1 | 1 | 1 |
+| e | 0 | 0 | 1 | 1 | 1 | 2 |
+| a | 0 | 0 | 1 | 2 | 2 | 2 |
+| c | 0 | 0 | 1 | 2 | 3 | 3 |
+| t | 0 | 1 | 1 | 2 | 3 | 3 |
+
+The answer, 3, is in the bottom-right corner. Tracing back from it, the cells that add 1 along the diagonal are the matching r, a, and c, which spell `rac`. The e matches too, but the longest subsequence it can end is `re`, which is shorter.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Recursion without saving results | Exponential | O(m + n) |
+| Dynamic programming | O(mn) | O(mn) |
+
+m and n are the lengths of `text1` and `text2`. The table has (m + 1) × (n + 1) cells, and each one takes O(1).
+
+---
+
+## Key Points
+
+- The table gets an extra row and column for the empty string, where every answer is 0. The loops can then start at 1 with no special case for the edges
+- When the characters match, take the diagonal plus 1 without comparing it to the cells on the left and above. Adding one character to either string raises the answer by at most 1, so the diagonal plus 1 is never smaller than either of them
+- Each row only uses itself and the row above, so keeping two rows is enough. With the shorter string along the columns, the space drops to O(min(m, n))

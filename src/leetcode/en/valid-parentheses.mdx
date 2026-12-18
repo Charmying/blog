@@ -1,0 +1,94 @@
+export const metadata = {
+  number: 20,
+  title: 'Valid Parentheses',
+  difficulty: 'Easy',
+  topics: ['String', 'Stack'],
+  date: '2026-12-17',
+  excerpt: 'Check whether a string of brackets is properly matched. The bracket opened last has to close first, which is exactly the order of a stack, so one O(n) pass is enough.',
+};
+
+# 20. Valid Parentheses
+
+## Problem
+
+A string `s` contains only the six characters `()[]{}`. Decide whether it's valid: every opening bracket is closed by the same kind of bracket, every closing bracket has an opening one to match, and the bracket opened last closes first.
+
+```text
+Input:  s = "{[]()}"
+Output: true
+
+Input:  s = "[(])"
+Output: false, because ] arrives while ( is still open
+```
+
+---
+
+## Approach
+
+The bracket opened last has to close first, and that's exactly last in, first out, the order of a stack. Read the string from left to right. Push every opening bracket. For a closing bracket, pop the opening bracket on top and check that it's the same kind. If it isn't, or the stack is already empty, the string is invalid.
+
+Once the whole string has been read, any opening bracket left on the stack was never closed, so the string is valid only if the stack is empty.
+
+For the basics of stacks, see [Stacks and Queues](/articles/stack-and-queue).
+
+---
+
+## Solution
+
+```typescript
+// TypeScript
+function isValid(s: string): boolean {
+  const pairs = new Map([[")", "("], ["]", "["], ["}", "{"]]); // closing -> opening
+  const stack: string[] = [];
+
+  for (const char of s) {
+    const opening = pairs.get(char);
+    if (opening === undefined) {
+      stack.push(char);
+    } else if (stack.pop() !== opening) {
+      return false;
+    }
+  }
+
+  return stack.length === 0;
+}
+
+console.log(isValid("{[]()}")); // true
+console.log(isValid("[(])")); // false
+```
+
+---
+
+## Walkthrough
+
+With `s = "{[]()}"`:
+
+| Character | Action | Stack |
+| :--- | :--- | :--- |
+| `{` | Push | `{` |
+| `[` | Push | `{[` |
+| `]` | Matches the `[` on top, pop | `{` |
+| `(` | Push | `{(` |
+| `)` | Matches the `(` on top, pop | `{` |
+| `}` | Matches the `{` on top, pop | Empty |
+
+The stack is empty at the end, so the string is valid. With `s = "[(])"`, the `]` finds a `(` on top, so the function returns false right away.
+
+---
+
+## Complexity
+
+| Approach | Time | Space |
+| :--- | :--- | :--- |
+| Remove adjacent pairs repeatedly | O(n²) | O(n) |
+| Stack | O(n) | O(n) |
+
+Removing every `()`, `[]`, and `{}` until the string stops changing also works, but each round scans the whole string again.
+
+---
+
+## Key Points
+
+- A closing bracket can arrive when the stack is empty, as in `")("`. `stack.pop()` then returns `undefined`, which never equals an opening bracket, so the function returns false without a separate check
+- Check that the stack is empty at the end. `"(("` never has a mismatch, but it isn't valid
+- A string with an odd length can never be valid, so you can return false up front. That saves a little time but doesn't change the complexity

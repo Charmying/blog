@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useLayoutEffect } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { THEME_STORAGE_KEY, THEME_DEFAULT } from "@/config/theme";
 
@@ -18,6 +18,16 @@ function restoreTheme() {
   } catch {
     // Ignore
   }
+}
+
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+function getIsDark() {
+  return document.documentElement.dataset.theme !== "light";
 }
 
 function SunIcon() {
@@ -38,21 +48,15 @@ function MoonIcon() {
 
 export function ThemeToggle() {
   const t = useTranslations("Nav");
-  const [isDark, setIsDark] = useState(true);
+  const isDark = useSyncExternalStore(subscribeToTheme, getIsDark, () => true);
 
   useLayoutEffect(restoreTheme, []);
 
-  useEffect(() => {
-    setIsDark(document.documentElement.dataset.theme !== "light");
-  }, []);
-
   function handleToggle() {
-    const current = document.documentElement.dataset.theme;
-    const nextTheme: Theme = current === "light" ? "dark" : "light";
+    const nextTheme: Theme = getIsDark() ? "light" : "dark";
     localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     document.body.classList.add("theme-ready");
     applyTheme(nextTheme);
-    setIsDark(nextTheme === "dark");
   }
 
   return (

@@ -10,6 +10,7 @@ const LANGUAGE_DISPLAY: Record<string, string> = {
   ts: "TypeScript",
   jsx: "JSX",
   tsx: "TSX",
+  vue: "Vue",
   python: "Python",
   java: "Java",
   cpp: "C++",
@@ -31,6 +32,7 @@ const LANGUAGE_DISPLAY: Record<string, string> = {
   bash: "Bash",
   shell: "Shell",
   console: "Console",
+  nginx: "Nginx",
   haproxy: "HAProxy",
   plaintext: "Plain Text",
   text: "Text",
@@ -96,6 +98,7 @@ export function CodeBlock({ children, language = "text" }: CodeBlockProps) {
         { default: javascript },
         { default: json },
         { default: kotlin },
+        { default: nginx },
         { default: php },
         { default: plaintext },
         { default: python },
@@ -118,6 +121,7 @@ export function CodeBlock({ children, language = "text" }: CodeBlockProps) {
         import("highlight.js/lib/languages/javascript"),
         import("highlight.js/lib/languages/json"),
         import("highlight.js/lib/languages/kotlin"),
+        import("highlight.js/lib/languages/nginx"),
         import("highlight.js/lib/languages/php"),
         import("highlight.js/lib/languages/plaintext"),
         import("highlight.js/lib/languages/python"),
@@ -147,6 +151,7 @@ export function CodeBlock({ children, language = "text" }: CodeBlockProps) {
       if (!hljs.getLanguage("json")) hljs.registerLanguage("json", json);
       if (!hljs.getLanguage("jsx")) hljs.registerLanguage("jsx", javascript);
       if (!hljs.getLanguage("kotlin")) hljs.registerLanguage("kotlin", kotlin);
+      if (!hljs.getLanguage("nginx")) hljs.registerLanguage("nginx", nginx);
       if (!hljs.getLanguage("php")) hljs.registerLanguage("php", php);
       if (!hljs.getLanguage("plaintext")) hljs.registerLanguage("plaintext", plaintext);
       if (!hljs.getLanguage("python")) hljs.registerLanguage("python", python);
@@ -160,6 +165,7 @@ export function CodeBlock({ children, language = "text" }: CodeBlockProps) {
       if (!hljs.getLanguage("ts")) hljs.registerLanguage("ts", typescript);
       if (!hljs.getLanguage("tsx")) hljs.registerLanguage("tsx", javascript);
       if (!hljs.getLanguage("typescript")) hljs.registerLanguage("typescript", typescript);
+      if (!hljs.getLanguage("vue")) hljs.registerLanguage("vue", xml);
       if (!hljs.getLanguage("xml")) hljs.registerLanguage("xml", xml);
       if (!hljs.getLanguage("yaml")) hljs.registerLanguage("yaml", yaml);
 

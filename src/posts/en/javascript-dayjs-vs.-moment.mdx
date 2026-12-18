@@ -1,0 +1,254 @@
+export const metadata = {
+  title: 'Day.js vs. Moment.js',
+  date: '2026-12-20',
+  excerpt: 'How Day.js and Moment.js compare: where each library stands today, the API they share, the mutability that sets them apart, Day.js plugins and locales, the traps in migrating from Moment, bundle size, and where date-fns, Luxon, and Temporal fit in.',
+  tags: ['Frontend', 'JavaScript'],
+};
+
+# Day.js vs. Moment.js
+
+For most of the 2010s, Moment.js was how JavaScript developers handled dates. The built-in `Date` object was clumsy: parsing anything but ISO strings behaved differently from browser to browser, and printing a date as 2024-01-15 took manual string work. Moment parsed and formatted almost anything, did date math, printed relative times like "3 hours ago", and spoke dozens of languages. In 2020, its own maintainers declared it a legacy project and asked people to choose something else for new code.
+
+Day.js is the replacement many teams chose. Its API is close enough to Moment's that most code reads the same, it's a fraction of the size, and its dates can't be changed after they're created. The catch is in "most": a handful of differences don't throw errors. They just give you a different date.
+
+This article covers where the two libraries stand today, the API they share, mutability, Day.js plugins and locales, the traps in migrating from Moment, bundle size, and the other options worth knowing about. It builds on [JavaScript By Value vs. By Reference: How JavaScript Copies Data](/articles/javascript-by-value-by-reference), since mutability is really a question about references.
+
+```mermaid
+mindmap
+    root((Day.js vs. Moment.js))
+        The Two Libraries Today
+            Moment.js
+            Day.js
+        Shared API
+        Mutability
+            Shared Dates
+            Discarded Results
+        Plugins and Locales
+        Migration Traps
+        Bundle Size
+        Other Options
+            date-fns
+            Luxon
+            Temporal
+        Common Misconceptions
+```
+
+---
+
+## The Two Libraries Today
+
+Moment.js was first released in 2011. In September 2020, its maintainers published a status update that called it a legacy project in maintenance mode, and it still is. It gets security fixes and the occasional bug fix, and version 2.31.0 came out in September 2026, but it won't get new features, and its API won't be redesigned.
+
+The update gave three reasons to look elsewhere for new projects:
+
+- Moment objects are mutable. Methods like `add` change the date they're called on, a common source of bugs, and making them immutable would break nearly every app that uses Moment
+- Moment doesn't work well with tree shaking, the build step that drops unused code, so it tends to make web apps bigger
+- Browsers have caught up. The `Intl` API formats dates in many languages and knows the world's time zones, so a library no longer has to ship that data itself
+
+The same update recommended four alternatives: Luxon, Day.js, date-fns, and js-Joda. Of the four, Day.js has the API closest to Moment's, which makes it the easiest to switch to.
+
+Day.js itself came out in 2018 and is still actively maintained. It has been on version 1.11 since March 2022, with releases that mostly fix bugs in plugins and locales, and version 1.11.23 came out in August 2026.
+
+---
+
+## The Shared API
+
+If you've used Moment, you can already read Day.js. Parsing, formatting, date math, and comparisons all use the same method names and the same format tokens:
+
+```javascript
+import dayjs from 'dayjs';
+
+const date = dayjs('2024-01-15 13:45');
+
+date.format('YYYY-MM-DD'); // '2024-01-15'
+date.add(1, 'month').format('YYYY-MM-DD'); // '2024-02-15'
+date.startOf('month').format('YYYY-MM-DD HH:mm'); // '2024-01-01 00:00'
+date.isBefore('2024-02-01'); // true
+dayjs('2024-03-01').diff(date, 'day'); // 45
+date.month(); // 0
+```
+
+Swap `dayjs` for `moment`, and every line still runs. But from the `startOf` line on, the answers change, and the next section shows why.
+
+A few details:
+
+- Months count from 0 in both libraries, as they do in `Date`, so `month()` returns 0 for January. Days of the month count from 1
+- Units can be singular or plural: `'day'` and `'days'` mean the same thing
+- Both libraries read a date-only string like `'2024-01-15'` as midnight local time. `new Date('2024-01-15')` reads it as midnight UTC, which is 8 a.m. in Taipei
+- Adding a month to January 31, 2024 gives February 29 in both libraries. When the target month is too short, the day is clamped to its last day
+
+---
+
+## Mutability
+
+Here's the same block with Moment:
+
+```javascript
+import moment from 'moment';
+
+const date = moment('2024-01-15 13:45');
+
+date.format('YYYY-MM-DD'); // '2024-01-15'
+date.add(1, 'month').format('YYYY-MM-DD'); // '2024-02-15'
+date.startOf('month').format('YYYY-MM-DD HH:mm'); // '2024-02-01 00:00'
+date.isBefore('2024-02-01'); // false
+moment('2024-03-01').diff(date, 'day'); // 29
+date.month(); // 1
+```
+
+`add` didn't just return a later date. It moved `date` itself to February 15, and `startOf` then moved it again, to February 1. Every line after that works with the changed date. Methods like `add` and `startOf` modify the Moment object they're called on and return that same object, so they chain just like Day.js's methods, but the original date is gone.
+
+In a small block, that's easy to spot. In a real app, dates get passed around and shared:
+
+```javascript
+function dueDate(order) {
+  return order.createdAt.add(30, 'days');
+}
+
+const order = { createdAt: moment('2024-03-01') };
+dueDate(order);
+order.createdAt.format('YYYY-MM-DD'); // '2024-03-31'
+```
+
+`dueDate` looks like it only reads the order, but `order.createdAt` and the date inside the function are the same object, so working out the due date also rewrote when the order was created. The Moment fix is to copy the date before changing it, with `order.createdAt.clone().add(30, 'days')`. Forget one `clone`, anywhere, and the bug is back.
+
+Day.js doesn't need the copy:
+
+```javascript
+function dueDate(order) {
+  return order.createdAt.add(30, 'day');
+}
+
+const order = { createdAt: dayjs('2024-03-01') };
+dueDate(order).format('YYYY-MM-DD'); // '2024-03-31'
+order.createdAt.format('YYYY-MM-DD'); // '2024-03-01'
+```
+
+Day.js methods like `add` and `startOf` return a new date and leave the original alone, so a date can be shared safely. The flip side catches people coming from Moment: a call whose result isn't stored does nothing. `date.add(1, 'day');` on a line of its own leaves `date` unchanged, and no error says so.
+
+---
+
+## Plugins and Locales
+
+Day.js keeps its core small and moves everything else into plugins: custom parse formats, relative times, time zones, durations, and more. Each plugin is imported and registered once with `dayjs.extend`, and from then on, every Day.js date has the new methods:
+
+```javascript
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+
+dayjs.extend(customParseFormat);
+dayjs.extend(relativeTime);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+dayjs('15/01/2024', 'DD/MM/YYYY').format('YYYY-MM-DD'); // '2024-01-15'
+dayjs('2024-01-01').from('2024-01-15'); // '14 days ago'
+dayjs.tz('2024-01-15 09:00', 'America/New_York').utc().format();
+// '2024-01-15T14:00:00Z'
+```
+
+The last call reads 9:00 as New York time and converts it to UTC. Here's where each of these features lives in the two libraries:
+
+| Feature | Moment.js | Day.js |
+| :--- | :--- | :--- |
+| Parsing custom formats | Built in | `customParseFormat` |
+| Relative times | Built in | `relativeTime` |
+| UTC | Built in | `utc` |
+| Time zones | The moment-timezone package | `utc` and `timezone` |
+| Durations | Built in | `duration` |
+| Format tokens such as `Do` and `Q` | Built in | `advancedFormat` |
+| Week numbers | Built in | `weekOfYear` |
+
+Languages work the same way. Day.js includes English only, and every other locale is a separate import, so a bundle contains only the locales it uses:
+
+```javascript
+import 'dayjs/locale/zh-tw';
+
+dayjs('2024-01-15').locale('zh-tw').format('YYYY年M月D日 dddd');
+// '2024年1月15日 星期一'
+
+dayjs.locale('zh-tw'); // make zh-tw the default from now on
+```
+
+A few details:
+
+- `dayjs.extend` changes Day.js for the whole app, so each plugin only needs to be registered once. Doing it in one module that runs at startup keeps code from calling a plugin method before the plugin is loaded
+- The `timezone` plugin needs the `utc` plugin. Register `timezone` alone, and `dayjs.tz` throws an error
+- Day.js gets time zones from the `Intl` API built into browsers and Node.js. Moment needs moment-timezone, which ships its own time zone data
+- Calling `locale()` on a date returns a copy in that language. `dayjs.locale()` changes the default for every date created afterward
+
+---
+
+## Migration Traps
+
+Day.js calls its API largely compatible with Moment's, and the gaps are easy to miss, because most of them don't throw errors. They return a different date or a different string:
+
+| Code | Moment.js | Day.js Without Plugins |
+| :--- | :--- | :--- |
+| `date.add(1, 'day');` | `date` moves forward a day | `date` stays the same |
+| Parsing `'15/01/2024'` with `'DD/MM/YYYY'` | January 15, 2024 | An invalid date |
+| Formatting with `'MMMM Do, YYYY'` | `'January 15th, 2024'` | `'January 15o, 2024'` |
+| Parsing `'2024-02-30'` | An invalid date | March 1, 2024 |
+| Calling `week()` | The week number | A TypeError |
+
+Each row has a reason. Without `customParseFormat`, Day.js ignores the format string and hands `'15/01/2024'` to `Date`, which can't read it. Without `advancedFormat`, Day.js formats `D` as the day of the month and prints the `o` as is. And when the day is out of range, Day.js rolls over into the next month instead of marking the date invalid. To reject dates that don't exist, parse in strict mode by passing `true`, which also needs `customParseFormat`:
+
+```javascript
+dayjs('2024-02-30', 'YYYY-MM-DD', true).isValid(); // false
+dayjs('2024-02-29', 'YYYY-MM-DD', true).isValid(); // true
+```
+
+Both libraries can run in the same app, so a migration can go one file at a time. `dayjs(m.toDate())` turns a Moment object `m` into a Day.js date. Before removing Moment for good, run both libraries on the same inputs in a test and compare the results, especially for parsing user input and for any line that calls a date method without using its result.
+
+---
+
+## Bundle Size
+
+Size is where Day.js wins most clearly. Here's how big the published files are:
+
+| Bundle | Minified | Minified and Gzipped |
+| :--- | :--- | :--- |
+| Moment.js 2.31.0 | 59.5 KB | 19.1 KB |
+| Moment.js with all locales | 381.9 KB | 77.9 KB |
+| Day.js 1.11.23 | 7.0 KB | 3.0 KB |
+| Day.js with the four plugins above | 16.5 KB | 6.4 KB |
+
+Moment doesn't work well with tree shaking, so importing it brings in the whole library even if all you call is `format`. Its documentation also warns that webpack bundles every Moment locale by default, and recommends a webpack plugin to strip out the ones you don't use.
+
+On a server, a few kilobytes rarely matter. In a web app, every kilobyte is downloaded and parsed before the page can use it, and that's where Day.js pays off.
+
+---
+
+## Other Options
+
+Day.js isn't the only way off Moment:
+
+- date-fns is a set of plain functions that work on native `Date` objects, such as `format(date, 'yyyy-MM-dd')`. Bundlers keep only the functions you import. Its format tokens follow the Unicode standard rather than Moment's, so the calendar year is `yyyy`, and `YYYY` means something else
+- Luxon is written by Isaac Cambron, a long-time Moment contributor, and Moment's maintainers describe it as the evolution of Moment. Its dates are immutable, and it gets time zones and languages from `Intl`, with no plugins
+- Temporal is a date and time API built into JavaScript itself. It reached the final stage of standardization in March 2026, and Chrome, Edge, Firefox, and Node.js already ship it. Safari adds it in version 27.3, so web apps still need a polyfill for older browsers
+
+For existing code, removing Moment isn't urgent. It still works, and it still gets security fixes. Replace it when bundle size starts to matter, or when you're already rewriting the code that uses it. For new code that wants Moment's style, Day.js is the closest match. And for code meant to last, Temporal is where JavaScript itself is heading.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Moment.js is deprecated and will stop working. | It's in maintenance mode. There are no new features, but security fixes still ship, and existing code keeps working. |
+| Day.js is a drop-in replacement for Moment.js. | Its API is largely compatible, not fully. Mutation, custom parsing, some format tokens, and out-of-range dates all behave differently. |
+| Day.js can do far less than Moment.js. | Most of what its core leaves out comes back through plugins, including time zones, durations, custom parsing, and relative times. |
+| Calling `add` on a Day.js date changes it. | It returns a new date and leaves the original unchanged. A call whose result isn't stored has no effect. |
+| `dayjs('2024-01-15')` is the same moment as `new Date('2024-01-15')`. | Day.js reads a date-only string as local midnight. `Date` reads it as UTC midnight. |
+| `month()` returns 1 for January. | It returns 0 in both libraries, as in `Date`. Days of the month still start at 1. |
+
+---
+
+## Conclusion
+
+Day.js and Moment.js share most of an API, but not a design. Moment's dates are mutable, most of its features are built in, and it's done growing: it still gets security fixes, but nothing new. Day.js dates are immutable, its core is about 3 KB, and everything else comes from plugins you register once.
+
+Moving from Moment to Day.js is mostly a matter of changing imports, except in a few places: calls whose results are thrown away, custom parse formats, some format tokens, and dates that don't exist. Test those, and the move is safe. For code meant to outlast both libraries, keep an eye on Temporal, which Chrome, Firefox, and Node.js already ship.

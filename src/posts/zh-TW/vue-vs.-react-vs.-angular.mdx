@@ -1,0 +1,303 @@
+export const metadata = {
+  title: 'Vue、React 與 Angular：差異與選擇',
+  date: '2026-12-24',
+  excerpt: 'Vue、React 與 Angular 差在哪裡：三者的定位、同一個元件的三種寫法、畫面更新的方式、官方提供的功能、實際測量的打包大小、使用率與版本支援，以及專案該怎麼選、新手該從哪一個開始學。',
+  tags: ['前端', 'Vue', 'Angular'],
+};
+
+# Vue、React 與 Angular：差異與選擇
+
+準備開始一個前端專案，或是剛學完 JavaScript 想繼續往下走，很快就會遇到同一個問題：Vue、React 和 Angular 該選哪一個？三者都用元件組成畫面，資料改變時畫面都會自動更新，也都有大型產品在使用，光看功能清單很難分出高下。
+
+真正影響日常開發的差異有兩個。第一個是範圍：React 只負責畫面，其他功能由你自己挑選；Angular 把路由、表單和 HTTP 請求都準備好了；Vue 介於兩者之間。第二個是更新畫面的方式：Vue 和 Angular 會追蹤畫面用到了哪些資料，React 則是重新執行元件。
+
+本文涵蓋三者的定位、同一個元件的三種寫法、畫面如何更新、官方提供的功能、打包大小、使用率與版本，以及專案該怎麼選、新手該從哪一個開始。內容以 2026 年 12 月的 Vue 3.5、React 19.3 和 Angular 22 為準。
+
+```mermaid
+mindmap
+    root((Vue、React 與 Angular))
+        三者的定位
+        同一個元件的三種寫法
+            Vue
+            React
+            Angular
+        畫面如何更新
+            讀取新的值
+            子元件
+        官方提供的功能
+        打包大小
+        使用率與版本
+        如何選擇
+            依專案選擇
+            新手從哪一個開始
+        常見誤解
+```
+
+---
+
+## 三者的定位
+
+| 比較 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 官方定位 | 漸進式框架 | 建立使用者介面的函式庫 | Web 框架 |
+| 首次發布 | 2014 年 | 2013 年 | 2016 年 |
+| 維護者 | 作者尤雨溪與核心團隊 | React 基金會與貢獻者 | Google |
+| 元件的寫法 | 單檔元件 (`.vue`) | 回傳 JSX 的函式 | 類別加上樣板 |
+| 程式語言 | JavaScript 或 TypeScript | JavaScript 或 TypeScript | TypeScript |
+
+幾個細節：
+
+- Vue 的「漸進式」是指可以只採用需要的部分。它可以用一個 `<script>` 標籤加進現有的網頁，也可以搭配路由和建置工具，做出完整的應用程式
+- React 最初由 Facebook 開發，2026 年 2 月起改由 Linux 基金會旗下的 React 基金會管理
+- 2016 年的 Angular 是重新設計的框架，和更早的 AngularJS 並不相容
+
+---
+
+## 同一個元件的三種寫法
+
+以下是同一個商品搜尋元件：輸入關鍵字，列出名稱符合的商品，找不到就顯示提示。三個版本的行為相同。
+
+### Vue
+
+```vue
+<template>
+  <input v-model="keyword" placeholder="搜尋商品" />
+  <ul v-if="results.length > 0">
+    <li v-for="product in results" :key="product.id">{{ product.name }}</li>
+  </ul>
+  <p v-else>找不到商品</p>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const props = defineProps(['products']);
+
+const keyword = ref('');
+const results = computed(() =>
+  props.products.filter((product) => product.name.includes(keyword.value)),
+);
+</script>
+```
+
+### React
+
+```jsx
+import { useState } from 'react';
+
+export function ProductSearch({ products }) {
+  const [keyword, setKeyword] = useState('');
+  const results = products.filter((product) => product.name.includes(keyword));
+
+  return (
+    <>
+      <input
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="搜尋商品"
+      />
+      {results.length > 0 ? (
+        <ul>
+          {results.map((product) => (
+            <li key={product.id}>{product.name}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>找不到商品</p>
+      )}
+    </>
+  );
+}
+```
+
+### Angular
+
+```typescript
+import { Component, computed, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+interface Product {
+  id: number;
+  name: string;
+}
+
+@Component({
+  selector: 'app-product-search',
+  imports: [FormsModule],
+  template: `
+    <input [(ngModel)]="keyword" placeholder="搜尋商品" />
+    @if (results().length > 0) {
+      <ul>
+        @for (product of results(); track product.id) {
+          <li>{{ product.name }}</li>
+        }
+      </ul>
+    } @else {
+      <p>找不到商品</p>
+    }
+  `,
+})
+export class ProductSearch {
+  products = input.required<Product[]>();
+  keyword = signal('');
+  results = computed(() =>
+    this.products().filter((product) => product.name.includes(this.keyword())),
+  );
+}
+```
+
+做的事一樣，名稱和寫法不同：
+
+| 工作 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 保存狀態 | `ref` | `useState` | `signal` |
+| 從狀態算出新的值 | `computed` | 渲染時直接計算 | `computed` |
+| 接收外部資料 | `defineProps` | 函式參數 | `input` |
+| 綁定輸入框 | `v-model` | `value` 加上 `onChange` | `[(ngModel)]` |
+| 條件與迴圈 | `v-if`、`v-for` | JavaScript 的 `? :` 和 `map` | `@if`、`@for` |
+
+最明顯的差別在畫面的寫法。Vue 和 Angular 使用樣板，也就是 HTML 加上一套專用語法，比較接近原本的網頁，但要多學一套規則。React 使用 JSX，把畫面寫在 JavaScript 裡，條件和迴圈都是一般的 JavaScript，需要記的語法較少，但 JavaScript 要更熟練。
+
+---
+
+## 畫面如何更新
+
+### 讀取新的值
+
+假設 `count` 一開始是 0，更新之後馬上讀取，三者的結果並不相同：
+
+```javascript
+// Vue
+count.value++;
+console.log(count.value); // 1
+
+// Angular
+count.update((value) => value + 1);
+console.log(count()); // 1
+
+// React
+setCount(count + 1);
+console.log(count); // 0
+```
+
+Vue 的 `ref` 和 Angular 的 `signal` 都是裝著值的容器。讀取時，框架會記下誰用到了這個值；改變時，再通知用到它的地方更新。
+
+React 的 state 則是某一次渲染的快照。`setCount` 不會改變手上的 `count`，它會請 React 用新的值重新執行元件函式，所以要到下一次渲染才會讀到 1。
+
+### 子元件
+
+同樣的差異也會影響子元件。假設父元件有一個計數器，子元件沒有用到計數，按下按鈕之後：
+
+| 框架 | 子元件會重新渲染嗎 |
+| :--- | :--- |
+| Vue | 不會 |
+| React | 預設會，可以用 `memo` 或 React Compiler 避免 |
+| Angular | 不會 |
+
+React 重新渲染子元件，不代表瀏覽器會重畫它。React 會比較前後兩次的結果，只更新有改變的 DOM，多數情況下已經夠快。真的需要最佳化時，可以用 `memo`、`useMemo` 手動略過不必要的工作，或啟用 2025 年 10 月推出正式版的 React Compiler，讓它在建置時自動處理。
+
+幾個細節：
+
+- 依賴的管理方式也不同。Vue 和 Angular 的 `computed` 會自動追蹤依賴；React 的 `useEffect` 和 `useMemo` 要自己列出依賴，漏掉就可能讀到舊的值，所以通常會搭配官方的 ESLint 規則檢查
+- 較舊的 Angular 教學會提到 Zone.js，它會在事件或非同步工作之後觸發檢查。Angular 21 起預設不再使用它，Angular 22 起元件也預設採用 `OnPush`，只檢查可能有改變的元件
+
+---
+
+## 官方提供的功能
+
+| 功能 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 路由 | 官方的 Vue Router | 自行選擇，例如 React Router | 內建 |
+| 共用狀態 | 官方的 Pinia | 內建 Context，或選擇 Zustand、Redux Toolkit | Service 搭配 signal |
+| 表單 | 內建 `v-model`，驗證自行選擇 | 自行選擇，例如 React Hook Form | 內建，包含驗證 |
+| HTTP 請求 | `fetch` 或自行選擇 | `fetch` 或自行選擇 | 內建 `HttpClient` |
+| 伺服器渲染 | 常用 Nuxt | 常用 Next.js | 官方的 `@angular/ssr` |
+| 建立專案 | `create-vue` | Next.js 等框架，或 Vite | Angular CLI |
+
+三者最實際的差別，就在這張表裡。
+
+Angular 的專案長得都很像，路由、表單和 [依賴注入](/articles/angular-dependency-injection) 都是 Angular 內建的，換到另一個 Angular 專案很快就能上手。代價是一開始要學的東西比較多。
+
+React 的自由度最高，但每個專案的組合都不一樣，選擇和維護這些套件也是工作的一部分。React 官方建議新的專案直接使用 Next.js 這類框架，讓框架先做好大部分的決定。
+
+Vue 則介於兩者之間。路由和狀態管理有官方維護的套件，彼此搭配良好，但用不用由你決定。
+
+---
+
+## 打包大小
+
+把前面的商品搜尋元件各自建置成正式版，經過 gzip 壓縮後的 JavaScript 大小如下：
+
+| 框架 | 大小 |
+| :--- | :--- |
+| Vue 3.5 | 26 KB |
+| Angular 22 | 53 KB |
+| React 19.3 | 68 KB |
+
+這是框架本身的起跑點，不是專案最後的大小。隨著功能增加，自己的程式碼、第三方套件和圖片很快就會超過這個差距。除非你做的是載入速度非常重要的小型網頁，否則不需要用這張表來選框架。
+
+---
+
+## 使用率與版本
+
+| 比較 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 使用率 | 17.2% | 41.5% | 16.0% |
+| 主版本時程 | 沒有固定時程 | 沒有固定時程 | 每年一次 |
+| 舊版的支援 | Vue 2 已在 2023 年底停止支援 | 發現安全漏洞時，修補所有受影響的主版本 | 每個主版本約 24 個月 |
+
+使用率來自 2026 年的 Stack Overflow 開發者調查，共有 10,281 人回答網頁框架這一題，可以複選。React 的使用者最多，教學、套件和問題的解答也就比較容易找到。
+
+Angular 在 22 版之前是每半年一個主版本，從 22 版開始改為每年一次。它的時程最容易預測，`ng update` 也能自動處理許多例行的程式碼調整，適合需要事先規劃升級的團隊。
+
+---
+
+## 如何選擇
+
+### 依專案選擇
+
+三者都能做出一般的網頁應用程式，所以先看團隊和專案的條件，再看框架的特性：
+
+| 情況 | 建議 | 原因 |
+| :--- | :--- | :--- |
+| 團隊已經熟悉其中一個 | 繼續用那一個 | 熟悉帶來的效率，通常大過換框架的好處 |
+| 在現有的網頁上加一些互動 | Vue | 一個 `<script>` 標籤就能開始，不需要建置工具 |
+| 想要官方搭配好的組合，又保留一些彈性 | Vue | 路由和狀態管理都有官方套件，用不用都可以 |
+| 需要很多現成的元件和第三方整合 | React | 使用者最多，選擇也最多 |
+| 還要開發 iOS 和 Android App | React | React Native 使用同樣的元件觀念 |
+| 很多人一起維護的大型系統 | Angular | 做法一致，升級時程也明確 |
+
+### 新手從哪一個開始
+
+先確認 JavaScript 的基礎夠不夠穩，至少要熟悉陣列的 `map` 和 `filter`、解構、模組，以及 `async/await`。這些還不熟的時候，學哪一個框架都會卡住，也分不清楚遇到的是框架的問題還是語言的問題。
+
+接著照這個順序決定：
+
+1. 已經有想去的公司或想應徵的職缺，就學它們使用的框架。各地的需求不同，先到求職網站搜尋，比看全球的排名更準確
+2. 想找前端工作，但還沒有特定目標，推薦 React。它的使用者最多，遇到問題最容易找到答案。學習時先用 Vite 建立專案，熟悉元件、state 和 hooks 之後，再學 Next.js
+3. 想早點做出作品，推薦 Vue。樣板接近 HTML，需要的路由和狀態管理也都有官方方案，可以把注意力放在功能上
+
+Angular 比較適合在工作需要時再學，因為除了框架本身，還要同時學會 TypeScript 和依賴注入，一開始的負擔比較重。如果你已經熟悉 Java 或 C# 這類有型別和類別的語言，這個門檻會低很多。
+
+不用太擔心選錯。從前面的例子可以看到，三者都有元件、狀態、從狀態算出來的值，以及從外部傳入的資料。學會其中一個之後，再學另一個，要重新認識的主要是語法和工具。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| Angular 就是新版的 AngularJS，舊的程式碼可以直接沿用。 | Angular 是重新設計的框架，兩者並不相容。AngularJS 也已經在 2022 年 1 月停止支援。 |
+| React 是一個完整的框架。 | React 只負責畫面。路由和資料載入要自己挑選，或使用 Next.js 這類框架。 |
+| React 每次更新都會重畫整個頁面。 | 它會重新執行受影響的元件函式，但只更新有改變的 DOM。 |
+| Angular 的打包大小一定最大。 | 以本文的元件來說，Angular 比 React 小。專案變大之後，影響更大的是自己的程式碼和第三方套件。 |
+| Vue 只適合小專案。 | 官方列出的使用者包含 GitLab 和維基媒體基金會，路由、狀態管理和 TypeScript 也都有完整的支援。 |
+| 選錯框架，之前學的就白費了。 | 元件、狀態和資料流的觀念都能沿用，要重新學的主要是語法和工具。 |
+
+---
+
+## 總結
+
+Vue、React 和 Angular 解決的是同一個問題，差別在框架替你做了多少決定。Angular 決定得最多，專案因此最一致。React 決定得最少，彈性最大，選擇的工作也留給你。Vue 提供一套官方搭配好的組合，要不要採用由你決定。
+
+專案優先選團隊熟悉的那一個。個人學習則先看想去的公司用什麼，沒有特定目標就從 React 開始，想早點做出作品就選 Vue。與其花很多時間比較，不如先選一個，做完一個作品，就會更清楚自己適合什麼。

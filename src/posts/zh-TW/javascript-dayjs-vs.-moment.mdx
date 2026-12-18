@@ -1,0 +1,254 @@
+export const metadata = {
+  title: 'Day.js 與 Moment.js',
+  date: '2026-12-20',
+  excerpt: 'Day.js 和 Moment.js 的比較：兩個函式庫的現況、它們共用的 API、讓它們分道揚鑣的可變性、Day.js 的外掛與語系、從 Moment 遷移時的陷阱、打包大小，以及 date-fns、Luxon 與 Temporal 各自的定位。',
+  tags: ['前端', 'JavaScript'],
+};
+
+# Day.js 與 Moment.js
+
+在 2010 年代的大部分時間裡，JavaScript 開發者都用 Moment.js 處理日期。內建的 `Date` 物件很難用：除了 ISO 字串之外，解析其他格式的結果會因瀏覽器而異，想把日期印成 2024-01-15，還得自己拼接字串。Moment 幾乎什麼格式都能解析和輸出，能做日期運算，能印出「3 小時前」這種相對時間，還支援數十種語言。2020 年，它的維護者自己宣布它是舊有專案 (legacy project)，並請大家在新的程式碼中改用其他函式庫。
+
+Day.js 是許多團隊選擇的替代方案。它的 API 和 Moment 非常接近，大部分的程式碼看起來都一樣，體積卻只有它的一小部分，而且它的日期建立之後就無法修改。問題出在「大部分」：少數幾個差異不會丟出錯誤，只會給你一個不同的日期。
+
+本文涵蓋兩個函式庫的現況、它們共用的 API、可變性、Day.js 的外掛與語系、從 Moment 遷移時的陷阱、打包大小，以及其他值得認識的選擇。內容建立在 [JavaScript By Value vs. By Reference：值與參考的差異](/articles/javascript-by-value-by-reference) 之上，因為可變性其實是一個關於參考的問題。
+
+```mermaid
+mindmap
+    root((Day.js 與 Moment.js))
+        兩個函式庫的現況
+            Moment.js
+            Day.js
+        共用的 API
+        可變性
+            共用的日期
+            被丟掉的回傳值
+        外掛與語系
+        遷移陷阱
+        打包大小
+        其他選擇
+            date-fns
+            Luxon
+            Temporal
+        常見誤解
+```
+
+---
+
+## 兩個函式庫的現況
+
+Moment.js 最早在 2011 年發布。2020 年 9 月，它的維護者發布了一份專案現況說明，稱它為處於維護模式的舊有專案，至今依然如此。它仍會收到安全性修正和偶爾的 bug 修正，2.31.0 版也在 2026 年 9 月發布，但它不會再有新功能，API 也不會重新設計。
+
+這份說明列出了新專案應該考慮其他選擇的三個理由：
+
+- Moment 的物件是可變的 (mutable)。像 `add` 這樣的方法會修改呼叫它的那個日期，這是很常見的 bug 來源，而把它們改成不可變的，幾乎會讓每個使用 Moment 的應用程式壞掉
+- Moment 無法很好地配合 tree shaking，也就是在建置時移除沒用到的程式碼的步驟，因此它往往會讓網頁應用程式變大
+- 瀏覽器已經跟上了。`Intl` API 能用多種語言格式化日期，也認得世界各地的時區，函式庫不必再自己附帶這些資料
+
+同一份說明推薦了四個替代方案：Luxon、Day.js、date-fns 與 js-Joda。其中 Day.js 的 API 最接近 Moment，因此最容易換過去。
+
+Day.js 本身在 2018 年發布，至今仍在積極維護。它從 2022 年 3 月起都是 1.11 版，後續版本大多是修正外掛與語系的 bug，1.11.23 版則在 2026 年 8 月發布。
+
+---
+
+## 共用的 API
+
+如果你用過 Moment，你已經看得懂 Day.js。解析、格式化、日期運算與比較，都使用相同的方法名稱與相同的格式符號 (format token)：
+
+```javascript
+import dayjs from 'dayjs';
+
+const date = dayjs('2024-01-15 13:45');
+
+date.format('YYYY-MM-DD'); // '2024-01-15'
+date.add(1, 'month').format('YYYY-MM-DD'); // '2024-02-15'
+date.startOf('month').format('YYYY-MM-DD HH:mm'); // '2024-01-01 00:00'
+date.isBefore('2024-02-01'); // true
+dayjs('2024-03-01').diff(date, 'day'); // 45
+date.month(); // 0
+```
+
+把 `dayjs` 換成 `moment`，每一行都還是能執行。但從 `startOf` 那一行開始，答案就不一樣了，下一節會說明原因。
+
+幾個細節：
+
+- 兩個函式庫的月份都從 0 開始，和 `Date` 一樣，所以一月的 `month()` 會回傳 0。每個月的日期則從 1 開始
+- 單位可以是單數或複數：`'day'` 和 `'days'` 意思相同
+- 兩個函式庫都會把 `'2024-01-15'` 這種只有日期的字串讀成本地時間的午夜。`new Date('2024-01-15')` 則把它讀成 UTC 的午夜，也就是台北時間早上 8 點
+- 2024 年 1 月 31 日加一個月，在兩個函式庫中都會得到 2 月 29 日。目標月份的天數不夠時，日期會被調整成該月的最後一天
+
+---
+
+## 可變性
+
+下面是同一段程式碼的 Moment 版本：
+
+```javascript
+import moment from 'moment';
+
+const date = moment('2024-01-15 13:45');
+
+date.format('YYYY-MM-DD'); // '2024-01-15'
+date.add(1, 'month').format('YYYY-MM-DD'); // '2024-02-15'
+date.startOf('month').format('YYYY-MM-DD HH:mm'); // '2024-02-01 00:00'
+date.isBefore('2024-02-01'); // false
+moment('2024-03-01').diff(date, 'day'); // 29
+date.month(); // 1
+```
+
+`add` 不只是回傳一個較晚的日期。它把 `date` 本身移到了 2 月 15 日，接著 `startOf` 又把它移到 2 月 1 日。之後的每一行處理的都是被改過的日期。像 `add` 和 `startOf` 這樣的方法，會修改呼叫它的 Moment 物件並回傳同一個物件，所以它們可以像 Day.js 的方法一樣串接，但原本的日期已經不見了。
+
+在一小段程式碼中，這很容易發現。但在真實的應用程式裡，日期會被到處傳遞與共用：
+
+```javascript
+function dueDate(order) {
+  return order.createdAt.add(30, 'days');
+}
+
+const order = { createdAt: moment('2024-03-01') };
+dueDate(order);
+order.createdAt.format('YYYY-MM-DD'); // '2024-03-31'
+```
+
+`dueDate` 看起來只是讀取訂單，但 `order.createdAt` 和函式裡的日期是同一個物件，所以計算到期日的同時，也改寫了訂單的建立時間。Moment 的解法是在修改之前先複製日期，寫成 `order.createdAt.clone().add(30, 'days')`。只要任何一個地方忘了 `clone`，bug 就會回來。
+
+Day.js 不需要複製：
+
+```javascript
+function dueDate(order) {
+  return order.createdAt.add(30, 'day');
+}
+
+const order = { createdAt: dayjs('2024-03-01') };
+dueDate(order).format('YYYY-MM-DD'); // '2024-03-31'
+order.createdAt.format('YYYY-MM-DD'); // '2024-03-01'
+```
+
+Day.js 的 `add`、`startOf` 這類方法會回傳一個新的日期，原本的日期保持不變，所以日期可以安全地共用。反過來說，從 Moment 轉過來的人常在這裡踩雷：沒有保存回傳值的呼叫，什麼事也不會做。單獨一行的 `date.add(1, 'day');` 不會改變 `date`，也不會有任何錯誤提醒你。
+
+---
+
+## 外掛與語系
+
+Day.js 讓核心保持精簡，其他功能都放在外掛 (plugin) 裡：自訂解析格式、相對時間、時區、時間長度 (duration) 等等。每個外掛只要匯入，再用 `dayjs.extend` 註冊一次，之後每個 Day.js 日期都會有新的方法：
+
+```javascript
+import dayjs from 'dayjs';
+import customParseFormat from 'dayjs/plugin/customParseFormat';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+
+dayjs.extend(customParseFormat);
+dayjs.extend(relativeTime);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+dayjs('15/01/2024', 'DD/MM/YYYY').format('YYYY-MM-DD'); // '2024-01-15'
+dayjs('2024-01-01').from('2024-01-15'); // '14 days ago'
+dayjs.tz('2024-01-15 09:00', 'America/New_York').utc().format();
+// '2024-01-15T14:00:00Z'
+```
+
+最後一個呼叫把 9:00 當成紐約時間讀入，再轉換成 UTC。下表列出這些功能在兩個函式庫中的位置：
+
+| 功能 | Moment.js | Day.js |
+| :--- | :--- | :--- |
+| 解析自訂格式 | 內建 | `customParseFormat` |
+| 相對時間 | 內建 | `relativeTime` |
+| UTC | 內建 | `utc` |
+| 時區 | moment-timezone 套件 | `utc` 與 `timezone` |
+| 時間長度 | 內建 | `duration` |
+| `Do`、`Q` 等格式符號 | 內建 | `advancedFormat` |
+| 週數 | 內建 | `weekOfYear` |
+
+語言也是同樣的做法。Day.js 只內建英文，其他語系都要另外匯入，所以打包結果只會包含用到的語系：
+
+```javascript
+import 'dayjs/locale/zh-tw';
+
+dayjs('2024-01-15').locale('zh-tw').format('YYYY年M月D日 dddd');
+// '2024年1月15日 星期一'
+
+dayjs.locale('zh-tw'); // 從現在起，預設使用 zh-tw
+```
+
+幾個細節：
+
+- `dayjs.extend` 會改變整個應用程式中的 Day.js，所以每個外掛只需要註冊一次。在一個啟動時就會執行的模組中統一註冊，可以避免程式在外掛載入之前就呼叫外掛的方法
+- `timezone` 外掛需要 `utc` 外掛。只註冊 `timezone`，呼叫 `dayjs.tz` 就會丟出錯誤
+- Day.js 透過瀏覽器與 Node.js 內建的 `Intl` API 取得時區資訊。Moment 則需要 moment-timezone，它自己附帶時區資料
+- 對某個日期呼叫 `locale()`，會回傳一個使用該語言的複本。`dayjs.locale()` 則會改變之後建立的每個日期的預設語言
+
+---
+
+## 遷移陷阱
+
+Day.js 稱自己的 API 與 Moment 大致相容，而不相容的地方很容易被忽略，因為大部分都不會丟出錯誤，只會回傳不同的日期或不同的字串：
+
+| 程式碼 | Moment.js | 沒有外掛的 Day.js |
+| :--- | :--- | :--- |
+| `date.add(1, 'day');` | `date` 往後移一天 | `date` 不變 |
+| 用 `'DD/MM/YYYY'` 解析 `'15/01/2024'` | 2024 年 1 月 15 日 | 無效的日期 |
+| 用 `'MMMM Do, YYYY'` 格式化 | `'January 15th, 2024'` | `'January 15o, 2024'` |
+| 解析 `'2024-02-30'` | 無效的日期 | 2024 年 3 月 1 日 |
+| 呼叫 `week()` | 週數 | TypeError |
+
+每一列都有原因。沒有 `customParseFormat` 時，Day.js 會忽略格式字串，直接把 `'15/01/2024'` 交給 `Date`，而 `Date` 讀不懂它。沒有 `advancedFormat` 時，Day.js 會把 `D` 輸出成當月的第幾天，`o` 則原樣印出。而日期超出範圍時，Day.js 會進位到下個月，而不是把日期標記為無效。要拒絕不存在的日期，就傳入 `true`，用嚴格模式解析，這同樣需要 `customParseFormat`：
+
+```javascript
+dayjs('2024-02-30', 'YYYY-MM-DD', true).isValid(); // false
+dayjs('2024-02-29', 'YYYY-MM-DD', true).isValid(); // true
+```
+
+兩個函式庫可以在同一個應用程式中並存，所以遷移可以一次處理一個檔案。`dayjs(m.toDate())` 能把 Moment 物件 `m` 轉成 Day.js 日期。在徹底移除 Moment 之前，先在測試中用相同的輸入執行兩個函式庫並比較結果，特別是解析使用者輸入的地方，以及任何呼叫日期方法卻沒有使用回傳值的程式碼。
+
+---
+
+## 打包大小
+
+大小是 Day.js 勝出最明顯的地方。下表是發布檔案的大小：
+
+| 檔案 | 最小化 | 最小化並 gzip |
+| :--- | :--- | :--- |
+| Moment.js 2.31.0 | 59.5 KB | 19.1 KB |
+| 包含所有語系的 Moment.js | 381.9 KB | 77.9 KB |
+| Day.js 1.11.23 | 7.0 KB | 3.0 KB |
+| 加上前面四個外掛的 Day.js | 16.5 KB | 6.4 KB |
+
+Moment 無法很好地配合 tree shaking，所以就算你只呼叫 `format`，匯入它也會帶進整個函式庫。它的文件也提醒，webpack 預設會打包 Moment 的所有語系，並建議用一個 webpack 外掛移除沒用到的語系。
+
+在伺服器上，幾 KB 很少有影響。但在網頁應用程式中，每一 KB 都必須先下載並解析，頁面才能使用，這正是 Day.js 發揮價值的地方。
+
+---
+
+## 其他選擇
+
+Day.js 不是離開 Moment 的唯一選擇：
+
+- date-fns 是一組操作原生 `Date` 物件的普通函式，例如 `format(date, 'yyyy-MM-dd')`。打包工具只會保留你匯入的函式。它的格式符號遵循 Unicode 標準，而不是 Moment 的寫法，所以一般的年份要寫成 `yyyy`，`YYYY` 則代表別的意思
+- Luxon 由長期參與 Moment 開發的 Isaac Cambron 撰寫，Moment 的維護者稱它是 Moment 的演進版本。它的日期是不可變的，並且透過 `Intl` 取得時區與語言資訊，不需要外掛
+- Temporal 是 JavaScript 語言本身內建的日期時間 API。它在 2026 年 3 月進入標準化的最後階段，Chrome、Edge、Firefox 與 Node.js 都已經支援。Safari 則從 27.3 版開始支援，所以網頁應用程式仍需要 polyfill，才能顧及較舊的瀏覽器
+
+對既有的程式碼來說，移除 Moment 並不急迫。它仍然能用，也仍然會收到安全性修正。等到打包大小開始有影響，或你本來就要改寫用到它的程式碼時，再替換它。新的程式碼如果想要 Moment 的風格，Day.js 是最接近的選擇。而對於要長久維護的程式碼，Temporal 是 JavaScript 本身前進的方向。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| Moment.js 已經被棄用，之後會無法使用。 | 它處於維護模式。不會再有新功能，但仍會發布安全性修正，既有的程式碼也能繼續運作。 |
+| Day.js 可以直接替換 Moment.js，什麼都不用改。 | 它的 API 大致相容，但不是完全相容。日期的修改方式、自訂解析、部分格式符號與超出範圍的日期，行為都不一樣。 |
+| Day.js 的功能比 Moment.js 少很多。 | 核心沒有包含的功能，大多可以透過外掛補回來，包括時區、時間長度、自訂解析與相對時間。 |
+| 對 Day.js 日期呼叫 `add` 會改變它。 | 它會回傳新的日期，原本的日期保持不變。沒有保存回傳值的呼叫不會有任何效果。 |
+| `dayjs('2024-01-15')` 和 `new Date('2024-01-15')` 是同一個時間點。 | Day.js 把只有日期的字串讀成本地時間的午夜，`Date` 則讀成 UTC 的午夜。 |
+| 一月的 `month()` 會回傳 1。 | 在兩個函式庫中都回傳 0，和 `Date` 一樣。每個月的日期仍然從 1 開始。 |
+
+---
+
+## 總結
+
+Day.js 和 Moment.js 共用大部分的 API，設計卻不同。Moment 的日期是可變的，大部分功能都內建，而且已經不再成長：它仍會收到安全性修正，但不會有新東西。Day.js 的日期是不可變的，核心大約 3 KB，其他功能都來自只需註冊一次的外掛。
+
+從 Moment 換到 Day.js，大部分只是修改匯入，只有少數地方例外：丟掉回傳值的呼叫、自訂解析格式、部分格式符號，以及不存在的日期。把這些地方測試過，遷移就很安全。如果你的程式碼要比這兩個函式庫活得更久，則值得留意 Temporal，Chrome、Firefox 與 Node.js 都已經支援它。

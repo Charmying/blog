@@ -1,0 +1,266 @@
+export const metadata = {
+  title: 'Vue v-if 與 v-for：為什麼不要寫在同一個元素上',
+  date: '2026-12-23',
+  excerpt: '為什麼 v-if 和 v-for 不要寫在同一個元素上：Vue 2 與 Vue 3 相反的優先順序、Vue 3 的錯誤從哪裡來、不會報錯的同名變數陷阱、過濾清單與切換整個清單各自的寫法、效能上的差別，以及如何用 ESLint 抓出來。',
+  tags: ['前端', 'Vue'],
+};
+
+# Vue v-if 與 v-for：為什麼不要寫在同一個元素上
+
+使用者清單裡只想顯示啟用中的人，最直覺的寫法，是在同一個 `<li>` 上放 `v-for` 和 `v-if`，一個負責重複，一個負責過濾。這在 Vue 2 裡行得通。到了 Vue 3，同樣的程式碼會讓整個元件都顯示不出來，console 裡則多了一行 `Cannot read properties of undefined (reading 'isActive')`。
+
+問題在於兩個指令放在同一個元素上時，一定有一個先執行，而從樣板看不出是哪一個。Vue 2 先執行 `v-for`，Vue 3 則先執行 `v-if`，這時迴圈還沒開始，迴圈變數自然不存在。Vue 的官方風格指南把「不要在同一個元素上同時使用兩者」列為必要規則。會想這樣寫的情況，通常只有過濾清單和切換整個清單兩種，而它們都有更清楚的寫法。
+
+本文涵蓋兩個指令的優先順序、一個不會報錯的陷阱、兩種情況各自的寫法、效能上的差別、如何用 ESLint 抓出這個問題，以及其他框架的做法。過濾清單會用到 `computed`，它的細節可以參考 [Vue computed 與 watch：差異與使用時機](/articles/vue-computed-vs.-watch)。
+
+```mermaid
+mindmap
+    root((v-if 與 v-for))
+        問題出在哪裡
+            Vue 3 的順序
+            Vue 2 的順序
+            不會報錯的陷阱
+        過濾清單
+            computed
+            拆成兩層
+        切換整個清單
+        效能上的差別
+        用 ESLint 抓出來
+        其他框架的做法
+        常見誤解
+```
+
+---
+
+## 問題出在哪裡
+
+這是一開始提到的寫法：
+
+```vue
+<template>
+  <ul>
+    <li v-for="user in users" v-if="user.isActive" :key="user.id">
+      {{ user.name }}
+    </li>
+  </ul>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+
+const users = ref([
+  { id: 1, name: '小明', isActive: true },
+  { id: 2, name: '小美', isActive: false },
+  { id: 3, name: '小華', isActive: true },
+]);
+</script>
+```
+
+### Vue 3 的順序
+
+Vue 會把樣板編譯成渲染函式。在 Vue 3 裡，上面的 `<li>` 簡化之後是這樣：
+
+```javascript
+// Vue 3：v-if 在外層，v-for 在內層
+user.isActive
+  ? users.map((user) => h('li', { key: user.id }, user.name))
+  : null;
+```
+
+`v-if` 在迴圈外面，所以它讀到的 `user` 不是迴圈變數，而是元件本身的 `user`。元件沒有定義這個變數，得到的是 `undefined`，接著讀取 `isActive` 就出錯了：
+
+```text
+[Vue warn]: Property "user" was accessed during render but is not defined on instance.
+TypeError: Cannot read properties of undefined (reading 'isActive')
+```
+
+### Vue 2 的順序
+
+Vue 2 剛好相反，`v-for` 在外層，每一圈都會判斷一次 `v-if`：
+
+```javascript
+// Vue 2：v-for 在外層，v-if 在內層
+users.map((user) =>
+  user.isActive ? h('li', { key: user.id }, user.name) : null,
+);
+```
+
+所以同樣的寫法在 Vue 2 可以正確過濾，升級到 Vue 3 才出錯：
+
+| 比較 | Vue 2 | Vue 3 |
+| :--- | :--- | :--- |
+| 先執行 | `v-for` | `v-if` |
+| `v-if` 能不能讀取迴圈變數 | 可以 | 不行 |
+| `v-if="user.isActive"` 的結果 | 過濾清單 | 拋出錯誤 |
+| `v-if="isExpanded"` 的結果 | 每一項各判斷一次 | 整個清單只判斷一次 |
+
+這個順序是固定的，和屬性的排列無關。不管 `v-if` 寫在 `v-for` 的前面還是後面，編譯出來的程式碼都一樣。
+
+### 不會報錯的陷阱
+
+會報錯其實還算幸運。假設元件裡剛好有一個同名的變數，例如目前登入的使用者：
+
+```javascript
+const user = ref({ id: 1, name: '小明', isActive: true });
+```
+
+這時 `v-if="user.isActive"` 讀到的就是登入的使用者。如果登入的使用者是啟用的，清單就會顯示所有人，包括停用的小美；如果是停用的，清單就一個人都不顯示。兩種結果都沒有錯誤訊息，也沒有警告。
+
+---
+
+## 情況一：過濾清單
+
+條件和每一項有關時，把過濾的工作交給 `computed`，樣板只負責顯示：
+
+```vue
+<template>
+  <ul>
+    <li v-for="user in activeUsers" :key="user.id">{{ user.name }}</li>
+  </ul>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const users = ref([
+  { id: 1, name: '小明', isActive: true },
+  { id: 2, name: '小美', isActive: false },
+  { id: 3, name: '小華', isActive: true },
+]);
+
+const activeUsers = computed(() => users.value.filter((user) => user.isActive));
+</script>
+```
+
+`activeUsers` 這個名稱直接說明了清單的內容，而且其他地方也能使用，例如用 `activeUsers.length` 顯示人數。
+
+如果每一項都要顯示，只是內容依條件而不同，就用 `<template>` 把兩個指令拆成兩層：
+
+```vue
+<ul>
+  <template v-for="user in users" :key="user.id">
+    <li v-if="user.isActive">{{ user.name }}</li>
+    <li v-else class="inactive">{{ user.name }} (已停用)</li>
+  </template>
+</ul>
+```
+
+`<template>` 只用來分組，不會出現在 DOM 裡。在 Vue 3 裡，`key` 要寫在 `<template>` 上。
+
+---
+
+## 情況二：切換整個清單
+
+有時候條件和每一項無關，例如清單展開之後才顯示：
+
+```vue
+<ul>
+  <li v-for="user in users" v-if="isExpanded" :key="user.id">{{ user.name }}</li>
+</ul>
+```
+
+這在 Vue 3 裡會得到正確的結果，因為 `v-if` 剛好先執行。但讀程式碼的人得先記得優先順序，才能確定它是對的。把 `v-if` 移到外層的元素，就不需要猜了：
+
+```vue
+<ul v-if="isExpanded">
+  <li v-for="user in users" :key="user.id">{{ user.name }}</li>
+</ul>
+```
+
+清單沒有資料時要顯示提示，也是同樣的寫法：
+
+```vue
+<ul v-if="users.length > 0">
+  <li v-for="user in users" :key="user.id">{{ user.name }}</li>
+</ul>
+<p v-else>目前沒有使用者</p>
+```
+
+如果外層的元素還有其他內容，不能整個隱藏，就用 `<template v-if>` 只包住迴圈的部分：
+
+```vue
+<ul>
+  <li>管理員</li>
+  <template v-if="isExpanded">
+    <li v-for="user in users" :key="user.id">{{ user.name }}</li>
+  </template>
+</ul>
+```
+
+---
+
+## 效能上的差別
+
+`computed` 還有一個附帶的好處。以 1,000 位使用者、其中 100 位啟用的清單為例，實際計算檢查 `isActive` 的次數：
+
+| 情況 | `computed` | `<template v-for>` 加 `v-if` |
+| :--- | :--- | :--- |
+| 第一次渲染 | 1,000 | 1,000 |
+| 其他資料改變，元件重新渲染 | 0 | 1,000 |
+| 其中一位使用者的狀態改變 | 1,000 | 1,000 |
+
+差別在第二列。`computed` 會快取過濾的結果，使用者資料沒有改變就不會重新過濾；寫在樣板裡的 `v-if`，則是每次渲染都要全部檢查一遍。此外，沒有顯示的 900 位使用者，也會各自在 DOM 裡留下一個註解節點。
+
+幾十筆資料的清單感覺不到這個差別。選擇 `computed` 的主要理由是清楚，效能只是額外的好處。
+
+---
+
+## 用 ESLint 抓出來
+
+`eslint-plugin-vue` 的 `vue/no-use-v-if-with-v-for` 規則會檢查這個問題，`flat/essential` 設定已經包含它：
+
+```javascript
+// eslint.config.js
+import pluginVue from 'eslint-plugin-vue';
+
+export default [...pluginVue.configs['flat/essential']];
+```
+
+兩種情況會得到不同的訊息，也剛好對應前面的兩種修正方式。過濾清單時，它會建議改用 `computed`：
+
+```text
+The 'users' variable inside 'v-for' directive should be replaced with a computed property that returns a filtered array instead. You should not mix 'v-for' with 'v-if'
+```
+
+切換整個清單時，它會建議把 `v-if` 移到外層：
+
+```text
+This 'v-if' should be moved to the wrapper element
+```
+
+幾個細節：
+
+- 這條規則有一個 `allowUsingIterationVar` 選項，開啟後會允許 `v-if` 使用迴圈變數。這正是在 Vue 3 裡會出錯的寫法，所以不要開啟
+- Vue 2 專案要改用 `flat/vue2-essential` 設定，它同樣包含這條規則。準備升級到 Vue 3 時，可以先用它找出所有要改的地方，改完再升級
+- 改好的寫法在兩個版本的結果相同，只有 `<template v-for>` 的 `key` 例外：Vue 2 要寫在裡面的元素上，Vue 3 則寫在 `<template>` 上
+
+---
+
+## 其他框架的做法
+
+「哪一個先執行」的問題，其他框架是這樣處理的：
+
+- Angular 直接禁止這種寫法。在同一個元素上同時使用 `*ngIf` 和 `*ngFor` 無法通過編譯，而較新的 `@for` 和 `@if` 是一層包一層的區塊，順序一眼就看得出來。詳細的比較可以參考 [Angular 控制流：從結構型指令到內建區塊語法](/articles/angular-control-flow)
+- React 沒有這類樣板指令，通常直接寫 `users.filter((user) => user.isActive).map(...)`，先過濾再輸出，順序就是程式碼的順序
+
+做法不同，方向卻一致：讓順序直接寫在程式碼裡，不必靠記憶。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| `v-if` 和 `v-for` 不能一起使用。 | 只是不要寫在同一個元素上。拆成內外兩層就沒有問題。 |
+| 把 `v-if` 寫在 `v-for` 前面，它就會先執行。 | 屬性的排列不影響順序。Vue 3 固定先執行 `v-if`，Vue 2 固定先執行 `v-for`。 |
+| Vue 3 沒有報錯，就代表寫法沒問題。 | 如果元件裡有同名的變數，`v-if` 會讀到那個變數，畫面錯了也不會有任何訊息。 |
+| 這條規則主要是為了效能。 | 在 Vue 3 裡，首先是正確性的問題：條件讀不到迴圈變數。效能是其次。 |
+| 改用 `v-show` 就能過濾清單。 | `v-show` 讀得到迴圈變數，但它只用 CSS 隱藏元素。停用的使用者仍然在 DOM 裡，資料也沒有被過濾。 |
+
+---
+
+## 總結
+
+`v-if` 和 `v-for` 寫在同一個元素上時，執行順序由 Vue 決定，而且 Vue 2 和 Vue 3 的決定相反。同一段樣板在 Vue 2 可以過濾清單，在 Vue 3 卻會拋出錯誤。元件裡剛好有同名的變數時，甚至不會報錯，只會顯示錯誤的結果。
+
+要避開這個問題，只需要先問條件和誰有關。和每一項有關，就用 `computed` 先過濾，或用 `<template v-for>` 拆成兩層；和整個清單有關，就把 `v-if` 移到外層。再加上 ESLint 的規則，就不用靠人記得這件事。

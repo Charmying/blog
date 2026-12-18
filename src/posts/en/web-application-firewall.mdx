@@ -9,7 +9,7 @@ export const metadata = {
 
 A network firewall decides who can connect: which IP addresses, on which ports. Once it lets HTTPS traffic through to a web server, it can't tell a customer searching for shoes from an attacker sending SQL injection. Both are valid connections to port 443.
 
-A web application firewall (WAF) works at a different level. It reads each HTTP request, including the URL, headers, cookies, and body, and blocks the ones that look like attacks before they reach the application. That makes it a useful defense against the OWASP Top 10 risks that leave a trace in the request, like injection, and little help against the ones that don't, like broken access control.
+A web application firewall (WAF) works at a different level. It reads each HTTP request, including the URL, headers, cookies, and body, and blocks the ones that look like attacks before they reach the application. That makes it a useful defense against the [OWASP Top 10](/articles/owasp-top-10) risks that leave a trace in the request, like injection, and little help against the ones that don't, like broken access control.
 
 This article covers what a WAF does, where it runs, how it decides what to block, false positives and tuning, virtual patching, and the attacks a WAF can't stop. It builds on [Proxy: Forward Proxy and Reverse Proxy](/articles/web-proxy), since most WAFs work as a reverse proxy.
 

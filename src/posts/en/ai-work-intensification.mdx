@@ -1,0 +1,152 @@
+export const metadata = {
+  title: 'Why Better AI Can Make Work Busier and Less Fulfilling',
+  date: '2026-12-28',
+  excerpt: 'Why work can feel busier and less rewarding even as AI speeds up individual tasks: where the saved time goes, why faster output doesn\'t mean work gets done sooner, how AI changes the work left to people, where a sense of accomplishment comes from and why it fades, and what individuals and teams can do about it.',
+  tags: ['Software Engineering', 'Career'],
+};
+
+# Why Better AI Can Make Work Busier and Less Fulfilling
+
+AI can write a function in seconds, summarize a meeting, or clean up an email. All of that is faster now, so the day should feel lighter. For a lot of people, it's the opposite: the day is fuller, more gets produced, and by the end of it they can't say what they actually finished.
+
+It isn't just a feeling. In early 2026, researchers at UC Berkeley's Haas School of Business wrote in Harvard Business Review about early findings from eight months inside a U.S. tech company of about 200 people. Once employees had AI, they worked faster, took on a wider range of tasks, and stretched work into more hours of the day, often without anyone asking them to. The problem isn't that AI isn't good enough. It's where the time it saves goes, and what's left for people to do.
+
+This article covers where the saved time goes, why faster output doesn't mean work gets done sooner, how AI changes the work left to people, where a sense of accomplishment comes from and why it fades, and what individuals and teams can do about it.
+
+```mermaid
+mindmap
+    root((AI and Work))
+        Where the Saved Time Goes
+            Jevons Paradox
+            Wider Scope
+            Lost Breaks
+            Parallel Threads
+        Faster Output, Not Faster Finishing
+            Almost-Right Code
+            Feeling vs. Reality
+            Teams
+            Workslop
+        The Work Left for People
+            Ironies of Automation
+            From Writing to Reading
+            No Easy Work Left
+        Where a Sense of Accomplishment Comes From
+            Progress Principle
+        What Helps
+            For Individuals
+            For Teams
+        Common Misconceptions
+```
+
+---
+
+## Where the Saved Time Goes
+
+William Stanley Jevons, an English economist, noticed something counterintuitive in 1865: steam engines were burning coal more and more efficiently, yet Britain's coal consumption kept rising. Using coal got cheaper, so more things became worth doing with it. This became known as the Jevons paradox.
+
+Work is no different. When a first draft, a prototype, or another attempt costs less, you end up making more of them. The feature planned for next quarter can be tried this week. The proposal that used to need one version now needs three to compare.
+
+The Berkeley study describes three ways the extra work crept in:
+
+- Wider scope: work that used to belong to someone else, or that nobody would have attempted, suddenly feels doable with AI, so it becomes part of your job
+- Lost breaks: starting something is so easy that work seeps into the gaps, with a quick prompt at lunch, before a meeting, or in the evening
+- Parallel threads: AI runs in the background while you review code or sit in meetings, and some people run several AI agents at once
+
+People often make these changes on their own, and at first it can even feel exciting. It's also hard to stop: as long as AI can keep going by itself, there's always one more thing you could start. Once you're fast, fast becomes the baseline. Other people expect more, you feel you should be doing more, and it turns into a cycle:
+
+```mermaid
+flowchart TD
+    fast["AI speeds up<br/>individual tasks"] --> more["More work,<br/>higher expectations"]
+    more --> check["More to review,<br/>integrate, and fix"]
+    check --> busy["More switching,<br/>fewer breaks"]
+    busy -->|"Lean on AI to keep up"| fast
+```
+
+Unless someone decides what the saved time is for, it rarely turns into rest or thinking. It usually becomes the next task.
+
+---
+
+## Faster Output, Not Faster Finishing
+
+AI speeds up the step where content gets produced. For work to count as done, it also has to be checked, fit with everything else, and be something people can fix when it breaks. AI does much less to speed up those steps, and sometimes it slows them down.
+
+In Stack Overflow's 2025 Developer Survey, 84% of respondents were using or planning to use AI tools, yet more of them distrusted the accuracy of AI output (46%) than trusted it (33%). The most common frustration was AI solutions that are "almost right, but not quite" (66%), and 45% said debugging AI-generated code takes more time. Almost-right code is the worst kind: completely wrong code is usually obvious at a glance, but almost-right code has to be read line by line before you find what's off.
+
+Feeling faster isn't the same as being faster. In early 2025, the research group METR ran a randomized controlled trial: 16 experienced open-source developers completed 246 tasks in projects they knew well, with each task randomly assigned to allow AI or not. Tasks done with AI took 19% longer on average, yet afterward the developers believed AI had made them 20% faster.
+
+That result reflects early-2025 tools in one setting. METR's 2026 follow-up suggests developers get more of a speedup now, but so many developers no longer want to work without AI that the results are skewed, and there's no reliable number yet. The gap is what's worth remembering: watching AI produce hundreds of lines at once feels fast, while the time spent waiting for it, reading it, and fixing it rarely gets counted.
+
+The same pattern shows up at the team level. Google's 2024 DORA report found that as AI adoption increased, delivery throughput fell by an estimated 1.5% and delivery stability by 7.2%. The report's take is that a better development process doesn't automatically mean better delivery, and that basics like small batches and solid testing still matter. In the 2025 report, AI adoption was linked to higher throughput, but the stability problems remained. Its conclusion is that AI is an amplifier: strong teams get better, and teams that already struggle see their problems magnified.
+
+When producing content gets cheap, the cost often lands on whoever receives it. In 2025, Stanford's Social Media Lab and BetterUp surveyed 1,150 full-time U.S. desk workers. The researchers call AI output that looks finished but doesn't actually move the work forward "workslop." Forty percent of respondents had received some in the past month, and each instance took about two hours to deal with on average. The sender saves time, and the recipient has to do the thinking and fixing for them.
+
+---
+
+## The Work Left for People
+
+In 1983, Lisanne Bainbridge published a paper on automation called "Ironies of Automation." Her point was that once most of the work is automated, what's left for people is whatever the automation can't handle, plus the draining job of monitoring the system for long stretches. And since people no longer do the work by hand, their skills fade, so when they really do need to step in, it's harder than before.
+
+That maps almost directly onto AI. Take programming. More and more of your time goes to reading code instead of writing it: reading what AI generated, deciding whether it's right, and handling the cases it missed. Reading someone else's code is already more tiring than writing your own, because you weren't there when the decisions were made, so you have to work out each one again. Do the review well, and nobody sees it. Miss one problem, and it's on you.
+
+AI takes the easy work too. Writing boilerplate, fixing lint warnings, and renaming things used to give your brain a break between harder problems. Now AI handles them in no time, and what's left is a day of hard calls and reviews with little in between.
+
+Running several threads at once also breaks your attention into pieces. The Berkeley study notes that constant switching and too little recovery can impair judgment and increase errors. You can be busy all day and still spend very little of it thinking hard about one thing.
+
+---
+
+## Where a Sense of Accomplishment Comes From
+
+Teresa Amabile of Harvard Business School and independent researcher Steven Kramer once had 238 people on 26 project teams at seven companies keep work diaries, collecting nearly 12,000 entries. They found that nothing did more for people's mood and motivation at work than making progress in meaningful work, even in small steps. They called this the progress principle.
+
+A sense of accomplishment comes from the same place: you hit a problem, work out a solution, and get it working yourself. That's exactly the part AI changes:
+
+- The most interesting parts increasingly go to AI first. Figuring out the approach, writing the core logic, tracking down why a bug happens: the things that used to bring the most satisfaction now often start with an answer from AI, and you're left to check, fix, and wrap up. At the end of a busy day, it can feel like the progress was AI's and the problems were yours
+- After working with AI, doing it yourself can feel flat. A 2025 study in Scientific Reports ran four experiments with 3,562 participants in total. Participants first wrote a social media post, an email, or a performance review with or without AI, then did a different task alone. Working with AI did produce better results, but the advantage didn't carry over to the task done alone, and people who went from working with AI to working alone reported lower intrinsic motivation and more boredom
+- What used to feel like an achievement often doesn't anymore. When everyone produces more with AI, finishing a feature in a week may just be what's expected. And when AI can do in minutes what took you years to learn, it's easy to wonder what that skill is still worth
+- It's harder to tell whether you're improving. The skill decay Bainbridge described applies here too: when you do less yourself, your skills can slip without you noticing
+
+Being busy doesn't bring a sense of accomplishment. Progress does. When more and more of the progress comes from AI, it's hard to feel you finished anything yourself, however busy the day was.
+
+---
+
+## What Helps
+
+Nothing says the time AI saves has to go into more work. What matters is whether anyone decides where it goes.
+
+### For Individuals
+
+- Decide what the saved time is for. If AI gets you done an hour early, spend that hour adding tests, thinking the design through, or resting, instead of letting it turn into the next task by default
+- Don't take something on just because AI makes it doable. Starting is cheap now, but whatever you build still has to be reviewed and maintained. Make sure it's worth that cost before you start
+- Think through the core yourself first. For the design, the core logic, or the root cause of a bug, form your own view before using AI to check it or fill in gaps. Hand the repetitive, mechanical parts to AI entirely
+- Batch the time you spend on AI output. Set aside a few blocks to review results and make decisions, protect stretches of uninterrupted focus, and don't let AI fill every gap
+- Keep changes small. AI can produce a lot at once, but large changes are hard to review and easy to get wrong. Break them up and check each piece before moving on
+- Review before you hand anything off. Passing along AI output you haven't read just moves the thinking onto someone else
+- Judge your day by what got finished: what was merged and which problems were solved, not how much AI generated
+
+### For Teams
+
+- Count review as work. Checking AI output takes time, so build it into estimates and schedules instead of treating it as free
+- Be explicit about expectations. When AI makes something faster, decide as a team where the saved time goes, instead of letting it quietly turn into more requests
+
+The Berkeley study also suggests that organizations set shared norms for using AI, which it calls an AI practice. It has three parts: pausing on purpose before major decisions to raise a counterargument; batching non-urgent updates and protecting focus time so work moves forward in clear phases; and keeping time for check-ins, shared reflection, and conversation.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| If AI makes everything faster, the workload will naturally shrink. | Saved time tends to be absorbed by more work and higher expectations. Unless someone decides what it's for, it usually becomes the next task. |
+| If it feels faster, it is faster. | In METR's 2025 experiment, developers believed AI made them 20% faster, when tasks done with AI actually took 19% longer. The speed of generating is easy to see, while the time spent waiting, reading, and fixing is easy to miss. |
+| More AI output means the team ships faster. | The bottleneck moves to review, testing, and integration. DORA's research found that AI amplifies whatever strengths and problems a team already has. |
+| Work done with AI can be handed off as is. | Unchecked output moves the cost onto whoever receives it, and they have to do the thinking and fixing. |
+| Losing the sense of accomplishment is a mindset problem. | Part of it comes from how the work itself has changed: the parts that brought the most satisfaction increasingly go to AI first, and what's left is checking and fixing. |
+| To keep up, you have to hand everything to AI. | Keeping the core thinking for yourself is how you keep your skills sharp and how you actually feel progress. |
+
+---
+
+## Conclusion
+
+AI can make individual tasks faster, but the time it saves tends to get eaten by more work and higher expectations. Producing content got faster. Checking, integrating, and fixing didn't keep up, and those are the parts left to people. A sense of accomplishment comes from making progress in meaningful work, and when the most interesting parts go to AI, that feeling gets harder to come by.
+
+What you can change is how you use it: decide what the saved time is for, keep the core thinking for yourself, and judge each day by what actually got finished.

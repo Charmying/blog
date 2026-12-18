@@ -1,0 +1,345 @@
+export const metadata = {
+  title: 'Vue computed vs. watch: Key Differences and When to Use Each',
+  date: '2026-12-22',
+  excerpt: 'How computed and watch differ in Vue: one requirement written both ways, how computed caches and where its limits are, the sources, options, and timing of watch, how to keep a stale request from overwriting new data, what watchEffect is for, and how to choose between them.',
+  tags: ['Frontend', 'Vue'],
+};
+
+# Vue computed vs. watch: Key Differences and When to Use Each
+
+Change a quantity in a shopping cart, and the total has to change with it. In Vue, both `computed` and `watch` can do that: the first works out the new total directly, and the second notices that the quantity changed, then updates the total. The result on screen is identical, so it's easy to assume that either one will do.
+
+But they have different jobs. `computed` gives you a value. You write down how to calculate it, and Vue decides when to recalculate. `watch` does something, such as sending a request or writing to localStorage. It runs the function you give it after the data you point it at has changed. Mix them up and the code usually still works, but you take on details you have to manage yourself, and that's where bugs tend to hide.
+
+This article covers one requirement written both ways, how `computed` caches and where its limits are, the sources, options, and timing of `watch`, stale requests, `watchEffect`, and how to choose. The examples use the Composition API in Vue 3.5.
+
+```mermaid
+mindmap
+    root((computed vs. watch))
+        Two Approaches
+        computed
+            Caching
+            Writable computed
+            Getters Only Calculate
+        watch
+            Sources
+            Options
+            Timing
+            Stale Requests
+        watchEffect
+        Side by Side
+        How to Choose
+        Common Misconceptions
+```
+
+---
+
+## One Requirement, Two Approaches
+
+Start with `computed` and calculate the cart's total:
+
+```vue
+<template>
+  <p>Total: ${{ total }}</p>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const items = ref([
+  { id: 1, name: 'Keyboard', price: 120, quantity: 1 },
+  { id: 2, name: 'Mouse', price: 60, quantity: 2 },
+]);
+
+const total = computed(() =>
+  items.value.reduce((sum, item) => sum + item.price * item.quantity, 0),
+);
+</script>
+```
+
+The page starts out showing \$240. Change the keyboard's quantity to 2, and it becomes \$360.
+
+With `watch`, `total` has to be a ref that you update yourself:
+
+```javascript
+const total = ref(0);
+
+watch(
+  items,
+  (newItems) => {
+    total.value = newItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  },
+  { immediate: true, deep: true },
+);
+```
+
+The page looks the same, but now there are four things to look after:
+
+- Without `immediate: true`, the total starts at 0 and isn't calculated until `items` first changes
+- Without `deep: true`, editing a quantity doesn't trigger `watch`, and the total stays at the old number
+- The function doesn't run at the moment the data changes. Read `total.value` right after editing the quantity and you still get 240, while `computed` gives you 360
+- `total` is an ordinary ref that any other code can overwrite, while `computed` is read-only by default
+
+The total can be calculated straight from `items`. Values like that belong in `computed`.
+
+---
+
+## computed
+
+`computed` takes a getter function and returns a read-only ref. While the getter runs, Vue records which reactive data it reads, and that data becomes its dependencies. After a dependency changes, the value is recalculated the next time it's read.
+
+### Caching
+
+As long as its dependencies haven't changed, `computed` returns the previous result no matter how many times you read it. Write the same calculation as a plain function, and it runs again on every call. Suppose the page uses the total in two places:
+
+| Situation | Calculations with `computed` | Calculations with a plain function |
+| :--- | :--- | :--- |
+| First render | 1 | 2 |
+| Other data changes and the component re-renders | 0 | 2 |
+| An item's quantity changes | 1 | 2 |
+
+A few details:
+
+- `computed` is lazy. If nothing reads its value, the getter doesn't run
+- Only reactive data counts as a dependency. `computed(() => Date.now())` never changes after the first calculation, because `Date.now()` isn't reactive
+- Dependencies are collected again on every calculation. `showPrice.value ? price.value : '—'` doesn't read `price` while `showPrice` is `false`, so changing `price` then doesn't trigger a recalculation
+
+### Writable computed
+
+Assign a new value to a `computed` and all you get is a warning. The value doesn't change. When a value has to be calculated but also set, provide both `get` and `set`. A "Select all" checkbox in the cart is a good example:
+
+```vue
+<template>
+  <label><input v-model="allSelected" type="checkbox" /> Select all</label>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const items = ref([
+  { id: 1, name: 'Keyboard', selected: true },
+  { id: 2, name: 'Mouse', selected: false },
+]);
+
+const allSelected = computed({
+  get: () => items.value.every((item) => item.selected),
+  set: (selected) => {
+    items.value.forEach((item) => {
+      item.selected = selected;
+    });
+  },
+});
+</script>
+```
+
+`set` doesn't store "all selected" anywhere. It changes the source, which is the `selected` field on each item. Check the box and every item is selected. Clear any one of them and the box clears too.
+
+### Getters Only Calculate
+
+A getter should read data and return a result. It shouldn't change other state, send requests, or touch the DOM. Two common mistakes:
+
+```javascript
+// Wrong: sort reorders items in place
+const sortedItems = computed(() => items.value.sort((a, b) => a.price - b.price));
+
+// Right: copy first, then sort
+const sortedItems = computed(() => [...items.value].sort((a, b) => a.price - b.price));
+
+// Wrong: an async function returns a Promise, not the user
+const user = computed(async () => fetchUser(userId.value));
+```
+
+Putting work inside a getter has another problem. Because `computed` is lazy, the work never happens if nothing reads the value. The `flat/essential` config in `eslint-plugin-vue` catches both mistakes above.
+
+---
+
+## watch
+
+`watch` observes the source you give it and runs a callback after the source changes, passing in the new value and the old one:
+
+```javascript
+const theme = ref('light');
+
+watch(theme, (newTheme, oldTheme) => {
+  console.log(`${oldTheme} → ${newTheme}`); // 'light → dark'
+  localStorage.setItem('theme', newTheme);
+});
+
+theme.value = 'dark';
+```
+
+Writing to localStorage doesn't produce a new value. It's a side effect, and side effects are what `watch` is for.
+
+### Sources
+
+The first argument can be any of these:
+
+| Source | Code | When It Fires |
+| :--- | :--- | :--- |
+| A ref or computed | `watch(theme, callback)` | Its `.value` becomes a different value |
+| A getter function | `watch(() => user.name, callback)` | The returned value changes |
+| A reactive object | `watch(user, callback)` | Anything in the object changes, at any depth |
+| An array | `watch([theme, () => user.name], callback)` | Any of the sources changes |
+
+A common mistake is to pass a property of a reactive object directly. `watch(user.name, callback)` passes in whatever string is there at that moment. Vue can't track it and only prints a warning, so wrap it as `() => user.name`. The same goes for destructured props: in Vue 3.5, write `() => id`, because passing `id` directly fails to compile.
+
+### Options
+
+The third argument adjusts how `watch` behaves:
+
+| Option | What It Does |
+| :--- | :--- |
+| `immediate: true` | Runs once on creation, with `undefined` as the old value |
+| `deep: true` | Changes inside the object also trigger it. Since Vue 3.5, it can be a number that sets how many levels to go down |
+| `once: true` | Fires once, then stops (since Vue 3.4) |
+| `flush: 'post'` | Waits until the component's DOM has been updated |
+
+Keep two things in mind with `deep`. It walks through every level of the object, which gets expensive with large data, so if you only care about one field, watch that field with a getter. And if you only edit the object's contents rather than replace it, the new and old values are the same object, so there's no difference to compare.
+
+### Timing
+
+`watch` doesn't run once per change. By default, multiple changes in the same synchronous code are combined into one run:
+
+```javascript
+const count = ref(0);
+
+watch(count, (newCount, oldCount) => {
+  console.log(oldCount, newCount); // logs once: 0 3
+});
+
+count.value++;
+count.value++;
+count.value++;
+```
+
+By default, the callback runs before the component's DOM is updated, so anything it reads from the page is still the old version. When you need the updated DOM, add `flush: 'post'`. For example, to scroll a chat to the bottom after a new message arrives:
+
+```javascript
+const list = useTemplateRef('list');
+
+watch(
+  () => messages.value.length,
+  () => {
+    list.value.scrollTop = list.value.scrollHeight;
+  },
+  { flush: 'post' },
+);
+```
+
+### Stale Requests
+
+When you load data with `watch`, an earlier request can come back later than a newer one. Say the user switches from member 1 to member 2. If the response for member 1 is slower, it overwrites member 2's data, and the page ends up showing the wrong person. `onWatcherCleanup` (since Vue 3.5) solves this. The function you register with it runs before the callback's next run, or when the watcher stops:
+
+```javascript
+watch(
+  userId,
+  async (id) => {
+    let isStale = false;
+    onWatcherCleanup(() => {
+      isStale = true;
+    });
+
+    const response = await fetch(`/api/users/${id}`);
+    const data = await response.json();
+
+    if (!isStale) {
+      user.value = data;
+    }
+  },
+  { immediate: true },
+);
+```
+
+Call `onWatcherCleanup` before the first `await`. Any later and it has no effect. In older versions, use the callback's third argument, `onCleanup`, which does the same thing.
+
+---
+
+## watchEffect
+
+`watchEffect` doesn't need a source. It runs the function right away, records which reactive data was read along the way, and runs it again whenever any of that data changes:
+
+```javascript
+watchEffect(() => {
+  document.title = `Cart (${items.value.length})`;
+});
+```
+
+It's shorter to write. The price is that you can't see its dependencies at a glance, and you can't get the old value. It also only tracks data read before the first `await`:
+
+```javascript
+watchEffect(async () => {
+  const response = await fetch(`/api/users/${userId.value}`); // userId is tracked
+  const data = await response.json();
+  user.value = { ...data, locale: locale.value }; // locale isn't tracked
+});
+```
+
+A `watch` or `watchEffect` created synchronously in `<script setup>` stops on its own when the component unmounts. If you create one inside an asynchronous callback, such as `setTimeout`, keep the function it returns and call it when you no longer need the watcher.
+
+---
+
+## Side by Side
+
+| Comparison | `computed` | `watch` | `watchEffect` |
+| :--- | :--- | :--- | :--- |
+| Purpose | Calculates a value | Does something after data changes | Does something after data changes |
+| Returns | A read-only ref | A function that stops it | A function that stops it |
+| Dependencies | Tracked automatically | Listed by you | Tracked automatically |
+| First run | When it's first read | After the source first changes | On creation |
+| Caching | Yes | No | No |
+| Old value | The getter's first argument (since Vue 3.4) | The callback's second argument | Not available |
+| Async work | Not suitable | Suitable | Suitable |
+
+The Options API has `computed` and `watch` options with the same names, and the same rules apply for choosing between them.
+
+---
+
+## How to Choose
+
+Start with one question: do you need a value, or do you need something done?
+
+```mermaid
+flowchart TD
+    start{"Do you need a value?"} -->|"Yes"| computed["computed"]
+    start -->|"No, something done"| event{"Triggered directly<br/>by a user action?"}
+    event -->|"Yes"| handler["Event handler"]
+    event -->|"No, by a data change"| source{"Need to list the source<br/>or get the old value?"}
+    source -->|"Yes"| watch["watch"]
+    source -->|"No"| effect["watchEffect"]
+```
+
+Applied to common requirements:
+
+| Requirement | Choice |
+| :--- | :--- |
+| A total, a filtered list, whether a form can be submitted | `computed` |
+| Reloading data when the user ID changes | `watch` |
+| Saving a setting to localStorage | `watch` |
+| Scrolling a list or redrawing a chart after the page updates | `watch` with `flush: 'post'` |
+| Keeping the page title in line with the data | `watchEffect` |
+| Submitting a form after a button is clicked | An event handler |
+
+The last row is easy to overlook. When you know which action caused something, the clearest place for the code is that action's event handler. If you go the long way around and `watch` some piece of state instead, the form also gets submitted whenever other code changes that state.
+
+Here's another quick check: if a `watch` callback does nothing but store a calculated result in another ref, it should probably be a `computed`.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| `computed` and `watch` are two ways to write the same thing. | The result can look the same, but the purpose is different. Use `computed` when you need a value and `watch` when you need something done. |
+| `computed` recalculates every time the component re-renders. | It recalculates only after a dependency changes. The rest of the time, it returns the cached result. |
+| `computed` is always read-only. | It's read-only by default. Provide both `get` and `set` and you can write to it. |
+| Watching an object always requires `deep: true`. | Pass in a reactive object directly and every level is watched by default. You only need the option for a ref or a getter. |
+| `watch` runs the moment the data changes. | By default, it waits for the synchronous code to finish, then combines the changes into one run. |
+| `watchEffect` is the new `watch` and should replace it everywhere. | Each has its place. `watch` fits better when you need the old value or want to name the source explicitly. |
+
+---
+
+## Conclusion
+
+`computed` and `watch` both react to changes in data, but they answer different questions. `computed` describes how a value is calculated and leaves caching and recalculation to Vue. `watch` describes what to do after data changes, and `watchEffect` is the version that doesn't need a list of sources.
+
+When you're not sure, try `computed` first. If a value is what you need, the code is shorter, and you can't forget to update it. Once you find yourself sending a request, writing to storage, or touching the DOM, switch to `watch`.

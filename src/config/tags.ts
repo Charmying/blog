@@ -5,6 +5,7 @@ export const articleTags = [
   { "zh-TW": "前端", en: "Frontend" },
   { "zh-TW": "JavaScript", en: "JavaScript" },
   { "zh-TW": "Angular", en: "Angular" },
+  { "zh-TW": "Vue", en: "Vue" },
   { "zh-TW": "Web", en: "Web" },
   { "zh-TW": "效能", en: "Performance" },
   { "zh-TW": "網路", en: "Networking" },

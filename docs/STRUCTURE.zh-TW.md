@@ -30,6 +30,7 @@ blog/
 │   ├── config/            # 設定檔
 │   ├── content/           # 型別化的頁面內容
 │   ├── i18n/              # 國際化設定
+│   ├── interview/         # MDX 面試題
 │   ├── leetcode/          # MDX LeetCode 解題筆記
 │   ├── lib/               # 工具函式
 │   └── posts/             # MDX 文章內容
@@ -89,6 +90,7 @@ messages/
   "AboutPage": { ... },      // 關於頁面
   "ProjectPage": { ... },    // 作品頁面
   "LeetCodePage": { ... },   // LeetCode 頁面
+  "InterviewPage": { ... },  // 面試題頁面
   "UsesPage": { ... },       // 工具與設備頁面
   "PrivacyPage": { ... },    // 隱私權政策
   "NotFoundPage": { ... },   // 404 頁面
@@ -129,6 +131,9 @@ app/
 │   │   │   ├── [slug]/             # 動態文章路由
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # 文章列表
+│   │   ├── interview/              # 面試題頁面
+│   │   │   ├── page.tsx
+│   │   │   └── question-list.tsx   # 主題篩選與可展開的回答
 │   │   ├── leetcode/               # LeetCode 頁面
 │   │   │   ├── [slug]/             # 題目頁面
 │   │   │   │   └── page.tsx
@@ -262,6 +267,7 @@ export const siteConfig = {
   ],
   footerNavItems: [
     { href: "/leetcode", labelKey: "leetcode" },
+    { href: "/interview", labelKey: "interview" },
     { href: "/uses", labelKey: "uses" },
   ],
 } as const;
@@ -324,6 +330,40 @@ export const routing = defineRouting({
 
 ---
 
+### `/src/interview` — MDX 面試題
+
+**職責：** 存放面試題與回答
+
+**結構：**
+```
+interview/
+├── en/                   # 英文面試題
+│   └── closure.mdx
+└── zh-TW/                # 繁體中文面試題
+    └── closure.mdx
+```
+
+**為什麼這樣設計：**
+- 檔名就是題目在頁面上的錨點，同一個題目連結在兩種語言都能用
+- 與 `src/posts` 分開，簡短的回答不會出現在文章列表、首頁、搜尋與 RSS
+- 與文章使用相同的 MDX 設定 (`render-mdx.ts`)
+- `interview.ts` 讀取時會檢查每個檔案，題目少了其中一種語言或 metadata 打錯時，建置會直接失敗，不會帶著錯誤上線
+
+**面試題結構：**
+```typescript
+export const metadata = {
+  question: "什麼是閉包？",
+  topic: "JavaScript", // 從 src/config/tags.ts 挑一個標籤
+  order: 1, // 在同一個主題裡的順序
+  isHandsOn: true, // 選填，標示實戰題
+  article: "javascript-closure", // 選填，相關文章的 slug
+};
+
+// MDX 格式的回答
+```
+
+---
+
 ### `/src/leetcode` — MDX LeetCode 解題筆記
 
 **職責：** 存放 LeetCode 題目的解題筆記
@@ -368,11 +408,12 @@ export const metadata = {
 lib/
 ├── feed.ts                 # RSS feed 產生
 ├── headings.ts             # 收集文章標題，供目錄使用
+├── interview.ts            # 面試題處理邏輯
 ├── leetcode.ts             # LeetCode 題目處理邏輯
 ├── mdx-metadata.ts         # 讀取與移除 MDX 的 metadata
 ├── posts.ts                # 文章處理邏輯
 ├── project-share-image.ts  # 作品分享預覽圖的尺寸與網址
-├── render-mdx.ts           # 編譯文章與題目頁面的 MDX
+├── render-mdx.ts           # 編譯文章、題目頁面與面試題的 MDX
 └── schema.ts               # JSON-LD 結構化資料圖
 ```
 

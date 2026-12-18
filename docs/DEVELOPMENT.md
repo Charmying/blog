@@ -567,6 +567,7 @@ export const siteConfig = {
   ],
   footerNavItems: [
     { href: "/leetcode", labelKey: "leetcode" },
+    { href: "/interview", labelKey: "interview" },
     { href: "/uses", labelKey: "uses" },
     { href: "/new-page", labelKey: "newPage" },    // New
   ],

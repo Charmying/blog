@@ -8,6 +8,7 @@
     "about": "About",
     "articles": "Articles",
     "leetcode": "LeetCode",
+    "interview": "Interview",
     "uses": "Uses",
     "mainNav": "Main navigation",
     "mobileNav": "Mobile navigation",
@@ -96,6 +97,18 @@
       "Medium": "Medium",
       "Hard": "Hard"
     }
+  },
+  "InterviewPage": {
+    "title": "Interview Questions",
+    "metaTitle": "Frontend & Software Interview Questions",
+    "description": "Frontend and software interview questions by Charmy Tseng, each with a short answer and a follow-up you may be asked next.",
+    "heroTitle": "Interview Questions",
+    "heroSubtitle": "Think it through, then open the answer",
+    "all": "All",
+    "topicFilter": "Filter by topic",
+    "handsOn": "Hands-on",
+    "readMore": "Read more: <link>{title}</link>",
+    "noQuestions": "No questions yet"
   },
   "UsesPage": {
     "title": "Uses",

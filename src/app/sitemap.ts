@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   add('/articles', routing.locales, posts[0].date);
   add('/about', routing.locales);
   add('/leetcode', routing.locales, problems.map((problem) => problem.date).sort().at(-1));
+  add('/interview', routing.locales);
   add('/uses', routing.locales);
   add('/privacy', routing.locales);
 

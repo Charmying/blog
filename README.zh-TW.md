@@ -39,6 +39,7 @@ npm run dev
 - **工具與設備頁** — `/uses` 頁面列出我使用的軟硬體，以及打造這個網站的技術
 - **隱私權政策** — `/privacy` 頁面說明流量分析、cookie 與留言功能，連結在頁尾的版權旁
 - **LeetCode** — `/leetcode` 頁面列出解過的題目，每一題都有自己的頁面，包含思路、程式碼、逐步推演與複雜度
+- **面試題** — `/interview` 頁面整理簡短的回答和可能的追問，可以依主題篩選。點開題目時網址會跟著更新，方便分享
 - **作品集** — 首頁的作品區塊，每個作品都有自己的頁面，介紹功能重點、技術決策與已知限制
 
 ---
@@ -80,6 +81,7 @@ blog/
 │   │   │   ├── (site)/                   # 網站主要頁面群組
 │   │   │   │   ├── about/                # 關於頁面
 │   │   │   │   ├── articles/             # 文章列表與詳情
+│   │   │   │   ├── interview/            # 面試題頁面
 │   │   │   │   ├── leetcode/             # LeetCode 列表與題目頁面
 │   │   │   │   ├── privacy/              # 隱私權政策
 │   │   │   │   ├── projects/[slug]/      # 作品頁面
@@ -136,17 +138,21 @@ blog/
 │   │   ├── navigation.ts                 # i18n 導覽工具
 │   │   ├── request.ts                    # 請求層級 i18n
 │   │   └── routing.ts                    # 路由與語言設定
+│   ├── interview/                        # MDX 面試題
+│   │   ├── en/                           # 英文面試題
+│   │   └── zh-TW/                        # 繁體中文面試題
 │   ├── leetcode/                         # MDX LeetCode 解題筆記
 │   │   ├── en/                           # 英文解題筆記
 │   │   └── zh-TW/                        # 繁體中文解題筆記
 │   ├── lib/                              # 工具函式
 │   │   ├── feed.ts                       # RSS feed 產生
 │   │   ├── headings.ts                   # 收集文章標題，供目錄使用
+│   │   ├── interview.ts                  # 面試題處理邏輯
 │   │   ├── leetcode.ts                   # LeetCode 題目處理邏輯
 │   │   ├── mdx-metadata.ts               # 讀取與移除 MDX 的 metadata
 │   │   ├── posts.ts                      # 文章處理邏輯
 │   │   ├── project-share-image.ts        # 作品分享預覽圖的尺寸與網址
-│   │   ├── render-mdx.ts                 # 編譯文章與題目頁面的 MDX
+│   │   ├── render-mdx.ts                 # 編譯文章、題目頁面與面試題的 MDX
 │   │   └── schema.ts                     # JSON-LD 結構化資料圖
 │   └── posts/                            # MDX 文章內容
 │       ├── en/                           # 英文文章
@@ -212,6 +218,7 @@ messages/
 - `AboutPage.*` — 關於頁面內容
 - `ProjectPage.*` — 作品頁面
 - `LeetCodePage.*` — LeetCode 頁面
+- `InterviewPage.*` — 面試題頁面
 - `UsesPage.*` — 工具與設備頁面
 - `PrivacyPage.*` — 隱私權政策
 - `NotFoundPage.*` — 404 頁面
@@ -301,6 +308,14 @@ npm run lint
 3. 列表、題目頁面、sitemap 和 `llms.txt` 都會自動更新
 
 如果題目少了其中一種語言，或 metadata 有欄位缺少或格式不對，建置會失敗並指出是哪個檔案。
+
+### 新增面試題
+1. 在兩種語言的 `src/interview/[locale]/` 建立 `[slug].mdx`
+2. 匯出 metadata：`question`、`topic` (`src/config/tags.ts` 裡的標籤) 與 `order` (在同一個主題裡的順序)。實戰題加上 `isHandsOn: true`，有相關文章就在 `article` 填上文章的 slug
+3. 撰寫回答，篇幅保持簡短，需要更多說明就寫成文章
+4. 列表和主題篩選都會自動更新
+
+如果題目少了其中一種語言、metadata 有欄位缺少或格式不對，或 `article` 指向不存在的文章，建置會失敗並指出是哪個檔案。
 
 ### 更新工具與設備頁
 編輯 `src/content/uses.ts`，每個分類列出項目名稱與中英文說明。

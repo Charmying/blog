@@ -8,6 +8,7 @@
     "about": "關於我",
     "articles": "文章",
     "leetcode": "LeetCode",
+    "interview": "面試題",
     "uses": "工具與設備",
     "mainNav": "主要導覽",
     "mobileNav": "行動版導覽",
@@ -96,6 +97,18 @@
       "Medium": "中等",
       "Hard": "困難"
     }
+  },
+  "InterviewPage": {
+    "title": "面試題",
+    "metaTitle": "前端與軟體開發面試題",
+    "description": "曾韋翰 (Charmy) 整理的前端與軟體開發面試題，每題都有簡短的回答，以及可能接著被問到的問題。",
+    "heroTitle": "面試題",
+    "heroSubtitle": "先想一遍，再點開看回答",
+    "all": "全部",
+    "topicFilter": "依主題篩選",
+    "handsOn": "實戰",
+    "readMore": "延伸閱讀：<link>{title}</link>",
+    "noQuestions": "目前沒有題目"
   },
   "UsesPage": {
     "title": "工具與設備",

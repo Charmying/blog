@@ -30,6 +30,7 @@ blog/
 │   ├── config/           # Configuration files
 │   ├── content/          # Typed page content
 │   ├── i18n/             # Internationalization setup
+│   ├── interview/        # MDX interview questions
 │   ├── leetcode/         # MDX LeetCode solutions
 │   ├── lib/              # Utility functions
 │   └── posts/            # MDX article content
@@ -89,6 +90,7 @@ messages/
   "AboutPage": { ... },      // About page
   "ProjectPage": { ... },    // Project pages
   "LeetCodePage": { ... },   // LeetCode pages
+  "InterviewPage": { ... },  // Interview questions page
   "UsesPage": { ... },       // Uses page
   "PrivacyPage": { ... },    // Privacy policy
   "NotFoundPage": { ... },   // 404 page
@@ -129,6 +131,9 @@ app/
 │   │   │   ├── [slug]/             # Dynamic article routing
 │   │   │   │   └── page.tsx
 │   │   │   └── page.tsx            # Article list
+│   │   ├── interview/              # Interview questions
+│   │   │   ├── page.tsx
+│   │   │   └── question-list.tsx   # Topic filter and expandable answers
 │   │   ├── leetcode/               # LeetCode pages
 │   │   │   ├── [slug]/             # Problem pages
 │   │   │   │   └── page.tsx
@@ -262,6 +267,7 @@ export const siteConfig = {
   ],
   footerNavItems: [
     { href: "/leetcode", labelKey: "leetcode" },
+    { href: "/interview", labelKey: "interview" },
     { href: "/uses", labelKey: "uses" },
   ],
 } as const;
@@ -324,6 +330,40 @@ export const routing = defineRouting({
 
 ---
 
+### `/src/interview` — MDX Interview Questions
+
+**Responsibility:** Store the interview questions and their answers
+
+**Structure:**
+```
+interview/
+├── en/                   # English questions
+│   └── closure.mdx
+└── zh-TW/                # Traditional Chinese questions
+    └── closure.mdx
+```
+
+**Why this design:**
+- The filename is the question's anchor on the page, so a link to a question works in both languages
+- Kept apart from `src/posts`, so short answers stay out of the article list, the home page, search, and RSS
+- Rendered with the same MDX setup as the articles (`render-mdx.ts`)
+- `interview.ts` checks every file when it reads it, so a question missing in one language or a typo in the metadata fails the build instead of reaching the site
+
+**Question structure:**
+```typescript
+export const metadata = {
+  question: "What is a closure?",
+  topic: "JavaScript", // A tag from src/config/tags.ts
+  order: 1, // Position within the topic
+  isHandsOn: true, // Optional, marks a hands-on question
+  article: "javascript-closure", // Optional, the slug of a related article
+};
+
+// The answer in MDX
+```
+
+---
+
 ### `/src/leetcode` — MDX LeetCode Solutions
 
 **Responsibility:** Store the solutions to LeetCode problems
@@ -368,11 +408,12 @@ export const metadata = {
 lib/
 ├── feed.ts                 # RSS feed generation
 ├── headings.ts             # Collects article headings for the table of contents
+├── interview.ts            # Interview question processing logic
 ├── leetcode.ts             # LeetCode problem processing logic
 ├── mdx-metadata.ts         # Reads and strips MDX metadata
 ├── posts.ts                # Article processing logic
 ├── project-share-image.ts  # Share image size and URL for project pages
-├── render-mdx.ts           # Compiles MDX for article and problem pages
+├── render-mdx.ts           # Compiles MDX for articles, problems, and interview questions
 └── schema.ts               # JSON-LD structured data graph
 ```
 

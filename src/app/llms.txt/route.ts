@@ -1,6 +1,7 @@
 import type { Locale } from "@/i18n/routing";
 import { profile } from "@/config/profile";
 import { projects } from "@/content/projects";
+import { getInterviewQuestions } from "@/lib/interview";
 import { getAllProblems } from "@/lib/leetcode";
 import { getAllPosts } from "@/lib/posts";
 import { getCanonicalUrl, getFeedUrl, getSEOConfig } from "@/lib/seo";
@@ -27,6 +28,18 @@ function getProblemSections(): string[] {
     "## LeetCode (繁體中文)",
     "",
     ...getProblemLinks("zh-TW"),
+    "",
+  ];
+}
+
+function getInterviewSection(): string[] {
+  if (getInterviewQuestions("en").length === 0) return [];
+
+  return [
+    "## Interview Questions",
+    "",
+    `- [Interview Questions](${getCanonicalUrl("/interview", "en")}): frontend and software interview questions, each with a short answer and a likely follow-up`,
+    `- [面試題](${getCanonicalUrl("/interview", "zh-TW")})`,
     "",
   ];
 }
@@ -64,6 +77,7 @@ export function GET() {
     ...getArticleLinks("zh-TW"),
     "",
     ...getProblemSections(),
+    ...getInterviewSection(),
     "## Optional",
     "",
     `- [Privacy Policy](${getCanonicalUrl("/privacy", "en")})`,

@@ -39,6 +39,7 @@ npm run dev
 - **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
 - **Privacy Policy** — A `/privacy` page covering analytics, cookies, and comments, linked next to the copyright in the footer
 - **LeetCode** — A `/leetcode` page listing the problems I have solved, with a page for each one covering the approach, the code, a walkthrough, and the complexity
+- **Interview Questions** — An `/interview` page with short answers and likely follow-ups, filtered by topic. Opening a question updates the URL, so it can be shared
 - **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
@@ -80,6 +81,7 @@ blog/
 │   │   │   ├── (site)/                   # Main site pages group
 │   │   │   │   ├── about/                # About page
 │   │   │   │   ├── articles/             # Article list and details
+│   │   │   │   ├── interview/            # Interview questions
 │   │   │   │   ├── leetcode/             # LeetCode list and problem pages
 │   │   │   │   ├── privacy/              # Privacy policy
 │   │   │   │   ├── projects/[slug]/      # Project pages
@@ -136,17 +138,21 @@ blog/
 │   │   ├── navigation.ts                 # i18n navigation utilities
 │   │   ├── request.ts                    # Request-level i18n
 │   │   └── routing.ts                    # Routing and language config
+│   ├── interview/                        # MDX interview questions
+│   │   ├── en/                           # English questions
+│   │   └── zh-TW/                        # Traditional Chinese questions
 │   ├── leetcode/                         # MDX LeetCode solutions
 │   │   ├── en/                           # English solutions
 │   │   └── zh-TW/                        # Traditional Chinese solutions
 │   ├── lib/                              # Utility functions
 │   │   ├── feed.ts                       # RSS feed generation
 │   │   ├── headings.ts                   # Collects article headings for the table of contents
+│   │   ├── interview.ts                  # Interview question processing logic
 │   │   ├── leetcode.ts                   # LeetCode problem processing logic
 │   │   ├── mdx-metadata.ts               # Reads and strips MDX metadata
 │   │   ├── posts.ts                      # Article processing logic
 │   │   ├── project-share-image.ts        # Share image size and URL for project pages
-│   │   ├── render-mdx.ts                 # Compiles MDX for article and problem pages
+│   │   ├── render-mdx.ts                 # Compiles MDX for articles, problems, and interview questions
 │   │   └── schema.ts                     # JSON-LD structured data graph
 │   └── posts/                            # MDX article content
 │       ├── en/                           # English articles
@@ -212,6 +218,7 @@ Translation keys are grouped by page or feature:
 - `AboutPage.*` — About page content
 - `ProjectPage.*` — Project pages
 - `LeetCodePage.*` — LeetCode pages
+- `InterviewPage.*` — Interview questions page
 - `UsesPage.*` — Uses page
 - `PrivacyPage.*` — Privacy policy
 - `NotFoundPage.*` — 404 page
@@ -301,6 +308,14 @@ npm run lint
 3. The list, the problem page, the sitemap, and `llms.txt` pick it up automatically
 
 The build fails and names the file if a problem is missing in one language or a metadata field is missing or invalid.
+
+### Adding an Interview Question
+1. Create `src/interview/[locale]/[slug].mdx` for both languages
+2. Export the metadata: `question`, `topic` (a tag from `src/config/tags.ts`), and `order` (its position within the topic). Add `isHandsOn: true` for a hands-on question, and `article` with the slug of a related article
+3. Write the answer. Keep it short, and write an article when it needs more
+4. The list and the topic filter pick it up automatically
+
+The build fails and names the file if a question is missing in one language, a metadata field is missing or invalid, or `article` points to an article that doesn't exist.
 
 ### Updating the Uses Page
 Edit `src/content/uses.ts`. Each section lists items with a name and a description in both languages.

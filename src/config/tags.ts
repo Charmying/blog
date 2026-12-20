@@ -3,8 +3,12 @@ import type { Localized } from "@/i18n/routing";
 /** The tags an article can use. The site always shows them in this order, on the article list and on each article. An article uses the same tags in both languages. */
 export const articleTags = [
   { "zh-TW": "前端", en: "Frontend" },
+  { "zh-TW": "HTML", en: "HTML" },
+  { "zh-TW": "CSS", en: "CSS" },
   { "zh-TW": "JavaScript", en: "JavaScript" },
+  { "zh-TW": "React", en: "React" },
   { "zh-TW": "Angular", en: "Angular" },
+  { "zh-TW": "Vue", en: "Vue" },
   { "zh-TW": "Web", en: "Web" },
   { "zh-TW": "效能", en: "Performance" },
   { "zh-TW": "網路", en: "Networking" },

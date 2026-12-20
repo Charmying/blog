@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What's the difference between defer and async on a script tag?",
+  topic: "Performance",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+Both download while the HTML is being parsed. What differs is when they run. `defer` waits until parsing is done and runs scripts in order. `async` runs a script as soon as it has downloaded, in no particular order.
+
+So use `defer` for code that touches the DOM or depends on another script, and `async` for anything independent, such as analytics. With neither, the browser stops parsing until the script has downloaded and run.
+
+**At a glance**
+
+| Comparison | Neither | `defer` | `async` |
+| :--- | :--- | :--- | :--- |
+| While downloading | Parsing stops | Parsing continues | Parsing continues |
+| Runs | Once downloaded | After HTML is parsed | Once downloaded |
+| Order | In order | In order | Not guaranteed |
+| Good for | Rarely needed | Your main code | Analytics |
+
+```html
+<script src="app.js" defer></script>
+<script src="analytics.js" async></script>
+```
+
+On a regular script, both need a `src` to work. You don't need `defer` on `type="module"`, because it already behaves that way.
+
+**Follow-up: Do scripts added with JavaScript run in order?**
+
+No. A script added with `document.createElement("script")` acts like `async` by default, so whichever downloads first runs first. If you need them in order, set `async` to `false`:
+
+```javascript
+for (const src of ["/library.js", "/app.js"]) {
+  const script = document.createElement("script");
+  script.src = src;
+  script.async = false; // run in the order they were added
+  document.head.append(script);
+}
+```

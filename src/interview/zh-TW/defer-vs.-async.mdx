@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "script 的 defer 和 async 差在哪裡？",
+  topic: "效能",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+兩個都是邊解析 HTML 邊下載，差在什麼時候執行。`defer` 會等 HTML 解析完，再照順序執行。`async` 是下載完就馬上執行，順序不一定。
+
+所以會用到 DOM，或是彼此有先後關係的程式碼，用 `defer`。不依賴別人的，例如流量分析，用 `async`。什麼都沒加的話，瀏覽器會停下來，等它下載並執行完才繼續解析。
+
+**重點整理**
+
+| 比較 | 沒有加 | `defer` | `async` |
+| :--- | :--- | :--- | :--- |
+| 下載時 | <span className="whitespace-nowrap">停止解析</span> | 繼續解析 | 繼續解析 |
+| <span className="whitespace-nowrap">執行時機</span> | 下載完 | HTML 解析完 | 下載完 |
+| 執行順序 | 照順序 | 照順序 | 不一定 |
+| 適合 | 很少需要 | 主要程式碼 | 流量分析 |
+
+```html
+<script src="app.js" defer></script>
+<script src="analytics.js" async></script>
+```
+
+一般的 `<script>` 要有 `src`，這兩個才有效。`type="module"` 的 `<script>` 不用加 `defer`，預設就會等 HTML 解析完才執行。
+
+**追問：用 JavaScript 動態加入的 script，會照順序執行嗎？**
+
+不會。用 `document.createElement("script")` 加進去的，預設就像 `async`，誰先下載完誰先執行。需要照順序時，把 `async` 設成 `false`：
+
+```javascript
+for (const src of ["/library.js", "/app.js"]) {
+  const script = document.createElement("script");
+  script.src = src;
+  script.async = false; // 照加入的順序執行
+  document.head.append(script);
+}
+```

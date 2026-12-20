@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "React 的 useState 是什麼？",
+  topic: "React",
+  order: 30,
+};
+
+`useState` 讓元件記住一個值，並在值改變時更新畫面。它會回傳目前的值，以及更新它的函式。
+
+不能用一般變數，是因為元件每次渲染都會重新執行一次，變數會回到初始值。而且改變一般變數，React 也不知道要更新畫面。
+
+**重點整理**
+
+- **不會馬上改變**：呼叫 `setCount` 後，這次渲染裡的 `count` 還是舊的，下一次渲染才是新的
+- **要給新的物件**：直接修改原本的物件或陣列，React 會認為沒有改變
+- **初始值只用一次**：如果計算很花時間，就傳入函式，寫成 `useState(() => createItems())`
+
+```jsx
+const [user, setUser] = useState({ name: "Charmy", age: 20 });
+
+setUser({ ...user, name: "Charmying" });
+```
+
+**追問：連續呼叫兩次 setCount(count + 1)，為什麼只加 1？**
+
+因為這次渲染裡的 `count` 是固定的。假設是 0，兩次都是 `setCount(1)`。要根據最新的值計算，就傳入函式：
+
+```jsx
+setCount(count + 1);
+setCount(count + 1); // 總共加 1
+
+setCount((current) => current + 1);
+setCount((current) => current + 1); // 總共加 2
+```

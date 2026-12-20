@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What is useState in React?",
+  topic: "React",
+  order: 30,
+};
+
+`useState` lets a component remember a value and updates the UI when that value changes. It returns the current value and a function to update it.
+
+A regular variable won't do, because the component function runs again on every render and the variable goes back to its initial value. React also has no way of knowing that a regular variable changed.
+
+**At a glance**
+
+- **It doesn't change right away**: after calling `setCount`, `count` is still the old value in this render. The new value arrives with the next one
+- **Give it a new object**: if you modify the existing object or array, React thinks nothing changed
+- **The initial value is used once**: if it's expensive to create, pass a function, as in `useState(() => createItems())`
+
+```jsx
+const [user, setUser] = useState({ name: "Charmy", age: 20 });
+
+setUser({ ...user, name: "Charmying" });
+```
+
+**Follow-up: Why does calling setCount(count + 1) twice only add 1?**
+
+Because `count` is fixed within a render. If it's 0, both calls are `setCount(1)`. To build on the latest value, pass a function:
+
+```jsx
+setCount(count + 1);
+setCount(count + 1); // adds 1 in total
+
+setCount((current) => current + 1);
+setCount((current) => current + 1); // adds 2 in total
+```

@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "Angular 的 Signal 是什麼？和變更偵測有什麼關係？",
+  topic: "Angular",
+  order: 110,
+};
+
+Signal 是會在改變時發出通知的值。讀取時，Angular 會記住哪些地方用到它，值改變時就只通知那些地方。
+
+這對變更偵測很有幫助。以前 Angular 不知道哪裡變了，只能從上到下檢查。模板讀取了 Signal，Angular 就知道是哪個元件需要更新。搭配 OnPush，其他沒有改變的元件都可以跳過。
+
+**重點整理**
+
+- **`signal`**：可以修改的值，用 `set` 或 `update` 更新
+- **`computed`**：從其他 Signal 算出來的值，唯讀，用到的值沒有改變就不會重新計算
+- **`effect`**：先執行一次，用到的 Signal 改變時再執行
+
+```typescript
+export class Cart {
+  readonly price = signal(100);
+  readonly quantity = signal(1);
+  readonly total = computed(() => this.price() * this.quantity());
+
+  add() {
+    this.quantity.update((quantity) => quantity + 1);
+  }
+}
+```
+
+讀取時要加上括號，例如 `total()`，因為 Signal 本身是函式。
+
+**追問：什麼時候用 effect？**
+
+越少越好。它適合把資料同步到 Signal 以外的地方，例如 `localStorage` 或圖表套件。如果只是想用一個 Signal 更新另一個，應該用 `computed`，不然很容易出現多餘的更新，甚至無窮迴圈。

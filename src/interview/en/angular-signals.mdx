@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What are signals in Angular, and how do they relate to change detection?",
+  topic: "Angular",
+  order: 110,
+};
+
+A signal is a value that lets others know when it changes. Angular keeps track of where it's read, so only those places get notified.
+
+That helps change detection a lot. Angular used to have no idea what had changed, so it had to check from top to bottom. When a template reads a signal, Angular knows which component needs updating. With OnPush, it can skip the ones that haven't changed.
+
+**At a glance**
+
+- **`signal`**: a value you can change with `set` or `update`
+- **`computed`**: a read-only value worked out from other signals, recalculated only when one of them changes
+- **`effect`**: runs some code once, then again whenever a signal it reads changes
+
+```typescript
+export class Cart {
+  readonly price = signal(100);
+  readonly quantity = signal(1);
+  readonly total = computed(() => this.price() * this.quantity());
+
+  add() {
+    this.quantity.update((quantity) => quantity + 1);
+  }
+}
+```
+
+You read a signal with parentheses, as in `total()`, because a signal is a function.
+
+**Follow-up: When should you use effect?**
+
+As little as possible. It's meant for syncing data to something that isn't a signal, like `localStorage` or a chart library. If you only want one signal to update another, use `computed`. Otherwise it's easy to end up with extra updates or even an infinite loop.

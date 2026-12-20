@@ -39,7 +39,7 @@ npm run dev
 - **工具與設備頁** — `/uses` 頁面列出我使用的軟硬體，以及打造這個網站的技術
 - **隱私權政策** — `/privacy` 頁面說明流量分析、cookie 與留言功能，連結在頁尾的版權旁
 - **LeetCode** — `/leetcode` 頁面列出解過的題目，每一題都有自己的頁面，包含思路、程式碼、逐步推演與複雜度
-- **面試題** — `/interview` 頁面整理簡短的回答和可能的追問，可以依主題篩選。點開題目時網址會跟著更新，方便分享
+- **面試題** — `/interview` 頁面整理簡短的回答和可能的追問，可以依主題和難易度篩選。點開題目時網址會跟著更新，方便分享
 - **作品集** — 首頁的作品區塊，每個作品都有自己的頁面，介紹功能重點、技術決策與已知限制
 
 ---
@@ -118,6 +118,7 @@ blog/
 │   │   │   ├── project-card.tsx          # 首頁的作品卡片
 │   │   │   └── project-screenshot.tsx    # 放在中性背景上的截圖
 │   │   ├── back-arrow.tsx                # 返回連結的箭頭
+│   │   ├── dropdown.tsx                  # 單選的下拉選單
 │   │   ├── empty-state.tsx               # 清單沒有內容時的提示
 │   │   ├── json-ld.tsx                   # JSON-LD 結構化資料
 │   │   ├── labeled-list.tsx              # 標題與內容並排的列表
@@ -311,9 +312,16 @@ npm run lint
 
 ### 新增面試題
 1. 在兩種語言的 `src/interview/[locale]/` 建立 `[slug].mdx`
-2. 匯出 metadata：`question`、`topic` (`src/config/tags.ts` 裡的標籤) 與 `order` (在同一個主題裡的順序)。實戰題加上 `isHandsOn: true`，有相關文章就在 `article` 填上文章的 slug
+2. 匯出 metadata：`question`、`topic` (`src/config/tags.ts` 裡的標籤)、`difficulty` (`Basic`、`Intermediate` 或 `Advanced`) 與 `order` (在同一個主題裡的順序)。實戰題加上 `isHandsOn: true`，有相關文章就在 `article` 填上文章的 slug
 3. 撰寫回答，篇幅保持簡短，需要更多說明就寫成文章。每個追問都單獨寫成一行 `**追問：...**` (英文是 `**Follow-up: ...**`)，搜尋才找得到
-4. 列表和主題篩選都會自動更新
+4. 列表和篩選都會自動更新
+
+`difficulty` 看的是要答好這題，至少得講到什麼：
+- `Basic` — 是什麼、差在哪裡、什麼時候用
+- `Intermediate` — 還要講為什麼會這樣，或什麼時候不該用
+- `Advanced` — 要把幾個機制串起來，用來找出問題或做設計決策
+
+如果一題建立在另一題之上，難易度不會比那一題低。
 
 如果題目少了其中一種語言、metadata 有欄位缺少或格式不對，或 `article` 指向不存在的文章，建置會失敗並指出是哪個檔案。
 

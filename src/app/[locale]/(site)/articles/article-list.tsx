@@ -1,13 +1,14 @@
 "use client";
 
-import { Suspense, useState, useMemo, useEffect, useCallback } from "react";
+import { Suspense, useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
+import { Dropdown } from "@/components/dropdown";
 import { EmptyState } from "@/components/empty-state";
 import { Link } from "@/i18n/navigation";
 import type { PostMetadata } from "@/lib/posts";
 import { getSeriesName } from "@/lib/series-utils";
-import { useLocalStorage, useClickOutside } from "@/lib/hooks";
+import { useLocalStorage } from "@/lib/hooks";
 
 interface ArticleListProps {
   posts: PostMetadata[];
@@ -55,15 +56,6 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
   const [{ activeTag, activeSeries }, setFilters] = useState<Filters>({ activeTag: null, activeSeries: null });
   const [viewMode, setViewMode] = useLocalStorage<ViewMode>("article-view-mode", "grid");
   const [sortBy, setSortBy] = useLocalStorage<SortBy>("article-sort-by", "date");
-  const [isOpen, setIsOpen] = useState(false);
-  const close = useCallback(() => setIsOpen(false), []);
-  const dropdownRef = useClickOutside<HTMLDivElement>(close);
-
-  useEffect(() => {
-    const onEscape = (e: KeyboardEvent) => e.key === "Escape" && isOpen && close();
-    document.addEventListener("keydown", onEscape);
-    return () => document.removeEventListener("keydown", onEscape);
-  }, [isOpen, close]);
 
   const sorted = useMemo(() => {
     let filtered = posts;
@@ -75,11 +67,6 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
       return b.readingTime - a.readingTime;
     });
   }, [posts, activeTag, activeSeries, sortBy]);
-
-  const handleSort = useCallback((value: SortBy) => {
-    setSortBy(value);
-    close();
-  }, [setSortBy, close]);
 
   return (
     <section className="px-4 py-12 xs:py-14 sm:py-16">
@@ -145,31 +132,12 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
                     </svg>
                   </button>
                 </div>
-                <div className="sort-dropdown" ref={dropdownRef}>
-                  <button type="button" onClick={() => setIsOpen(!isOpen)} aria-haspopup="listbox" aria-expanded={isOpen} aria-label={t("sortLabel")} className="sort-dropdown__trigger">
-                    <span className="sort-dropdown__label">
-                      {t(SORT_OPTIONS.find((o) => o.value === sortBy)!.key)}
-                    </span>
-                    <svg className={`sort-dropdown__arrow ${isOpen ? "sort-dropdown__arrow--open" : ""}`} width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-                      <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                  {isOpen && (
-                    <div className="sort-dropdown__menu" role="listbox" aria-label={t("sortLabel")}>
-                      {SORT_OPTIONS.map((opt) => (
-                        <button key={opt.value} type="button" role="option" aria-selected={sortBy === opt.value} onClick={() => handleSort(opt.value)} className={`sort-dropdown__item ${sortBy === opt.value ? "sort-dropdown__item--active" : ""}`}>
-                          <span className="sort-dropdown__icon" aria-hidden="true">{opt.icon}</span>
-                          <span className="sort-dropdown__text">{t(opt.key)}</span>
-                          {sortBy === opt.value && (
-                            <svg className="sort-dropdown__check" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                              <path d="M3 8L6.5 11.5L13 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <Dropdown
+                  label={t("sortLabel")}
+                  options={SORT_OPTIONS.map(({ value, icon, key }) => ({ value, icon, label: t(key) }))}
+                  value={sortBy}
+                  onChange={setSortBy}
+                />
               </div>
             </div>
           </div>

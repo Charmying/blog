@@ -210,6 +210,7 @@ components/
 │   ├── project-card.tsx            # 首頁的作品卡片
 │   └── project-screenshot.tsx      # 放在中性背景上的截圖
 ├── back-arrow.tsx                  # 返回連結的箭頭
+├── dropdown.tsx                    # 單選的下拉選單
 ├── empty-state.tsx                 # 清單沒有內容時的提示
 ├── json-ld.tsx                     # JSON-LD 結構化資料
 ├── labeled-list.tsx                # 標題與內容並排的列表
@@ -354,6 +355,7 @@ interview/
 export const metadata = {
   question: "什麼是閉包？",
   topic: "JavaScript", // 從 src/config/tags.ts 挑一個標籤
+  difficulty: "Intermediate", // "Basic"、"Intermediate" 或 "Advanced"
   order: 1, // 在同一個主題裡的順序
   isHandsOn: true, // 選填，標示實戰題
   article: "javascript-closure", // 選填，相關文章的 slug

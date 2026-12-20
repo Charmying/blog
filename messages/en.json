@@ -106,6 +106,14 @@
     "heroSubtitle": "Think it through, then open the answer",
     "all": "All",
     "topicFilter": "Filter by topic",
+    "difficultyFilter": "Filter by difficulty",
+    "allDifficulties": "All difficulties",
+    "difficulty": {
+      "Basic": "Basic",
+      "Intermediate": "Intermediate",
+      "Advanced": "Advanced"
+    },
+    "questionCount": "{count, plural, one {# question} other {# questions}}",
     "handsOn": "Hands-on",
     "readMore": "Read more: <link>{title}</link>",
     "noQuestions": "No questions yet"

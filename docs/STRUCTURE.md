@@ -210,6 +210,7 @@ components/
 │   ├── project-card.tsx            # Project card on the home page
 │   └── project-screenshot.tsx      # Screenshot on a neutral backdrop
 ├── back-arrow.tsx                  # Arrow for back links
+├── dropdown.tsx                    # Dropdown for picking one option
 ├── empty-state.tsx                 # Message for an empty list
 ├── json-ld.tsx                     # JSON-LD structured data
 ├── labeled-list.tsx                # Label-and-content rows
@@ -354,6 +355,7 @@ interview/
 export const metadata = {
   question: "What is a closure?",
   topic: "JavaScript", // A tag from src/config/tags.ts
+  difficulty: "Intermediate", // "Basic", "Intermediate", or "Advanced"
   order: 1, // Position within the topic
   isHandsOn: true, // Optional, marks a hands-on question
   article: "javascript-closure", // Optional, the slug of a related article

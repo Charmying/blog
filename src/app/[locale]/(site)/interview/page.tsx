@@ -3,7 +3,7 @@ import { JsonLd } from "@/components/json-ld";
 import { PageHero } from "@/components/page-hero";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { getInterviewAnswer, getInterviewQuestions } from "@/lib/interview";
+import { getInterviewAnswer, getInterviewQuestions, interviewDifficulties } from "@/lib/interview";
 import { getPostMetadata } from "@/lib/posts";
 import { renderMdx } from "@/lib/render-mdx";
 import { generatePageMetadata } from "@/lib/seo";
@@ -54,10 +54,12 @@ export default async function InterviewPage({ params }: { params: Promise<{ loca
   const t = await getTranslations({ locale, namespace: "InterviewPage" });
   const interviewQuestions = getInterviewQuestions(localeKey);
   const topics = [...new Set(interviewQuestions.map(({ topic }) => topic))].map((topic) => ({ id: topic.en, label: topic[localeKey] }));
-  const questions = interviewQuestions.map(({ slug, question, topic, isHandsOn, article }) => ({
+  const difficulties = interviewDifficulties.map((difficulty) => ({ id: difficulty, label: t(`difficulty.${difficulty}`) }));
+  const questions = interviewQuestions.map(({ slug, question, topic, difficulty, isHandsOn, article }) => ({
     slug,
     question,
     topic: topic.en,
+    difficulty,
     isHandsOn,
     answer: <Answer key={slug} locale={localeKey} slug={slug} article={article} />,
   }));
@@ -75,7 +77,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ loca
     <>
       <JsonLd graph={graph} />
       <PageHero title={t("heroTitle")} subtitle={t("heroSubtitle")} />
-      <QuestionList questions={questions} topics={topics} />
+      <QuestionList questions={questions} topics={topics} difficulties={difficulties} />
     </>
   );
 }

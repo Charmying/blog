@@ -39,7 +39,7 @@ npm run dev
 - **Uses Page** — A `/uses` page listing the hardware and software I use, including the stack behind this site
 - **Privacy Policy** — A `/privacy` page covering analytics, cookies, and comments, linked next to the copyright in the footer
 - **LeetCode** — A `/leetcode` page listing the problems I have solved, with a page for each one covering the approach, the code, a walkthrough, and the complexity
-- **Interview Questions** — An `/interview` page with short answers and likely follow-ups, filtered by topic. Opening a question updates the URL, so it can be shared
+- **Interview Questions** — An `/interview` page with short answers and likely follow-ups, filtered by topic and difficulty. Opening a question updates the URL, so it can be shared
 - **Projects** — A projects section on the home page, with a page for each project covering its highlights, technical decisions, and known limitations
 
 ---
@@ -118,6 +118,7 @@ blog/
 │   │   │   ├── project-card.tsx          # Project card on the home page
 │   │   │   └── project-screenshot.tsx    # Screenshot on a neutral backdrop
 │   │   ├── back-arrow.tsx                # Arrow for back links
+│   │   ├── dropdown.tsx                  # Dropdown for picking one option
 │   │   ├── empty-state.tsx               # Message for an empty list
 │   │   ├── json-ld.tsx                   # JSON-LD structured data
 │   │   ├── labeled-list.tsx              # Label-and-content rows
@@ -311,9 +312,16 @@ The build fails and names the file if a problem is missing in one language or a 
 
 ### Adding an Interview Question
 1. Create `src/interview/[locale]/[slug].mdx` for both languages
-2. Export the metadata: `question`, `topic` (a tag from `src/config/tags.ts`), and `order` (its position within the topic). Add `isHandsOn: true` for a hands-on question, and `article` with the slug of a related article
+2. Export the metadata: `question`, `topic` (a tag from `src/config/tags.ts`), `difficulty` (`Basic`, `Intermediate`, or `Advanced`), and `order` (its position within the topic). Add `isHandsOn: true` for a hands-on question, and `article` with the slug of a related article
 3. Write the answer. Keep it short, and write an article when it needs more. Write each follow-up as `**Follow-up: ...**` (`**追問：...**` in Chinese) on its own line, so search can find it
-4. The list and the topic filter pick it up automatically
+4. The list and its filters pick it up automatically
+
+Pick the `difficulty` by what a good answer has to cover:
+- `Basic` — What it is, how it differs, and when to use it
+- `Intermediate` — Also why it works that way, or when not to use it
+- `Advanced` — How several mechanisms work together, to find a problem or make a design decision
+
+A question is never easier than one it builds on.
 
 The build fails and names the file if a question is missing in one language, a metadata field is missing or invalid, or `article` points to an article that doesn't exist.
 

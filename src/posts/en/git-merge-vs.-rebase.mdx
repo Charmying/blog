@@ -1,0 +1,403 @@
+export const metadata = {
+  title: 'Git Merge vs. Rebase',
+  date: '2026-12-21',
+  excerpt: 'How Git merge and rebase compare: how a merge commit joins diverged history, why a rebase creates new commits, how each handles conflicts, why shared commits shouldn\'t be rebased, interactive rebase, configuring git pull, GitHub\'s three merge methods, and how to choose.',
+  tags: ['Software Engineering'],
+};
+
+# Git Merge vs. Rebase
+
+You branch off main to build a feature, and partway through, someone merges new commits into main. Now each branch has commits the other doesn't, and the history has diverged. Git gives you two ways to bring it back together: merge and rebase.
+
+A merge creates a new commit that ties the two lines of history together and leaves every existing commit as it was. A rebase replays your branch's commits, one by one, on top of the latest commit on main. You get a straight line of history, but every one of those commits is replaced by a new one. Either way, you usually end up with the same code. What differs is what the history looks like, and whether the original commits are kept or replaced. That difference is also what tells you when not to rebase.
+
+This article covers diverged history, merges and fast-forwards, how a rebase rewrites commits, how each handles conflicts, the golden rule of rebasing, interactive rebase, configuring `git pull`, GitHub's three merge methods, and how to choose.
+
+```mermaid
+mindmap
+    root((Git Merge vs. Rebase))
+        Diverged History
+        Merge
+            Merge Commits
+            Fast-Forwards
+        Rebase
+            New Commits
+            Undoing a Rebase
+        Conflicts
+        The Golden Rule
+            Force Pushing
+        Interactive Rebase
+            Fixup and Autosquash
+        Configuring git pull
+        GitHub Merge Methods
+        Choosing Between Them
+        Common Misconceptions
+```
+
+---
+
+## Diverged History
+
+The examples in this article use a small project. Its main branch has three commits, and a feature branch split off after the second one and added two of its own:
+
+```bash
+git log --oneline --graph --all
+```
+
+```text
+* 9afdd24 (HEAD -> main) Fix footer links
+| * 6805c13 (feature) Validate login input
+| * a2a9e1b Add login form
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+The newest commit is at the top. Each `*` is a commit, and the line running down from it leads to the commit before it, its parent. The names in parentheses are the branches pointing at that commit, and `HEAD -> main` means you're on main. If you try this yourself, your hashes will be different, since each one also depends on who made the commit and when.
+
+Both branches start from 8b9cf72. That shared starting point is called the merge base, and `git merge-base main feature` finds it. Since then, main has gained Fix footer links, and feature has gained Add login form and Validate login input.
+
+---
+
+## Merge
+
+Switch to main and merge feature into it:
+
+```bash
+git switch main
+git merge feature
+```
+
+```text
+*   844506d (HEAD -> main) Merge branch 'feature'
+|\
+| * 6805c13 (feature) Validate login input
+| * a2a9e1b Add login form
+* | 9afdd24 Fix footer links
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Git compares three versions: the merge base 8b9cf72, main's 9afdd24, and feature's 6805c13. This is called a three-way merge. Wherever only one side changed something, Git takes that side's version. When both sides changed the same part of a file in different ways, Git can't pick one for you, and that's a conflict. The result is saved as a new commit, 844506d. Unlike an ordinary commit, it has two parents: the first is main as it was before the merge (9afdd24), and the second is feature (6805c13). That's a merge commit.
+
+The commits on feature, a2a9e1b and 6805c13, didn't change at all. A merge only adds commits and never rewrites existing ones, so even if the branch has been pushed and others are using it, merging doesn't touch the commits they already have.
+
+A few details:
+
+- If main hasn't gained any commits since feature split off, there's nothing to actually merge. Git just moves main forward to feature's latest commit, and the output says `Fast-forward`. This is called a fast-forward, and it creates no merge commit
+- `git merge --no-ff feature` creates a merge commit even when a fast-forward is possible, so the history keeps a record that a branch was merged here. `git merge --ff-only feature` does the opposite: it accepts only a fast-forward and refuses to merge otherwise
+- When you run `git merge` in a terminal and it needs a merge commit, Git opens an editor so you can confirm the commit's message, which defaults to `Merge branch 'feature'`. The merge finishes once you save and close the editor
+- To undo a merge, run `git revert -m 1 844506d`. The `-m 1` tells Git to treat the first parent, main as it was before the merge, as the mainline. After the revert, Git still considers feature's commits merged, so merging the same branch again won't bring them back
+
+---
+
+## Rebase
+
+Now go back to before the merge and rebase instead. Switch to feature and rebase it onto main:
+
+```bash
+git switch feature
+git rebase main
+# Successfully rebased and updated refs/heads/feature.
+```
+
+```text
+* 4d1efb2 (HEAD -> feature) Validate login input
+* 64844aa Add login form
+* 9afdd24 (main) Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Git first finds the commits that are on feature but not on main: a2a9e1b and 6805c13. It then moves feature to main's latest commit, 9afdd24, and reapplies the changes from those two commits, in order. The messages are the same, and so are the changes, but the hashes aren't: a2a9e1b is now 64844aa, and 6805c13 is now 4d1efb2.
+
+That's because a commit's hash is computed from its full contents: the snapshot of its files, its parent, its author and committer, their timestamps, and its message. Add login form now has 9afdd24 as its parent instead of 8b9cf72, so it's a new commit. The next commit's parent is that new commit, so it changes too. A rebase doesn't move commits. It creates new ones and points the branch at them.
+
+The feature branch now sits right after main's latest commit, so bringing it into main takes only a fast-forward:
+
+```bash
+git switch main
+git merge feature
+# Updating 9afdd24..4d1efb2
+# Fast-forward
+```
+
+```text
+* 4d1efb2 (HEAD -> main, feature) Validate login input
+* 64844aa Add login form
+* 9afdd24 Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+The history is a straight line, as if feature had been started after Fix footer links. Note that the rebase itself didn't put anything on main. The last step is still a merge. It just doesn't need a merge commit this time.
+
+A few details:
+
+- A rebase keeps each commit's original author and author date, but sets the committer date to when the rebase ran. `git log` shows the author date by default, and `git log --format=fuller` shows both
+- If one of feature's commits makes a change that's already on main, say because it was cherry-picked, the rebase skips it and prints `warning: skipped previously applied commit`
+- By default, a rebase drops any merge commits on the branch and flattens everything into a single line. To keep the branch structure, add `--rebase-merges`
+- The old commits aren't deleted. They're just no longer on any branch. Right after a rebase, `git reset --hard ORIG_HEAD` takes you back to where you started, though `--hard` also throws away any uncommitted changes. Later on, you can find the old hashes with `git reflog`, which records every position HEAD and each branch has pointed to. By default, those records are kept for at least 30 days
+
+---
+
+## Conflicts
+
+Merge and rebase can both run into conflicts, but they handle them differently. Take a different version of the example, where Fix footer links on main and Add login form on feature both change the same part of home.html.
+
+When you merge, Git stops and marks the conflict in the file:
+
+```text
+<<<<<<< HEAD
+footer: about
+=======
+footer: login
+>>>>>>> feature
+```
+
+Fix the file, mark it resolved with `git add`, and run `git commit` to finish the merge, or run `git merge --abort` to give up. However many commits feature has, a merge compares only the final result of each side, so you deal with all the conflicts in one go.
+
+A rebase applies one commit at a time, and it can stop at any of them:
+
+```text
+CONFLICT (content): Merge conflict in home.html
+error: could not apply cc0fa38... Add login form
+```
+
+The conflict markers in the file are labeled differently too:
+
+```text
+<<<<<<< HEAD
+footer: about
+=======
+footer: login
+>>>>>>> cc0fa38 (Add login form)
+```
+
+The HEAD side is main's version, and the other side is Add login form, the commit being reapplied. At this point, you have three options:
+
+```bash
+# After fixing the conflict, mark it resolved and move on to the next commit
+git add home.html
+git rebase --continue
+
+# Drop this commit instead of applying its changes
+git rebase --skip
+
+# Give up on the whole rebase and go back to where you started
+git rebase --abort
+```
+
+The more commits on feature that touch the same code, the more times a rebase may stop. The upside is that each conflict involves only one commit, which makes it easier to understand.
+
+A few details:
+
+- During a rebase, ours and theirs mean the opposite of what they mean in a merge. In a merge, ours is the branch you're on (main), and theirs is feature, the branch being merged in. A rebase replays your commits while standing on main, so ours is main plus the commits already replayed, and theirs is your commit. This affects `git checkout --ours` and `-X ours` too
+- If you find yourself resolving the same conflicts again and again, say when you keep rebasing a long-lived branch, run `git config --global rerere.enabled true`. Git remembers how you resolved each conflict and reapplies the same resolution the next time it comes up. You just check the result and `git add` it
+
+---
+
+## The Golden Rule of Rebasing
+
+A rebase replaces old commits with new ones. If the old commits exist only on your machine, nobody else is affected. Once they've been pushed and someone has built on them, it's a different story. Hence the golden rule of rebasing: don't rebase commits that other people may already have.
+
+Say you've pushed feature, and a teammate has pulled it and committed Add remember me on top. You then rebase feature onto main and push:
+
+```bash
+git push
+```
+
+```text
+ ! [rejected]        feature -> feature (non-fast-forward)
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+```
+
+The remote feature points to 6805c13, which your new feature doesn't contain, so Git refuses to overwrite it. Don't follow the hint and pull first: whether the pull merges or rebases, the old commits you just replaced end up back on your branch. If you really do want to replace the remote commits with your new ones, you need a force push:
+
+```bash
+git push --force-with-lease
+```
+
+The remote feature is now the new 64844aa and 4d1efb2, but your teammate's branch is still built on the old a2a9e1b and 6805c13. They fetch, then merge the remote feature into theirs:
+
+```bash
+git fetch
+git merge origin/feature
+```
+
+```text
+*   73dc5d9 (HEAD -> feature) Merge remote-tracking branch 'origin/feature' into feature
+|\
+| * 4d1efb2 (origin/feature) Validate login input
+| * 64844aa Add login form
+| * 9afdd24 (origin/main, origin/HEAD, main) Fix footer links
+* | d90ed66 Add remember me
+* | 6805c13 Validate login input
+* | a2a9e1b Add login form
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Add login form and Validate login input each show up twice: once as the old commit, and once as the new one the rebase created. The merge went through without conflicts, but the history is now a mess, and as soon as your teammate pushes, the old commits you deliberately replaced are back on the remote.
+
+If your teammate runs `git pull --rebase` instead, Git can usually tell which commits were rewritten and reapplies only Add remember me, on top of the new 4d1efb2. But that only helps if everyone knows to pull that way. The simpler path is to follow the rule: rebase only commits you haven't shared, or branches nobody but you is using.
+
+A few details:
+
+- `--force-with-lease` overwrites the remote branch only if it's still where you last saw it. If your teammate has pushed new commits in the meantime, the push is rejected with `(stale info)`. A plain `--force` would wipe out their commits without a word
+- If your editor or another tool runs `git fetch` in the background, your remote-tracking branch (origin/feature) can quietly move to your teammate's commits, and the lease check stops protecting you. `--force-if-includes`, added in Git 2.30, also checks that your local branch has actually included that commit at some point. It's best to use the two together
+- On GitHub, branch protection rules block force pushes by default, so a protected branch like main usually can't be rewritten
+
+---
+
+## Interactive Rebase
+
+A rebase can do more than move a branch somewhere else. It can also clean up the commits along the way. Add `-i`, and Git first lists the commits it's about to reapply and lets you decide what happens to each one:
+
+```bash
+git rebase -i main
+```
+
+```text
+pick a2a9e1b # Add login form
+pick 6805c13 # Validate login input
+```
+
+The list runs from top to bottom. Replace the `pick` at the start of a line with another command to change what happens to that commit:
+
+| Command | What It Does |
+| :--- | :--- |
+| `pick` | Keeps the commit |
+| `reword` | Keeps the commit, but lets you edit its message |
+| `edit` | Keeps the commit and stops there so you can change it |
+| `squash` | Melds it into the previous commit and combines their messages |
+| `fixup` | Melds it into the previous commit and keeps only the previous message |
+| `drop` | Removes the commit |
+
+Reorder the lines to reorder the commits, or delete a line to remove that commit. To tidy up your most recent commits without moving to a new base, use `git rebase -i HEAD~3`, which lists just the last three.
+
+One especially handy combination is `--fixup` with `--autosquash`. Say you notice that Add login form is missing a CSS file. Instead of going back to edit that commit by hand, make a commit that fixes it:
+
+```bash
+git add login.css
+git commit --fixup a2a9e1b
+git rebase -i --autosquash main
+```
+
+```text
+pick a2a9e1b # Add login form
+fixup d364156 # fixup! Add login form
+pick 6805c13 # Validate login input
+```
+
+Git moves the commit whose message starts with `fixup!` right below the commit it fixes and marks it `fixup`. Save the list, and the CSS file becomes part of Add login form, with the branch still at two commits.
+
+An interactive rebase creates new commits too, so the golden rule applies here as well: clean up only commits you haven't shared yet.
+
+---
+
+## Configuring git pull
+
+`git pull` is really two steps: `git fetch` downloads the remote commits, and then Git integrates them into your current branch. If your branch is only behind and has no new commits of its own, that's a fast-forward. But once the two sides have diverged, `git pull` has to choose between merge and rebase, and if you haven't told it which, Git refuses:
+
+```text
+fatal: Need to specify how to reconcile divergent branches.
+```
+
+The hint that comes with it lists three settings:
+
+| Setting | When the Branches Have Diverged |
+| :--- | :--- |
+| `pull.rebase false` | Merges, creating a merge commit |
+| `pull.rebase true` | Rebases your commits onto the latest remote commit |
+| `pull.ff only` | Accepts only a fast-forward and refuses otherwise |
+
+Set the one you want with `git config`, and add `--global` to make it the default for every repository. For a single pull, `--rebase`, `--no-rebase`, or `--ff-only` overrides it.
+
+Pulling with merge leaves a merge commit like `Merge branch 'main' of ...` every time the branches diverge. These commits don't stand for any feature. They only mean that you and someone else changed the branch around the same time. That's why many people set `pull.rebase true`. A pull rebases only the local commits the remote doesn't have yet, usually ones you haven't pushed, and those are exactly the kind the golden rule lets you rebase.
+
+---
+
+## GitHub's Three Merge Methods
+
+When you merge a pull request on GitHub, the menu next to the merge button offers three options, each matching an approach from earlier:
+
+| Option | Result on main |
+| :--- | :--- |
+| Create a merge commit | Every commit from the branch, plus a merge commit |
+| Squash and merge | One new commit containing all the changes |
+| Rebase and merge | Each commit from the branch recreated, with no merge commit |
+
+Create a merge commit is the default, and GitHub merges with `--no-ff`, so it leaves a merge commit even when a fast-forward was possible. Squash and merge collapses the whole pull request into one commit, which suits a pull request that does one thing but picked up lots of small fixes along the way. Rebase and merge is like rebasing locally and then fast-forwarding, with one difference: GitHub always recreates every commit, updating the committer information and producing new hashes.
+
+A few details:
+
+- After Squash and merge or Rebase and merge, the commits on main have different hashes from the ones on your local branch, so Git can't tell from main that the branch was merged. Once the remote branch is deleted and `git fetch --prune` removes origin/feature, `git branch -d feature` reports that the branch is not fully merged. If you've confirmed the pull request was merged, delete it with `git branch -D feature`
+- If you keep working on the same branch after a squash merge, your next pull request includes the commits that were already squashed, which makes conflicts more likely. Squashing works best for short-lived branches you delete after merging
+
+---
+
+## Choosing Between Them
+
+You don't have to pick one. A common approach is to use both, each where it fits. Here's how they compare:
+
+| Aspect | Merge | Rebase |
+| :--- | :--- | :--- |
+| History | Keeps the record of branching and merging | A straight line |
+| Original commits | Unchanged | Replaced by new commits |
+| Conflicts | Resolved once | Resolved commit by commit |
+| Shared branches | Safe | Needs a force push that affects others |
+| Undoing a whole feature | Revert one merge commit | Revert every commit from the branch |
+
+One way to split the work: rebase your own branch to keep up with main and tidy its commits, then merge when it goes back into main. Merge with `--no-ff` at that point, and the history looks like this:
+
+```text
+*   d6bf771 (HEAD -> main) Merge branch 'feature'
+|\
+| * 4d1efb2 (feature) Validate login input
+| * 64844aa Add login form
+|/
+* 9afdd24 Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Each feature is a short side branch off the main line, so you can see which commits belong together and when they landed. To see only the main line, `git log --first-parent` follows just the first parent of each merge commit:
+
+```bash
+git log --oneline --first-parent
+```
+
+```text
+d6bf771 Merge branch 'feature'
+9afdd24 Fix footer links
+8b9cf72 Add about page
+d048779 Add homepage
+```
+
+If your team values a complete record, use merge commits. If it prefers a short, straight history, rebase or squash. Either way, the line not to cross is the same: don't rewrite commits other people already have.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A rebase just moves commits to a new place. | It creates new commits with different hashes and committer dates. The originals still exist and can be found in the reflog. |
+| Rebase replaces merge. | A rebase only rebuilds a branch on a new base. Getting the branch into main still takes a merge, just one that can fast-forward. |
+| Merge commits only clutter the history. | They record when a feature landed and which branch it came from. `git log --first-parent` gives a clean view of the main line. |
+| During a rebase, ours means your branch. | It's the other way around. Ours is main plus the commits already replayed, and theirs is the commit being reapplied. |
+| A force push always wipes out other people's commits. | `--force-with-lease` overwrites the remote branch only if it's still where you last saw it, and refuses if someone else has pushed. |
+| `git pull` merges by default. | If the branches have diverged and nothing is configured, Git refuses and asks you to choose merge, rebase, or fast-forward only. |
+
+---
+
+## Conclusion
+
+Merge and rebase both bring diverged history back together. The difference is in how they treat existing commits. A merge keeps every commit and joins the two lines with a merge commit that has two parents. A rebase reapplies commits onto a new base and gives you a straight line, but every one of those commits is new.
+
+That difference also tells you where each one belongs. Commits you haven't shared are yours to rebase, whether to catch up with main or to tidy them into a few clear commits. Commits you've shared are better merged, and if you really must rewrite them, make sure everyone involved knows first. Stay on the right side of that line, and both tools are safe to use.

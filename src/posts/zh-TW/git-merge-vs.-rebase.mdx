@@ -1,0 +1,403 @@
+export const metadata = {
+  title: 'Git Merge 與 Rebase',
+  date: '2026-12-21',
+  excerpt: 'Git merge 和 rebase 的比較：merge commit 如何接起分岔的歷史、rebase 為什麼會產生新的 commit、兩者處理衝突的方式、不該 rebase 已分享 commit 的原因、互動式 rebase、git pull 的設定、GitHub 的三種合併方式，以及如何選擇。',
+  tags: ['軟體工程'],
+};
+
+# Git Merge 與 Rebase
+
+你從 main 開了一個分支寫新功能，寫到一半，main 上多了別人合併進來的 commit。這時兩個分支各有對方沒有的 commit，歷史分岔了。要把它們接回來，Git 提供兩種做法：merge 和 rebase。
+
+merge 會建立一個新的 commit，把兩條歷史接在一起，既有的 commit 一個都不會變。rebase 則把分支上的 commit 一個一個重新套用到 main 的最新 commit 之後，換來一條直線的歷史，代價是這些 commit 全都換成了新的。兩種做法最後得到的程式碼通常一樣，差別在歷史長什麼樣子，以及原本的 commit 是保留下來，還是被取代。什麼時候不該用 rebase，也是由這個差別決定的。
+
+本文涵蓋分岔的歷史、merge 與 fast-forward、rebase 如何改寫 commit、兩者處理衝突的方式、rebase 的黃金守則、互動式 rebase、`git pull` 的設定、GitHub 的三種合併方式，以及如何選擇。
+
+```mermaid
+mindmap
+    root((Git Merge 與 Rebase))
+        分岔的歷史
+        Merge
+            Merge commit
+            Fast-forward
+        Rebase
+            新的 commit
+            回到 rebase 之前
+        衝突
+        黃金守則
+            Force push
+        互動式 Rebase
+            fixup 與 autosquash
+        設定 git pull
+        GitHub 的合併方式
+        如何選擇
+        常見誤解
+```
+
+---
+
+## 分岔的歷史
+
+本文用一個小專案當範例。main 上有三個 commit，feature 分支在第二個 commit 之後分出去，另外加了兩個 commit：
+
+```bash
+git log --oneline --graph --all
+```
+
+```text
+* 9afdd24 (HEAD -> main) Fix footer links
+| * 6805c13 (feature) Validate login input
+| * a2a9e1b Add login form
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+最新的 commit 在最上面。每個 `*` 是一個 commit，從它往下延伸的線，連到它的上一個 commit，也就是它的 parent。括號裡是指向這個 commit 的分支，`HEAD -> main` 表示目前在 main 上。你自己做一次的話，雜湊值會不一樣，因為它也取決於 commit 的作者和時間。
+
+兩個分支都從 8b9cf72 分出來。這個共同的起點叫做 merge base，`git merge-base main feature` 可以找出它。從這裡開始，main 多了 Fix footer links，feature 多了 Add login form 和 Validate login input。
+
+---
+
+## Merge
+
+切換到 main，把 feature 合併進來：
+
+```bash
+git switch main
+git merge feature
+```
+
+```text
+*   844506d (HEAD -> main) Merge branch 'feature'
+|\
+| * 6805c13 (feature) Validate login input
+| * a2a9e1b Add login form
+* | 9afdd24 Fix footer links
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Git 拿三個版本來比較：merge base 8b9cf72、main 的 9afdd24，以及 feature 的 6805c13，這叫做三方合併 (three-way merge)。只有一邊改過的地方，就採用那一邊的版本；兩邊把同一個地方改得不一樣時，Git 無法替你決定，就會產生衝突。合併的結果存成一個新的 commit，844506d。它和一般的 commit 不同，有兩個 parent：第一個是合併前的 main (9afdd24)，第二個是 feature (6805c13)。這就是 merge commit。
+
+feature 上的 a2a9e1b 和 6805c13 完全沒變。merge 只會新增 commit，不會改寫既有的 commit，所以就算分支已經 push 出去、別人也在用，merge 也不會動到他們手上的 commit。
+
+幾個細節：
+
+- 如果 main 在 feature 分出去之後沒有任何新的 commit，就不需要真的合併。Git 會直接把 main 往前移到 feature 的最新 commit，輸出會顯示 `Fast-forward`。這叫做 fast-forward，不會產生 merge commit
+- `git merge --no-ff feature` 在可以 fast-forward 時也會建立 merge commit，讓歷史留下「這裡合併過一個分支」的紀錄。`git merge --ff-only feature` 則相反，只接受 fast-forward，做不到就拒絕合併
+- 在終端機執行 `git merge`，而且需要建立 merge commit 時，Git 會打開編輯器讓你確認它的訊息，預設是 `Merge branch 'feature'`。存檔並關閉編輯器之後，合併才會完成
+- 要撤銷一個 merge，可以執行 `git revert -m 1 844506d`。`-m 1` 告訴 Git 以第一個 parent，也就是合併前的 main 為主線。撤銷之後，Git 仍然認為 feature 的這些 commit 已經合併過了，之後再 merge 同一個分支，不會把它們帶回來
+
+---
+
+## Rebase
+
+回到合併之前，這次改用 rebase。先切換到 feature，再把它 rebase 到 main 上：
+
+```bash
+git switch feature
+git rebase main
+# Successfully rebased and updated refs/heads/feature.
+```
+
+```text
+* 4d1efb2 (HEAD -> feature) Validate login input
+* 64844aa Add login form
+* 9afdd24 (main) Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Git 先找出 feature 有、main 沒有的 commit，也就是 a2a9e1b 和 6805c13。接著把 feature 移到 main 的最新 commit 9afdd24，再依序把這兩個 commit 的變更重新套用上去。訊息一樣，改動的內容也一樣，雜湊值卻變了：a2a9e1b 變成 64844aa，6805c13 變成 4d1efb2。
+
+這是因為 commit 的雜湊值是從它的完整內容算出來的，包括檔案的快照、parent、作者與 committer、兩者的時間，以及 commit 訊息。Add login form 的 parent 從 8b9cf72 變成了 9afdd24，所以它是一個新的 commit。下一個 commit 的 parent 又是這個新的 commit，所以也跟著變。rebase 並不是移動 commit，而是建立一組新的 commit，再讓分支指向它們。
+
+feature 現在接在 main 的最新 commit 之後，所以把它併回 main 只需要 fast-forward：
+
+```bash
+git switch main
+git merge feature
+# Updating 9afdd24..4d1efb2
+# Fast-forward
+```
+
+```text
+* 4d1efb2 (HEAD -> main, feature) Validate login input
+* 64844aa Add login form
+* 9afdd24 Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+歷史成了一條直線，看起來就像 feature 是在 Fix footer links 之後才開始寫的。要注意的是，rebase 本身並沒有把任何東西放進 main，最後一步仍然是 merge，只是這次不需要 merge commit。
+
+幾個細節：
+
+- rebase 會保留每個 commit 原本的作者和作者時間，但 committer 時間會變成執行 rebase 的時間。`git log` 預設顯示作者時間，`git log --format=fuller` 則會同時顯示兩者
+- 如果 feature 上某個 commit 的變更已經在 main 上，例如被 cherry-pick 過，rebase 會跳過它，並顯示 `warning: skipped previously applied commit`
+- rebase 預設會丟掉分支上的 merge commit，把所有 commit 排成一條線。要保留分支的結構，可以加上 `--rebase-merges`
+- 舊的 commit 並沒有被刪除，只是不再有分支指向它們。rebase 剛完成時，`git reset --hard ORIG_HEAD` 能回到 rebase 之前，但 `--hard` 也會一併丟掉還沒 commit 的修改。過了一陣子，則可以從 `git reflog` 找回舊的雜湊值。reflog 記錄了 HEAD 和每個分支指過的位置，這些紀錄預設至少保留 30 天
+
+---
+
+## 衝突
+
+merge 和 rebase 都可能遇到衝突，但處理方式不同。換一個情境：main 上的 Fix footer links 和 feature 上的 Add login form 都改了 home.html 的同一個地方。
+
+用 merge 時，Git 會停下來，在檔案中標出衝突的地方：
+
+```text
+<<<<<<< HEAD
+footer: about
+=======
+footer: login
+>>>>>>> feature
+```
+
+改好檔案之後，用 `git add` 標記為已解決，再執行 `git commit` 完成合併。想放棄的話，就執行 `git merge --abort`。不管 feature 上有幾個 commit，merge 只比較兩邊的最終結果，所以所有衝突都在同一次處理完。
+
+rebase 則是一次套用一個 commit，可能在任何一個 commit 停下來：
+
+```text
+CONFLICT (content): Merge conflict in home.html
+error: could not apply cc0fa38... Add login form
+```
+
+檔案中的衝突標記也不一樣：
+
+```text
+<<<<<<< HEAD
+footer: about
+=======
+footer: login
+>>>>>>> cc0fa38 (Add login form)
+```
+
+HEAD 這一側是 main 上的版本，另一側則是正在重新套用的 Add login form。這時有三種選擇：
+
+```bash
+# 解決衝突後，標記為已解決，繼續套用下一個 commit
+git add home.html
+git rebase --continue
+
+# 放棄這個 commit，不套用它的變更
+git rebase --skip
+
+# 放棄整個 rebase，回到開始之前的狀態
+git rebase --abort
+```
+
+feature 上改到同一段程式碼的 commit 越多，rebase 可能停下來的次數就越多。好處是每次的衝突都只牽涉一個 commit，比較容易看懂。
+
+幾個細節：
+
+- rebase 時，ours 和 theirs 的意思和 merge 相反。merge 時，ours 是你所在的分支 (main)，theirs 是合併進來的 feature。rebase 則是站在 main 上重新套用你的 commit，所以 ours 是 main 和已經套用好的 commit，theirs 才是你的 commit。`git checkout --ours` 和 `-X ours` 都受到影響
+- 如果同樣的衝突要一再解決，例如反覆 rebase 一個長期存在的分支，可以執行 `git config --global rerere.enabled true`。Git 會記住你解決衝突的方式，下次遇到相同的衝突時自動套用，你只要檢查結果再 `git add`
+
+---
+
+## Rebase 的黃金守則
+
+rebase 會用新的 commit 取代舊的。如果舊的 commit 只在你的電腦上，沒有人會受影響。但如果它們已經 push 出去，而且有人在上面繼續開發，情況就不同了。所以 rebase 的黃金守則是：不要 rebase 別人可能已經拿到的 commit。
+
+假設 feature 已經 push 到遠端，隊友拉下來之後，在上面 commit 了 Add remember me。接著你把 feature rebase 到 main 上，再 push：
+
+```bash
+git push
+```
+
+```text
+ ! [rejected]        feature -> feature (non-fast-forward)
+hint: Updates were rejected because the tip of your current branch is behind
+hint: its remote counterpart. If you want to integrate the remote changes,
+hint: use 'git pull' before pushing again.
+```
+
+遠端的 feature 指向 6805c13，而你新的 feature 不包含它，所以 Git 拒絕覆蓋。這裡不要照提示先 `git pull`：不管 pull 是用 merge 還是 rebase，剛剛被取代的舊 commit 都會回到你的分支上。如果你確定要用新的 commit 取代遠端的舊 commit，就需要 force push：
+
+```bash
+git push --force-with-lease
+```
+
+遠端的 feature 現在是新的 64844aa 和 4d1efb2，但隊友的分支仍然建立在舊的 a2a9e1b 和 6805c13 上。隊友 fetch 之後，把遠端的 feature 合併進來：
+
+```bash
+git fetch
+git merge origin/feature
+```
+
+```text
+*   73dc5d9 (HEAD -> feature) Merge remote-tracking branch 'origin/feature' into feature
+|\
+| * 4d1efb2 (origin/feature) Validate login input
+| * 64844aa Add login form
+| * 9afdd24 (origin/main, origin/HEAD, main) Fix footer links
+* | d90ed66 Add remember me
+* | 6805c13 Validate login input
+* | a2a9e1b Add login form
+|/
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+Add login form 和 Validate login input 各出現了兩次：一次是舊的 commit，一次是 rebase 產生的新 commit。這次合併沒有衝突，但歷史已經亂了，而且隊友一旦 push，你刻意取代掉的舊 commit 又會回到遠端。
+
+隊友如果改用 `git pull --rebase`，Git 通常能認出哪些 commit 已經被改寫過，只把 Add remember me 重新套用到新的 4d1efb2 之後。但這要每個人都知道該這樣 pull 才行。比較簡單的做法還是遵守這條守則：只 rebase 還沒分享出去的 commit，或是只有你自己在用的分支。
+
+幾個細節：
+
+- `--force-with-lease` 只在遠端分支還停在你上次看到的位置時，才會覆蓋它。如果隊友在這之間 push 了新的 commit，這次 push 會以 `(stale info)` 被拒絕。單純的 `--force` 則會直接蓋掉隊友的 commit
+- 如果你的編輯器或其他工具會在背景執行 `git fetch`，遠端追蹤分支 (origin/feature) 可能已經悄悄更新到隊友的 commit，`--force-with-lease` 的檢查也就失去作用。Git 2.30 加入的 `--force-if-includes` 會再確認你的本地分支確實包含過那個 commit，兩者最好搭配使用
+- 在 GitHub 上，分支保護規則預設會禁止 force push，所以受保護的分支，例如 main，通常無法被改寫
+
+---
+
+## 互動式 Rebase
+
+rebase 不只能把分支接到別的地方，還能在接上去的同時整理 commit。加上 `-i`，Git 會先列出要重新套用的 commit，讓你決定每一個怎麼處理：
+
+```bash
+git rebase -i main
+```
+
+```text
+pick a2a9e1b # Add login form
+pick 6805c13 # Validate login input
+```
+
+這份清單由上而下執行。把行首的 `pick` 換成其他指令，就能改變那個 commit：
+
+| 指令 | 作用 |
+| :--- | :--- |
+| `pick` | 保留這個 commit |
+| `reword` | 保留，但修改 commit 訊息 |
+| `edit` | 保留，並停在這個 commit，讓你修改它 |
+| `squash` | 併入上一個 commit，並合併兩者的訊息 |
+| `fixup` | 併入上一個 commit，只保留上一個的訊息 |
+| `drop` | 丟掉這個 commit |
+
+調整行的順序，就能重新排列 commit；刪掉一整行，則等於丟掉那個 commit。如果只想整理最近的幾個 commit，不想換到新的基底，可以用 `git rebase -i HEAD~3`，它只會列出最近三個 commit。
+
+其中特別實用的是 `--fixup` 和 `--autosquash` 的組合。發現 Add login form 漏了一個 CSS 檔案時，不用手動回去改那個 commit，先建立一個修正用的 commit：
+
+```bash
+git add login.css
+git commit --fixup a2a9e1b
+git rebase -i --autosquash main
+```
+
+```text
+pick a2a9e1b # Add login form
+fixup d364156 # fixup! Add login form
+pick 6805c13 # Validate login input
+```
+
+Git 會把訊息開頭是 `fixup!` 的 commit 移到它要修正的 commit 下面，並標成 `fixup`。存檔之後，CSS 檔案就併進了 Add login form，分支上仍然只有兩個 commit。
+
+互動式 rebase 一樣會產生新的 commit，所以黃金守則同樣適用：要整理的，應該是還沒分享出去的 commit。
+
+---
+
+## 設定 git pull
+
+`git pull` 其實是兩個步驟：先用 `git fetch` 下載遠端的 commit，再把它們整合進目前的分支。如果你的分支只是落後，沒有自己的新 commit，整合就是一次 fast-forward。但如果兩邊已經分岔，`git pull` 就得在 merge 和 rebase 之間做選擇。你沒有設定過的話，Git 會拒絕執行：
+
+```text
+fatal: Need to specify how to reconcile divergent branches.
+```
+
+一起出現的提示列出了三種設定：
+
+| 設定 | 分岔時的行為 |
+| :--- | :--- |
+| `pull.rebase false` | 用 merge 整合，產生一個 merge commit |
+| `pull.rebase true` | 把你的 commit rebase 到遠端的最新 commit 之後 |
+| `pull.ff only` | 只接受 fast-forward，分岔時拒絕執行 |
+
+用 `git config` 設定，加上 `--global` 則會成為所有儲存庫的預設值。只想改變某一次 pull 的行為時，也可以用 `--rebase`、`--no-rebase` 或 `--ff-only` 覆蓋設定。
+
+用 merge 的方式 pull，每次分岔都會留下一個像 `Merge branch 'main' of ...` 這樣的 merge commit。它不代表任何功能，只代表你和別人在同一段時間都改了這個分支。這也是很多人設定 `pull.rebase true` 的原因：pull 時被 rebase 的，是遠端還沒有的本地 commit，通常就是你還沒 push 的 commit，正好是黃金守則允許 rebase 的那一種。
+
+---
+
+## GitHub 的三種合併方式
+
+在 GitHub 上合併 pull request 時，合併按鈕旁的選單有三個選項，各自對應前面介紹過的一種做法：
+
+| 選項 | 在 main 上的結果 |
+| :--- | :--- |
+| Create a merge commit | 分支上的所有 commit，加上一個 merge commit |
+| Squash and merge | 一個包含所有變更的新 commit |
+| Rebase and merge | 分支上的每個 commit 各自重新建立，沒有 merge commit |
+
+Create a merge commit 是預設選項，GitHub 會用 `--no-ff` 合併，所以即使可以 fast-forward，也會留下 merge commit。Squash and merge 把整個 pull request 壓成一個 commit，適合只做一件事、過程中卻累積了很多小修正的 pull request。Rebase and merge 和在本地 rebase 再 fast-forward 很像，但有一點不同：GitHub 一定會重新建立每個 commit，更新 committer 資訊，產生新的雜湊值。
+
+幾個細節：
+
+- 用 Squash and merge 或 Rebase and merge 合併之後，main 上的 commit 和你本地分支上的雜湊值不同，Git 從 main 看不出這個分支已經合併過。所以等遠端分支刪除，而且 `git fetch --prune` 清掉 origin/feature 之後，`git branch -d feature` 會回報這個分支 not fully merged。確認 pull request 已經合併，就改用 `git branch -D feature` 刪除
+- squash 合併之後，如果繼續在同一個分支上開發，下一個 pull request 會再次包含那些已經被 squash 的 commit，容易產生衝突。squash 比較適合合併完就刪除的短期分支
+
+---
+
+## 如何選擇
+
+merge 和 rebase 不是二選一。常見的做法是兩個都用，各自用在適合的地方。先看兩者的差異：
+
+| 面向 | Merge | Rebase |
+| :--- | :--- | :--- |
+| 歷史 | 保留分岔與合併的過程 | 一條直線 |
+| 原本的 commit | 不變 | 換成新的 commit |
+| 衝突 | 一次解決 | 每個 commit 各自解決 |
+| 已經分享的分支 | 安全 | 需要 force push，會影響其他人 |
+| 撤銷整個功能 | revert 一個 merge commit | revert 分支上的每個 commit |
+
+一種分工方式是：在自己的分支上用 rebase 跟上 main、整理 commit，等到要併回 main 時，再用 merge。如果併回時加上 `--no-ff`，歷史會像這樣：
+
+```text
+*   d6bf771 (HEAD -> main) Merge branch 'feature'
+|\
+| * 4d1efb2 (feature) Validate login input
+| * 64844aa Add login form
+|/
+* 9afdd24 Fix footer links
+* 8b9cf72 Add about page
+* d048779 Add homepage
+```
+
+每個功能都是主線旁的一小段分支，看得出哪些 commit 屬於同一個功能，也看得出它在什麼時候併入。只想看主線時，`git log --first-parent` 只會沿著每個 merge commit 的第一個 parent 走：
+
+```bash
+git log --oneline --first-parent
+```
+
+```text
+d6bf771 Merge branch 'feature'
+9afdd24 Fix footer links
+8b9cf72 Add about page
+d048779 Add homepage
+```
+
+團隊重視完整的紀錄，就用 merge commit；偏好簡短的直線歷史，就用 rebase 或 squash。不管選哪一種，界線都一樣：不要改寫別人已經拿到的 commit。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| rebase 只是把 commit 移到新的位置。 | rebase 會建立新的 commit，雜湊值和 committer 時間都不同。原本的 commit 仍然存在，可以從 reflog 找回來。 |
+| rebase 可以取代 merge。 | rebase 只是在新的基底上重建分支。要把分支併回 main，仍然需要 merge，只是這時候可以用 fast-forward。 |
+| merge commit 只會讓歷史變亂。 | merge commit 記錄了功能在什麼時候、從哪個分支併入。只想看主線時，`git log --first-parent` 一樣清楚。 |
+| rebase 時，ours 指的是自己的分支。 | 剛好相反。ours 是 main 和已經套用好的 commit，theirs 才是你正在重新套用的 commit。 |
+| force push 一定會蓋掉別人的 commit。 | `--force-with-lease` 只在遠端分支還停在你上次看到的位置時才覆蓋，別人 push 過，它就會拒絕。 |
+| `git pull` 預設會 merge。 | 兩邊分岔又沒有設定時，Git 會拒絕執行，要你選擇 merge、rebase 或只接受 fast-forward。 |
+
+---
+
+## 總結
+
+merge 和 rebase 都能把分岔的歷史接回來，差別在於怎麼對待既有的 commit。merge 保留每一個 commit，另外用一個有兩個 parent 的 merge commit 把兩條線接起來。rebase 把 commit 重新套用到新的基底上，得到一條直線，但每個 commit 都換成了新的。
+
+這個差別也決定了兩者適合的地方。還沒分享出去的 commit，可以放心 rebase，不管是為了跟上 main，還是整理成幾個清楚的 commit。已經分享出去的 commit，就用 merge，真的要改寫，也要先讓相關的人都知道。守住這條界線，兩種工具都能放心使用。

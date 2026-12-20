@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "What is a CDN, and why do you need one?",
+  topic: "Networking",
+  order: 30,
+};
+
+A CDN (Content Delivery Network) is a group of servers spread around the world. They keep copies of your site's content, and the one closest to the user responds.
+
+If your server is in the US, every request from Taiwan has to cross the ocean and back, and no amount of fast code can remove that distance. With a CDN, images, CSS, and JavaScript come from somewhere nearby, which is much faster and takes a lot of work off your own server.
+
+**At a glance**
+
+1. The request goes to a nearby CDN server first
+2. If it has a cached copy, it responds right away
+3. If not, it gets one from your server, keeps a copy, and responds
+
+The main benefits:
+
+- **Faster**: data travels a shorter distance
+- **Less load**: most requests never reach your server
+- **More reliable**: traffic spikes are spread across many servers, and some attacks are absorbed too
+
+**Follow-up: You deployed a new version. Why do users still see the old one?**
+
+Because the CDN or the browser still has the old one cached. The usual approach is to put a hash of the content in the file name, like `app.3f2a1c.js`. When the content changes, so does the name, so it's safe to cache for a long time. The HTML keeps the same URL, so set it to check for a new version every time.

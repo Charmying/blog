@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "Observable 和 Promise 差在哪裡？",
+  topic: "Angular",
+  order: 60,
+  article: "javascript-rxjs",
+};
+
+Promise 只會有一個結果，Observable 可以陸續送出很多個。Promise 一建立就開始執行，Observable 通常要等到有人訂閱才會開始。另外，Observable 可以取消，Promise 不行。
+
+只拿一次資料，兩個都可以。會一直更新，或需要取消、重試、合併的，用 Observable 比較方便。
+
+**重點整理**
+
+| 比較 | Promise | Observable |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">結果的數量</span> | 一個 | 零到多個 |
+| 開始執行 | 建立時 | 訂閱時 |
+| 取消 | 不行 | `unsubscribe()` |
+| 取得結果 | `then` 或 `await` | `subscribe` |
+
+```typescript
+const promise = new Promise((resolve) => {
+  console.log("開始"); // 馬上印出
+  resolve(1);
+});
+
+const observable = new Observable((subscriber) => {
+  console.log("開始"); // 訂閱後才印出
+  subscriber.next(1);
+  subscriber.next(2);
+  subscriber.complete();
+});
+```
+
+**追問：呼叫了 http.get()，為什麼沒有送出請求？**
+
+因為還沒有訂閱。Angular 的 `HttpClient` 回傳的是 Observable，要呼叫 `subscribe`，或是用 `async` pipe、`toSignal` 這類會自動訂閱的方式，請求才會送出。訂閱兩次，就會送出兩次。

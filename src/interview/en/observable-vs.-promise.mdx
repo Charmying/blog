@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What's the difference between an Observable and a promise?",
+  topic: "Angular",
+  order: 60,
+  article: "javascript-rxjs",
+};
+
+A promise gives you one result. An Observable can send many over time. A promise starts as soon as you create it, while an Observable usually doesn't start until someone subscribes. You can also cancel an Observable, but not a promise.
+
+For fetching something once, either works. If the data keeps coming, or you need to cancel, retry, or combine things, an Observable makes it easier.
+
+**At a glance**
+
+| Comparison | Promise | Observable |
+| :--- | :--- | :--- |
+| Number of results | One | Zero or more |
+| Starts | When created | When subscribed |
+| Cancelling | Not possible | `unsubscribe()` |
+| Getting the result | `then` or `await` | `subscribe` |
+
+```typescript
+const promise = new Promise((resolve) => {
+  console.log("Start"); // logs right away
+  resolve(1);
+});
+
+const observable = new Observable((subscriber) => {
+  console.log("Start"); // logs only after subscribing
+  subscriber.next(1);
+  subscriber.next(2);
+  subscriber.complete();
+});
+```
+
+**Follow-up: I called http.get(). Why wasn't a request sent?**
+
+Because nothing has subscribed yet. Angular's `HttpClient` returns an Observable, so the request only goes out when you call `subscribe` or use something that subscribes for you, like the `async` pipe or `toSignal`. Subscribe twice, and it's sent twice.

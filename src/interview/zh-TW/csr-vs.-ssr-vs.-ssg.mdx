@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "CSR、SSR、SSG 差在哪裡？",
+  topic: "前端",
+  order: 50,
+  article: "web-csr-ssr-ssg",
+};
+
+差在 HTML 什麼時候產生、在哪裡產生。CSR 是瀏覽器下載 JavaScript 之後才產生畫面，SSR 是每次請求時由伺服器產生，SSG 是建置時就先產生好。
+
+我會看內容怎麼變。每個人看到的都一樣，又不常更新，用 SSG。需要 SEO，內容又要即時，用 SSR。登入後才看得到的後台，用 CSR 就夠了。像 Next.js 這類框架可以混用，每一頁各自決定。
+
+**重點整理**
+
+| 比較 | CSR | SSR | SSG |
+| :--- | :--- | :--- | :--- |
+| <span className="whitespace-nowrap">產生的地方</span> | 瀏覽器 | 伺服器 | 建置環境 |
+| 產生的時間 | <span className="whitespace-nowrap">打開頁面後</span> | <span className="whitespace-nowrap">每次請求</span> | 部署前 |
+| 看到內容 | 較慢 | 快 | 最快 |
+| 內容更新 | 即時 | 即時 | <span className="whitespace-nowrap">要重新建置</span> |
+| 適合 | 後台系統 | 商品頁 | 部落格 |
+
+**追問：SSR 的頁面已經看得到了，為什麼按鈕點了沒反應？**
+
+因為還沒完成水合 (Hydration)。伺服器送來的只有 HTML，要等 JavaScript 下載並執行，把事件綁到這些元素上，按鈕才會有作用。JavaScript 越大，這段時間就越長。

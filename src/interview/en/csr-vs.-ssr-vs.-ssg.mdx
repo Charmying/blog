@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "What's the difference between CSR, SSR, and SSG?",
+  topic: "Frontend",
+  order: 50,
+  article: "web-csr-ssr-ssg",
+};
+
+It's about when and where the HTML is produced. With CSR, the browser creates the page after downloading the JavaScript. With SSR, the server creates it on every request. With SSG, it's created ahead of time, at build time.
+
+I look at how the content changes. If everyone sees the same thing and it rarely changes, I use SSG. If it needs SEO and fresh data, SSR. For a dashboard behind a login, CSR is enough. Frameworks like Next.js let you mix them and decide page by page.
+
+**At a glance**
+
+| Comparison | CSR | SSR | SSG |
+| :--- | :--- | :--- | :--- |
+| Where | Browser | Server | Build machine |
+| When | After the page opens | On every request | Before deployment |
+| First content | Slower | Fast | Fastest |
+| Content updates | Right away | Right away | Needs a rebuild |
+| Good for | Dashboards | Product pages | Blogs |
+
+**Follow-up: The SSR page is already visible. Why do the buttons do nothing?**
+
+Because it hasn't been hydrated yet. The server only sends HTML. The buttons start working once the JavaScript has downloaded, run, and attached its event handlers to those elements. The more JavaScript there is, the longer that takes.

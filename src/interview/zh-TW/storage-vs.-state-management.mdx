@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "什麼時候用 localStorage、sessionStorage，什麼時候用狀態管理？",
+  topic: "前端",
+  order: 40,
+  article: "web-storage",
+};
+
+看重新整理之後，資料還要不要在。只是讓多個元件共用、畫面要跟著變的資料，用狀態管理。重新整理後還要留著的，才存進 `localStorage` 或 `sessionStorage`。
+
+兩者常常一起用。例如深色模式，畫面讀的是狀態，切換時再順便存進 `localStorage`，下次打開就用它當初始值。
+
+**重點整理**
+
+| 比較 | 狀態管理 | `localStorage` | `sessionStorage` |
+| :--- | :--- | :--- | :--- |
+| 重新整理後 | 消失 | 還在 | 還在 |
+| 關閉分頁後 | 消失 | 還在 | 消失 |
+| <span className="whitespace-nowrap">自動更新畫面</span> | 會 | 不會 | 不會 |
+| 能存的型別 | 都可以 | 字串 | 字串 |
+| 適合 | <span className="whitespace-nowrap">購物車數量</span> | 主題、語言 | 表單草稿 |
+
+從伺服器拿回來的資料，兩者都不是最好的選擇。我會交給 TanStack Query 這類工具，由它處理快取和更新。
+
+**追問：在另一個分頁改了 localStorage，這個分頁會知道嗎？**
+
+會。其他同源的分頁會收到 `storage` 事件，但修改的那個分頁自己不會收到：
+
+```javascript
+window.addEventListener("storage", (event) => {
+  if (event.key === "theme") {
+    applyTheme(event.newValue);
+  }
+});
+```

@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "When should you use localStorage or sessionStorage, and when should you use state management?",
+  topic: "Frontend",
+  order: 40,
+  article: "web-storage",
+};
+
+Ask whether the data still needs to be there after a refresh. If components just need to share it and update when it changes, use state management. If it has to survive a refresh, put it in `localStorage` or `sessionStorage`.
+
+The two often work together. Take dark mode: the UI reads from state, and switching also saves the choice to `localStorage`, which becomes the initial value next time.
+
+**At a glance**
+
+| Comparison | State management | `localStorage` | `sessionStorage` |
+| :--- | :--- | :--- | :--- |
+| After a refresh | Gone | Still there | Still there |
+| After closing the tab | Gone | Still there | Gone |
+| Updates the UI | Yes | No | No |
+| Can hold | Anything | Strings | Strings |
+| Good for | Cart count | Theme, language | Form drafts |
+
+For data that comes from a server, neither is the best fit. I'd leave it to something like TanStack Query, which takes care of caching and refetching.
+
+**Follow-up: If localStorage changes in another tab, does this tab find out?**
+
+Yes. Other tabs on the same origin get a `storage` event. The tab that made the change doesn't:
+
+```javascript
+window.addEventListener("storage", (event) => {
+  if (event.key === "theme") {
+    applyTheme(event.newValue);
+  }
+});
+```

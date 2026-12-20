@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "How do the prototype chain, new, and class fit together?",
+  topic: "JavaScript",
+  order: 130,
+  article: "javascript-prototype",
+};
+
+Objects in JavaScript share methods through prototypes. When you read a property the object doesn't have, JavaScript looks at its prototype, then at the prototype's prototype, and keeps going until it reaches `null`. That path is the prototype chain.
+
+`new` creates an object and sets its prototype to the function's `prototype`. `class` is a newer way to write the same thing. The methods you define in it live on `prototype`, so every instance shares them.
+
+```javascript
+class User {
+  constructor(name) {
+    this.name = name;
+  }
+
+  greet() {
+    return `Hi, ${this.name}`;
+  }
+}
+
+const user = new User("Charmy");
+
+Object.hasOwn(user, "name"); // true, on the object itself
+Object.hasOwn(user, "greet"); // false, on the prototype
+Object.getPrototypeOf(user) === User.prototype; // true
+```
+
+**At a glance**
+
+`new User("Charmy")` does four things:
+
+1. Creates a new object
+2. Sets its prototype to `User.prototype`
+3. Runs the constructor with `this` pointing to it
+4. Returns the object, unless the constructor returns a different one
+
+**Follow-up: Is class just syntactic sugar?**
+
+Mostly. It's still prototypes underneath, but there are real differences. A class must be called with `new`, its code always runs in strict mode, and you can't use it before the declaration. Private fields, the ones starting with `#`, have no equivalent syntax in regular constructor functions.

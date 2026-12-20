@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "原型鏈、new 和 class 有什麼關係？",
+  topic: "JavaScript",
+  order: 130,
+  article: "javascript-prototype",
+};
+
+JavaScript 的物件靠原型 (prototype) 共用方法。讀取一個屬性時，物件自己沒有，就到它的原型找，再沒有就找原型的原型，一直找到 `null` 為止。這條路徑就是原型鏈。
+
+`new` 會建立一個物件，並把它的原型設成函式的 `prototype`。`class` 是同一套機制的新寫法，裡面的方法其實都放在 `prototype` 上，由所有實例共用。
+
+```javascript
+class User {
+  constructor(name) {
+    this.name = name;
+  }
+
+  greet() {
+    return `Hi, ${this.name}`;
+  }
+}
+
+const user = new User("Charmy");
+
+Object.hasOwn(user, "name"); // true，在物件自己身上
+Object.hasOwn(user, "greet"); // false，在原型上
+Object.getPrototypeOf(user) === User.prototype; // true
+```
+
+**重點整理**
+
+`new User("Charmy")` 做了四件事：
+
+1. 建立一個新物件
+2. 把它的原型設成 `User.prototype`
+3. 讓 `this` 指向它，執行建構函式
+4. 回傳這個物件，除非建構函式自己回傳了別的物件
+
+**追問：class 只是語法糖嗎？**
+
+大致上是，底層還是原型，但有幾個實際的差別。`class` 一定要用 `new` 呼叫，裡面一律是嚴格模式，在宣告之前也不能使用。`#` 開頭的私有欄位，則是一般的建構函式沒有的語法。

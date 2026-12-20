@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "JavaScript 的 this 是什麼？",
+  topic: "JavaScript",
+  order: 110,
+  article: "javascript-this",
+};
+
+`this` 是誰，不是看函式寫在哪裡，而是看它怎麼被呼叫。`user.greet()` 裡的 `this` 是 `user`，但把同一個函式拿出來單獨呼叫，`this` 就不是 `user` 了。
+
+箭頭函式是例外。它沒有自己的 `this`，用的是外層的 `this`，怎麼呼叫都不會變。
+
+**重點整理**
+
+| 呼叫方式 | `this` |
+| :--- | :--- |
+| `user.greet()` | `user` |
+| `greet()` | 嚴格模式是 `undefined`，否則是全域物件 |
+| `new User()` | 新建立的物件 |
+| `greet.call(user)` | 指定的 `user`，`apply` 和 `bind` 也一樣 |
+| 箭頭函式 | 外層的 `this` |
+
+**追問：為什麼把方法當成 callback 傳出去，this 就不對了？**
+
+```javascript
+const user = {
+  name: "Charmy",
+  greet() {
+    console.log(this.name);
+  },
+};
+
+setTimeout(user.greet, 1000); // 不會印出 "Charmy"
+setTimeout(() => user.greet(), 1000); // "Charmy"
+```
+
+因為傳出去的只有函式本身，之後不是用 `user.greet()` 的方式呼叫，和 `user` 就沒有關係了。包一層箭頭函式，或是傳入 `user.greet.bind(user)` 都可以解決。

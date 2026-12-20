@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is the this keyword in JavaScript?",
+  topic: "JavaScript",
+  order: 110,
+  article: "javascript-this",
+};
+
+What `this` refers to depends on how a function is called, not where it's written. Inside `user.greet()`, `this` is `user`. Pull that same function out and call it on its own, and `this` isn't `user` anymore.
+
+Arrow functions are the exception. They have no `this` of their own and use the one from the surrounding code, however you call them.
+
+**At a glance**
+
+| How it's called | `this` |
+| :--- | :--- |
+| `user.greet()` | `user` |
+| `greet()` | `undefined` in strict mode, otherwise the global object |
+| `new User()` | The newly created object |
+| `greet.call(user)` | The `user` you pass in, same for `apply` and `bind` |
+| Arrow function | `this` from the outer scope |
+
+**Follow-up: Why does a method lose its `this` when you pass it as a callback?**
+
+```javascript
+const user = {
+  name: "Charmy",
+  greet() {
+    console.log(this.name);
+  },
+};
+
+setTimeout(user.greet, 1000); // doesn't log "Charmy"
+setTimeout(() => user.greet(), 1000); // "Charmy"
+```
+
+Because you only passed the function. It's no longer called as `user.greet()`, so it has nothing to do with `user`. Wrap it in an arrow function or pass `user.greet.bind(user)`, and it works.

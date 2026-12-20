@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "React 的元件之間怎麼傳遞資料？",
+  topic: "React",
+  order: 34,
+};
+
+看兩個元件的關係。父傳子用 `props`。子傳父，就由父元件傳一個函式下去，讓子元件呼叫。兩個兄弟元件要共用，就把 `state` 移到共同的父元件。
+
+隔很多層時，才考慮 Context 或 Zustand 這類狀態管理套件。我會從最簡單的 `props` 開始，真的傳得很麻煩再換。
+
+**重點整理**
+
+- **父傳子**：`props`
+- **子傳父**：父元件傳入函式，子元件呼叫
+- **兄弟元件**：把 `state` 移到共同的父元件
+- **隔很多層**：Context
+- **很多地方共用，又常常更新**：Zustand、Redux 這類套件
+
+```jsx
+function SearchPage() {
+  const [keyword, setKeyword] = useState("");
+
+  return (
+    <>
+      <SearchInput value={keyword} onChange={setKeyword} />
+      <SearchResults keyword={keyword} />
+    </>
+  );
+}
+```
+
+**追問：有了 Context，還需要狀態管理套件嗎？**
+
+要看更新的頻率。Context 的值一改變，所有讀取它的元件都會重新渲染，就算只用到其中一個欄位也一樣。所以它適合主題、語言這類很少改變的資料。常常更新的，用狀態管理套件比較好，因為元件可以只訂閱自己需要的部分。

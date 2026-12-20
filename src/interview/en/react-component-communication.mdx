@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "How do you pass data between React components?",
+  topic: "React",
+  order: 34,
+};
+
+It depends on how the components are related. From parent to child, use props. From child to parent, the parent passes down a function for the child to call. If two siblings need the same data, move the state up to their shared parent.
+
+Only when there are many layers in between do I think about Context or a state management library like Zustand. I start with plain props and switch when passing them around becomes a real pain.
+
+**At a glance**
+
+- **Parent to child**: props
+- **Child to parent**: the parent passes a function, the child calls it
+- **Between siblings**: move the state up to their shared parent
+- **Across many layers**: Context
+- **Used in many places and updated often**: a library like Zustand or Redux
+
+```jsx
+function SearchPage() {
+  const [keyword, setKeyword] = useState("");
+
+  return (
+    <>
+      <SearchInput value={keyword} onChange={setKeyword} />
+      <SearchResults keyword={keyword} />
+    </>
+  );
+}
+```
+
+**Follow-up: If you have Context, do you still need a state management library?**
+
+That depends on how often the data changes. When a Context value changes, every component that reads it re-renders, even if it only uses one field. That's fine for things that rarely change, like the theme or language. For data that updates often, a library is the better choice, because each component can subscribe to just the part it needs.

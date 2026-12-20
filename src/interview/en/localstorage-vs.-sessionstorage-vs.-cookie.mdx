@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between localStorage, sessionStorage, and cookies?",
+  topic: "Web",
+  order: 20,
+  article: "web-storage",
+};
+
+The biggest difference is that cookies are sent to the server automatically with each request, while the other two stay in the browser. `localStorage` stays until it's cleared, and `sessionStorage` is gone once the tab closes.
+
+So anything the server needs to know, like who's signed in, goes in a cookie. Things only the frontend uses, like the theme, go in `localStorage`. If I only need something for a while in one tab, I use `sessionStorage`.
+
+**At a glance**
+
+| Comparison | `localStorage` | `sessionStorage` | Cookie |
+| :--- | :--- | :--- | :--- |
+| Lasts until | It's cleared | The tab closes | It expires |
+| Size | About 5 MB | About 5 MB | About 4 KB each |
+| Sent to the server | No | No | Automatically |
+| Other tabs | Shared | Not shared | Shared |
+
+A cookie without an expiry date is usually cleared when the browser closes.
+
+**Follow-up: Where should you store a login token?**
+
+In a cookie with `HttpOnly`, `Secure`, and `SameSite` set. Any JavaScript on the page can read `localStorage`, so a single XSS hole is enough to steal the token. JavaScript can't read an `HttpOnly` cookie.
+
+Cookies are sent automatically, though, so you also have to think about CSRF. `SameSite` blocks most of it, and I'd add a CSRF token for important actions.

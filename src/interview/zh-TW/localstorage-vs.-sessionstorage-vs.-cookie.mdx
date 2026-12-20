@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "localStorage、sessionStorage、Cookie 差在哪裡？",
+  topic: "Web",
+  order: 20,
+  article: "web-storage",
+};
+
+最大的差別是 Cookie 會自動跟著請求送到伺服器，另外兩個只留在瀏覽器裡。`localStorage` 會一直保留到被清除，`sessionStorage` 關閉分頁就消失。
+
+所以伺服器需要知道的，例如登入狀態，用 Cookie。只有前端要用的，例如主題，用 `localStorage`。只在這個分頁暫時用一下的，用 `sessionStorage`。
+
+**重點整理**
+
+| 比較 | `localStorage` | `sessionStorage` | Cookie |
+| :--- | :--- | :--- | :--- |
+| 保留到 | 被清除 | 分頁關閉 | 到期時間 |
+| 容量 | 約 5 MB | 約 5 MB | 每個約 4 KB |
+| <span className="whitespace-nowrap">送到伺服器</span> | 不會 | 不會 | 自動 |
+| 其他分頁 | 共用 | 不共用 | 共用 |
+
+Cookie 沒有設定到期時間的話，通常在瀏覽器關閉後就會清除。
+
+**追問：登入的 token 應該存在哪裡？**
+
+我會放在設定了 `HttpOnly`、`Secure` 和 `SameSite` 的 Cookie。`localStorage` 裡的內容，頁面上的任何 JavaScript 都讀得到，只要有一個 XSS 漏洞，token 就可能被偷走。`HttpOnly` 的 Cookie，JavaScript 讀不到。
+
+不過 Cookie 會自動送出，所以還要防範 CSRF。`SameSite` 可以擋掉大部分，重要的操作再加上 CSRF token。

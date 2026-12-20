@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "什麼是 Lazy Loading？",
+  topic: "效能",
+  order: 10,
+};
+
+Lazy Loading 是等到需要時才載入，不要一開始就全部下載。例如捲動到附近才載入圖片，或是打開編輯器時才下載它的程式碼。這樣第一次打開頁面要下載的東西比較少，會更快看到內容。
+
+**重點整理**
+
+- **圖片和 iframe**：加上 `loading="lazy"`，瀏覽器會自己決定什麼時候下載
+- **程式碼**：用動態 `import()`，路由和彈出視窗很適合
+- **長列表**：用 `IntersectionObserver` 偵測捲到底部，再拿下一頁的資料
+
+```html
+<img src="photo.jpg" alt="台北的夜景" width="800" height="600" loading="lazy" />
+```
+
+```javascript
+button.addEventListener("click", async () => {
+  const { openEditor } = await import("./editor.js");
+  openEditor();
+});
+```
+
+圖片要寫上 `width` 和 `height`，瀏覽器才能先留好位置，不會載入後把下面的內容往下推。
+
+**追問：所有的圖片都應該加 loading="lazy" 嗎？**
+
+不要。一打開就看得到的圖片，尤其是最大的那張主圖，加了反而更慢。因為瀏覽器要先算出版面，確定圖片在畫面附近，才會開始下載。只加在要往下捲才看得到的圖片就好。

@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "What is lazy loading?",
+  topic: "Performance",
+  order: 10,
+};
+
+Lazy loading means loading something only when it's needed instead of downloading everything up front. Images load as you scroll near them, for example, or an editor's code downloads when you open it. The first visit has less to download, so the content shows up sooner.
+
+**At a glance**
+
+- **Images and iframes**: add `loading="lazy"`, and the browser decides when to download them
+- **Code**: use dynamic `import()`, which works well for routes and dialogs
+- **Long lists**: use `IntersectionObserver` to tell when the user reaches the bottom, then fetch the next page
+
+```html
+<img src="photo.jpg" alt="Taipei at night" width="800" height="600" loading="lazy" />
+```
+
+```javascript
+button.addEventListener("click", async () => {
+  const { openEditor } = await import("./editor.js");
+  openEditor();
+});
+```
+
+Always set `width` and `height` on images. The browser can then reserve the space, and the content below won't jump when they load.
+
+**Follow-up: Should every image have loading="lazy"?**
+
+No. For images visible as soon as the page opens, especially the main one, it makes things slower. The browser has to work out the layout and see that the image is near the viewport before it starts downloading. Only use it on images people have to scroll to.

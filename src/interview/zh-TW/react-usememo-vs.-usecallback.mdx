@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "React 的 useMemo 和 useCallback 差在哪裡？",
+  topic: "React",
+  order: 60,
+};
+
+`useMemo` 記住計算的結果，`useCallback` 記住函式本身。只要依賴沒有改變，下次渲染就會拿到同一個。
+
+兩個都只是效能優化，拿掉之後程式也應該要能正常運作。所以我會先確認真的慢，才加上去。
+
+**重點整理**
+
+| 比較 | `useMemo` | `useCallback` |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">記住的是</span> | 計算的結果 | 函式本身 |
+| 適合 | 很花時間的計算 | 傳給 `memo` 元件的函式 |
+
+```jsx
+const sortedUsers = useMemo(() => sortUsers(users), [users]);
+
+const handleSelect = useCallback((id) => setSelectedId(id), []);
+
+// 和上面的 useCallback 一樣
+const handleSelect = useMemo(() => (id) => setSelectedId(id), []);
+```
+
+**追問：每個函式都應該包 useCallback 嗎？**
+
+不用。只有在函式傳給用 `memo` 包起來的元件，或是放進其他 Hook 的依賴陣列時才有意義。其他情況只是多了要維護的程式碼。
+
+如果專案有用 React Compiler，它會在建置時自動處理，大部分就不用自己寫了。

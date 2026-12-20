@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What's the difference between useMemo and useCallback in React?",
+  topic: "React",
+  order: 60,
+};
+
+`useMemo` remembers the result of a calculation. `useCallback` remembers the function itself. As long as the dependencies don't change, you get the same one back on the next render.
+
+Both are only performance optimizations, and your code should still work without them. So I check that something is actually slow before I add either.
+
+**At a glance**
+
+| Comparison | `useMemo` | `useCallback` |
+| :--- | :--- | :--- |
+| Remembers | The result | The function itself |
+| Good for | Expensive calculations | Functions passed to a `memo` component |
+
+```jsx
+const sortedUsers = useMemo(() => sortUsers(users), [users]);
+
+const handleSelect = useCallback((id) => setSelectedId(id), []);
+
+// the same as the useCallback above
+const handleSelect = useMemo(() => (id) => setSelectedId(id), []);
+```
+
+**Follow-up: Should every function be wrapped in useCallback?**
+
+No. It only helps when the function is passed to a component wrapped in `memo` or used as a dependency of another Hook. Anywhere else, it's just more code to maintain.
+
+If the project uses React Compiler, this happens automatically at build time, and you rarely need to write it yourself.

@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What's the difference between git merge and git rebase?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 10,
+  article: "git-merge-vs.-rebase",
+};
+
+Both bring diverged branches back together. What differs is how. A merge joins the two histories with a merge commit and leaves every existing commit as it was. A rebase replays your commits one by one on top of the latest commit on main. The history becomes a straight line, but all of those commits are replaced by new ones.
+
+I use both. On my own branch, I rebase to catch up with main, so the history stays clean. When the feature is done, I merge it into main. But I never rebase commits other people are already using.
+
+**At a glance**
+
+| Comparison | Merge | Rebase |
+| :--- | :--- | :--- |
+| History | Shows the split | A straight line |
+| Original commits | Unchanged | Replaced |
+| Conflicts | Resolved once | Resolved per commit |
+| Good for | Shared branches | Your own branch |
+
+Say the feature branch split off at `B`, and main has since gained `C`. Running each command on the feature branch gives you:
+
+```text
+Before
+A---B-------C         main
+     \
+      D---E           feature
+
+git merge main
+A---B-------C         main
+     \       \
+      D---E---M       feature
+
+git rebase main
+A---B---C---D'---E'   feature
+```
+
+`M` is the merge commit. `D'` and `E'` are new commits with new hashes. Either way, only the feature branch changes, and main stays at `C`. You still need to merge the feature into main, but this time main simply moves forward (a fast-forward).
+
+**Follow-up: Why shouldn't you rebase commits other people are using?**
+
+Because your teammates still have the old ones. After a rebase, you need a force push to replace them on the remote. Once a teammate merges the new version, the same changes show up twice in the history, and their next push brings the old commits back.
+
+Rebasing a branch only you use is fine. If you've already pushed it, update the remote with `git push --force-with-lease`. It refuses to overwrite commits pushed since your last fetch, while a plain `--force` wipes them out.

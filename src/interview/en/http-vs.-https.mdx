@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "What's the difference between HTTP and HTTPS?",
+  topic: "Networking",
+  order: 20,
+  article: "network-http-https",
+};
+
+HTTPS is HTTP with TLS encryption. HTTP sends everything as plain text, so anyone on the same Wi-Fi, or any device along the way, could read it or even change it. HTTPS encrypts the content, protects it from tampering, and uses a certificate to confirm that you're really talking to that site.
+
+Every site should use HTTPS today. Without it, browsers mark the page as not secure, and features like service workers and geolocation don't work.
+
+**At a glance**
+
+| Comparison | HTTP | HTTPS |
+| :--- | :--- | :--- |
+| Content in transit | Plain text | Encrypted |
+| If it's changed on the way | Goes unnoticed | Detected |
+| Confirms who the site is | No | With a certificate |
+| Default port | 80 | 443 |
+
+When connecting, the two sides first use asymmetric cryptography to agree on a shared key. Everything after that is encrypted symmetrically with that key, because symmetric encryption is much faster.
+
+**Follow-up: Does HTTPS make a site safe?**
+
+No. It only protects data in transit. You still have to deal with problems like XSS and SQL injection yourself. Phishing sites can get certificates too, so HTTPS tells you the connection is encrypted, not that the site can be trusted.

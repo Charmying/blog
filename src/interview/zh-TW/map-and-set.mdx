@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "Map 和 Set 是什麼？什麼時候用？",
+  topic: "JavaScript",
+  order: 50,
+  article: "javascript-map-vs.-set",
+};
+
+`Map` 存的是鍵值對，和物件很像，但任何型別都可以當鍵，數量也能直接用 `size` 取得。`Set` 只存值，而且不會重複。
+
+需要用 ID 查資料，又常常新增、刪除時，我會用 `Map`。要去除重複，或判斷一個值在不在裡面時，用 `Set`。
+
+**重點整理**
+
+| 比較 | `Map` | `Set` |
+| :--- | :--- | :--- |
+| 內容 | 鍵值對 | 值 |
+| <span className="whitespace-nowrap">不會重複的是</span> | 鍵 | 值 |
+| 新增 | `set(key, value)` | `add(value)` |
+| 查詢 | `get(key)` | `has(value)` |
+
+```javascript
+const users = new Map([[1, "Charmy"], [2, "Amy"]]);
+users.get(1); // "Charmy"
+
+const numbers = [1, 2, 2, 3];
+const unique = [...new Set(numbers)]; // [1, 2, 3]
+```
+
+**追問：已經有物件和陣列了，為什麼還需要它們？**
+
+物件的鍵只能是字串或 Symbol，所以 `obj[1]` 和 `obj["1"]` 是同一個。陣列的 `includes` 要從頭開始找，資料越多越慢，`Set` 的 `has` 則幾乎不受數量影響。
+
+不過欄位固定的資料還是適合用物件。需要轉成 JSON 時也是，因為 `Map` 和 `Set` 直接轉換會變成 `{}`。

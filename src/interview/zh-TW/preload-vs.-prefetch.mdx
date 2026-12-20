@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "preload 和 prefetch 差在哪裡？",
+  topic: "效能",
+  order: 30,
+};
+
+`preload` 是這個頁面馬上會用到，請瀏覽器先下載。`prefetch` 是下一個頁面可能會用到，有空再下載。
+
+瀏覽器要讀到 CSS 或 JavaScript，才會發現裡面用到的字型和圖片。`preload` 就是提早告訴它，不用等到那時候才開始下載。`prefetch` 則是先把資源放進快取，等使用者真的換頁時就能直接使用。
+
+**重點整理**
+
+| 比較 | `preload` | `prefetch` |
+| :--- | :--- | :--- |
+| 用在 | 目前的頁面 | 下一個頁面 |
+| <span className="whitespace-nowrap">下載時機</span> | 盡快 | 閒置時 |
+| 適合 | 字型、主圖 | 下一頁的程式碼 |
+
+```html
+<link rel="preload" href="/fonts/title.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="prefetch" href="/checkout.js" />
+```
+
+`preload` 一定要寫 `as`，瀏覽器才知道是什麼資源。字型還要加上 `crossorigin`，即使是同一個網站的檔案也要。沒加的話，預先下載的那一份會和實際的請求對不上，瀏覽器可能要再下載一次。
+
+**追問：把所有資源都加上 preload，不是更快嗎？**
+
+不會，反而可能更慢。頻寬是有限的，全部都優先就等於沒有優先，真正重要的資源會被拖慢。只用在很重要、瀏覽器又太晚才發現的資源。

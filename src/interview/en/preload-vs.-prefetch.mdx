@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "What's the difference between preload and prefetch?",
+  topic: "Performance",
+  order: 30,
+};
+
+`preload` says "this page needs it right away, so download it now". `prefetch` says "the next page might need it, so download it when you have time".
+
+The browser only discovers the fonts and images used in CSS or JavaScript after reading those files. `preload` tells it earlier, so the download doesn't have to wait. `prefetch` puts a resource in the cache ahead of time, ready to use if the user does move on to that page.
+
+**At a glance**
+
+| Comparison | `preload` | `prefetch` |
+| :--- | :--- | :--- |
+| Used for | The current page | The next page |
+| Downloads | As soon as possible | When idle |
+| Good for | Fonts, the main image | Code for the next page |
+
+```html
+<link rel="preload" href="/fonts/title.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="prefetch" href="/checkout.js" />
+```
+
+`preload` needs `as` so the browser knows what kind of resource it is. Fonts also need `crossorigin`, even when they come from your own site. Without it, the preloaded copy doesn't match the real request, and the browser may download the font again.
+
+**Follow-up: Wouldn't preloading everything make the page faster?**
+
+No, it could even slow it down. Bandwidth is limited, and if everything is a priority, nothing is. The resources that matter most get held up. Only preload what's important and discovered too late by the browser.

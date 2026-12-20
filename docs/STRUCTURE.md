@@ -345,7 +345,7 @@ interview/
 
 **Why this design:**
 - The filename is the question's anchor on the page, so a link to a question works in both languages
-- Kept apart from `src/posts`, so short answers stay out of the article list, the home page, search, and RSS
+- Kept apart from `src/posts`, so short answers stay out of the article list, the home page, and RSS, and search lists them in a group of their own
 - Rendered with the same MDX setup as the articles (`render-mdx.ts`)
 - `interview.ts` checks every file when it reads it, so a question missing in one language or a typo in the metadata fails the build instead of reaching the site
 

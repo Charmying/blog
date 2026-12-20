@@ -31,7 +31,7 @@ npm run dev
 - **Animations** — Transitions and interaction feedback
 - **Reading Optimization** — Typography and font system optimized for long-form reading
 - **Table of Contents** — Lists the main sections of each article, beside the text on wide screens and collapsed above it on smaller ones
-- **Search** — Instant search across articles and tags
+- **Search** — Instant search across articles, interview questions, and tags
 - **Reading Time** — Automatic article reading time calculation
 - **Related Articles** — Each article ends with up to three others from the same series or with the same tags
 - **Comments** — Giscus comments backed by GitHub Discussions
@@ -312,7 +312,7 @@ The build fails and names the file if a problem is missing in one language or a 
 ### Adding an Interview Question
 1. Create `src/interview/[locale]/[slug].mdx` for both languages
 2. Export the metadata: `question`, `topic` (a tag from `src/config/tags.ts`), and `order` (its position within the topic). Add `isHandsOn: true` for a hands-on question, and `article` with the slug of a related article
-3. Write the answer. Keep it short, and write an article when it needs more
+3. Write the answer. Keep it short, and write an article when it needs more. Write each follow-up as `**Follow-up: ...**` (`**追問：...**` in Chinese) on its own line, so search can find it
 4. The list and the topic filter pick it up automatically
 
 The build fails and names the file if a question is missing in one language, a metadata field is missing or invalid, or `article` points to an article that doesn't exist.

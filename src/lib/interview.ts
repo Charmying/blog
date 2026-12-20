@@ -4,6 +4,8 @@ import { articleTags } from "@/config/tags";
 import { routing, type Locale, type Localized } from "@/i18n/routing";
 import { readMetadata, stripMetadata } from "@/lib/mdx-metadata";
 
+const FOLLOW_UP_REGEX = /^\*\*(?:追問：|Follow-up: )(.+)\*\*$/gm;
+
 export interface InterviewQuestion {
   slug: string;
   question: string;
@@ -11,6 +13,8 @@ export interface InterviewQuestion {
   order: number;
   isHandsOn: boolean;
   article?: string;
+  /** The follow-up questions inside the answer. */
+  followUps: string[];
 }
 
 function getQuestionsDir(locale: Locale): string {
@@ -26,7 +30,8 @@ function isText(value: unknown): value is string {
 }
 
 function getQuestion(locale: Locale, slug: string): InterviewQuestion {
-  const { question, topic, order, isHandsOn = false, article } = readMetadata(fs.readFileSync(getQuestionPath(locale, slug), "utf8"));
+  const content = fs.readFileSync(getQuestionPath(locale, slug), "utf8");
+  const { question, topic, order, isHandsOn = false, article } = readMetadata(content);
   const tag = articleTags.find((articleTag) => articleTag[locale] === topic);
 
   if (
@@ -41,7 +46,9 @@ function getQuestion(locale: Locale, slug: string): InterviewQuestion {
     );
   }
 
-  return { slug, question, topic: tag, order, isHandsOn, article };
+  const followUps = [...content.matchAll(FOLLOW_UP_REGEX)].map(([, followUp]) => followUp.replaceAll("`", ""));
+
+  return { slug, question, topic: tag, order, isHandsOn, article, followUps };
 }
 
 export function getInterviewAnswer(locale: Locale, slug: string): string {

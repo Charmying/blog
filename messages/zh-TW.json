@@ -131,9 +131,10 @@
     "articles": "瀏覽文章"
   },
   "Search": {
-    "placeholder": "搜尋文章或標籤...",
+    "placeholder": "搜尋文章、面試題或標籤...",
     "tags": "標籤",
     "articles": "文章",
+    "questions": "面試題",
     "noResults": "找不到相關結果",
     "openSearch": "開啟搜尋",
     "closeSearch": "關閉搜尋",

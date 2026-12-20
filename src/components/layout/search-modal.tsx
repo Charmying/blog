@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useId, useCallback } from "react";
-import { useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { getPathname, useRouter } from "@/i18n/navigation";
 import type { PostMetadata } from "@/lib/posts";
 
 const FOCUSABLE_SELECTORS =
@@ -24,19 +24,62 @@ function CloseIcon({ className }: { className?: string }) {
   );
 }
 
+type SearchItem = Pick<PostMetadata, "slug" | "title" | "tags" | "excerpt">;
+
 interface SearchModalProps {
-  posts: PostMetadata[];
+  posts: SearchItem[];
+  questions: SearchItem[];
   tags: string[];
+}
+
+interface ResultListProps {
+  label: string;
+  items: SearchItem[];
+  onSelect: (slug: string) => void;
 }
 
 function normalize(text: string): string {
   return text.toLowerCase().replace(/-/g, "");
 }
 
-function matchRank(post: PostMetadata, query: string): number {
-  if (normalize(post.title).includes(query)) return 0;
-  if (post.tags.some((tag) => normalize(tag).includes(query))) return 1;
-  return normalize(post.excerpt).includes(query) ? 2 : -1;
+function matchRank(item: SearchItem, query: string): number {
+  if (normalize(item.title).includes(query)) return 0;
+  if (item.tags.some((tag) => normalize(tag).includes(query))) return 1;
+  return normalize(item.excerpt).includes(query) ? 2 : -1;
+}
+
+function findItems(items: SearchItem[], query: string): SearchItem[] {
+  const q = normalize(query.trim());
+  if (!q) return [];
+  return items
+    .map((item) => ({ item, rank: matchRank(item, q) }))
+    .filter(({ rank }) => rank >= 0)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, 5)
+    .map(({ item }) => item);
+}
+
+function ResultList({ label, items, onSelect }: ResultListProps) {
+  return (
+    <div className="p-4 border-b border-(--border) last:border-b-0">
+      <div className="text-[12px] text-(--secondary) mb-3 uppercase tracking-wide font-medium">
+        {label}
+      </div>
+      {items.map((item) => (
+        <button
+          key={item.slug}
+          type="button"
+          onClick={() => onSelect(item.slug)}
+          className="w-full text-left p-3 rounded-xl hover:bg-(--button-bg) mb-2 last:mb-0 transition-colors duration-300 cursor-pointer"
+        >
+          <div className="text-[14px] font-medium mb-1">{item.title}</div>
+          {item.excerpt && (
+            <div className="text-[12px] text-(--secondary) line-clamp-1">{item.excerpt}</div>
+          )}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function SearchButton({ onClick }: { onClick: () => void }) {
@@ -53,26 +96,19 @@ export function SearchButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function SearchModal({ posts, tags }: SearchModalProps) {
+export function SearchModal({ posts, questions, tags }: SearchModalProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const locale = useLocale();
   const router = useRouter();
   const t = useTranslations("Search");
   const resultsId = useId();
 
-  const results = useMemo(() => {
-    const q = normalize(query.trim());
-    if (!q) return [];
-    return posts
-      .map((post) => ({ post, rank: matchRank(post, q) }))
-      .filter(({ rank }) => rank >= 0)
-      .sort((a, b) => a.rank - b.rank)
-      .slice(0, 5)
-      .map(({ post }) => post);
-  }, [query, posts]);
+  const matchedPosts = useMemo(() => findItems(posts, query), [query, posts]);
+  const matchedQuestions = useMemo(() => findItems(questions, query), [query, questions]);
 
   const matchedTags = useMemo(() => {
     const q = normalize(query.trim());
@@ -143,8 +179,14 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
     router.push(path);
   };
 
-  const hasResults = results.length > 0 || matchedTags.length > 0;
-  const resultCount = results.length + matchedTags.length;
+  // Not the router, because it changes the hash without the event that opens the question on the interview page.
+  const openQuestion = (slug: string) => {
+    closeModal();
+    window.location.assign(`${getPathname({ href: "/interview", locale })}#${slug}`);
+  };
+
+  const resultCount = matchedTags.length + matchedPosts.length + matchedQuestions.length;
+  const hasResults = resultCount > 0;
 
   return (
     <>
@@ -212,25 +254,11 @@ export function SearchModal({ posts, tags }: SearchModalProps) {
                         </div>
                       </div>
                     )}
-                    {results.length > 0 && (
-                      <div className="p-4">
-                        <div className="text-[12px] text-(--secondary) mb-3 uppercase tracking-wide font-medium">
-                          {t("articles")}
-                        </div>
-                        {results.map((item) => (
-                          <button
-                            key={item.slug}
-                            type="button"
-                            onClick={() => navigate(`/articles/${item.slug}`)}
-                            className="w-full text-left p-3 rounded-xl hover:bg-(--button-bg) mb-2 last:mb-0 transition-colors duration-300 cursor-pointer"
-                          >
-                            <div className="text-[14px] font-medium mb-1">{item.title}</div>
-                            {item.excerpt && (
-                              <div className="text-[12px] text-(--secondary) line-clamp-1">{item.excerpt}</div>
-                            )}
-                          </button>
-                        ))}
-                      </div>
+                    {matchedPosts.length > 0 && (
+                      <ResultList label={t("articles")} items={matchedPosts} onSelect={(slug) => navigate(`/articles/${slug}`)} />
+                    )}
+                    {matchedQuestions.length > 0 && (
+                      <ResultList label={t("questions")} items={matchedQuestions} onSelect={openQuestion} />
                     )}
                   </div>
                 )}

@@ -131,9 +131,10 @@
     "articles": "Browse articles"
   },
   "Search": {
-    "placeholder": "Search articles or tags...",
+    "placeholder": "Search articles, questions, tags...",
     "tags": "Tags",
     "articles": "Articles",
+    "questions": "Interview questions",
     "noResults": "No results found",
     "openSearch": "Open search",
     "closeSearch": "Close search",

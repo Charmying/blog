@@ -7,6 +7,7 @@ import { SiteTitle } from "@/components/layout/site-title";
 import { SearchModal } from "@/components/layout/search-modal";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { BackToTop } from "@/components/back-to-top";
+import { getInterviewQuestions } from "@/lib/interview";
 import { getAllPosts, getAllTags, getAllPostSlugs } from "@/lib/posts";
 import { routing, type Locale } from "@/i18n/routing";
 
@@ -14,6 +15,10 @@ export default async function SiteLayout({ children, params }: Readonly<{ childr
   const { locale } = await params;
   const posts = getAllPosts(locale as Locale);
   const tags = getAllTags(locale as Locale);
+  const questions = getInterviewQuestions(locale as Locale).map(({ slug, question, topic, followUps }) => {
+    const tag = topic[locale as Locale];
+    return { slug, title: question, tags: [tag], excerpt: [tag, ...followUps].join(" · ") };
+  });
   const availableSlugs = Object.fromEntries(
     routing.locales.map((loc) => [
       loc,
@@ -32,7 +37,7 @@ export default async function SiteLayout({ children, params }: Readonly<{ childr
             <SiteTitle />
             <div className="ml-auto flex items-center gap-4">
               <MainNav />
-              <SearchModal posts={posts} tags={tags} />
+              <SearchModal posts={posts} questions={questions} tags={tags} />
               <LocaleSwitcher availableSlugs={availableSlugs} />
               <ThemeToggle />
             </div>

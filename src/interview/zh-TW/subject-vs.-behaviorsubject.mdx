@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "Subject 和 BehaviorSubject 差在哪裡？",
+  topic: "Angular",
+  order: 70,
+  article: "javascript-rxjs",
+};
+
+差在有沒有「目前的值」。`Subject` 不會保存，訂閱之後才收得到新的值，之前送過的就錯過了。`BehaviorSubject` 會保存最新的值，一訂閱就先收到，所以建立時一定要給初始值。
+
+像「儲存成功」這種事件，用 `Subject`。像「目前登入的使用者」這種狀態，用 `BehaviorSubject`。
+
+**重點整理**
+
+| 比較 | `Subject` | `BehaviorSubject` |
+| :--- | :--- | :--- |
+| 初始值 | 沒有 | 一定要給 |
+| 訂閱時 | 等下一個值 | 馬上收到最新的值 |
+| <span className="whitespace-nowrap">直接取得目前的值</span> | 不行 | `value` |
+| 適合 | 事件 | 狀態 |
+
+```typescript
+const subject = new Subject<number>();
+subject.next(1);
+subject.subscribe((value) => console.log(value)); // 收不到 1
+subject.next(2); // 2
+
+const behavior = new BehaviorSubject(0);
+behavior.next(1);
+behavior.subscribe((value) => console.log(value)); // 1
+behavior.next(2); // 2
+```
+
+**追問：如果想拿到之前送過的好幾個值呢？**
+
+用 `ReplaySubject`，可以指定要保留幾個。例如 `new ReplaySubject(3)`，之後才訂閱的人，會先收到最近的三個值。

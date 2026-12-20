@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "What's the difference between Subject and BehaviorSubject?",
+  topic: "Angular",
+  order: 70,
+  article: "javascript-rxjs",
+};
+
+It's whether there's a "current value". A `Subject` doesn't keep one. You only get what's sent after you subscribe, and you've missed everything before that. A `BehaviorSubject` keeps the latest value and gives it to you as soon as you subscribe, which is why it needs an initial value.
+
+For an event like "saved", use a `Subject`. For state like "the signed-in user", use a `BehaviorSubject`.
+
+**At a glance**
+
+| Comparison | `Subject` | `BehaviorSubject` |
+| :--- | :--- | :--- |
+| Initial value | None | Required |
+| On subscribing | Waits for the next value | Gets the latest value right away |
+| Reading the current value | Not possible | `value` |
+| Good for | Events | State |
+
+```typescript
+const subject = new Subject<number>();
+subject.next(1);
+subject.subscribe((value) => console.log(value)); // misses 1
+subject.next(2); // 2
+
+const behavior = new BehaviorSubject(0);
+behavior.next(1);
+behavior.subscribe((value) => console.log(value)); // 1
+behavior.next(2); // 2
+```
+
+**Follow-up: What if you need several of the earlier values?**
+
+Use a `ReplaySubject` and say how many to keep. With `new ReplaySubject(3)`, anyone who subscribes later first gets the three most recent values.

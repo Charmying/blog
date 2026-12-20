@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "How do you call an API in React?",
+  topic: "React",
+  order: 50,
+};
+
+It depends on when you need the data. If a click triggers the request, put it in the event handler. If the page needs the data as soon as it opens and I'm using a framework like Next.js, I fetch it on the server.
+
+If it has to happen in the browser, I use TanStack Query or SWR, which already handle caching, loading states, and errors. I only write `useEffect` with `fetch` myself when those aren't available.
+
+**At a glance**
+
+If you write it yourself, at the very least handle errors and cancel outdated requests:
+
+```jsx
+useEffect(() => {
+  const controller = new AbortController();
+
+  async function loadUser() {
+    try {
+      const response = await fetch(`/api/users/${id}`, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setUser(await response.json());
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error);
+    }
+  }
+
+  loadUser();
+  return () => controller.abort();
+}, [id]);
+```
+
+`fetch` doesn't throw when the server returns a 404 or 500, so you have to check `response.ok` yourself.
+
+**Follow-up: Why cancel the request?**
+
+Because responses don't always arrive in order. Say the user switches quickly from A to B. If A is slower, its response comes in after B's, and the page ends up showing A's data. Cancelling the old request stops it from overwriting the new one.

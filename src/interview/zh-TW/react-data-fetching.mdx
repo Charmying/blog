@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "React 怎麼呼叫 API？",
+  topic: "React",
+  order: 50,
+};
+
+看什麼時候需要資料。按下按鈕才送出的請求，直接寫在事件處理函式裡。頁面一打開就需要的資料，用 Next.js 這類框架的話，我會在伺服器端先拿好。
+
+要在瀏覽器拿的話，我會用 TanStack Query 或 SWR，快取、載入狀態和錯誤都有現成的做法。沒有這些工具時，才自己寫 `useEffect` 加 `fetch`。
+
+**重點整理**
+
+自己寫的話，至少要處理錯誤，還要取消過期的請求：
+
+```jsx
+useEffect(() => {
+  const controller = new AbortController();
+
+  async function loadUser() {
+    try {
+      const response = await fetch(`/api/users/${id}`, { signal: controller.signal });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      setUser(await response.json());
+    } catch (error) {
+      if (!controller.signal.aborted) setError(error);
+    }
+  }
+
+  loadUser();
+  return () => controller.abort();
+}, [id]);
+```
+
+伺服器回傳 404 或 500 時，`fetch` 不會丟出錯誤，所以要自己檢查 `response.ok`。
+
+**追問：為什麼要取消請求？**
+
+因為回應的順序不一定。使用者很快地從 A 切到 B，如果 A 的回應比較慢，就會在 B 之後才回來，畫面反而顯示 A 的資料。取消舊的請求，就不會被它蓋掉。

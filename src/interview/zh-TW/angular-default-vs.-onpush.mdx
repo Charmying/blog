@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "Angular 的 Default 和 OnPush 差在哪裡？",
+  topic: "Angular",
+  order: 100,
+};
+
+差在變更偵測執行時，這個元件要不要檢查。Default 每次都檢查，OnPush 只在有需要時才檢查，沒有就連同底下的元件一起跳過。
+
+要注意版本。Angular 22 起，沒有特別設定的元件就是 OnPush，原本的 Default 改名為 `Eager`。
+
+**重點整理**
+
+| 比較 | Default (`Eager`) | OnPush |
+| :--- | :--- | :--- |
+| 什麼時候檢查 | 每次都檢查 | 有需要才檢查 |
+| 效能 | 元件多時較慢 | 較好 |
+| <span className="whitespace-nowrap">直接修改物件內容</span> | 檢查時會發現 | 可能不會更新 |
+
+OnPush 的元件在這些情況會檢查：
+
+- 父元件傳入新的值
+- 元件或子元件的事件觸發
+- 模板裡用到的 Signal 改變
+- `async` pipe 收到新的值，或呼叫 `markForCheck()`
+
+**追問：父元件改了陣列，OnPush 的子元件為什麼沒有更新？**
+
+因為陣列還是同一個。Angular 用 `Object.is` 比較輸入值，只看是不是同一個物件，不看裡面的內容。所以要傳入新的陣列：
+
+```typescript
+readonly users = signal<User[]>([]); // 模板裡用 [users]="users()" 傳給子元件
+
+this.users().push(user); // 同一個陣列，子元件不會更新
+this.users.update((users) => [...users, user]); // 新的陣列，子元件會更新
+```

@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "What's the difference between Default and OnPush in Angular?",
+  topic: "Angular",
+  order: 100,
+};
+
+It's about whether a component gets checked when change detection runs. Default checks it every time. OnPush checks it only when there's a reason to, and otherwise skips it along with everything inside it.
+
+Keep the version in mind, though. Since Angular 22, a component with no setting is OnPush, and the old Default has been renamed `Eager`.
+
+**At a glance**
+
+| Comparison | Default (`Eager`) | OnPush |
+| :--- | :--- | :--- |
+| When it's checked | Every time | Only when needed |
+| Performance | Slower with many components | Better |
+| Modifying an object in place | Noticed on the next check | May not show up |
+
+An OnPush component is checked when:
+
+- The parent passes in a new value
+- An event fires in the component or one of its children
+- A signal used in its template changes
+- The `async` pipe receives a new value, or `markForCheck()` is called
+
+**Follow-up: The parent changed an array. Why didn't the OnPush child update?**
+
+Because it's still the same array. Angular compares inputs with `Object.is`, which checks whether it's the same object, not what's inside. So pass in a new one:
+
+```typescript
+readonly users = signal<User[]>([]); // passed to the child with [users]="users()"
+
+this.users().push(user); // same array, the child doesn't update
+this.users.update((users) => [...users, user]); // new array, the child updates
+```

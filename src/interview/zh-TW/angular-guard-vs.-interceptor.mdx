@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "Angular 的 Guard 和 Interceptor 差在哪裡？",
+  topic: "Angular",
+  order: 40,
+};
+
+Guard 管的是路由，決定使用者能不能進入或離開某個頁面。Interceptor 管的是 HTTP 請求，在送出前和收到回應後統一處理。
+
+以登入來說，Guard 負責把還沒登入的人帶到登入頁，Interceptor 負責在呼叫 API 時加上 token。
+
+**重點整理**
+
+| 比較 | Guard | Interceptor |
+| :--- | :--- | :--- |
+| 管的是 | 路由 | HTTP 請求 |
+| <span className="whitespace-nowrap">執行時機</span> | <span className="whitespace-nowrap">切換頁面時</span> | 用 `HttpClient` 送出請求時 |
+| 常見用途 | 登入、權限、離開前確認 | 加上 token、統一處理錯誤 |
+
+```typescript
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isLoggedIn() || inject(Router).createUrlTree(["/login"]);
+};
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token();
+
+  // 只加在自己的 API，不要把 token 送給其他網站
+  if (!token || !req.url.startsWith("/api/")) return next(req);
+
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+};
+```
+
+**追問：有了 Guard，後端還需要檢查權限嗎？**
+
+一定要。Guard 跑在瀏覽器裡，使用者可以繞過它，直接呼叫 API。它的作用是改善體驗，不讓人看到用不了的頁面，真正的權限要由後端把關。

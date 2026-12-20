@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What's the difference between guards and interceptors in Angular?",
+  topic: "Angular",
+  order: 40,
+};
+
+A guard deals with routes. It decides whether the user can enter or leave a page. An interceptor deals with HTTP requests, so you can handle them in one place before they go out and after the response comes back.
+
+Take login as an example. If you haven't signed in, a guard sends you to the login page. Once you have, an interceptor adds the token to your API requests.
+
+**At a glance**
+
+| Comparison | Guard | Interceptor |
+| :--- | :--- | :--- |
+| Deals with | Routes | HTTP requests |
+| Runs when | The route changes | `HttpClient` sends a request |
+| Common uses | Login, permissions, confirming before leaving | Adding tokens, handling errors in one place |
+
+```typescript
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isLoggedIn() || inject(Router).createUrlTree(["/login"]);
+};
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token();
+
+  // only for your own API, never send the token to other sites
+  if (!token || !req.url.startsWith("/api/")) return next(req);
+
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+};
+```
+
+**Follow-up: If you have a guard, does the backend still need to check permissions?**
+
+Always. A guard runs in the browser, so users can get around it and call the API directly. It's there for a better experience, so people don't land on pages they can't use. The backend has to enforce the real permissions.

@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "What's the difference between var, let, and const?",
+  topic: "JavaScript",
+  order: 1,
+  article: "javascript-var-let-const",
+};
+
+Mainly scope, and whether you can reassign them. `var` is scoped to the whole function, while `let` and `const` are scoped to the block they're declared in. You can reassign a `let`. A `const` needs a value up front and can't be reassigned.
+
+All three are hoisted, but `var` starts out as `undefined`, so reading it before the declaration doesn't throw, which makes bugs easy to miss. `let` and `const` can't be used until the declaration runs. Touch them any earlier and you get a `ReferenceError`. That window is called the temporal dead zone (TDZ).
+
+I use `const` by default, switch to `let` when I need to reassign, and don't write `var`. That way, anyone who sees a `let` knows the variable gets reassigned later.
+
+**At a glance**
+
+| Comparison | `var` | `let` | `const` |
+| :--- | :--- | :--- | :--- |
+| Scope | Function | Block | Block |
+| Reassign | Yes | Yes | No |
+| Redeclare | Yes | No | No |
+| Declare without a value | Yes | Yes | No |
+| Read before declaration | `undefined` | `ReferenceError` | `ReferenceError` |
+
+`const` locks the variable, not the value. You can't point it at a different object, but you can still change what's inside:
+
+```javascript
+const user = { name: "Charmy" };
+user.name = "Charmying"; // fine
+user = {}; // TypeError
+```
+
+To lock the contents too, use `Object.freeze`, though it only goes one level deep.
+
+**Follow-up: What does this code log?**
+
+```javascript
+for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+```
+
+It logs 3, 3, 3. `var` isn't block-scoped, so the whole loop shares one `i`. The callbacks don't run until the loop is done, and by then `i` is 3. Change `var` to `let` and you get 0, 1, 2, because each iteration has its own `i`.

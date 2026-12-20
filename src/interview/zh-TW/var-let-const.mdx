@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "var、let、const 差在哪裡？",
+  topic: "JavaScript",
+  order: 1,
+  article: "javascript-var-let-const",
+};
+
+主要差在作用域，還有能不能重新賦值。`var` 在整個函式裡都有效，`let` 和 `const` 只在宣告所在的區塊裡有效。`let` 可以重新賦值，`const` 不行，而且宣告時就要給值。
+
+三個都會提升 (hoisting)，但 `var` 會先被設成 `undefined`，在宣告之前讀取也不會報錯，bug 很容易就這樣藏起來。`let` 和 `const` 在執行到宣告之前都不能用，一用就會丟出 `ReferenceError`，這段期間叫做暫時死區 (TDZ)。
+
+我平常預設用 `const`，需要重新賦值才用 `let`，不寫 `var`。這樣別人看到 `let`，就知道這個變數後面會被重新賦值。
+
+**重點整理**
+
+| 比較 | `var` | `let` | `const` |
+| :--- | :--- | :--- | :--- |
+| 作用域 | 函式 | 區塊 | 區塊 |
+| 重新賦值 | 可以 | 可以 | 不行 |
+| 重複宣告 | 可以 | 不行 | 不行 |
+| 不給初始值 | 可以 | 可以 | 不行 |
+| <span className="whitespace-nowrap">宣告前讀取</span> | `undefined` | `ReferenceError` | `ReferenceError` |
+
+`const` 固定的是變數，不是值。變數不能再指向別的物件，但物件的內容還是可以改：
+
+```javascript
+const user = { name: "Charmy" };
+user.name = "Charmying"; // 可以
+user = {}; // TypeError
+```
+
+想讓內容也不能改，可以用 `Object.freeze`，但它只管第一層。
+
+**追問：這段程式碼會印出什麼？**
+
+```javascript
+for (var i = 0; i < 3; i++) {
+  setTimeout(() => console.log(i), 0);
+}
+```
+
+會印出三個 3。`var` 沒有區塊作用域，整個迴圈共用同一個 `i`。callback 要等迴圈跑完才會執行，這時 `i` 已經是 3。把 `var` 換成 `let`，就會印出 0、1、2，因為每一輪都有自己的 `i`。

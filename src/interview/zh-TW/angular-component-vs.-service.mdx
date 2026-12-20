@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "Angular 的 Component 和 Service 分別負責什麼？",
+  topic: "Angular",
+  order: 10,
+  article: "smart-dumb-components",
+};
+
+Component 負責畫面，顯示資料、處理使用者的操作。Service 負責和畫面無關的事，例如呼叫 API、共用資料和商業邏輯。
+
+我會盡量讓 Component 保持單純。它只要知道「向誰拿資料、怎麼顯示」，資料從哪裡來、怎麼處理都交給 Service。這樣同一份邏輯可以給很多元件用，測試時也不用先把畫面渲染出來。
+
+**重點整理**
+
+| 比較 | Component | Service |
+| :--- | :--- | :--- |
+| 負責 | 畫面和互動 | 資料和邏輯 |
+| <span className="whitespace-nowrap">有沒有模板</span> | 有 | 沒有 |
+| 裝飾器 | `@Component` | `@Injectable` |
+| 數量 | 用一次就建立一個 | 通常整個應用程式共用一個 |
+
+```typescript
+@Injectable({ providedIn: "root" })
+export class UserService {
+  private readonly http = inject(HttpClient);
+
+  getUsers() {
+    return this.http.get<User[]>("/api/users");
+  }
+}
+
+@Component({
+  selector: "app-user-list",
+  template: `
+    @for (user of users(); track user.id) {
+      <p>{{ user.name }}</p>
+    }
+  `,
+})
+export class UserList {
+  readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
+}
+```
+
+**追問：什麼樣的邏輯應該留在 Component？**
+
+只和這個畫面有關的。例如選單有沒有展開、目前在哪個頁籤，放進 Service 反而會讓不相關的元件互相影響。

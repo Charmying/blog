@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "What are components and services each responsible for in Angular?",
+  topic: "Angular",
+  order: 10,
+  article: "smart-dumb-components",
+};
+
+A component takes care of the UI. It shows data and responds to what the user does. A service takes care of everything that isn't UI, like calling an API, sharing data, and business logic.
+
+I keep components as simple as I can. A component should only know who to ask for data and how to show it. The service takes care of where that data comes from and how it's processed. That way, many components can share the same logic, and you can test it without rendering anything.
+
+**At a glance**
+
+| Comparison | Component | Service |
+| :--- | :--- | :--- |
+| Responsible for | UI and interaction | Data and logic |
+| Has a template | Yes | No |
+| Decorator | `@Component` | `@Injectable` |
+| Instances | One each time it's used | Usually one for the whole app |
+
+```typescript
+@Injectable({ providedIn: "root" })
+export class UserService {
+  private readonly http = inject(HttpClient);
+
+  getUsers() {
+    return this.http.get<User[]>("/api/users");
+  }
+}
+
+@Component({
+  selector: "app-user-list",
+  template: `
+    @for (user of users(); track user.id) {
+      <p>{{ user.name }}</p>
+    }
+  `,
+})
+export class UserList {
+  readonly users = toSignal(inject(UserService).getUsers(), { initialValue: [] });
+}
+```
+
+**Follow-up: What kind of logic should stay in the component?**
+
+Anything that only matters to that piece of UI, such as whether a menu is open or which tab is active. Putting that in a service would make unrelated components affect each other.

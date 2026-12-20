@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "CSS 的 position 有哪些值？差在哪裡？",
+  topic: "CSS",
+  order: 20,
+};
+
+有五種。`static` 是預設值，照正常的順序排列。`relative` 從自己原本的位置偏移，原本的空間還留著。`absolute` 會脫離排版，對齊最近的已定位祖先。`fixed` 固定在視窗上，捲動也不會動。`sticky` 平常跟著捲動，碰到指定的位置就黏住。
+
+「已定位」是指 `position` 不是 `static`。所以用 `absolute` 時，我會先在要對齊的父元素加上 `position: relative`。
+
+**重點整理**
+
+| 值 | <span className="whitespace-nowrap">保留原本的空間</span> | 對齊的對象 |
+| :--- | :--- | :--- |
+| `static` | 會 | 無 |
+| `relative` | 會 | 自己原本的位置 |
+| `absolute` | 不會 | <span className="whitespace-nowrap">最近的已定位祖先</span> |
+| `fixed` | 不會 | 視窗 |
+| `sticky` | 會 | 最近的捲動容器 |
+
+祖先如果設定了 `transform` 或 `filter`，`fixed` 會改成對齊那個祖先，不再是視窗。
+
+```css
+.card {
+  position: relative;
+}
+
+/* 貼在卡片的右上角 */
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+```
+
+**追問：為什麼 sticky 沒有作用？**
+
+先檢查這三件事：
+
+- **沒有設定位置**：至少要有 `top`、`bottom`、`left`、`right` 其中一個
+- **父元素不夠高**：`sticky` 只會在父元素的範圍內移動，父元素和它一樣高就沒有空間可以黏
+- **祖先設定了 `overflow`**：值是 `hidden`、`auto` 或 `scroll` 時，會改成黏在那個祖先上，而不是視窗

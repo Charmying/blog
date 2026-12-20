@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "What are the values of CSS position, and how do they differ?",
+  topic: "CSS",
+  order: 20,
+};
+
+There are five. `static` is the default, where elements follow the normal flow. `relative` shifts an element from where it would have been, and its original space stays reserved. `absolute` takes it out of the flow and positions it against the nearest positioned ancestor. `fixed` pins it to the viewport, so scrolling doesn't move it. `sticky` scrolls along until it reaches a set position, then sticks.
+
+"Positioned" means `position` is anything other than `static`. So when I use `absolute`, I first put `position: relative` on the parent I want to align with.
+
+**At a glance**
+
+| Value | Keeps its space | Positioned against |
+| :--- | :--- | :--- |
+| `static` | Yes | Nothing |
+| `relative` | Yes | Its own original position |
+| `absolute` | No | Nearest positioned ancestor |
+| `fixed` | No | Viewport |
+| `sticky` | Yes | Nearest scroll container |
+
+If an ancestor has a `transform` or `filter`, `fixed` is positioned against that ancestor instead of the viewport.
+
+```css
+.card {
+  position: relative;
+}
+
+/* pinned to the top right corner of the card */
+.badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+```
+
+**Follow-up: Why isn't sticky working?**
+
+Check these three things first:
+
+- **No position is set**: it needs at least one of `top`, `bottom`, `left`, or `right`
+- **The parent isn't tall enough**: a sticky element only moves within its parent, so if they're the same height, there's nowhere to stick
+- **An ancestor sets `overflow`**: with `hidden`, `auto`, or `scroll`, it sticks to that ancestor instead of the viewport

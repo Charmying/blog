@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What are the parts of a URL, and what do http and www mean?",
+  topic: "Networking",
+  order: 10,
+  article: "network-dns",
+};
+
+A URL tells the browser three things: how to connect, which server to connect to, and what to get. `http` or `https` is how to connect, also called the protocol. `www` is a subdomain. It's a naming habit from the early web and doesn't do anything special.
+
+**At a glance**
+
+Take `https://www.example.com:443/products/1?color=red#reviews`:
+
+- **Protocol** (`https`): how to connect
+- **Subdomain** (`www`): separates different services under one domain
+- **Domain** (`example.com`): used to find the server's address
+- **Port** (`443`): which service on the server to connect to
+- **Path** (`/products/1`): which resource to get
+- **Query string** (`?color=red`): extra details, such as a filter
+- **Fragment** (`#reviews`): a place within the page
+
+The default port is 80 for HTTP and 443 for HTTPS. You can leave the default out, which is why you rarely see one. The fragment stays in the browser and is never sent to the server.
+
+**Follow-up: Are the versions with and without www the same site?**
+
+Not necessarily. To browsers and DNS, `example.com` and `www.example.com` are two different names. They're just usually set up to show the same site. I'd pick one as the main address and redirect the other to it with a 301, so search engines don't treat them as duplicate content.

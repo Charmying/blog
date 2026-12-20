@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "JavaScript 的模組是什麼？ESM 和 CommonJS 差在哪裡？",
+  topic: "JavaScript",
+  order: 100,
+  article: "javascript-module-system",
+};
+
+模組讓每個檔案有自己的作用域，要給別人用的才匯出，需要別人的就匯入。這樣變數不會互相干擾，誰用了誰也看得很清楚。
+
+主要有兩套。ES Modules (ESM) 是語言標準，用 `import` 和 `export`，瀏覽器和 Node.js 都支援。CommonJS 是 Node.js 早期的做法，用 `require` 和 `module.exports`，現在還有不少舊套件在用。新專案我會直接用 ESM。
+
+**重點整理**
+
+| 比較 | ESM | CommonJS |
+| :--- | :--- | :--- |
+| 匯入 | `import` | `require()` |
+| 匯出 | `export` | `module.exports` |
+| <span className="whitespace-nowrap">依賴關係</span> | 執行前就確定 | 執行到才知道 |
+| 瀏覽器 | 直接支援 | 要先打包 |
+
+```javascript
+// math.js
+export function add(a, b) {
+  return a + b;
+}
+
+// app.js
+import { add } from "./math.js";
+```
+
+**追問：為什麼 Tree Shaking 需要 ESM？**
+
+Tree Shaking 是打包時刪掉沒用到的程式碼。靜態的 `import` 和 `export` 只能寫在最外層，路徑也是固定的，所以不用執行就知道用了哪些東西。`require` 是一般的函式呼叫，可以放在 `if` 裡，路徑也可以是變數，打包工具很難確定哪些可以刪。

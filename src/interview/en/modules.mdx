@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What are JavaScript modules, and how do ESM and CommonJS differ?",
+  topic: "JavaScript",
+  order: 100,
+  article: "javascript-module-system",
+};
+
+Modules give every file its own scope. You export what others need and import what you need from them, so variables don't clash and it's clear who depends on what.
+
+There are two main systems. ES Modules (ESM) are the language standard, with `import` and `export`, and work in both browsers and Node.js. CommonJS is what Node.js started with, using `require` and `module.exports`, and plenty of older packages still rely on it. For a new project, I go straight to ESM.
+
+**At a glance**
+
+| Comparison | ESM | CommonJS |
+| :--- | :--- | :--- |
+| Import | `import` | `require()` |
+| Export | `export` | `module.exports` |
+| Dependencies | Known before running | Known only while running |
+| In browsers | Works natively | Needs bundling |
+
+```javascript
+// math.js
+export function add(a, b) {
+  return a + b;
+}
+
+// app.js
+import { add } from "./math.js";
+```
+
+**Follow-up: Why does tree shaking need ESM?**
+
+Tree shaking removes unused code when you bundle. Static `import` and `export` can only appear at the top level, with fixed paths, so a bundler can tell what's used without running anything. `require` is an ordinary function call. It can sit inside an `if`, and the path can be a variable, so it's hard to know what's safe to remove.

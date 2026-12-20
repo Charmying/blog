@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "同步和非同步差在哪裡？",
+  topic: "JavaScript",
+  order: 70,
+  article: "javascript-sync-async",
+};
+
+同步是一件做完才做下一件，前面還沒做完，後面就要等。非同步是先把事情交出去，繼續做後面的，等結果回來再處理。
+
+很多語言都有這個概念，但在前端特別重要。頁面上的 JavaScript 和畫面更新共用同一個執行緒，如果用同步的方式等 API 回應，整個頁面都會卡住，連按鈕都點不動。所以請求、計時器這些需要等待的事，都會用非同步的方式處理。
+
+**重點整理**
+
+| 比較 | 同步 | 非同步 |
+| :--- | :--- | :--- |
+| 等待時 | 後面全部停住 | 先做後面的 |
+| 適合 | 馬上有結果的運算 | 請求、計時器 |
+| 取得結果 | 直接回傳 | Promise 或 callback |
+
+**追問：用了 async/await，程式就變成同步了嗎？**
+
+沒有，只是讀起來像。`await` 只會暫停它所在的 `async` 函式，外面的程式碼照樣往下執行：
+
+```javascript
+async function loadUser() {
+  console.log(1);
+  await fetch("/api/user");
+  console.log(3);
+}
+
+loadUser();
+console.log(2);
+// 1、2、3
+```
+
+反過來說，把很花時間的運算包進 `async` 函式，畫面還是會卡住，因為運算本身仍然佔著同一個執行緒。這種情況要交給 Web Worker。

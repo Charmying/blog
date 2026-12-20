@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What's the difference between synchronous and asynchronous code?",
+  topic: "JavaScript",
+  order: 70,
+  article: "javascript-sync-async",
+};
+
+Synchronous code does one thing at a time, and everything after it has to wait. Asynchronous code hands the work off, carries on with the rest, and deals with the result when it comes back.
+
+Plenty of languages have this idea, but it matters more in the browser. JavaScript on a page shares one thread with screen updates, so waiting for an API synchronously would freeze the whole page. You couldn't even click a button. That's why things that involve waiting, like requests and timers, are handled asynchronously.
+
+**At a glance**
+
+| Comparison | Synchronous | Asynchronous |
+| :--- | :--- | :--- |
+| While waiting | Everything stops | The rest keeps running |
+| Good for | Work that finishes right away | Requests, timers |
+| Getting the result | Returned directly | A promise or a callback |
+
+**Follow-up: Does async/await make the code synchronous?**
+
+No, it only reads that way. `await` pauses the `async` function it's in, and the code outside keeps going:
+
+```javascript
+async function loadUser() {
+  console.log(1);
+  await fetch("/api/user");
+  console.log(3);
+}
+
+loadUser();
+console.log(2);
+// 1, 2, 3
+```
+
+The reverse doesn't work either. Wrapping a heavy calculation in an `async` function still freezes the page, because the calculation runs on the same thread. Move that kind of work to a Web Worker.

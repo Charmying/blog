@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "CSS 選擇器的優先級怎麼算？",
+  topic: "CSS",
+  order: 30,
+};
+
+分成三級，依序比較 ID、class 和標籤的數量。先比 ID，數量多的贏，一樣再比 class，還是一樣才比標籤。三級都相同，就由寫在後面的贏。
+
+每一級是分開比的，不會進位，所以再多的 class 也贏不了一個 ID。寫在 `style` 屬性裡的樣式比任何選擇器都高，`!important` 又比它更高。
+
+我會盡量只用一個 class，不用 ID，這樣要覆蓋時才不會越疊越高。
+
+**重點整理**
+
+| 選擇器 | ID | class | 標籤 |
+| :--- | :--- | :--- | :--- |
+| `#nav` | 1 | 0 | 0 |
+| <span className="whitespace-nowrap">`.menu .item`</span> | 0 | 2 | 0 |
+| `nav a:hover` | 0 | 1 | 2 |
+| `a` | 0 | 0 | 1 |
+
+`:hover` 這類虛擬類別和 `[type="text"]` 這類屬性選擇器，和 class 同一級。`::before` 這類虛擬元素和標籤同一級。`*` 和 `:where()` 不計算。
+
+**追問：除了 !important，怎麼蓋過第三方套件的樣式？**
+
+把套件的樣式放進 `@layer`。只要套件沒有用 `!important`，沒有放進 `@layer` 的樣式就會贏，不管對方的選擇器優先級多高：
+
+```css
+@layer vendor {
+  #sidebar .button {
+    color: gray;
+  }
+}
+
+/* 會套用這個顏色 */
+.button {
+  color: blue;
+}
+```

@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "How does CSS specificity work?",
+  topic: "CSS",
+  order: 30,
+};
+
+There are three levels: IDs, classes, and tags, compared in that order. The selector with more IDs wins. If that's a tie, compare classes, and then tags. If all three are equal, whichever comes later wins.
+
+Each level is compared on its own and never carries over, so no number of classes can beat a single ID. Styles in a `style` attribute beat any selector, and `!important` beats those.
+
+I try to stick to a single class and avoid IDs, so overriding a style doesn't turn into an arms race.
+
+**At a glance**
+
+| Selector | ID | Class | Tag |
+| :--- | :--- | :--- | :--- |
+| `#nav` | 1 | 0 | 0 |
+| `.menu .item` | 0 | 2 | 0 |
+| `nav a:hover` | 0 | 1 | 2 |
+| `a` | 0 | 0 | 1 |
+
+Pseudo-classes like `:hover` and attribute selectors like `[type="text"]` count as classes. Pseudo-elements like `::before` count as tags. `*` and `:where()` count as nothing.
+
+**Follow-up: How can you override a third-party library's styles without !important?**
+
+Put the library's styles in an `@layer`. Unless the library itself uses `!important`, styles outside any layer win, however specific its selectors are:
+
+```css
+@layer vendor {
+  #sidebar .button {
+    color: gray;
+  }
+}
+
+/* this color wins */
+.button {
+  color: blue;
+}
+```

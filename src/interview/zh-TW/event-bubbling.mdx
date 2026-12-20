@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "什麼是事件冒泡？",
+  topic: "Web",
+  order: 10,
+  article: "web-dom",
+};
+
+事件在一個元素上觸發後，會一路往上傳給它的父元素，直到最外層，這就是事件冒泡。所以點擊按鈕時，按鈕外層的 `<div>` 也會收到同一個點擊事件。
+
+實務上最常用在事件委派。列表有一百個按鈕，不用綁一百次，在外層的列表綁一次就好，之後新增的按鈕也會有作用：
+
+```javascript
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+
+  removeItem(button.dataset.id);
+});
+```
+
+**重點整理**
+
+- **完整的順序**：先從最外層往下傳到目標 (捕獲)，再從目標往上傳回去 (冒泡)。監聽器預設在冒泡時執行
+- **`event.target`**：真正被點擊的元素
+- **`event.currentTarget`**：綁定監聽器的元素
+- **`stopPropagation()`**：不再繼續往上傳
+- **`preventDefault()`**：取消瀏覽器的預設行為，例如送出表單，但事件還是會往上傳
+
+**追問：所有的事件都會冒泡嗎？**
+
+不是。`focus`、`blur`、`mouseenter`、`mouseleave` 就不會。如果要在外層監聽輸入框有沒有取得焦點，可以改用會冒泡的 `focusin` 和 `focusout`。

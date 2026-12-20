@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What is event bubbling?",
+  topic: "Web",
+  order: 10,
+  article: "web-dom",
+};
+
+When an event fires on an element, it travels up through its parents all the way to the top. That's event bubbling. So when you click a button, the `<div>` around it gets the same click event.
+
+The most practical use is event delegation. If a list has a hundred buttons, you don't need a hundred listeners. Add one to the list, and it also works for buttons added later:
+
+```javascript
+list.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-id]");
+  if (!button) return;
+
+  removeItem(button.dataset.id);
+});
+```
+
+**At a glance**
+
+- **The full order**: the event first travels down from the top to the target (capturing), then back up (bubbling). Listeners run during bubbling by default
+- **`event.target`**: the element that was actually clicked
+- **`event.currentTarget`**: the element the listener is attached to
+- **`stopPropagation()`**: stops the event from going any further up
+- **`preventDefault()`**: cancels the browser's default action, such as submitting a form, but the event still bubbles
+
+**Follow-up: Do all events bubble?**
+
+No. `focus`, `blur`, `mouseenter`, and `mouseleave` don't. To detect focus on an input from a parent element, use `focusin` and `focusout` instead, which do bubble.

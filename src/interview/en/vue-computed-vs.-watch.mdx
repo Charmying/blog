@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "What's the difference between computed and watch in Vue?",
+  topic: "Vue",
+  order: 10,
+};
+
+`computed` is for getting a value, and `watch` is for doing something. If you can work a value out from data you already have, use `computed`. If a change should trigger an action, like sending a request or writing to `localStorage`, use `watch`.
+
+`computed` also remembers its result. As long as the data it uses hasn't changed, it won't calculate again.
+
+**At a glance**
+
+| Comparison | `computed` | `watch` |
+| :--- | :--- | :--- |
+| Used to | Get a value | Do something |
+| Returns a new value | Yes | No |
+| Caching | Yes | No |
+| Async work | Not suitable | Yes |
+
+```javascript
+const price = ref(100);
+const quantity = ref(2);
+const total = computed(() => price.value * quantity.value); // 200
+
+const theme = ref("light");
+watch(theme, (newTheme) => {
+  localStorage.setItem("theme", newTheme);
+});
+```
+
+You could keep `total` up to date with `watch` too, but you'd have to set the initial value and assign each new one yourself. `computed` is much simpler.
+
+**Follow-up: What's the difference between watch and watchEffect?**
+
+With `watch`, you say what to watch. By default it only runs when that data changes, and it gives you the old value. `watchEffect` runs once right away and automatically tracks the reactive data used inside it, but you don't get the old value.

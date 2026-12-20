@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "Vue 的 computed 和 watch 差在哪裡？",
+  topic: "Vue",
+  order: 10,
+};
+
+`computed` 用來得到一個值，`watch` 用來做一件事。能從現有資料算出來的，用 `computed`。資料改變後要送出請求、寫入 `localStorage` 這類動作，用 `watch`。
+
+`computed` 會記住結果，用到的資料沒有改變，就不會重新計算。
+
+**重點整理**
+
+| 比較 | `computed` | `watch` |
+| :--- | :--- | :--- |
+| 用來 | 得到一個值 | 做一件事 |
+| <span className="whitespace-nowrap">回傳新的值</span> | 會 | 不會 |
+| 快取 | 有 | 沒有 |
+| 非同步 | 不適合 | 可以 |
+
+```javascript
+const price = ref(100);
+const quantity = ref(2);
+const total = computed(() => price.value * quantity.value); // 200
+
+const theme = ref("light");
+watch(theme, (newTheme) => {
+  localStorage.setItem("theme", newTheme);
+});
+```
+
+`total` 也可以用 `watch` 更新，但初始值要自己給，每次改變也要自己重新指定，用 `computed` 簡單得多。
+
+**追問：watch 和 watchEffect 差在哪裡？**
+
+`watch` 要指定監聽的資料，預設等資料改變才執行，而且拿得到舊的值。`watchEffect` 一開始就會先執行一次，並自動追蹤裡面用到的響應式資料，但拿不到舊的值。

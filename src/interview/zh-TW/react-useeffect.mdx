@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "React 的 useEffect 是什麼？什麼時候用？",
+  topic: "React",
+  order: 40,
+};
+
+`useEffect` 用來和 React 以外的東西同步，例如 WebSocket 連線、瀏覽器事件或第三方套件。它會在 React 更新 DOM 之後執行，你在裡面回傳的函式負責清理。
+
+能不用就不用。可以從 `props` 或 `state` 算出來的值，渲染時直接計算。使用者點擊後要做的事，寫在事件處理函式裡。
+
+**重點整理**
+
+| 依賴陣列 | 什麼時候執行 |
+| :--- | :--- |
+| 沒有寫 | 每次渲染後 |
+| `[]` | 第一次渲染後 |
+| `[roomId]` | 第一次渲染後，以及 `roomId` 改變時 |
+
+```jsx
+useEffect(() => {
+  const socket = new WebSocket(`wss://example.com/rooms/${roomId}`);
+  socket.onmessage = (event) => {
+    setMessages((messages) => [...messages, event.data]);
+  };
+
+  return () => socket.close();
+}, [roomId]);
+```
+
+`roomId` 改變時，會先關掉舊的連線，再建立新的。元件從畫面上移除時，也會關掉連線。
+
+**追問：為什麼開發時 useEffect 會執行兩次？**
+
+因為嚴格模式 (Strict Mode)。React 在開發環境會故意多執行一次「執行、清理」，幫你找出忘記清理的地方，正式環境不會。所以要做的是把清理寫好，不是想辦法讓它只執行一次。

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is a closure?",
+  topic: "JavaScript",
+  order: 120,
+  article: "javascript-closure",
+};
+
+A closure is a function together with the scope it was created in. Even after the outer function has finished, the inner function can still read and change the variables in that scope.
+
+The classic use is keeping state private:
+
+```javascript
+function makeCounter() {
+  let count = 0;
+  return () => ++count;
+}
+
+const counter = makeCounter();
+counter(); // 1
+counter(); // 2
+
+const another = makeCounter();
+another(); // 1, it has its own count
+```
+
+Nothing outside can reach `count` directly. The only way to change it is to call `counter`.
+
+**At a glance**
+
+- **It remembers the variable, not the value at the time**: if the variable changes later, the function sees the new value
+- **Each call to the outer function creates a fresh copy**: that's why the two counters above don't affect each other
+- **You already use them all the time**: event handlers, debounce, and React Hooks all rely on closures
+
+**Follow-up: Do closures cause memory leaks?**
+
+Not by themselves. But as long as something still references the function, the variables it uses can't be garbage collected. An event listener you forgot to remove, for example, keeps any large object it uses in memory.

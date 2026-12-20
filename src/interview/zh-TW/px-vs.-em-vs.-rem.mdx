@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "px、em、rem 差在哪裡？",
+  topic: "CSS",
+  order: 40,
+};
+
+`px` 是固定大小，`em` 看元素自己的字體大小，`rem` 看根元素 `<html>` 的字體大小。瀏覽器預設是 16px，所以沒有調整過的話，`1rem` 就是 16px。
+
+字體大小我會用 `rem`，因為使用者在瀏覽器調大預設字體時，會跟著變大。按鈕的內距這類要跟著文字縮放的，用 `em`。邊框這種不需要縮放的，用 `px`。
+
+**重點整理**
+
+| 比較 | `px` | `em` | `rem` |
+| :--- | :--- | :--- | :--- |
+| <span className="whitespace-nowrap">參考對象</span> | 固定 | <span className="whitespace-nowrap">自己的字體大小</span> | `<html>` 的字體大小 |
+| 適合 | 邊框 | 按鈕內距 | 字體、版面間距 |
+
+```css
+.button {
+  font-size: 1.25rem; /* 20px */
+  padding: 0.5em; /* 10px，跟著按鈕的字體 */
+  border: 1px solid;
+}
+```
+
+**追問：為什麼 em 用在字體大小容易出錯？**
+
+用在 `font-size` 時，`em` 看的是父元素的字體大小，所以一層包一層，倍數會一直相乘。外層是 `1.5em`，裡面又是 `1.5em`，內層就變成 2.25 倍。`rem` 只看根元素，不會有這個問題。

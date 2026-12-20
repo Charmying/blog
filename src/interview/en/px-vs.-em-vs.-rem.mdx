@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "What's the difference between px, em, and rem?",
+  topic: "CSS",
+  order: 40,
+};
+
+`px` is a fixed size. `em` is based on the element's own font size, and `rem` on the font size of the root element, `<html>`. Browsers default to 16px, so `1rem` is 16px unless something changes it.
+
+I use `rem` for font sizes, because text then grows when someone raises the default font size in their browser. I use `em` for things that should scale with the text, like button padding, and `px` for things that shouldn't scale, like borders.
+
+**At a glance**
+
+| Comparison | `px` | `em` | `rem` |
+| :--- | :--- | :--- | :--- |
+| Based on | Fixed | Its own font size | Font size of `<html>` |
+| Good for | Borders | Button padding | Font sizes, layout spacing |
+
+```css
+.button {
+  font-size: 1.25rem; /* 20px */
+  padding: 0.5em; /* 10px, follows the button's font size */
+  border: 1px solid;
+}
+```
+
+**Follow-up: Why is em risky for font sizes?**
+
+For `font-size`, `em` refers to the parent's font size, so nesting multiplies it. If the outer element is `1.5em` and the one inside is also `1.5em`, the inner text ends up 2.25 times the size. `rem` only looks at the root, so this doesn't happen.

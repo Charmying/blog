@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "How do you avoid unnecessary re-renders in React?",
+  topic: "React",
+  order: 70,
+};
+
+Start with when a component re-renders: its own state changes, its parent re-renders, or a Context it reads changes. A re-render doesn't mean the DOM is updated, and it's usually fast. So I use the Profiler in React DevTools first to find out what's actually slow.
+
+Once I know, I look at the structure, for example by moving state into the component that really uses it. If that's not enough, I reach for `memo`.
+
+**At a glance**
+
+1. **Measure first**: use the Profiler to find the slow component
+2. **Move state down**: only the components that use it re-render
+3. **Pass things in as `children`**: when the parent's state changes, `children` passed in from outside don't re-render with it
+4. **Use `memo`**: skip the render when the props haven't changed
+5. **React Compiler**: does the work of step 4 for you at build time
+
+**Follow-up: I'm already using memo. Why does it still re-render?**
+
+Usually because you're passing a new object or function. `memo` compares each prop with `Object.is`, so something with the same contents still counts as a change if it's not the same object:
+
+```jsx
+const UserList = memo(function UserList({ users, onSelect }) {
+  return users.map((user) => (
+    <button key={user.id} onClick={() => onSelect(user.id)}>
+      {user.name}
+    </button>
+  ));
+});
+
+// a new function on every render, so memo does nothing
+<UserList users={users} onSelect={(id) => setSelectedId(id)} />
+
+// setSelectedId is always the same function
+<UserList users={users} onSelect={setSelectedId} />
+```

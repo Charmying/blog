@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "React 怎麼避免不必要的重新渲染？",
+  topic: "React",
+  order: 70,
+};
+
+先知道什麼時候會重新渲染：自己的 `state` 改變、父元件重新渲染，或是讀取的 Context 改變。重新渲染不代表 DOM 會更新，大多數時候很快，所以我會先用 React DevTools 的 Profiler 找出真的慢的地方。
+
+找到之後，先調整結構，例如把 `state` 移到真正用到它的元件。還是不夠，才用 `memo`。
+
+**重點整理**
+
+1. **先測量**：用 Profiler 找出慢的元件
+2. **把 `state` 往下移**：只有用到的元件會重新渲染
+3. **用 `children` 傳入**：父元件的 `state` 改變時，從外面傳進來的 `children` 不會跟著重新渲染
+4. **用 `memo`**：`props` 沒有改變就跳過
+5. **React Compiler**：在建置時自動完成第 4 點的工作
+
+**追問：已經用了 memo，為什麼還是會重新渲染？**
+
+通常是因為傳了新的物件或函式。`memo` 用 `Object.is` 逐一比較 `props`，內容一樣但不是同一個，就算是改變：
+
+```jsx
+const UserList = memo(function UserList({ users, onSelect }) {
+  return users.map((user) => (
+    <button key={user.id} onClick={() => onSelect(user.id)}>
+      {user.name}
+    </button>
+  ));
+});
+
+// 每次渲染都是新的函式，memo 沒有作用
+<UserList users={users} onSelect={(id) => setSelectedId(id)} />
+
+// setSelectedId 一直是同一個函式
+<UserList users={users} onSelect={setSelectedId} />
+```

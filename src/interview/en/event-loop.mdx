@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What is the event loop?",
+  topic: "JavaScript",
+  order: 140,
+  article: "javascript-event-loop",
+};
+
+The event loop is how JavaScript decides what runs next. JavaScript does one thing at a time, so when a timer is up or a response arrives, its callback doesn't run right away. It gets in line and waits for the current code to finish.
+
+There are two lines. Promise callbacks go into the microtask queue, while timers and clicks go into the task queue. After every task, all the microtasks run before the next task gets its turn.
+
+**At a glance**
+
+1. Run the current code until it's done
+2. Empty the microtask queue, including anything added along the way
+3. Update the screen if needed
+4. Take the next task from the task queue and start over
+
+```javascript
+console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+console.log(4);
+// 1, 4, 3, 2
+```
+
+1 and 4 are synchronous, 3 is a microtask, and 2 is a timer. So the `0` in `setTimeout` doesn't mean "run now". It means "get in line as soon as possible".
+
+**Follow-up: What if a microtask keeps adding more microtasks?**
+
+The page freezes. Until the microtask queue is empty, the browser won't update the screen or move on to the next task, so even clicks get no response.

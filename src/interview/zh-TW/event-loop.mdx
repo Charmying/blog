@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "什麼是 Event Loop？",
+  topic: "JavaScript",
+  order: 140,
+  article: "javascript-event-loop",
+};
+
+Event Loop 是 JavaScript 安排工作順序的機制。JavaScript 一次只能做一件事，所以計時器時間到了、請求回來了，對應的函式不會馬上執行，而是先排隊，等目前的程式碼跑完才輪到它。
+
+排隊的地方有兩種。Promise 的 callback 進 Microtask Queue，計時器和點擊事件進 Task Queue。每做完一個任務，都會先把 Microtask 全部清空，才處理下一個任務。
+
+**重點整理**
+
+1. 執行目前的程式碼，直到全部跑完
+2. 清空 Microtask Queue，包含途中新增的
+3. 有需要就更新畫面
+4. 從 Task Queue 拿下一個任務，回到第一步
+
+```javascript
+console.log(1);
+setTimeout(() => console.log(2), 0);
+Promise.resolve().then(() => console.log(3));
+console.log(4);
+// 1、4、3、2
+```
+
+1 和 4 是同步的程式碼，3 是 Microtask，2 是計時器。所以 `setTimeout` 的 `0` 不是馬上執行，而是盡快排隊。
+
+**追問：如果 Microtask 裡一直新增 Microtask 呢？**
+
+頁面會卡住。在 Microtask Queue 清空之前，瀏覽器不會更新畫面，也不會處理下一個任務，所以連點擊都沒有反應。

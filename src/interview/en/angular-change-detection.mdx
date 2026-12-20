@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "What is change detection in Angular?",
+  topic: "Angular",
+  order: 90,
+};
+
+Change detection is how Angular keeps the UI in line with your data. It goes through the components from top to bottom, compares the values used in each template with the last ones, and updates the DOM only where something changed.
+
+What matters is when it checks. It used to rely on Zone.js, which triggered a check after every click, timer, or finished request, whether or not any data had changed. Since Angular 21, Zone.js is no longer used by default, and Angular checks only when it's notified.
+
+**At a glance**
+
+Without Zone.js, these are the main things that notify Angular:
+
+- A signal used in a template changes
+- An event bound in a template fires, such as `(click)`
+- The `async` pipe receives a new value
+- `markForCheck()` is called
+
+**Follow-up: The data changed. Why didn't the UI update?**
+
+Usually because it's a regular property, and it wasn't changed inside a template event, so Angular has no idea. Use a signal and it updates:
+
+```typescript
+// the UI doesn't update
+export class Status {
+  message = "Loading";
+
+  constructor() {
+    setTimeout(() => {
+      this.message = "Done";
+    }, 1000);
+  }
+}
+
+// the UI updates
+export class Status {
+  readonly message = signal("Loading");
+
+  constructor() {
+    setTimeout(() => {
+      this.message.set("Done");
+    }, 1000);
+  }
+}
+```

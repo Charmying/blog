@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "Angular 的變更偵測是什麼？",
+  topic: "Angular",
+  order: 90,
+};
+
+變更偵測 (Change Detection) 是 Angular 讓畫面和資料保持一致的機制。它會從上到下檢查元件，比較模板裡用到的值和上次有沒有不同，有變的才更新 DOM。
+
+重點在什麼時候檢查。以前靠 Zone.js，只要有點擊、計時器或請求完成，就會檢查一次，不管資料有沒有變。Angular 21 起預設不再使用 Zone.js，改成收到通知才檢查。
+
+**重點整理**
+
+不使用 Zone.js 時，Angular 主要靠這些方式得到通知：
+
+- 模板裡用到的 Signal 改變
+- 模板綁定的事件觸發，例如 `(click)`
+- `async` pipe 收到新的值
+- 呼叫 `markForCheck()`
+
+**追問：資料明明改了，為什麼畫面沒有更新？**
+
+通常是因為改的是一般屬性，又不是在模板的事件裡改的，Angular 不會知道。換成 Signal 就會更新：
+
+```typescript
+// 畫面不會更新
+export class Status {
+  message = "載入中";
+
+  constructor() {
+    setTimeout(() => {
+      this.message = "完成";
+    }, 1000);
+  }
+}
+
+// 畫面會更新
+export class Status {
+  readonly message = signal("載入中");
+
+  constructor() {
+    setTimeout(() => {
+      this.message.set("完成");
+    }, 1000);
+  }
+}
+```

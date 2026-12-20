@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What's the difference between Observables and Angular signals?",
+  topic: "Angular",
+  order: 120,
+  article: "javascript-rxjs",
+};
+
+A signal is "the value right now". You can read it at any time, so it suits UI state. An Observable is "things happening over time". You have to subscribe to receive them, so it suits events and asynchronous data.
+
+That's why I don't pick one over the other. UI state goes into signals. When I need to delay, retry, or cancel the previous request, I use RxJS and turn the result into a signal for the template.
+
+**At a glance**
+
+| Comparison | Signal | Observable |
+| :--- | :--- | :--- |
+| Represents | The value right now | Values over time |
+| How you get it | Read it directly | Subscribe |
+| Always has a value | Yes | Not necessarily |
+| Unsubscribing | Not needed | Sometimes needed |
+| Good for | UI state | Events, async data |
+
+**Follow-up: How do you use them together?**
+
+Angular has `toObservable` and `toSignal` to convert between them. Here's a search that runs as the user types:
+
+```typescript
+export class Search {
+  private readonly api = inject(SearchService);
+  readonly keyword = signal("");
+
+  readonly results = toSignal(
+    toObservable(this.keyword).pipe(
+      debounceTime(300),
+      switchMap((keyword) => this.api.search(keyword)),
+    ),
+    { initialValue: [] },
+  );
+}
+```
+
+`toSignal` unsubscribes automatically when the component is destroyed.

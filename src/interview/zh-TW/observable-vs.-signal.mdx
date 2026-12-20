@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "Observable 和 Angular Signal 差在哪裡？",
+  topic: "Angular",
+  order: 120,
+  article: "javascript-rxjs",
+};
+
+Signal 是「現在的值」，隨時都能讀取，適合保存畫面的狀態。Observable 是「陸續發生的事」，要訂閱才收得到，適合處理事件和非同步資料。
+
+所以我不會二選一。畫面上的狀態用 Signal，需要延遲、重試或取消上一個請求時，用 RxJS 處理，最後再轉成 Signal 給模板使用。
+
+**重點整理**
+
+| 比較 | Signal | Observable |
+| :--- | :--- | :--- |
+| 代表 | 現在的值 | 陸續出現的值 |
+| <span className="whitespace-nowrap">取得的方式</span> | 直接讀取 | 訂閱 |
+| 一定有值 | 是 | 不一定 |
+| 取消訂閱 | 不需要 | 可能需要 |
+| 適合 | <span className="whitespace-nowrap">畫面的狀態</span> | 事件、非同步 |
+
+**追問：兩個要怎麼一起用？**
+
+Angular 提供 `toObservable` 和 `toSignal` 互相轉換。例如輸入關鍵字後搜尋：
+
+```typescript
+export class Search {
+  private readonly api = inject(SearchService);
+  readonly keyword = signal("");
+
+  readonly results = toSignal(
+    toObservable(this.keyword).pipe(
+      debounceTime(300),
+      switchMap((keyword) => this.api.search(keyword)),
+    ),
+    { initialValue: [] },
+  );
+}
+```
+
+元件銷毀時，`toSignal` 會自動取消訂閱。

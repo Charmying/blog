@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between block and inline elements?",
+  topic: "HTML",
+  order: 10,
+};
+
+A block element takes up a whole line, and you can set its width, height, and vertical spacing. An inline element sits in the line with the text. Its size comes from its content, and `width` and `height` do nothing.
+
+If you want something on the same line with a size you control, use `inline-block`. All of this comes from `display`, so you can change it on any tag. `<div>` just happens to default to `block`, and `<span>` to `inline`.
+
+**At a glance**
+
+| Comparison | `block` | `inline` | `inline-block` |
+| :--- | :--- | :--- | :--- |
+| Layout | Its own line | Same line | Same line |
+| Width and height | Yes | No | Yes |
+| Vertical `margin` | Yes | No | Yes |
+| Common tags | `<div>`, `<p>` | `<span>`, `<a>` | `<button>` |
+
+Vertical `padding` on an inline element does show up, but it doesn't push other lines away. Its background can end up overlapping the text above and below.
+
+**Follow-up: Images are inline. Why can you set their width and height?**
+
+Because `<img>` is a replaced element. Its content comes from an external file and already has a size of its own.
+
+Being inline is also why you often see a small gap under an image. Its bottom edge sits on the text baseline. Set `display: block` and the gap is gone.

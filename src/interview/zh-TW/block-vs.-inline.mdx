@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "區塊元素和行內元素差在哪裡？",
+  topic: "HTML",
+  order: 10,
+};
+
+區塊元素會自己佔一整行，寬高和上下間距都可以設定。行內元素和文字排在同一行，大小由內容決定，設定 `width` 和 `height` 沒有作用。
+
+如果想排在同一行，又要能設定寬高，就用 `inline-block`。這些都由 `display` 決定，所以任何標籤都可以改，`<div>` 只是預設為 `block`，`<span>` 預設為 `inline`。
+
+**重點整理**
+
+| 比較 | `block` | `inline` | `inline-block` |
+| :--- | :--- | :--- | :--- |
+| 排列 | 獨佔一行 | 同一行 | 同一行 |
+| 設定寬高 | 可以 | 不行 | 可以 |
+| <span className="whitespace-nowrap">上下 `margin`</span> | 有效 | 無效 | 有效 |
+| 常見標籤 | `<div>`、`<p>` | `<span>`、`<a>` | `<button>` |
+
+行內元素的上下 `padding` 會畫出來，但不會把其他行推開，所以背景可能會和上下的文字重疊。
+
+**追問：圖片是行內元素，為什麼可以設定寬高？**
+
+因為 `<img>` 是替換元素 (Replaced Element)，內容來自外部檔案，本來就有自己的尺寸。
+
+圖片下方常常多出一小段空白，也是因為它是行內元素，底部會對齊文字的基線。改成 `display: block` 就會消失。

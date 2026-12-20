@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "undefined、null、undeclared 差在哪裡？",
+  topic: "JavaScript",
+  order: 10,
+  article: "javascript-undefined-null-undeclared",
+};
+
+`undefined` 是變數宣告了，但還沒有值。`null` 是刻意設成「沒有值」。undeclared 是這個變數根本沒有宣告過，一讀取就會丟出 `ReferenceError`。
+
+簡單來說，`undefined` 通常是 JavaScript 給的，例如沒有初始值的變數，或是物件裡不存在的屬性。`null` 則是開發者給的。所以我不會手動把變數設成 `undefined`，要清空就用 `null`。
+
+**重點整理**
+
+| 比較 | `undefined` | `null` | undeclared |
+| :--- | :--- | :--- | :--- |
+| 意思 | 還沒有值 | 刻意清空 | 沒有宣告 |
+| 直接讀取 | `undefined` | `null` | `ReferenceError` |
+| `typeof` | `"undefined"` | `"object"` | `"undefined"` |
+
+`typeof null` 是 `"object"`，這是 JavaScript 早期留下來的 bug。修了會讓很多舊網站壞掉，所以一直保留到現在。
+
+**追問：怎麼同時判斷 null 和 undefined？**
+
+用 `value == null`，只有這兩個值會是 `true`。如果是要給預設值，就用 `??`，不要用 `||`：
+
+```javascript
+const count = 0;
+
+count || 10; // 10，0 也被當成沒有值
+count ?? 10; // 0，只有 null 和 undefined 才會用預設值
+```

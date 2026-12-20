@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What's the difference between undefined, null, and undeclared?",
+  topic: "JavaScript",
+  order: 10,
+  article: "javascript-undefined-null-undeclared",
+};
+
+`undefined` means the variable is declared but has no value yet. `null` means someone set it to "no value" on purpose. Undeclared means the variable was never declared at all, so reading it throws a `ReferenceError`.
+
+Put simply, `undefined` usually comes from JavaScript, for example when a variable has no initial value or an object doesn't have the property you're reading. `null` comes from a developer. That's why I never set anything to `undefined` by hand. When I need to clear a value, I use `null`.
+
+**At a glance**
+
+| Comparison | `undefined` | `null` | Undeclared |
+| :--- | :--- | :--- | :--- |
+| Meaning | No value yet | Emptied on purpose | Never declared |
+| Reading it | `undefined` | `null` | `ReferenceError` |
+| `typeof` | `"undefined"` | `"object"` | `"undefined"` |
+
+`typeof null` being `"object"` is a bug from JavaScript's early days. Fixing it would break a lot of old sites, so it stayed.
+
+**Follow-up: How do you check for both null and undefined?**
+
+Use `value == null`, which is only `true` for those two. If you want a default value, use `??` rather than `||`:
+
+```javascript
+const count = 0;
+
+count || 10; // 10, because 0 counts as empty too
+count ?? 10; // 0, the default is only for null and undefined
+```

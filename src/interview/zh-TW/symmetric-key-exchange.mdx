@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "前端使用對稱加密時，金鑰要怎麼傳給後端？",
+  topic: "資訊安全",
+  order: 20,
+  article: "network-symmetric-asymmetric",
+};
+
+不要直接傳，也不要寫在前端的程式碼裡，因為任何人打開開發者工具都看得到。正確的做法是用非對稱加密保護這把金鑰。
+
+大部分的情況，HTTPS 已經幫你做完這件事了，不需要自己再做一次。真的需要額外加密，例如內容不能讓中間的 CDN 或 proxy 看到，才會用下面的方式。
+
+**重點整理**
+
+1. 後端產生一組公鑰和私鑰，把公鑰交給前端
+2. 前端每次隨機產生一把 AES 金鑰，用它加密資料
+3. 前端用公鑰加密這把 AES 金鑰，和資料一起送出
+4. 後端用私鑰解出 AES 金鑰，再解開資料
+
+```javascript
+const aesKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+const iv = crypto.getRandomValues(new Uint8Array(12)); // 每次加密都要重新產生
+
+const encryptedData = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, data);
+const encryptedKey = await crypto.subtle.wrapKey("raw", aesKey, publicKey, { name: "RSA-OAEP" });
+// 送出 encryptedData、encryptedKey 和 iv
+```
+
+私鑰從頭到尾都只留在後端，所以就算請求被攔截，也解不開內容。
+
+**追問：為什麼不直接用公鑰加密資料就好？**
+
+因為非對稱加密很慢，能加密的長度也很短。以 2048 位元的 RSA 來說，一次大約只能加密 200 個位元組。所以只拿它來加密金鑰，資料交給比較快的 AES。
+
+**追問：除了用公鑰加密，還有別的做法嗎？**
+
+可以用 ECDH 交換金鑰。雙方各自產生一組公鑰和私鑰，只交換公鑰，就能各自算出同一把金鑰，金鑰本身完全不用傳送。TLS 1.3 也是用這類方式。

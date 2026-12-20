@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "If the frontend uses symmetric encryption, how do you get the key to the backend?",
+  topic: "Security",
+  order: 20,
+  article: "network-symmetric-asymmetric",
+};
+
+Don't send it as is, and don't put it in your frontend code, because anyone can open the developer tools and read it. The right way is to protect the key with asymmetric encryption.
+
+In most cases, HTTPS has already done this for you, and there's no need to do it again. You'd only use the approach below when you need an extra layer, for example when a CDN or proxy in the middle must not see the content.
+
+**At a glance**
+
+1. The backend creates a public and a private key, and gives the frontend the public one
+2. The frontend generates a random AES key each time and encrypts the data with it
+3. It encrypts that AES key with the public key and sends it along with the data
+4. The backend uses the private key to recover the AES key, then decrypts the data
+
+```javascript
+const aesKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+const iv = crypto.getRandomValues(new Uint8Array(12)); // a new one for every encryption
+
+const encryptedData = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aesKey, data);
+const encryptedKey = await crypto.subtle.wrapKey("raw", aesKey, publicKey, { name: "RSA-OAEP" });
+// send encryptedData, encryptedKey, and iv
+```
+
+The private key never leaves the backend, so even if someone intercepts the request, they can't decrypt it.
+
+**Follow-up: Why not just encrypt the data with the public key?**
+
+Because asymmetric encryption is slow, and it can only handle very short data. With 2048-bit RSA, that's about 200 bytes at a time. So it only encrypts the key, and the much faster AES handles the data.
+
+**Follow-up: Is there another way besides encrypting the key?**
+
+You can use ECDH key exchange. Each side creates its own key pair and shares only the public key. Both can then work out the same secret key, which never has to be sent at all. TLS 1.3 works this way too.

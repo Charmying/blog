@@ -1,0 +1,49 @@
+export const metadata = {
+  question: "什麼是 Promise？和 async/await 有什麼關係？",
+  topic: "JavaScript",
+  order: 90,
+  article: "javascript-promise",
+};
+
+Promise 代表一個之後才會有的結果。它有三種狀態：等待中 (pending)、成功 (fulfilled) 和失敗 (rejected)，一旦成功或失敗，就不會再改變。
+
+`async`/`await` 是使用 Promise 的另一種寫法，底層還是 Promise。`async` 函式一定會回傳 Promise，`await` 會等結果出來再往下走，所以讀起來像同步的程式碼，錯誤也可以直接用 `try`/`catch` 處理。
+
+**重點整理**
+
+| 比較 | Promise | `async`/`await` |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">取得結果</span> | `.then()` | `await` |
+| 處理錯誤 | `.catch()` | `try`/`catch` |
+
+```javascript
+function showUser() {
+  return fetchUser()
+    .then((user) => console.log(user))
+    .catch((error) => console.error(error));
+}
+
+// 同樣的事，用 async/await 寫
+async function showUser() {
+  try {
+    const user = await fetchUser();
+    console.log(user);
+  } catch (error) {
+    console.error(error);
+  }
+}
+```
+
+**追問：有三個互不相關的請求，你會怎麼寫？**
+
+不要一個一個 `await`，那樣會變成排隊，總時間是三個加起來。用 `Promise.all` 同時送出，時間就只看最慢的那一個：
+
+```javascript
+const [user, orders, messages] = await Promise.all([
+  fetchUser(),
+  fetchOrders(),
+  fetchMessages(),
+]);
+```
+
+不過只要有一個失敗，`Promise.all` 就會立刻失敗。想知道每一個的結果，就用 `Promise.allSettled`。

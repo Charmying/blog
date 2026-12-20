@@ -1,0 +1,49 @@
+export const metadata = {
+  question: "What is a promise, and how does async/await relate to it?",
+  topic: "JavaScript",
+  order: 90,
+  article: "javascript-promise",
+};
+
+A promise stands for a result you'll get later. It has three states: pending, fulfilled, and rejected. Once it's fulfilled or rejected, it never changes again.
+
+`async`/`await` is another way to work with promises, and it's still promises underneath. An `async` function always returns a promise, and `await` waits for the result before moving on. The code reads as if it were synchronous, and you can handle errors with a plain `try`/`catch`.
+
+**At a glance**
+
+| Comparison | Promise | `async`/`await` |
+| :--- | :--- | :--- |
+| Get the result | `.then()` | `await` |
+| Handle errors | `.catch()` | `try`/`catch` |
+
+```javascript
+function showUser() {
+  return fetchUser()
+    .then((user) => console.log(user))
+    .catch((error) => console.error(error));
+}
+
+// the same thing with async/await
+async function showUser() {
+  try {
+    const user = await fetchUser();
+    console.log(user);
+  } catch (error) {
+    console.error(error);
+  }
+}
+```
+
+**Follow-up: How would you handle three unrelated requests?**
+
+Don't `await` them one by one. They'd run in sequence, and the total time would be all three added up. Send them together with `Promise.all`, and you only wait for the slowest one:
+
+```javascript
+const [user, orders, messages] = await Promise.all([
+  fetchUser(),
+  fetchOrders(),
+  fetchMessages(),
+]);
+```
+
+If any of them fails, though, `Promise.all` fails right away. To get the outcome of every request, use `Promise.allSettled`.

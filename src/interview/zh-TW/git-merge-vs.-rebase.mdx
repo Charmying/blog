@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "git merge 和 git rebase 差在哪裡？",
+  topic: "軟體工程",
+  difficulty: "Intermediate",
+  order: 10,
+  article: "git-merge-vs.-rebase",
+};
+
+兩個都能把分岔的分支接回來，差在怎麼接。merge 會新增一個 merge commit，把兩條歷史接在一起，原本的 commit 都不變。rebase 會把你的 commit 一個一個重新套用到 main 的最新 commit 後面，歷史變成一條直線，但這些 commit 都會換成新的。
+
+我兩個都會用。在自己的分支上，用 rebase 跟上 main，歷史比較乾淨。功能寫完，再用 merge 併回 main。不過別人已經在用的 commit，我不會 rebase。
+
+**重點整理**
+
+| 比較 | Merge | Rebase |
+| :--- | :--- | :--- |
+| 歷史 | <span className="whitespace-nowrap">保留分岔</span> | <span className="whitespace-nowrap">一條直線</span> |
+| 原本的 commit | 不變 | 換成新的 |
+| 衝突 | 一次解決 | 逐個 commit 解決 |
+| 適合 | 共用的分支 | 自己的分支 |
+
+假設 feature 從 `B` 分出來，之後 main 多了 `C`。在 feature 上執行這兩個指令，結果分別是：
+
+```text
+原本
+A---B-------C         main
+     \
+      D---E           feature
+
+git merge main
+A---B-------C         main
+     \       \
+      D---E---M       feature
+
+git rebase main
+A---B---C---D'---E'   feature
+```
+
+`M` 是 merge commit。`D'` 和 `E'` 是重新建立的 commit，雜湊值和 `D`、`E` 不同。兩個指令都只會改到 feature，main 還停在 `C`。要把功能併回 main，還得再 merge 一次，這時 main 直接往前移就好 (fast-forward)。
+
+**追問：為什麼不要 rebase 別人已經在用的 commit？**
+
+因為隊友手上還是舊的 commit。你 rebase 之後，要 force push 才能換掉遠端的版本。隊友把新的版本合併進來後，同樣的修改會在歷史裡出現兩次，一 push，舊的 commit 又會回到遠端。
+
+只有自己在用的分支就沒關係。已經 push 過的話，用 `git push --force-with-lease` 更新遠端。如果遠端在你上次 fetch 之後又有新的 commit，它會拒絕覆蓋，`--force` 則會直接蓋掉。

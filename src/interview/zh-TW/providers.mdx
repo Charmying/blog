@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "Vue、React、Angular 的 provider 是做什麼的？",
+  topic: "前端",
+  order: 30,
+  article: "angular-dependency-injection",
+};
+
+Provider 讓上層提供一次，下面不管隔幾層的元件都能直接拿來用，不用靠 props 一層一層往下傳。常見的例子是主題、語言和登入的使用者。
+
+三個框架的概念一樣，但用途不太相同。React 和 Vue 主要是共用資料。Angular 的 provider 屬於依賴注入，告訴 Angular 一個 Service 該怎麼建立、由誰共用。
+
+**重點整理**
+
+| 比較 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 提供 | `provide()` | Context | `providers` |
+| 取得 | `inject()` | `useContext()` | `inject()` |
+| <span className="whitespace-nowrap">主要共用</span> | 資料 | 資料 | Service |
+
+在 React 裡大概是這樣：
+
+```jsx
+const ThemeContext = createContext("light");
+
+function App() {
+  return (
+    <ThemeContext value="dark">
+      <Page />
+    </ThemeContext>
+  );
+}
+
+// Page 底下的任何元件
+const theme = useContext(ThemeContext); // "dark"
+```
+
+React 19 以前，要寫成 `<ThemeContext.Provider value="dark">`。
+
+**追問：上層有好幾個相同的 provider，會用哪一個？**
+
+最近的那一個，三個框架都一樣。所以可以在最外層設定預設值，再讓某個區塊用自己的設定。

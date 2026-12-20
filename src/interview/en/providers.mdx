@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What are providers for in Vue, React, and Angular?",
+  topic: "Frontend",
+  order: 30,
+  article: "angular-dependency-injection",
+};
+
+A provider lets you supply something once at the top, and any component below can use it, however deep it is. You don't have to pass it down through props layer by layer. Themes, languages, and the signed-in user are typical examples.
+
+The idea is the same in all three, but the purpose differs a little. In React and Vue, it's mostly about sharing data. In Angular, providers are part of dependency injection. They tell Angular how to create a service and who shares it.
+
+**At a glance**
+
+| Comparison | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Provide | `provide()` | Context | `providers` |
+| Read | `inject()` | `useContext()` | `inject()` |
+| Mostly shares | Data | Data | Services |
+
+In React, it looks something like this:
+
+```jsx
+const ThemeContext = createContext("light");
+
+function App() {
+  return (
+    <ThemeContext value="dark">
+      <Page />
+    </ThemeContext>
+  );
+}
+
+// any component inside Page
+const theme = useContext(ThemeContext); // "dark"
+```
+
+Before React 19, you had to write `<ThemeContext.Provider value="dark">`.
+
+**Follow-up: If there are several of the same provider above a component, which one does it use?**
+
+The closest one, in all three frameworks. That's why you can set a default at the top and let one section use its own.

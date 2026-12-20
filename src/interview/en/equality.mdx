@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What's the difference between ==, ===, and Object.is?",
+  topic: "JavaScript",
+  order: 20,
+  article: "javascript-equality",
+};
+
+When the types differ, `==` converts them before comparing. `===` doesn't convert anything, so the answer is simply `false`. `Object.is` is nearly the same as `===`. It only differs for `NaN` and for positive and negative zero.
+
+I use `===` everywhere, because the conversion rules behind `==` are hard to remember and often surprising. The one exception is `value == null`, which checks for `null` and `undefined` in one go.
+
+**At a glance**
+
+| Comparison | `==` | `===` | `Object.is` |
+| :--- | :--- | :--- | :--- |
+| `1` and `"1"` | `true` | `false` | `false` |
+| `null` and `undefined` | `true` | `false` | `false` |
+| `NaN` and `NaN` | `false` | `false` | `true` |
+| `0` and `-0` | `true` | `true` | `false` |
+
+When you compare two objects, all three work the same way. They check whether it's the same object, not whether the contents match:
+
+```javascript
+const a = { id: 1 };
+const b = { id: 1 };
+
+a === b; // false
+```
+
+**Follow-up: Where does Object.is show up in practice?**
+
+React uses it to tell whether state has changed. If you modify the existing object and set it again, React thinks nothing changed and the screen doesn't update:
+
+```javascript
+user.name = "Charmying";
+setUser(user); // same object, no update
+
+setUser({ ...user, name: "Charmying" }); // new object, the screen updates
+```

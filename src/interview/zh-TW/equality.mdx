@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "==、===、Object.is 差在哪裡？",
+  topic: "JavaScript",
+  order: 20,
+  article: "javascript-equality",
+};
+
+型別不同時，`==` 會先轉換型別再比較，`===` 不會轉換，直接就是 `false`。`Object.is` 和 `===` 幾乎一樣，只有 `NaN` 和正負零的結果不同。
+
+我平常一律用 `===`，因為 `==` 的轉換規則很難記，結果也常常出乎意料。唯一的例外是 `value == null`，可以一次檢查 `null` 和 `undefined`。
+
+**重點整理**
+
+| 比較 | `==` | `===` | `Object.is` |
+| :--- | :--- | :--- | :--- |
+| `1` 和 `"1"` | `true` | `false` | `false` |
+| <span className="whitespace-nowrap">`null` 和 `undefined`</span> | `true` | `false` | `false` |
+| `NaN` 和 `NaN` | `false` | `false` | `true` |
+| `0` 和 `-0` | `true` | `true` | `false` |
+
+兩個物件互相比較時，三種方式都一樣，只看是不是同一個物件，不看內容：
+
+```javascript
+const a = { id: 1 };
+const b = { id: 1 };
+
+a === b; // false
+```
+
+**追問：實務上什麼時候會碰到 Object.is？**
+
+React 就是用它判斷 state 有沒有改變。直接修改原本的物件再放回去，React 會認為沒有變，畫面就不會更新：
+
+```javascript
+user.name = "Charmying";
+setUser(user); // 同一個物件，畫面不會更新
+
+setUser({ ...user, name: "Charmying" }); // 新的物件，畫面會更新
+```

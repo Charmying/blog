@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "什麼是虛擬 DOM？",
+  topic: "前端",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+虛擬 DOM 是用 JavaScript 物件描述畫面應該長什麼樣子。狀態改變時，框架會產生一份新的，和上一份比較，只把有差異的地方更新到真正的 DOM。
+
+這樣我只要描述「這個狀態下畫面是什麼」，不用自己決定該新增、刪除或修改哪個節點。React 和 Vue 都用這個做法。Angular 沒有，它把模板編譯成直接更新 DOM 的程式碼。
+
+**重點整理**
+
+1. 狀態改變，產生新的虛擬 DOM
+2. 和上一份比較，找出差異
+3. 只更新 DOM 裡有差異的地方
+
+```javascript
+// <button class="primary">儲存</button> 用物件描述，大概像這樣
+const button = {
+  type: "button",
+  props: { className: "primary", children: "儲存" },
+};
+```
+
+**追問：虛擬 DOM 比直接操作 DOM 快嗎？**
+
+不一定。產生物件和比較差異都需要時間，直接更新要改的那個節點會更快。它的價值是讓程式碼好寫、好維護，效能也夠好。
+
+**追問：為什麼列表要加 key？**
+
+比較列表時，框架靠 `key` 認出誰是誰。用 index 當 `key`，在前面插入或刪除一筆資料，後面的就會全部對不上，輸入框的內容可能跑到別筆資料上。所以要用資料自己的 ID。

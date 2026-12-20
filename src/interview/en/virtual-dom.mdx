@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is the virtual DOM?",
+  topic: "Frontend",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+The virtual DOM is a description of the UI written as plain JavaScript objects. When state changes, the framework builds a new one, compares it with the last one, and updates only the parts of the real DOM that differ.
+
+That means I only describe what the UI looks like for a given state. I don't have to work out which nodes to add, remove, or change. React and Vue both work this way. Angular doesn't. It compiles templates into code that updates the DOM directly.
+
+**At a glance**
+
+1. State changes, and a new virtual DOM is created
+2. It's compared with the previous one to find the differences
+3. Only those differences are applied to the DOM
+
+```javascript
+// <button class="primary">Save</button> as an object, roughly
+const button = {
+  type: "button",
+  props: { className: "primary", children: "Save" },
+};
+```
+
+**Follow-up: Is the virtual DOM faster than changing the DOM directly?**
+
+Not necessarily. Creating the objects and comparing them takes time, and changing exactly the right node by hand is faster. The value is code that's easier to write and maintain, with performance that's good enough.
+
+**Follow-up: Why do lists need a key?**
+
+When comparing lists, the framework uses `key` to tell which item is which. If you use the index, adding or removing an item near the top shifts everything after it, and text typed into one row can end up in another. Use an ID from the data instead.

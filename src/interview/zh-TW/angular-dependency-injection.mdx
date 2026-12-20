@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "Angular 的依賴注入是什麼？",
+  topic: "Angular",
+  order: 30,
+  article: "angular-dependency-injection",
+};
+
+依賴注入 (Dependency Injection) 是類別不自己建立需要的東西，而是由外部提供。在 Angular 裡，元件只要說「我需要 `UserService`」，Angular 就會建立好再給它。
+
+好處是元件不用管 Service 怎麼建立、需要哪些東西。很多元件可以共用同一個，測試時也能直接換成假的。
+
+**重點整理**
+
+```typescript
+// 自己建立，和 UserService 綁死
+export class UserList {
+  private readonly users = new UserService(new ApiClient());
+}
+
+// 由 Angular 提供
+export class UserList {
+  private readonly users = inject(UserService);
+}
+
+// 測試時換成假的
+TestBed.configureTestingModule({
+  providers: [{ provide: UserService, useValue: fakeUserService }],
+});
+```
+
+- **Service**：用 `@Injectable` 標記
+- **Provider**：決定要提供什麼、怎麼建立
+- **Injector**：負責建立並保存，需要時再給出去
+
+Angular 22 起，Service 也可以用更簡短的 `@Service()` 標記。
+
+**追問：Service 一定只有一個嗎？**
+
+不一定，看在哪裡提供。`providedIn: "root"` 是整個應用程式共用一個。如果寫在元件的 `providers` 裡，每個元件都會有自己的一個，給它和底下的元件使用，元件銷毀時也會跟著銷毀。

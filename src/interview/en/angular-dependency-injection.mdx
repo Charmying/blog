@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What is dependency injection in Angular?",
+  topic: "Angular",
+  order: 30,
+  article: "angular-dependency-injection",
+};
+
+Dependency injection means a class doesn't create what it needs. Something outside provides it. In Angular, a component just says "I need `UserService`", and Angular creates it and hands it over.
+
+The component doesn't have to know how the service is created or what that service needs in turn. Many components can share the same one, and in tests you can simply swap in a fake.
+
+**At a glance**
+
+```typescript
+// creating it yourself ties you to UserService
+export class UserList {
+  private readonly users = new UserService(new ApiClient());
+}
+
+// provided by Angular
+export class UserList {
+  private readonly users = inject(UserService);
+}
+
+// swapped for a fake in tests
+TestBed.configureTestingModule({
+  providers: [{ provide: UserService, useValue: fakeUserService }],
+});
+```
+
+- **Service**: marked with `@Injectable`
+- **Provider**: decides what to supply and how to create it
+- **Injector**: creates it, keeps it, and hands it out when needed
+
+Since Angular 22, you can also mark a service with the shorter `@Service()`.
+
+**Follow-up: Is there always only one instance of a service?**
+
+Not always. It depends on where you provide it. With `providedIn: "root"`, the whole app shares one. If you list it in a component's `providers`, each instance of that component gets its own, shared with the components inside it and destroyed along with it.

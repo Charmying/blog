@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "什麼是跨域？怎麼解決 CORS 錯誤？",
+  topic: "Web",
+  order: 30,
+  article: "web-cors",
+};
+
+協定、網域和埠號只要有一個不同，就是跨域，也叫不同來源。網頁向不同來源發出請求時，瀏覽器會檢查伺服器有沒有允許，沒有的話，就不讓 JavaScript 讀取回應。
+
+擋下來的是瀏覽器，不是伺服器。所以同一支 API 用 Postman 或後端呼叫都正常，只有在網頁裡才會出錯。
+
+**重點整理**
+
+以 `https://example.com` 來說：
+
+| 網址 | 同源 | <span className="whitespace-nowrap">不同的地方</span> |
+| :--- | :--- | :--- |
+| `https://example.com/api` | 是 | 只有路徑 |
+| `http://example.com` | 否 | 協定 |
+| `https://api.example.com` | 否 | 網域 |
+| `https://example.com:8080` | 否 | 埠號 |
+
+常見的解決方法有兩種：
+
+- **由伺服器允許**：API 回傳 `Access-Control-Allow-Origin`，指定允許的來源。需要帶 Cookie 時，不能寫成 `*`，還要加上 `Access-Control-Allow-Credentials: true`
+- **用 proxy 轉發**：請求先送到自己的網域，再由伺服器轉給 API，對瀏覽器來說就是同源。本機開發時很常用
+
+**追問：伺服器有收到那個請求嗎？**
+
+簡單的請求有，只是網頁讀不到結果。如果是送 JSON，或是用 `PUT`、`DELETE`，瀏覽器會先送出預檢請求 (Preflight) 詢問。沒通過的話，真正的請求就不會送出。

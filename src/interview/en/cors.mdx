@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "What does cross-origin mean, and how do you fix a CORS error?",
+  topic: "Web",
+  order: 30,
+  article: "web-cors",
+};
+
+If the protocol, domain, or port differs, it's a different origin. When a page sends a request to another origin, the browser checks whether the server allows it. If not, JavaScript can't read the response.
+
+It's the browser blocking you, not the server. That's why the same API works fine in Postman or from a backend and only fails on a web page.
+
+**At a glance**
+
+Compared with `https://example.com`:
+
+| URL | Same origin | What differs |
+| :--- | :--- | :--- |
+| `https://example.com/api` | Yes | Only the path |
+| `http://example.com` | No | Protocol |
+| `https://api.example.com` | No | Domain |
+| `https://example.com:8080` | No | Port |
+
+There are two common ways to fix it:
+
+- **Have the server allow it**: the API returns `Access-Control-Allow-Origin` with the origin it allows. If you need to send cookies, that value can't be `*`, and you also need `Access-Control-Allow-Credentials: true`
+- **Use a proxy**: send the request to your own domain and have the server pass it on to the API, so to the browser it's all the same origin. This is common in local development
+
+**Follow-up: Did the server receive the request?**
+
+For a simple request, yes. The page just can't read the result. If you send JSON or use `PUT` or `DELETE`, the browser asks first with a preflight request. If that fails, the real request is never sent.

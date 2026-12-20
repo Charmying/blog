@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What's the difference between regular functions and arrow functions?",
+  topic: "JavaScript",
+  order: 60,
+  article: "javascript-function-vs.-arrow-function",
+};
+
+The biggest difference is `this`. In a regular function, `this` depends on how the function is called. An arrow function has no `this` of its own, so it uses the one from the surrounding code.
+
+That's why I use arrow functions for callbacks, where I want `this` to stay put, and regular functions for object methods, where `this` should be the object. Arrow functions also can't be called with `new` and don't have their own `arguments`.
+
+**At a glance**
+
+| Comparison | Regular function | Arrow function |
+| :--- | :--- | :--- |
+| `this` | Depends on the call | From the outer scope |
+| `arguments` | Yes | No, use `...args` |
+| Call with `new` | Yes | No |
+| Call before declaration | Function declarations only | No |
+
+```javascript
+const timer = {
+  seconds: 0,
+  start() {
+    setInterval(() => {
+      this.seconds += 1; // this is timer
+    }, 1000);
+  },
+};
+```
+
+Swap that arrow function for `function () {}` and `this` is no longer `timer`, so the seconds never go up.
+
+**Follow-up: Can an object method be an arrow function?**
+
+It can, but `this` won't be the object. An object's `{}` doesn't create a new `this`, so the arrow function gets whatever `this` is outside the object. If a method needs `this`, write it as a regular function.

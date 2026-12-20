@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "一般函式和箭頭函式差在哪裡？",
+  topic: "JavaScript",
+  order: 60,
+  article: "javascript-function-vs.-arrow-function",
+};
+
+最大的差別是 `this`。一般函式的 `this` 看它怎麼被呼叫，箭頭函式沒有自己的 `this`，用的是外層的 `this`。
+
+所以 callback 我習慣用箭頭函式，`this` 不會跑掉。物件的方法就用一般函式，因為需要 `this` 指向那個物件。另外，箭頭函式不能用 `new` 呼叫，也沒有自己的 `arguments`。
+
+**重點整理**
+
+| 比較 | 一般函式 | 箭頭函式 |
+| :--- | :--- | :--- |
+| `this` | 看怎麼呼叫 | 用外層的 |
+| `arguments` | 有 | 沒有，改用 `...args` |
+| <span className="whitespace-nowrap">用 `new` 呼叫</span> | 可以 | 不行 |
+| 宣告前呼叫 | <span className="whitespace-nowrap">函式宣告可以</span> | 不行 |
+
+```javascript
+const timer = {
+  seconds: 0,
+  start() {
+    setInterval(() => {
+      this.seconds += 1; // this 是 timer
+    }, 1000);
+  },
+};
+```
+
+如果把裡面的箭頭函式換成 `function () {}`，`this` 就不會是 `timer`，秒數也不會增加。
+
+**追問：物件的方法可以寫成箭頭函式嗎？**
+
+可以，但 `this` 不會是那個物件。物件的 `{}` 不會產生新的 `this`，箭頭函式拿到的是物件外面的 `this`。所以方法裡要用到 `this`，就寫成一般函式。

@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "How do you avoid memory leaks with RxJS?",
+  topic: "Angular",
+  order: 80,
+  article: "javascript-rxjs",
+};
+
+Unsubscribe when the component is destroyed. `interval`, a `Subject` in a service, and the router's `events` never end on their own. If you don't unsubscribe, the code in `subscribe` keeps running after the component is gone, and the component may stay in memory.
+
+I try not to subscribe by hand at all. The `async` pipe in templates and `toSignal` in code both clean up after themselves. When I do have to subscribe in code, I add `takeUntilDestroyed`.
+
+**At a glance**
+
+```typescript
+export class Chat {
+  private readonly chat = inject(ChatService);
+  readonly messages = signal<Message[]>([]);
+
+  constructor() {
+    this.chat.message$
+      .pipe(takeUntilDestroyed())
+      .subscribe((message) => this.messages.update((list) => [...list, message]));
+  }
+}
+```
+
+- **Call it in the constructor or a field initializer**: anywhere else, you have to pass in a `DestroyRef`
+- **Put it last in the `pipe`**: if a `switchMap` comes after it, the Observable inside that one isn't cancelled
+
+**Follow-up: Do HttpClient requests need it too?**
+
+Usually not, because they complete once the response arrives. But if the user leaves first, the code in `subscribe` still runs when the response comes in. If that code navigates or shows a message, you should unsubscribe. Doing so also aborts a request that hasn't finished.

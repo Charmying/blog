@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "怎麼避免 RxJS 造成的記憶體洩漏？",
+  topic: "Angular",
+  order: 80,
+  article: "javascript-rxjs",
+};
+
+元件銷毀時要取消訂閱。`interval`、Service 裡的 `Subject`、`Router` 的 `events` 不會自己結束，沒有取消的話，元件已經不在畫面上了，`subscribe` 裡的程式碼還是會繼續執行，元件也可能一直留在記憶體裡。
+
+我會盡量不自己訂閱。模板裡用 `async` pipe，或是用 `toSignal` 轉成 Signal，都會自動取消。一定要在程式碼裡訂閱時，就加上 `takeUntilDestroyed`。
+
+**重點整理**
+
+```typescript
+export class Chat {
+  private readonly chat = inject(ChatService);
+  readonly messages = signal<Message[]>([]);
+
+  constructor() {
+    this.chat.message$
+      .pipe(takeUntilDestroyed())
+      .subscribe((message) => this.messages.update((list) => [...list, message]));
+  }
+}
+```
+
+- **在建構函式或屬性初始化時呼叫**：在其他地方用，要自己傳入 `DestroyRef`
+- **放在 `pipe` 的最後面**：如果後面還有 `switchMap`，它裡面的 Observable 不會被取消
+
+**追問：HttpClient 的請求也要取消嗎？**
+
+通常不用，收到回應後就會自己結束。不過使用者如果先離開了，回應回來時還是會執行 `subscribe` 裡的程式碼。裡面會跳轉頁面或顯示提示的話，就應該取消。取消訂閱時，還沒完成的請求也會一起中止。

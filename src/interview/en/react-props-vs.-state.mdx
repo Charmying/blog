@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What's the difference between props and state in React?",
+  topic: "React",
+  order: 10,
+};
+
+Props are passed in by the parent. State is what the component keeps for itself. Props are read-only, while state is updated with its `set` function. When either one changes, the UI updates.
+
+There's a simple way to decide. Whoever is responsible for changing the data holds it in state, and everyone else gets it through props.
+
+**At a glance**
+
+| Comparison | Props | State |
+| :--- | :--- | :--- |
+| Comes from | The parent | The component itself |
+| Can you change it | Read-only | With the `set` function |
+| Think of it as | Function arguments | The component's memory |
+
+```jsx
+function Counter({ step }) {
+  const [count, setCount] = useState(0);
+
+  return <button onClick={() => setCount(count + step)}>{count}</button>;
+}
+```
+
+`step` is a prop, decided by the parent. `count` is state, managed by this component.
+
+**Follow-up: Can you copy props into state?**
+
+Usually you shouldn't. `useState` only uses the initial value on the first render, so when the prop changes later, the state is still the old one. If you can work a value out from props, do it while rendering:
+
+```jsx
+// don't: this won't update when user changes
+const [fullName] = useState(`${user.firstName} ${user.lastName}`);
+
+// just calculate it
+const fullName = `${user.firstName} ${user.lastName}`;
+```

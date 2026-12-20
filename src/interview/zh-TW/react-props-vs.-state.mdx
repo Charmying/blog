@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "React 的 props 和 state 差在哪裡？",
+  topic: "React",
+  order: 10,
+};
+
+`props` 是父元件傳進來的，`state` 是元件自己保存的。`props` 是唯讀的，`state` 可以用 `set` 函式更新。兩者任何一個改變，畫面都會跟著更新。
+
+判斷的方式很簡單：這份資料由誰負責改變，就放在誰的 `state`，其他元件用 `props` 拿。
+
+**重點整理**
+
+| 比較 | `props` | `state` |
+| :--- | :--- | :--- |
+| 來源 | 父元件 | 元件自己 |
+| 能不能改 | 唯讀 | 用 `set` 函式 |
+| 像是 | 函式的參數 | 元件的記憶 |
+
+```jsx
+function Counter({ step }) {
+  const [count, setCount] = useState(0);
+
+  return <button onClick={() => setCount(count + step)}>{count}</button>;
+}
+```
+
+`step` 是 `props`，由父元件決定。`count` 是 `state`，由這個元件管理。
+
+**追問：可以把 props 存進 state 嗎？**
+
+通常不要。`useState` 只會在第一次渲染時使用初始值，之後 `props` 變了，`state` 還是舊的。能從 `props` 算出來的值，直接在渲染時計算就好：
+
+```jsx
+// 不好，user 改變時不會更新
+const [fullName] = useState(`${user.firstName} ${user.lastName}`);
+
+// 直接計算
+const fullName = `${user.firstName} ${user.lastName}`;
+```

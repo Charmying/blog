@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "Angular 的裝飾器有什麼作用？",
+  topic: "Angular",
+  order: 20,
+  article: "angular-input-output",
+};
+
+裝飾器用來告訴 Angular「這個類別是什麼、該怎麼使用」。沒有 `@Component`，它就只是一個普通的類別。加上之後，Angular 才知道它是元件，也知道要用哪個標籤名稱和模板。
+
+Angular 的編譯器會讀取這些設定，產生建立和更新畫面的程式碼。
+
+**重點整理**
+
+- **`@Component`**：元件，有自己的模板和樣式
+- **`@Directive`**：指令，替現有的元素加上行為
+- **`@Pipe`**：在模板裡轉換要顯示的資料
+- **`@Injectable`**：可以注入到其他地方的 Service
+
+```typescript
+@Component({
+  selector: "app-greeting",
+  template: `<p>Hi, {{ name() }}</p>`,
+})
+export class Greeting {
+  readonly name = input.required<string>();
+}
+```
+
+**追問：@Input 和 input() 差在哪裡？**
+
+作用一樣，都是接收父元件傳進來的資料。`@Input` 是裝飾器，拿到的是一般的屬性。`input()` 拿到的是唯讀的 Signal，所以可以直接用在 `computed` 裡，資料改變時會自動重新計算。新專案建議用 `input()`。

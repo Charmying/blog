@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What do decorators do in Angular?",
+  topic: "Angular",
+  order: 20,
+  article: "angular-input-output",
+};
+
+A decorator tells Angular what a class is and how to use it. Without `@Component`, it's just an ordinary class. With it, Angular knows the class is a component, and which tag name and template it uses.
+
+Angular's compiler reads these settings and generates the code that creates and updates the UI.
+
+**At a glance**
+
+- **`@Component`**: a component, with its own template and styles
+- **`@Directive`**: a directive, which adds behavior to an existing element
+- **`@Pipe`**: transforms data for display in a template
+- **`@Injectable`**: a service that can be injected elsewhere
+
+```typescript
+@Component({
+  selector: "app-greeting",
+  template: `<p>Hi, {{ name() }}</p>`,
+})
+export class Greeting {
+  readonly name = input.required<string>();
+}
+```
+
+**Follow-up: What's the difference between @Input and input()?**
+
+They do the same job, which is receiving data from the parent. `@Input` is a decorator and gives you a regular property. `input()` gives you a read-only signal, so you can use it directly in `computed`, and the result updates when the data changes. For new projects, `input()` is the recommended choice.

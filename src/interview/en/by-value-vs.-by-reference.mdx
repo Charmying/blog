@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "What's the difference between by value and by reference?",
+  topic: "JavaScript",
+  order: 30,
+  article: "javascript-by-value-by-reference",
+};
+
+It comes down to what you get when you copy: the value itself, or a reference to the same thing. In JavaScript, primitives like `string`, `number`, and `boolean` are copied by value, so the two variables are independent. With objects, arrays, and functions, you copy the reference. Both variables point to the same object, so a change made through one shows up in the other.
+
+```javascript
+let a = 1;
+let b = a;
+b = 2;
+a; // 1
+
+const user = { name: "Charmy" };
+const sameUser = user;
+sameUser.name = "Charmying";
+user.name; // "Charmying"
+```
+
+**At a glance**
+
+| Comparison | Primitives | Objects |
+| :--- | :--- | :--- |
+| What gets copied | The value | The reference |
+| Changing one | The other stays the same | The other changes too |
+| What `===` compares | The value | Whether it's the same object |
+
+**Follow-up: Are objects passed to functions by reference?**
+
+Strictly speaking, no. JavaScript always passes arguments by value. With an object, the value being copied just happens to be a reference. So changes to its contents are visible outside, but reassigning the parameter isn't:
+
+```javascript
+function update(user) {
+  user.name = "Charmying"; // changes the object outside
+  user = { name: "Amy" }; // only replaces the local variable
+}
+```
+
+**Follow-up: Do other languages work this way?**
+
+Objects in Java and Python do. C++ and C# also offer true pass by reference, with `&` in C++ and `ref` in C#. There, reassigning the parameter changes the variable outside too.

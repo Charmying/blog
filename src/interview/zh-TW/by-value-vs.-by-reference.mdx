@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "By Value 和 By Reference 差在哪裡？",
+  topic: "JavaScript",
+  order: 30,
+  article: "javascript-by-value-by-reference",
+};
+
+差在複製時，拿到的是值，還是同一個東西的參考。在 JavaScript 裡，`string`、`number`、`boolean` 這些原始型別複製的是值，兩個變數各自獨立。物件、陣列和函式複製的是參考，兩個變數指向同一個物件，從其中一個修改內容，另一個也看得到。
+
+```javascript
+let a = 1;
+let b = a;
+b = 2;
+a; // 1
+
+const user = { name: "Charmy" };
+const sameUser = user;
+sameUser.name = "Charmying";
+user.name; // "Charmying"
+```
+
+**重點整理**
+
+| 比較 | <span className="whitespace-nowrap">原始型別</span> | 物件 |
+| :--- | :--- | :--- |
+| 複製的是 | 值 | 參考 |
+| 修改其中一個 | 互不影響 | <span className="whitespace-nowrap">另一個也會變</span> |
+| <span className="whitespace-nowrap">`===` 比較的是</span> | 值 | 是不是同一個 |
+
+**追問：把物件傳進函式，算是 by reference 嗎？**
+
+嚴格來說不算。JavaScript 傳參數永遠是 by value，只是傳物件時，複製過去的值就是參考。所以在函式裡修改內容，外面看得到，重新賦值就和外面無關：
+
+```javascript
+function update(user) {
+  user.name = "Charmying"; // 外面的物件會改變
+  user = { name: "Amy" }; // 只換掉函式裡的變數
+}
+```
+
+**追問：其他語言也是這樣嗎？**
+
+Java 和 Python 的物件也是這樣運作。C++ 和 C# 另外提供真正的 by reference，也就是 C++ 的 `&` 和 C# 的 `ref`，在函式裡重新賦值，外面的變數也會跟著變。

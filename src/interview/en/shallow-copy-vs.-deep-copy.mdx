@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "What's the difference between a shallow copy and a deep copy?",
+  topic: "JavaScript",
+  order: 40,
+  article: "javascript-shallow-deep-copy",
+};
+
+A shallow copy only copies the first level. Objects inside are still shared, so changing them affects the original. A deep copy copies every level, so the two are completely independent.
+
+I use the spread syntax `...` for a shallow copy and the built-in `structuredClone` for a deep one. Most of the time shallow is enough. I'm usually changing one small part, and a deep copy would duplicate everything else for nothing.
+
+**At a glance**
+
+| Comparison | Shallow copy | Deep copy |
+| :--- | :--- | :--- |
+| How far it goes | First level | Every level |
+| Nested objects | Shared | Independent |
+| How | `{ ...obj }` | `structuredClone(obj)` |
+
+```javascript
+const user = { name: "Charmy", address: { city: "Taipei" } };
+
+const shallow = { ...user };
+shallow.address.city = "Tainan";
+user.address.city; // "Tainan", the original changed too
+
+const deep = structuredClone(user);
+deep.address.city = "Taichung";
+user.address.city; // "Tainan", not affected
+```
+
+**Follow-up: Why not use JSON.parse(JSON.stringify(obj))?**
+
+Because some data gets mangled or lost. A `Date` turns into a string, `Map` and `Set` turn into empty objects, and properties holding `undefined` or a function disappear. A circular reference throws an error. `structuredClone` handles all of these except functions, where it throws.

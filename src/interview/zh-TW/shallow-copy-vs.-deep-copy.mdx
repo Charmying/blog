@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "淺拷貝和深拷貝差在哪裡？",
+  topic: "JavaScript",
+  order: 40,
+  article: "javascript-shallow-deep-copy",
+};
+
+淺拷貝只複製第一層，裡面的物件還是共用的，改了會影響原本的資料。深拷貝連裡面每一層都複製，兩份完全獨立。
+
+淺拷貝用展開運算子 `...`，深拷貝用內建的 `structuredClone`。我大多用淺拷貝，因為通常只會改其中一小部分，深拷貝會把沒有要改的也全部複製一次。
+
+**重點整理**
+
+| 比較 | 淺拷貝 | 深拷貝 |
+| :--- | :--- | :--- |
+| 複製範圍 | 第一層 | 每一層 |
+| <span className="whitespace-nowrap">內層的物件</span> | 共用 | 各自獨立 |
+| 做法 | `{ ...obj }` | `structuredClone(obj)` |
+
+```javascript
+const user = { name: "Charmy", address: { city: "Taipei" } };
+
+const shallow = { ...user };
+shallow.address.city = "Tainan";
+user.address.city; // "Tainan"，原本的也變了
+
+const deep = structuredClone(user);
+deep.address.city = "Taichung";
+user.address.city; // "Tainan"，不受影響
+```
+
+**追問：為什麼不用 JSON.parse(JSON.stringify(obj))？**
+
+因為有些資料會變形或不見。`Date` 會變成字串，`Map` 和 `Set` 會變成空物件，值是 `undefined` 或函式的屬性會直接消失，遇到循環參考還會報錯。這些 `structuredClone` 都能處理，只有函式不行，會丟出錯誤。

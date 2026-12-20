@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "Vue、React、Angular 差在哪裡？",
+  topic: "前端",
+  order: 10,
+};
+
+三個都能做出一樣的畫面，差別在框架幫你決定了多少事。Angular 最完整，路由、表單、HTTP 都內建，團隊的寫法也比較一致。React 只負責畫面，其他的自己選。Vue 在中間，核心很小，但路由和狀態管理都有官方套件。
+
+寫法也不一樣。React 用 JSX，在 JavaScript 裡寫畫面。Vue 和 Angular 用接近 HTML 的模板，再用框架的語法處理條件和迴圈。
+
+更新畫面的方式也不同。React 的狀態改變時，預設會重新渲染那個元件和底下所有的子元件，再用虛擬 DOM (描述畫面的 JavaScript 物件) 和上一份比較，只更新有差異的地方。Vue 也用虛擬 DOM，但它會追蹤哪些元件用到這份資料，只重新渲染那些元件。Angular 沒有虛擬 DOM，模板會編譯成直接更新 DOM 的程式碼。
+
+**重點整理**
+
+| 比較 | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| 定位 | <span className="whitespace-nowrap">漸進式框架</span> | UI 函式庫 | 完整框架 |
+| <span className="whitespace-nowrap">元件寫法</span> | 單檔元件 | JSX | 類別加模板 |
+| 語言 | JS 或 TS | JS 或 TS | TypeScript |
+| 狀態 | `ref` | `useState` | `signal` |
+| <span className="whitespace-nowrap">虛擬 DOM</span> | 有 | 有 | 沒有 |
+| 更新範圍 | 用到的元件 | <span className="whitespace-nowrap">元件和子元件</span> | <span className="whitespace-nowrap">用到的元件</span> |
+| 路由 | 官方套件 | 自己選 | 內建 |
+
+**追問：你會怎麼選？**
+
+先看團隊熟悉哪一個，這通常比框架之間的差異更重要。
+
+如果都不熟，就看專案的需要。多人長期維護的大型系統，選 Angular。需要大量現成的元件和套件，選 React。想快速上手，又想要官方搭配好的組合，選 Vue。

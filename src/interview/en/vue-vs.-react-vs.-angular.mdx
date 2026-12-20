@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "What's the difference between Vue, React, and Angular?",
+  topic: "Frontend",
+  order: 10,
+};
+
+All three can build the same UI. What differs is how much the framework decides for you. Angular is the most complete. Routing, forms, and HTTP are built in, so code across a team tends to look alike. React only handles the UI, and you pick the rest. Vue sits in between, with a small core plus official packages for routing and state management.
+
+They also read differently. React uses JSX, so you write the UI inside JavaScript. Vue and Angular use templates that look like HTML, with their own syntax for conditions and loops.
+
+Updates work differently too. When state changes in React, that component and everything below it re-render by default. React then compares the new virtual DOM, a description of the UI in plain JavaScript objects, with the last one and updates only what differs. Vue also uses a virtual DOM, but it tracks which components use the data and re-renders only those. Angular has no virtual DOM. Its templates compile into code that updates the DOM directly.
+
+**At a glance**
+
+| Comparison | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Type | Progressive framework | UI library | Full framework |
+| Components | Single-file components | JSX | Class plus template |
+| Language | JS or TS | JS or TS | TypeScript |
+| State | `ref` | `useState` | `signal` |
+| Virtual DOM | Yes | Yes | No |
+| What updates | Components using it | Component and children | Components using it |
+| Routing | Official package | Your choice | Built in |
+
+**Follow-up: How would you choose?**
+
+Start with what the team already knows. That usually matters more than any difference between the frameworks.
+
+If all three are new to the team, Angular suits large systems that many people maintain for years. React is the pick when you need plenty of ready-made components and libraries. Vue works well when you want to get going quickly and still have an official set of tools.

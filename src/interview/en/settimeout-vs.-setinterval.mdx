@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What's the difference between setTimeout and setInterval?",
+  topic: "JavaScript",
+  order: 80,
+  article: "javascript-settimeout-setinterval",
+};
+
+`setTimeout` waits and then runs once. `setInterval` keeps running at an interval until you stop it.
+
+Neither is guaranteed to run on time. When the time is up, the callback only gets in line. If other code is still running, it keeps waiting, and browsers also slow timers down in background tabs.
+
+**At a glance**
+
+| Comparison | `setTimeout` | `setInterval` |
+| :--- | :--- | :--- |
+| Runs | Once | Over and over |
+| Cancel with | `clearTimeout` | `clearInterval` |
+| Good for | Delays, debounce | Clocks, countdowns |
+
+Always clear an interval. Otherwise it keeps running even after the component is gone from the screen.
+
+**Follow-up: Which one would you use to poll an API every few seconds?**
+
+`setTimeout`, scheduling the next call once the current one is done. `setInterval` doesn't care whether the last request came back. It sends another one anyway, so when the server slows down, requests pile up:
+
+```javascript
+async function poll() {
+  try {
+    await fetchOrders();
+  } catch (error) {
+    console.error(error);
+  }
+
+  setTimeout(poll, 5000); // wait 5 seconds after this one is done
+}
+```

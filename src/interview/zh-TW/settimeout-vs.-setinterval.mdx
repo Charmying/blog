@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "setTimeout 和 setInterval 差在哪裡？",
+  topic: "JavaScript",
+  order: 80,
+  article: "javascript-settimeout-setinterval",
+};
+
+`setTimeout` 等一段時間後執行一次，`setInterval` 每隔一段時間執行一次，直到你停掉它。
+
+兩者都不保證準時。時間到了只是去排隊，前面的程式碼還沒跑完就要繼續等，分頁在背景時還會被瀏覽器放慢。
+
+**重點整理**
+
+| 比較 | `setTimeout` | `setInterval` |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">執行次數</span> | 一次 | 一直重複 |
+| 取消 | `clearTimeout` | `clearInterval` |
+| 適合 | 延遲執行、debounce | 時鐘、倒數 |
+
+用 `setInterval` 一定要記得清掉，否則元件已經不在畫面上了，它還是會繼續跑。
+
+**追問：每隔幾秒向 API 拿一次資料，用哪一個？**
+
+我會用 `setTimeout`，這次做完再排下一次。`setInterval` 不管上一個請求回來了沒，時間到就再送一個，伺服器變慢時，請求就會越疊越多：
+
+```javascript
+async function poll() {
+  try {
+    await fetchOrders();
+  } catch (error) {
+    console.error(error);
+  }
+
+  setTimeout(poll, 5000); // 這次結束後，再等 5 秒
+}
+```

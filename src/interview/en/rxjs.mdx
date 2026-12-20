@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What is RxJS?",
+  topic: "Angular",
+  order: 50,
+  article: "javascript-rxjs",
+};
+
+RxJS is a library for working with asynchronous data. It takes anything that arrives over time, such as typed text, WebSocket messages, or API responses, turns it into an Observable, and lets you handle it all in the same way.
+
+It shines when timing matters. Say a search box should wait until the user stops typing and keep only the latest result. By hand, you'd be managing timers and old requests. With RxJS, it's a few lines:
+
+```typescript
+fromEvent(input, "input")
+  .pipe(
+    map(() => input.value),
+    debounceTime(300),
+    distinctUntilChanged(),
+    switchMap((keyword) => search(keyword)),
+  )
+  .subscribe((results) => render(results));
+```
+
+**At a glance**
+
+- **Observable**: a source that sends out data over time
+- **Operator**: transforms or filters the data, chained with `pipe`
+- **Subscription**: call `subscribe` to start receiving and `unsubscribe` to stop
+- **Subject**: lets you send data yourself, to many subscribers at once
+
+**Follow-up: How do you choose between switchMap, mergeMap, concatMap, and exhaustMap?**
+
+Decide what should happen when a new value arrives before the last one is done:
+
+| Operator | If the last one isn't done | Good for |
+| :--- | :--- | :--- |
+| `switchMap` | Cancels it | Search |
+| `mergeMap` | Runs both | Uploading several files |
+| `concatMap` | Waits in line | Saving in order |
+| `exhaustMap` | Ignores the new one | Submitting a form |

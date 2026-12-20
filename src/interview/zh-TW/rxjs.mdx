@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "RxJS 是什麼？",
+  topic: "Angular",
+  order: 50,
+  article: "javascript-rxjs",
+};
+
+RxJS 是處理非同步資料的函式庫。它把會陸續出現的資料，例如輸入的文字、WebSocket 的訊息和 API 的回應，都變成 Observable，再用同一套方法處理。
+
+它最擅長處理和時間有關的問題。像搜尋框要等使用者停下來才送出、只保留最後一次的結果，自己寫要管理計時器和舊的請求，用 RxJS 只要幾行：
+
+```typescript
+fromEvent(input, "input")
+  .pipe(
+    map(() => input.value),
+    debounceTime(300),
+    distinctUntilChanged(),
+    switchMap((keyword) => search(keyword)),
+  )
+  .subscribe((results) => render(results));
+```
+
+**重點整理**
+
+- **Observable**：會陸續送出資料的來源
+- **Operator**：轉換或篩選資料，用 `pipe` 串起來
+- **Subscription**：呼叫 `subscribe` 開始接收，用 `unsubscribe` 停止
+- **Subject**：可以自己送出資料，也能同時送給很多訂閱者
+
+**追問：switchMap、mergeMap、concatMap、exhaustMap 怎麼選？**
+
+看前一個還沒做完，又來了新的，要怎麼處理：
+
+| Operator | <span className="whitespace-nowrap">前一個還沒做完時</span> | 適合 |
+| :--- | :--- | :--- |
+| `switchMap` | 取消前一個 | 搜尋 |
+| `mergeMap` | 同時進行 | <span className="whitespace-nowrap">上傳多個檔案</span> |
+| `concatMap` | 排隊 | 依序儲存 |
+| `exhaustMap` | 忽略新的 | 送出表單 |

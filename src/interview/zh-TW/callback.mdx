@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "什麼是回呼函式 (callback)？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 75,
+  article: "javascript-callback",
+};
+
+回呼函式就是把一個函式當成參數，傳給另一個函式，讓它在適當的時候呼叫。JavaScript 的函式可以像一般的值一樣傳來傳去，所以這種寫法到處都是。
+
+Callback 不一定是非同步的。傳給 `map`、`filter` 的 callback 會馬上執行，傳給 `setTimeout` 或事件監聽的，則要等時間到了、事件發生了才執行。
+
+**重點整理**
+
+| 種類 | <span className="whitespace-nowrap">執行時機</span> | 例子 |
+| :--- | :--- | :--- |
+| 同步 | 函式回傳前就執行 | `map`、`filter`、`sort` |
+| <span className="whitespace-nowrap">非同步</span> | 事情發生後才執行 | `setTimeout`、事件監聽 |
+
+```javascript
+[1, 2, 3].map((n) => n * 2); // 同步，馬上得到 [2, 4, 6]
+
+button.addEventListener("click", () => {
+  console.log("clicked"); // 非同步，點擊時才執行
+});
+```
+
+**追問：既然有 callback，為什麼還需要 Promise？**
+
+一個原因是巢狀。每一步都要等上一步完成時，callback 會一層包一層，變成 callback hell，很難讀，錯誤也要每一層自己處理。
+
+另一個原因是控制權。把 callback 交出去之後，只能相信對方會正確呼叫它，可是它可能被呼叫兩次，也可能永遠不會被呼叫。Promise 只會成功或失敗一次，`.then` 也一定是非同步執行，行為比較好預測。

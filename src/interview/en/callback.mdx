@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is a callback function?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 75,
+  article: "javascript-callback",
+};
+
+A callback is a function you pass to another function, so that function can call it at the right time. In JavaScript, functions are values you can pass around like any other, so you see this pattern everywhere.
+
+A callback isn't necessarily asynchronous. The one you pass to `map` or `filter` runs right away, while the one you pass to `setTimeout` or an event listener runs later, when the time is up or the event happens.
+
+**At a glance**
+
+| Kind | When it runs | Examples |
+| :--- | :--- | :--- |
+| Synchronous | Right away, before the function returns | `map`, `filter`, `sort` |
+| Asynchronous | Later, once something happens | `setTimeout`, event listeners |
+
+```javascript
+[1, 2, 3].map((n) => n * 2); // synchronous, you get [2, 4, 6] right away
+
+button.addEventListener("click", () => {
+  console.log("clicked"); // asynchronous, runs when someone clicks
+});
+```
+
+**Follow-up: If we have callbacks, why do we need promises?**
+
+One reason is nesting. When each step has to wait for the one before it, callbacks end up inside callbacks inside callbacks. That's callback hell: hard to read, with every level handling its own errors.
+
+The other is control. Once you hand a callback over, you have to trust the other code to call it correctly, but it might call it twice, or never. A promise settles exactly once, and `.then` callbacks always run asynchronously, so its behavior is easier to predict.

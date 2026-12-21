@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "什麼是 ACID？",
+  topic: "資料庫",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+ACID 是資料庫交易 (transaction) 的四個保證。交易是一組要嘛全部成功、要嘛全部不算的操作，最經典的例子是轉帳：A 扣錢和 B 加錢必須一起成功，不能只做一半。
+
+**重點整理**
+
+- **原子性 (Atomicity)**：全部成功，或全部復原。不會只扣了錢，卻沒加到對方的帳戶
+- **一致性 (Consistency)**：交易前後都符合定義好的規則，例如餘額不能是負的
+- **隔離性 (Isolation)**：同時執行的交易不會互相干擾，隔離的程度可以調整
+- **持久性 (Durability)**：交易一旦提交，就算馬上當機也不會遺失。資料庫會先把變更寫進日誌，重新啟動後再照著恢復
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT; -- 中間出錯就 ROLLBACK，兩筆都不算
+```
+
+一致性和另外三個不太一樣，有一部分是應用程式的責任。資料庫能檢查外鍵、唯一值、`CHECK` 這些約束，但「轉帳前後總金額不變」這種規則，要靠交易本身寫對。
+
+**追問：隔離性有哪些等級？**
+
+SQL 標準定義了四個等級，越往下越嚴格，也越慢：
+
+| 等級 | 會發生的問題 |
+| :--- | :--- |
+| Read Uncommitted | 髒讀、不可重複讀、幻讀 |
+| Read Committed | 不可重複讀、幻讀 |
+| Repeatable Read | 幻讀 |
+| Serializable | 都不會 |
+
+髒讀是讀到別人還沒提交的資料；不可重複讀是同一筆資料讀兩次，結果不一樣；幻讀是同樣的條件查兩次，多出新的資料。實際的行為依資料庫而不同。PostgreSQL 預設是 Read Committed，它的 Repeatable Read 也不會有幻讀；MySQL 的 InnoDB 預設是 Repeatable Read，大部分情況也能避免幻讀。

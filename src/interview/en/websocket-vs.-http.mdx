@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What's the difference between WebSocket and HTTP?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 60,
+  article: "web-websocket",
+};
+
+HTTP is request and response. The client always has to ask first, and only then can the server answer. The server can't send you new data on its own. A WebSocket connection stays open once it's set up, and either side can send a message at any time. That makes it a good fit for chat, collaborative editing, live prices, and anything else that has to update in real time.
+
+A WebSocket connection starts out as HTTP. The browser sends an HTTP request with `Upgrade: websocket`, the server replies with `101 Switching Protocols`, and from then on the same TCP connection carries WebSocket messages, each with a header of only a few bytes.
+
+**At a glance**
+
+| Comparison | HTTP | WebSocket |
+| :--- | :--- | :--- |
+| How they talk | Client asks, server answers | Either side sends anytime |
+| Server push | Only through SSE or polling | Built in |
+| Overhead per message | Full headers | A few bytes |
+| Caching | HTTP caching works | None |
+| URL | `https://` | `wss://` |
+
+The handshake:
+
+```text
+GET /chat HTTP/1.1
+Host: example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+```
+
+**Follow-up: If you only need the server to push data, do you have to use WebSocket?**
+
+Not necessarily. For things like notifications, progress updates, or an AI reply that streams in word by word, data only flows from the server, and Server-Sent Events (SSE) is simpler. It's an ordinary HTTP response that the browser reads with `EventSource`, and it reconnects on its own if the connection drops. With WebSocket, you have to handle reconnecting yourself, and send heartbeats to check the connection is still alive.

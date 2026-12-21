@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "什麼是高階元件 (HOC)？",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 65,
+};
+
+高階元件 (Higher-Order Component) 是一個函式，接收一個元件，回傳一個加上新功能的元件。它不是 React 的 API，而是從高階函式借來的寫法，用來讓很多元件共用同一段邏輯，例如檢查登入或載入資料。
+
+現在寫新的程式碼，我會先考慮自訂 Hook。HOC 會在元件外面多包一層，包得一多，DevTools 裡全是外層的元件，也很難看出某個 prop 是哪一層傳進來的，兩個 HOC 用了同名的 prop 還會互相蓋掉。自訂 Hook 直接在元件裡呼叫，資料從哪裡來一目了然。
+
+**重點整理**
+
+```jsx
+function withAuth(Component) {
+  return function WithAuth(props) {
+    const user = useUser();
+    if (!user) return <LoginPage />;
+
+    return <Component {...props} user={user} />;
+  };
+}
+
+const ProtectedDashboard = withAuth(Dashboard);
+```
+
+| 比較 | HOC | 自訂 Hook |
+| :--- | :--- | :--- |
+| 怎麼共用 | <span className="whitespace-nowrap">包在元件外面</span> | <span className="whitespace-nowrap">在元件裡呼叫</span> |
+| <span className="whitespace-nowrap">資料從哪來</span> | 從 props 傳進來，看不出來源 | 呼叫的地方就看得到 |
+| 元件樹 | 每用一個就多一層 | 不變 |
+| 名稱衝突 | prop 可能互相蓋掉 | 自己取名，不會衝突 |
+
+HOC 要在元件外面呼叫，不能寫在渲染的過程裡。每次渲染都呼叫的話，每次都會得到一個新的元件，React 會把舊的整個卸載，state 也跟著不見。
+
+**追問：既然有 Hook，HOC 還有用嗎？**
+
+有。Hook 只能提供資料和行為，要不要渲染，還是每個元件自己判斷。像沒登入就整個換成登入頁、外面包一層錯誤邊界，用 HOC 集中處理比較自然。`React.memo` 其實也是一種 HOC，它接收一個元件，回傳一個 props 沒變就跳過重新渲染的元件。

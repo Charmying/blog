@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "What is a higher-order component (HOC)?",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 65,
+};
+
+A higher-order component is a function that takes a component and returns a new one with something added. It isn't a React API. It's a pattern borrowed from higher-order functions, used to share the same logic across many components, like checking whether someone is signed in or loading data.
+
+For new code, I reach for a custom Hook first. An HOC wraps your component in another layer, and once you stack a few, React DevTools fills up with wrappers, it's hard to tell which layer a prop came from, and two HOCs that use the same prop name will overwrite each other. A custom Hook is called inside the component, so you can see exactly where the data comes from.
+
+**At a glance**
+
+```jsx
+function withAuth(Component) {
+  return function WithAuth(props) {
+    const user = useUser();
+    if (!user) return <LoginPage />;
+
+    return <Component {...props} user={user} />;
+  };
+}
+
+const ProtectedDashboard = withAuth(Dashboard);
+```
+
+| Comparison | HOC | Custom Hook |
+| :--- | :--- | :--- |
+| How it shares logic | Wraps the component | Called inside the component |
+| Where data comes from | Props, which hides the source | Right where it's called |
+| Component tree | One more layer per HOC | Unchanged |
+| Name clashes | Props can overwrite each other | You name the values, so no clashes |
+
+Call an HOC outside your components, never during rendering. If you call it on every render, you get a new component each time, so React unmounts the old one completely and its state is lost.
+
+**Follow-up: Now that we have Hooks, are HOCs still useful?**
+
+Yes. A Hook can only provide data and behavior. Each component still has to decide what to render. For things like swapping the whole page for a login screen or wrapping a component in an error boundary, an HOC keeps that logic in one place. `React.memo` is an HOC too: it takes a component and returns one that skips re-rendering when its props haven't changed.

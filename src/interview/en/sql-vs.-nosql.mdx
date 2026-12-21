@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between relational databases and NoSQL, and how do you choose?",
+  topic: "Database",
+  difficulty: "Basic",
+  order: 10,
+};
+
+A relational database stores data in tables with fixed columns, links tables with foreign keys, is queried with SQL, and fully supports transactions. PostgreSQL and MySQL are examples. NoSQL covers databases that don't use the table model: document stores like MongoDB that hold JSON, key-value stores like Redis, wide-column stores like Cassandra, and graph databases like Neo4j.
+
+NoSQL's strengths are a flexible structure and, in most cases, a design that spreads data across many machines, so it scales out easily. The cost is that queries across related data and transactions are usually weaker, so you have to think harder about consistency yourself.
+
+My default is a relational database, because most business data is related and needs transactions. I'd only consider NoSQL when the data or write volume is too much for one machine, the structure changes all the time, or the data rarely needs joins anyway, like caches, logs, or chat messages.
+
+**At a glance**
+
+| Comparison | Relational | NoSQL |
+| :--- | :--- | :--- |
+| Data model | Tables with fixed columns | Documents, key-value, wide-column, graph |
+| Structure | Schema defined up front | More flexible |
+| Queries | SQL, great at joins | Depends on the database |
+| Transactions | Full support | Depends on the database, usually more limited |
+| Scaling | Usually a bigger machine | Usually more machines |
+| Examples | PostgreSQL, MySQL | MongoDB, Redis, Cassandra |
+
+**Follow-up: Does NoSQL mean there's no schema?**
+
+There is one, but your code enforces it instead of the database. The data still has a structure. The database just doesn't check it, so one collection can hold documents in both an old and a new format, and your code has to handle both when it reads them. On the other hand, PostgreSQL's `jsonb` columns can store flexible JSON, and MongoDB supports transactions across documents, so the line between the two isn't as sharp as it used to be.

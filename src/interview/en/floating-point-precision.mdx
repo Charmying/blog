@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What is 0.1 + 0.2, and why isn't it 0.3?",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 108,
+};
+
+It's `0.30000000000000004`. Computers store numbers in binary, and neither 0.1 nor 0.2 can be written exactly in binary, just as you can't finish writing 1/3 as a decimal. What gets stored is the closest value. Each one is off by a tiny bit, and adding them together makes the error show up.
+
+This isn't just JavaScript. Its numbers are IEEE 754 double-precision floats, and so are `float` in Python and `double` in Java, so you get the same answer there.
+
+**At a glance**
+
+The fix depends on what the result is for:
+
+```javascript
+0.1 + 0.2 === 0.3; // false
+
+// money: work in whole cents
+10 + 20; // 30 cents, or $0.30
+
+// comparing: close enough counts as equal
+Math.abs(0.1 + 0.2 - 0.3) < Number.EPSILON; // true
+
+// display: keep the digits you need
+(0.1 + 0.2).toFixed(2); // "0.30"
+```
+
+`Number.EPSILON` is tiny and only suits numbers around 1. For bigger numbers, choose a margin that makes sense, such as `0.001`. If you need exact decimals, use a library like decimal.js, and store money as `DECIMAL` in the database.
+
+**Follow-up: Can you round money with toFixed?**
+
+No, it's only good for display. `(1.005).toFixed(2)` gives you `"1.00"`, not `"1.01"`, because the value actually stored is slightly less than 1.005. It also returns a string, so adding to it joins text instead of doing math.

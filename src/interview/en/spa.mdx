@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What is an SPA (Single-Page Application), and what are its pros and cons?",
+  topic: "Frontend",
+  difficulty: "Basic",
+  order: 15,
+  article: "web-csr-ssr-ssg",
+};
+
+An SPA loads its HTML once at the start. After that, JavaScript updates the screen as you move between pages, without ever reloading the whole thing. Gmail is a typical example.
+
+Moving around is fast and nothing gets interrupted, so music can keep playing while you switch pages. The downside is that there's more JavaScript to download first, so the content shows up later, and SEO takes extra work.
+
+That makes it a great fit for dashboards and online tools that people keep clicking around in. Blogs and company websites, which are mostly content, usually don't need it.
+
+**At a glance**
+
+| Comparison | SPA | Traditional site |
+| :--- | :--- | :--- |
+| Changing pages | Updates only what's needed | Reloads the whole page |
+| First visit | Slower | Faster |
+| State between pages | Kept | Starts over |
+| SEO | Needs extra work | Simpler |
+| Good for | Dashboards, online tools | Blogs, company sites |
+
+You don't have to pick just one these days. With Next.js or Nuxt, the server sends complete HTML on the first visit, and after that, changing pages works like an SPA.
+
+**Follow-up: Why does refreshing a deployed SPA give you a 404?**
+
+Because changing pages only updated the URL through the History API. Nothing ever asked the server for `/products/1`. When you refresh, the browser requests that URL for the first time, and there's no such file on the server.
+
+The fix is to have the server return `index.html` whenever it can't find a file, and let the frontend router decide what to show. In Nginx:
+
+```nginx
+location / {
+  try_files $uri /index.html;
+}
+```

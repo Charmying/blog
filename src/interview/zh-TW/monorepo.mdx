@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "什麼是 monorepo？有什麼優缺點？",
+  topic: "軟體工程",
+  difficulty: "Intermediate",
+  order: 30,
+};
+
+Monorepo 是把多個專案放在同一個 Git repository，例如官網、後台和共用的元件庫。它們只是放在一起，還是可以各自建置、各自部署，所以和把所有功能寫成一個大程式的單體式架構 (Monolith) 是兩回事。
+
+最大的優勢是改共用的東西很方便。改了一個按鈕元件，官網和後台可以在同一個 PR 一起更新，也能馬上知道有沒有改壞。分開放的話，要先發布新版的元件庫，再到每個專案升級。
+
+缺點是專案越多，安裝和 CI 就越慢，而且不容易限制誰能看哪個專案。所以專案之間會共用很多程式碼，又是同一個團隊維護，我才會用 monorepo。彼此沒有關係的，分開就好。
+
+**重點整理**
+
+| 比較 | Monorepo | 一個專案一個 repo |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">共用程式碼</span> | 直接引用 | 發布成套件再安裝 |
+| 跨專案的修改 | 一個 PR | 每個 repo 各一個 PR |
+| 工具和規範 | 容易統一 | <span className="whitespace-nowrap">各自設定</span> |
+| CI | 要設定只跑有改到的 | 單純 |
+| 權限 | 不容易分開管理 | 每個 repo 分開設定 |
+
+常見的結構：
+
+```text
+my-company/
+├── apps/
+│   ├── web/       # 官網
+│   └── admin/     # 後台
+├── packages/
+│   └── ui/        # 共用元件
+├── package.json
+└── pnpm-workspace.yaml
+```
+
+**追問：專案越來越多，CI 變得很慢怎麼辦？**
+
+不要每次都全部重跑。用 Turborepo 或 Nx 這類工具，它們知道專案之間的依賴關係，只會建置和測試有改到的專案，還有依賴它的專案。沒有改到的就直接用上次的結果，這份快取也可以讓整個團隊和 CI 共用。

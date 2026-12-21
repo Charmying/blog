@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "What happens when you type a URL and press Enter?",
+  topic: "Web",
+  difficulty: "Advanced",
+  order: 40,
+  article: "web-browser-rendering",
+};
+
+There are two halves to it: getting the HTML, then turning it into something you can see.
+
+The first half is the network. The browser uses DNS to find the domain's IP address, connects to the server, sends a request, and gets the HTML back. The second half is rendering. The browser parses the HTML and CSS, works out the size and position of every element, and draws them on the screen.
+
+**At a glance**
+
+1. **Find the IP address**: check the caches first, and only ask a DNS server if it isn't there
+2. **Connect**: open a TCP connection, then encrypt it with TLS. HTTP/3 does both in one step
+3. **Get the HTML**: send the request, and a CDN or your server responds
+4. **Parse**: HTML becomes the DOM, and CSS becomes the CSSOM. Any CSS, JavaScript, and images found along the way are downloaded too
+5. **Layout**: combine the DOM and CSSOM, and work out the size and position of every element
+6. **Paint and composite**: draw each layer, then stack them into the final picture
+
+The browser doesn't wait for the whole HTML file. It parses whatever has arrived so far. If it runs into a `<script>` without `defer` or `async`, it stops until that script has run.
+
+**Follow-up: A site is slow to open. How would you find out why?**
+
+I'd open DevTools and see which part takes the time:
+
+- **The HTML takes a long time to arrive**: the problem is the server, the database, or the distance to the user. Caching and a CDN may help
+- **The HTML comes quickly, but nothing shows up for a while**: look for the CSS or JavaScript that's blocking rendering, and check whether the main image is too big or starts downloading too late
+- **The page is there, but clicks do nothing**: JavaScript is running for too long and keeping the main thread busy. The Performance panel shows which part

@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "輸入網址按下 Enter，到看到畫面，中間發生了什麼事？",
+  topic: "Web",
+  difficulty: "Advanced",
+  order: 40,
+  article: "web-browser-rendering",
+};
+
+可以分成兩段：先把 HTML 拿回來，再把它變成畫面。
+
+前半段是網路。瀏覽器用 DNS 查出網域的 IP，和伺服器建立連線，送出請求，然後收到 HTML。後半段是渲染。瀏覽器解析 HTML 和 CSS，算出每個元素的大小和位置，最後畫到螢幕上。
+
+**重點整理**
+
+1. **查 IP**：先看快取有沒有，沒有才去問 DNS 伺服器
+2. **建立連線**：先建立 TCP 連線，再用 TLS 加密。HTTP/3 會把這兩步合在一起
+3. **拿到 HTML**：送出請求，由 CDN 或伺服器回應
+4. **解析**：HTML 變成 DOM，CSS 變成 CSSOM。途中遇到的 CSS、JavaScript 和圖片，也會跟著下載
+5. **排版 (Layout)**：把 DOM 和 CSSOM 合在一起，算出每個元素的大小和位置
+6. **繪製 (Paint) 與合成 (Composite)**：畫出每個圖層，再疊成最後的畫面
+
+瀏覽器不會等 HTML 全部下載完才開始，而是收到多少就先解析多少。途中遇到沒有 `defer` 或 `async` 的 `<script>`，會停下來等它執行完。
+
+**追問：網站打開很慢，你會怎麼找原因？**
+
+先打開 DevTools，看時間花在哪一段：
+
+- **很久才收到 HTML**：問題在伺服器、資料庫，或是離使用者太遠，可以考慮快取和 CDN
+- **HTML 很快就來了，畫面卻很久才出現**：看是哪個 CSS 或 JavaScript 擋住畫面，主圖是不是太大或太晚才開始下載
+- **畫面出現了，點了卻沒反應**：JavaScript 執行太久，佔住了主執行緒，用 Performance 面板找出是哪一段

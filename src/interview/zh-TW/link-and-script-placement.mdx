@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "<link> 和 <script> 應該放在 HTML 的哪裡？",
+  topic: "HTML",
+  difficulty: "Basic",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+兩個都放在 `<head>`。載入 CSS 的 `<link>` 放在這裡，瀏覽器會等 CSS 下載完才畫出畫面，使用者不會先看到沒有樣式的頁面。`<script>` 要加上 `defer`，瀏覽器會一邊解析 HTML 一邊下載，等 HTML 解析完再執行。
+
+以前大家會把 `<script>` 放在 `<body>` 的最下面，是因為它會擋住後面的 HTML。現在有 `defer`，就不用這樣做了。
+
+```html
+<head>
+  <meta charset="utf-8" />
+  <title>我的網站</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/app.js" defer></script>
+</head>
+```
+
+**重點整理**
+
+- **CSS 會擋住畫面**：所以要盡早載入，檔案也不要太大
+- **沒加 `defer` 的 `<script>` 會擋住 HTML**：瀏覽器會停下來等它執行完，而且這時後面的元素還不存在，程式碼也選不到
+- **例外**：要在畫面出現之前執行的程式碼，例如套用深色主題，就直接寫在 `<head>` 的 `<script>` 裡。它會擋住畫面，所以內容越短越好
+
+**追問：把 CSS 放在最下面，畫面不是更快出現嗎？**
+
+會更快，但出現的是沒有樣式的畫面。等 CSS 載入後，整頁會突然變成另一個樣子，這就是 FOUC (Flash of Unstyled Content)。

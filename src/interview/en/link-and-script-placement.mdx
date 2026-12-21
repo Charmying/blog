@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "Where should <link> and <script> go in an HTML page?",
+  topic: "HTML",
+  difficulty: "Basic",
+  order: 20,
+  article: "web-browser-rendering",
+};
+
+Both go in the `<head>`. With the `<link>` for your CSS there, the browser waits for the styles before drawing anything, so nobody sees an unstyled page first. Add `defer` to your `<script>`, so it downloads while the HTML is being parsed and runs once parsing is done.
+
+People used to put scripts at the bottom of the `<body>` because a script would hold up all the HTML after it. With `defer`, you don't need to do that anymore.
+
+```html
+<head>
+  <meta charset="utf-8" />
+  <title>My Site</title>
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/app.js" defer></script>
+</head>
+```
+
+**At a glance**
+
+- **CSS blocks rendering**: load it early and keep it small
+- **A `<script>` without `defer` blocks the HTML**: the browser stops until the script has run. The elements after it don't exist yet, so the script can't find them either
+- **The exception**: code that has to run before anything is drawn, such as applying a dark theme, goes inline in the `<head>`. It holds up rendering, so keep it as short as possible
+
+**Follow-up: Wouldn't the page show up sooner with the CSS at the bottom?**
+
+It would, but without any styles. Once the CSS loads, the whole page suddenly changes its look. That's called a flash of unstyled content (FOUC).

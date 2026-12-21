@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between HTTP/1.1, HTTP/2, and HTTP/3, and which one do we use now?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 50,
+};
+
+Mainly how they send many files at once. An HTTP/1.1 connection handles one request at a time, so browsers open several to the same site, usually up to six. HTTP/2 sends many files at the same time over a single connection. HTTP/3 replaces the TCP underneath with QUIC, which connects faster and copes better with a shaky network.
+
+HTTP/2 is the most common today, and many large sites and CDNs already support HTTP/3. The browser and server automatically pick a version they both support, so your code doesn't change. To see which one a site uses, open the Network panel in DevTools and turn on the Protocol column. `h2` is HTTP/2, and `h3` is HTTP/3.
+
+**At a glance**
+
+| Version | Year | What changed |
+| :--- | :--- | :--- |
+| HTTP/1.0 | 1996 | A new connection for every request by default |
+| HTTP/1.1 | 1997 | Connections can be reused, but one request at a time |
+| HTTP/2 | 2015 | Many files at once over one connection, with compressed headers |
+| HTTP/3 | 2022 | Runs on QUIC, which is built on UDP |
+
+Browsers only support HTTP/2 and HTTP/3 over HTTPS, so your site needs a certificate before it can use either.
+
+**Follow-up: HTTP/2 can already send many files at once. Why do we need HTTP/3?**
+
+Because HTTP/2 still runs on TCP. TCP guarantees that data arrives in order, so when one packet is lost, everything after it has to wait, even if it's already there. That holds up every file on the connection. It's called head-of-line blocking.
+
+QUIC handles each file separately, so a lost packet only holds up the file it belongs to. You notice it most on a phone with a weak signal.

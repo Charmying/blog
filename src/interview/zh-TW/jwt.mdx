@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "JWT 是什麼？是怎麼運作的？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 8,
+  article: "network-jwt",
+};
+
+JWT (JSON Web Token) 是一種帶有簽章的 token，最常用來做登入驗證。使用者登入後，伺服器把使用者 ID、過期時間這些資料放進 JWT，簽名後交給客戶端。之後的每個請求都帶著它，伺服器只要驗證簽章，就知道這份資料是自己發的、沒被改過，不用再去查 session。
+
+要特別注意，一般的 JWT 只有簽章，沒有加密。中間那段只是 Base64URL 編碼，任何人都能解開來看，所以不能放密碼或個資。
+
+**重點整理**
+
+JWT 由三段組成，用 `.` 隔開：
+
+| 部分 | 內容 |
+| :--- | :--- |
+| Header | 簽章用的演算法，例如 `HS256` |
+| Payload | 要傳遞的資料，例如 `sub`、`exp` |
+| Signature | 用金鑰對前兩段算出來的簽章 |
+
+```text
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiJ9.<signature>
+```
+
+驗證時除了簽章，也要檢查 `exp` 這類欄位，並明確指定接受哪些演算法，避免被換成不驗證簽章的 `none`。
+
+**追問：JWT 和 session 差在哪裡？**
+
+Session 把登入狀態存在伺服器，客戶端只拿到一個 ID，登出時把它刪掉就失效。JWT 把資料放在 token 裡，伺服器不用存，很適合多台伺服器或多個服務共用。代價是發出去就收不回來，過期之前都有效。所以 access token 的效期要短，例如 15 分鐘，再搭配存在伺服器、可以撤銷的 refresh token。

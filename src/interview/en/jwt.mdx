@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What is a JWT, and how does it work?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 8,
+  article: "network-jwt",
+};
+
+A JWT (JSON Web Token) is a signed token, most often used for authentication. When a user signs in, the server puts data like the user ID and an expiry time into a JWT, signs it, and gives it to the client. The client sends it with every request after that, and the server only has to check the signature to know it issued this data and nobody changed it. No session lookup needed.
+
+Keep in mind that a JWT is usually signed, not encrypted. The middle part is just Base64URL encoded, so anyone can decode and read it. Never put passwords or personal data in it.
+
+**At a glance**
+
+A JWT has three parts, separated by `.`:
+
+| Part | Contents |
+| :--- | :--- |
+| Header | The signing algorithm, such as `HS256` |
+| Payload | The data, such as `sub` and `exp` |
+| Signature | A signature over the first two parts, made with a key |
+
+```text
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiI0MiJ9.<signature>
+```
+
+When verifying, check claims like `exp` as well as the signature, and specify which algorithms you accept, so nobody can set the algorithm to `none` and skip the signature check.
+
+**Follow-up: What's the difference between a JWT and a session?**
+
+A session keeps the signed-in state on the server, and the client only gets an ID. Delete it on sign-out, and it stops working. A JWT carries the data in the token itself, so the server doesn't have to store anything, which works well across several servers or services. The catch is that once you issue it, you can't take it back. It stays valid until it expires. So keep access tokens short-lived, around 15 minutes, and pair them with a refresh token that's stored on the server and can be revoked.

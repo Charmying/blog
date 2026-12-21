@@ -1,0 +1,50 @@
+export const metadata = {
+  question: "What is GraphQL, and how is it different from REST?",
+  topic: "Backend",
+  difficulty: "Intermediate",
+  order: 30,
+};
+
+GraphQL is a query language for APIs. The backend defines its types and fields in a schema, the frontend lists the fields it wants in a query, and the server returns exactly those. There's usually a single endpoint, with queries for reading and mutations for writing.
+
+It solves two common problems with REST. One is over-fetching: you only need a name, but you get the whole user object. The other is under-fetching: one screen needs several API calls before it has all its data. With GraphQL, one request gets you exactly the data you need.
+
+The cost is a more complex backend. A single query can touch many tables, which can easily lead to N+1 queries, so you need a tool like DataLoader to batch them. With only one endpoint, you also can't use HTTP caching as is. So I'd choose GraphQL when there are many screens, the data has complex relationships, or several frontends share one backend. For simple CRUD, REST is enough.
+
+**At a glance**
+
+```graphql
+query {
+  user(id: "42") {
+    name
+    posts(first: 2) {
+      title
+    }
+  }
+}
+```
+
+The response has exactly the same shape as the query:
+
+```json
+{
+  "data": {
+    "user": {
+      "name": "Charmy",
+      "posts": [{ "title": "Closure" }, { "title": "Event Loop" }]
+    }
+  }
+}
+```
+
+| Comparison | REST | GraphQL |
+| :--- | :--- | :--- |
+| Endpoints | One per resource | Usually just one |
+| Which fields come back | The server decides | The client decides |
+| Requests per screen | Possibly several | Just one |
+| HTTP caching | Works as is | Needs extra work |
+| Errors | Status codes | Often a 200, with errors in `errors` |
+
+**Follow-up: How do you stop someone from sending a huge query that takes down the server?**
+
+With GraphQL, clients build their own queries, so you limit query depth and complexity, cap how many items a list can return, and add timeouts. If only your own frontend uses the API, you can go further and accept only queries you've registered in advance, called persisted queries, and reject everything else.

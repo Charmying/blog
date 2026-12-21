@@ -1,0 +1,50 @@
+export const metadata = {
+  question: "什麼是 GraphQL？和 REST 差在哪裡？",
+  topic: "後端",
+  difficulty: "Intermediate",
+  order: 30,
+};
+
+GraphQL 是一種 API 的查詢語言。後端用 schema 定義有哪些型別和欄位，前端在查詢裡寫明要哪些欄位，伺服器就只回傳那些。通常只有一個端點，讀取用 query，修改用 mutation。
+
+它解決的是 REST 常見的兩個問題。一個是拿太多 (over-fetching)，只要名字，卻拿到整個使用者物件；另一個是拿太少 (under-fetching)，一個畫面要打好幾支 API 才湊得齊資料。用 GraphQL，一個請求就能拿到剛好需要的資料。
+
+代價是後端比較複雜。一個查詢可能牽動很多張資料表，很容易出現 N+1 查詢，要用 DataLoader 這類工具合併；只有一個端點，也沒辦法直接用 HTTP 快取。所以畫面多、資料關聯複雜，或是好幾個前端共用同一個後端時，我才會選 GraphQL。單純的 CRUD，用 REST 就夠了。
+
+**重點整理**
+
+```graphql
+query {
+  user(id: "42") {
+    name
+    posts(first: 2) {
+      title
+    }
+  }
+}
+```
+
+回傳的資料和查詢的形狀一模一樣：
+
+```json
+{
+  "data": {
+    "user": {
+      "name": "Charmy",
+      "posts": [{ "title": "Closure" }, { "title": "Event Loop" }]
+    }
+  }
+}
+```
+
+| 比較 | REST | GraphQL |
+| :--- | :--- | :--- |
+| 端點 | <span className="whitespace-nowrap">每個資源一個</span> | <span className="whitespace-nowrap">通常只有一個</span> |
+| <span className="whitespace-nowrap">回傳的欄位</span> | 伺服器決定 | 客戶端決定 |
+| 請求次數 | 可能要好幾個 | 一個就夠 |
+| HTTP 快取 | 直接可以用 | 要另外處理 |
+| 錯誤 | 用狀態碼表示 | 常常回 200，錯誤放在 `errors` |
+
+**追問：怎麼防止有人送出超大的查詢，拖垮伺服器？**
+
+GraphQL 讓客戶端自己組查詢，所以要限制查詢的深度和複雜度、列表一次最多回傳幾筆，再加上逾時。如果只有自己的前端會用，可以更進一步，只接受事先登記過的查詢 (persisted queries)，其他的一律拒絕。

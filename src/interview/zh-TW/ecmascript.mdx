@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "什麼是 ECMAScript？和 JavaScript 有什麼關係？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 5,
+};
+
+ECMAScript 是規格，JavaScript 是照著這份規格做出來的語言。規格寫清楚語法和內建物件要怎麼運作，Chrome 的 V8、Firefox 的 SpiderMonkey 這些引擎再照著實作，所以同一段程式碼在不同的瀏覽器會有一樣的結果。
+
+常聽到的 ES6 就是 2015 年的版本，也叫 ES2015。從那年開始，規格每年都會更新，所以後來都直接用年份稱呼。
+
+**重點整理**
+
+平常寫的 JavaScript，不是每一樣都來自 ECMAScript：
+
+- **ECMAScript 定義的**：`let`、箭頭函式、`class`、`Promise`、`Array`、`Map`、`import`
+- **瀏覽器提供的**：`document`、`fetch`、`setTimeout`、`localStorage`
+- **Node.js 提供的**：`process`、讀寫檔案的 `fs`
+
+所以在 Node.js 裡不能用 `document`，因為它屬於瀏覽器，不屬於語言。`fetch` 和 `setTimeout` 兩邊都能用，是因為 Node.js 也做了一份。
+
+**追問：規格裡的新功能，什麼時候可以開始用？**
+
+要看你支援的瀏覽器做好了沒，我會先查 MDN 或 Can I use。還沒支援的話，新語法可以用 Babel 或 TypeScript 轉成舊的寫法。新的方法，例如陣列的 `at()`，轉語法沒有用，要另外加上 polyfill。

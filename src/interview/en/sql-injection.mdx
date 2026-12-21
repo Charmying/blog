@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "What is SQL injection, and how do you prevent it?",
+  topic: "Security",
+  difficulty: "Basic",
+  order: 3,
+  article: "owasp-top-10",
+};
+
+SQL injection is when an attacker slips SQL into an input and the database runs it as a command. It happens because the code puts user input straight into the SQL string, so the database can't tell commands from data. Attackers might sign in without a password, or read and delete entire tables.
+
+You prevent it with parameterized queries. The SQL and the values go to the database separately, so whatever someone types is only ever treated as data.
+
+```javascript
+// dangerous: an email of ' OR '1'='1 returns every user
+db.query(`SELECT * FROM users WHERE email = '${email}'`);
+
+// safe: whatever the input is, it's just a value
+db.query("SELECT * FROM users WHERE email = $1", [email]);
+```
+
+**At a glance**
+
+- **Always use parameterized queries**: this matters most. Don't try to filter out quotes yourself
+- **Column and table names can't be parameters**: if users can choose which column to sort by, check their choice against a fixed list
+- **Give the database account only what it needs**: if your site never drops tables, don't let it. If something does go wrong, the damage is smaller
+
+**Follow-up: Does using an ORM mean you're safe from SQL injection?**
+
+In most cases, yes, because an ORM parameterizes its normal queries for you. But almost every ORM also lets you run raw SQL, like `$queryRawUnsafe` in Prisma. Build that string from user input yourself, and the problem is back.

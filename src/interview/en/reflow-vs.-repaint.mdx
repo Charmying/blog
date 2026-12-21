@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "What's the difference between reflow and repaint, and how do you reduce them?",
+  topic: "Performance",
+  difficulty: "Intermediate",
+  order: 40,
+  article: "web-browser-rendering",
+};
+
+A reflow recalculates the size and position of elements. A repaint draws their appearance again. Changing a width or font size, or adding and removing elements, causes a reflow. If you only change a color or a shadow, nothing moves, so a repaint is enough.
+
+Reflows cost more. When one element grows, the ones beside and below it may have to be recalculated too, and a repaint usually follows. So optimizing is mostly about cutting down on reflows.
+
+**At a glance**
+
+| Type | What it does | Examples |
+| :--- | :--- | :--- |
+| Reflow | Calculates size and position | `width`, `top` |
+| Repaint | Redraws the appearance | `color`, `box-shadow` |
+| Compositing | Adjusts layers already drawn | `transform`, `opacity` |
+
+The cost goes down from top to bottom. Compositing only stacks layers that are already drawn, so it's the fastest.
+
+I'd start with these three:
+
+- **Animate with `transform` and `opacity`**: they usually only need compositing. Animating `top`, `left`, or `width` means a reflow on every frame
+- **Take elements out of the flow**: if an element often changes size, give it `position: absolute` or `fixed` so it doesn't push the elements beside and below it
+- **Read first, then write**: don't read sizes and change styles in the same loop
+
+```javascript
+// recalculates on every pass
+for (const item of items) {
+  item.style.width = `${container.offsetWidth}px`;
+}
+
+// read once, then write, so it only calculates once
+const width = container.offsetWidth;
+for (const item of items) {
+  item.style.width = `${width}px`;
+}
+```
+
+**Follow-up: Why does just reading offsetWidth cause a reflow?**
+
+Normally the browser saves up your changes and works them all out when it's time to update the screen. But when you read `offsetWidth` or call `getBoundingClientRect()`, it has to give you the current number, so it calculates right then. If nothing has changed since last time, there's nothing to redo.

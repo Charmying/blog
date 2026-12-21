@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "回流 (Reflow) 和重繪 (Repaint) 差在哪裡？怎麼優化？",
+  topic: "效能",
+  difficulty: "Intermediate",
+  order: 40,
+  article: "web-browser-rendering",
+};
+
+回流是重新計算元素的大小和位置，重繪是把外觀重新畫一次。改了寬高、字體大小，或是新增、刪除元素，就會回流。只改顏色或陰影，位置沒有變，只需要重繪。
+
+回流的成本比較高，因為一個元素變大，旁邊和下面的元素可能都要跟著重算，算完通常還要重繪。所以優化的重點是減少回流。
+
+**重點整理**
+
+| 種類 | 做什麼 | 例如改變 |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">回流</span> | 計算大小和位置 | `width`、`top` |
+| 重繪 | 重新畫出外觀 | `color`、`box-shadow` |
+| 合成 | 調整畫好的圖層 | `transform`、`opacity` |
+
+成本由上往下遞減。合成 (Compositing) 只是把畫好的圖層疊起來，所以最快。
+
+我會從這三件事開始：
+
+- **動畫用 `transform` 和 `opacity`**：通常只需要合成。用 `top`、`left` 或 `width` 做動畫，每一格都要回流
+- **脫離排版**：常常改變大小的元素，用 `position: absolute` 或 `fixed`，就不會推動旁邊和下面的元素
+- **先讀再寫**：不要在迴圈裡一邊讀取尺寸、一邊修改樣式
+
+```javascript
+// 每一圈都要重新計算一次
+for (const item of items) {
+  item.style.width = `${container.offsetWidth}px`;
+}
+
+// 先讀好，再一起改，只需要計算一次
+const width = container.offsetWidth;
+for (const item of items) {
+  item.style.width = `${width}px`;
+}
+```
+
+**追問：只是讀取 offsetWidth，為什麼也會觸發回流？**
+
+瀏覽器平常會把修改累積起來，等到要更新畫面時再一起計算。但你讀取 `offsetWidth` 或呼叫 `getBoundingClientRect()` 時，它必須回答最新的數字，只好馬上算一次。如果在那之前沒有改過任何東西，就不用重算。

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is debouncing?",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 150,
+  article: "javascript-closure",
+};
+
+Debouncing waits until an event stops firing for a while, then runs your function once. If the event fires again before that, the wait starts over.
+
+The classic example is a search box. Typing "javascript" fires ten events, which means ten requests if you do nothing about it. With a 300 ms debounce, only one goes out, after the user stops typing.
+
+```javascript
+function debounce(fn, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const search = debounce((keyword) => fetchResults(keyword), 300);
+input.addEventListener("input", (event) => search(event.target.value));
+```
+
+**At a glance**
+
+- **Good for**: search suggestions, validating a form as you type, autosave, recalculating after a window resize
+- **How it works**: `timer` lives in a closure, and every call cancels the previous one first
+- **How long to wait**: around 300 ms for a search box. Too short and it barely cuts any requests, too long and it feels slow
+- **Create it only once**: if you call `debounce` again on every event, you get a new timer each time and it does nothing. This is an easy mistake to make in a React component
+
+**Follow-up: Does debouncing stop search results from showing up out of order?**
+
+Not completely. It sends fewer requests, but they can still come back in any order. Say someone types "java", pauses, then finishes "javascript". That's two requests, and if the first one is slower, the old results replace the new ones. So before sending a new request, I cancel the last one with an `AbortController`.

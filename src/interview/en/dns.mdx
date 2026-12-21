@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "How does DNS work?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 27,
+  article: "network-dns",
+};
+
+DNS turns domain names into IP addresses. A lookup checks the caches first. Both the browser and the operating system keep one, and if the answer is there, it's used right away. If not, the query goes to a recursive resolver, usually run by your ISP or a public service like `1.1.1.1` or `8.8.8.8`.
+
+If the resolver doesn't have the answer either, it asks its way down from the top. The root servers tell it who handles `.com`, the `.com` servers tell it who handles `example.com`, and that domain's authoritative server gives the actual IP. Every answer along the way gets cached, and each record's TTL decides how long.
+
+**At a glance**
+
+1. **Browser and OS caches**: use the answer if it's there
+2. **Recursive resolver**: answers from its cache, or goes and asks for you
+3. **Root servers**: say where the `.com` servers are
+4. **TLD servers**: say where the authoritative servers for `example.com` are
+5. **Authoritative server**: gives the actual IP
+
+Common records:
+
+| Record | What it's for |
+| :--- | :--- |
+| `A` | The IPv4 address |
+| `AAAA` | The IPv6 address |
+| `CNAME` | Points to another domain name |
+| `MX` | The mail server that receives email |
+| `TXT` | Text, often used to prove you own the domain |
+| `NS` | The authoritative servers for the domain |
+
+**Follow-up: Why doesn't a DNS change take effect right away?**
+
+Because the old record is still in caches at every level, and they won't look it up again until its TTL runs out. With a TTL of one day, some users might not reach the new IP for a day. So before moving to a new server, I lower the TTL first, wait for the old caches to expire, make the change, and raise the TTL again once everything is stable.

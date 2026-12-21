@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What is the React component lifecycle?",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 42,
+};
+
+The lifecycle is what a component goes through from appearing to disappearing, in three stages: mounting, when it first shows up on the screen; updating, when it re-renders because its props or state changed; and unmounting, when it's removed from the screen.
+
+Class components handle each stage with methods like `componentDidMount`, `componentDidUpdate`, and `componentWillUnmount`. Function components don't have these methods. They use `useEffect` instead: it runs after mounting, cleans up and runs again when its dependencies change, and cleans up on unmount.
+
+That said, I don't think of `useEffect` in terms of the lifecycle. A better way to think about it is: what outside thing does this component need to stay in sync with, and when does it start and stop syncing?
+
+**At a glance**
+
+| Stage | Class component | Function component |
+| :--- | :--- | :--- |
+| Mount | `componentDidMount` | `useEffect(fn, [])` |
+| Update | `componentDidUpdate` | `useEffect(fn, [deps])` |
+| Unmount | `componentWillUnmount` | The cleanup function `useEffect` returns |
+
+This mapping is only a rough guide. They don't behave exactly the same. For example, `componentDidMount` runs before the browser paints the screen, while `useEffect` usually runs after. And a `useEffect` with dependencies also runs once on mount.
+
+```jsx
+function WindowWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize); // start listening after mount
+
+    return () => window.removeEventListener("resize", handleResize); // stop on unmount
+  }, []);
+
+  return <p>{width}px</p>;
+}
+```
+
+**Follow-up: What does React do during an update?**
+
+It happens in two steps. First comes the render: React calls your component, works out the new JSX, and compares it with the last result. This step has to stay pure, with no side effects, because React may call it more than once. Then comes the commit, where React applies the differences to the DOM. After that, `useLayoutEffect` runs, and once the browser has painted, `useEffect` usually runs.

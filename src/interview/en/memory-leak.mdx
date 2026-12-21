@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "How do you avoid memory leaks on the frontend?",
+  topic: "Performance",
+  difficulty: "Intermediate",
+  order: 50,
+};
+
+A memory leak is when something you no longer need is still referenced somewhere, so garbage collection can't clear it. It hits SPAs the hardest. Changing pages doesn't reload anything, so the leftovers pile up and the page gets slower and slower.
+
+My rule is that whoever creates something cleans it up. If a component adds listeners and timers when it appears, it removes them when it goes away.
+
+**At a glance**
+
+These are the usual sources:
+
+- **Event listeners**: remove the ones you add to `window` or `document`
+- **Timers**: stop `setInterval` with `clearInterval`
+- **Connections and subscriptions**: close WebSockets and unsubscribe
+- **Caches**: if you keep adding to a global `Map` or array, set a limit. When the keys are objects, a `WeakMap` can do the job
+- **Removed DOM elements**: as long as a variable still points to one, it stays in memory
+
+When there are a lot of listeners, I remove them all at once with one `AbortController`:
+
+```javascript
+const controller = new AbortController();
+const { signal } = controller;
+
+window.addEventListener("resize", updateLayout, { signal });
+document.addEventListener("keydown", handleKeydown, { signal });
+
+// when leaving the page, remove them all
+controller.abort();
+```
+
+**Follow-up: How do you confirm there's really a leak?**
+
+With the Memory panel in Chrome DevTools. Take a heap snapshot, repeat the action you suspect a few times, such as opening and closing the same dialog, then take another and compare. If doing it five times leaves five more of the same thing and they never go away, that's a leak. Open one of them, and Retainers shows you what's still holding on to it.

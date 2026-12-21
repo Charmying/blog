@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "What's the difference between TDD, BDD, DDD, and SDD?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+The names sound alike, but they solve different problems. TDD and BDD are about testing, DDD is a design approach, and SDD is a newer development workflow built around writing code with AI.
+
+TDD (test-driven development) means writing a failing test first, then just enough code to make it pass, then refactoring, and repeating that cycle. BDD (behavior-driven development) grew out of TDD. It describes how the system should behave in a near-natural-language Given-When-Then format, so PMs, QA, and engineers can all work from the same spec.
+
+DDD (domain-driven design) has nothing to do with testing. It's about making the structure and vocabulary of the code match the business itself. Engineers and domain experts share one language, and the system is split into bounded contexts along the lines of the business. SDD (spec-driven development) means writing a clear spec first, turning it into a plan, breaking that into tasks, and handing them to an AI to implement, with the spec as the main source of truth. GitHub's Spec Kit is one example.
+
+**At a glance**
+
+| Name | Problem it solves | Core practice |
+| :--- | :--- | :--- |
+| TDD | Correct, well-designed code | Red, green, refactor |
+| BDD | Communicating requirements | Given-When-Then |
+| DDD | Modeling a complex business | Shared language, bounded contexts |
+| SDD | AI-written code drifting from the requirements | Spec, plan, tasks, then implementation |
+
+A typical BDD scenario:
+
+```text
+Scenario: Transfer fails when the balance is too low
+  Given the account balance is $100
+  When I transfer $500
+  Then the transfer fails with the message "Insufficient funds"
+```
+
+**Follow-up: Can you use them together?**
+
+Yes, they don't conflict. You might use DDD to draw the system's boundaries and agree on vocabulary, BDD to write the acceptance scenarios, and TDD while implementing. An SDD spec can include Given-When-Then scenarios too, so the code an AI writes has clear acceptance criteria.

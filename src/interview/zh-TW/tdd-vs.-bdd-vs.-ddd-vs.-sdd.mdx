@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "TDD、BDD、DDD、SDD 差在哪裡？",
+  topic: "軟體工程",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+名字很像，解決的卻是不同的問題。TDD 和 BDD 跟測試有關，DDD 是一種設計方法，SDD 則是這幾年配合 AI 寫程式發展出來的開發流程。
+
+TDD (Test-Driven Development) 是先寫一個會失敗的測試，再寫剛好讓它通過的程式，最後重構，一直重複這個循環。BDD (Behavior-Driven Development) 從 TDD 延伸而來，用 Given-When-Then 這種接近自然語言的格式描述系統的行為，讓 PM、QA 和工程師看著同一份規格溝通。
+
+DDD (Domain-Driven Design) 跟測試無關，重點是讓程式碼的結構和用語貼近業務本身。工程師和領域專家用同一套語言溝通，再依照業務的邊界，把系統切成一個個限界上下文 (bounded context)。SDD (Spec-Driven Development) 是先把規格寫清楚，再依規格擬計畫、拆成任務，交給 AI 實作，規格就是主要的依據。GitHub 的 Spec Kit 就是這樣的工具。
+
+**重點整理**
+
+| 名稱 | <span className="whitespace-nowrap">解決的問題</span> | 核心做法 |
+| :--- | :--- | :--- |
+| TDD | 程式的正確性和設計 | 紅燈、綠燈、重構 |
+| BDD | 需求的溝通 | <span className="whitespace-nowrap">Given-When-Then</span> |
+| DDD | 複雜業務的建模 | 共通語言、限界上下文 |
+| SDD | AI 寫程式時偏離需求 | 規格、計畫、任務，再實作 |
+
+BDD 的情境通常長這樣：
+
+```text
+Scenario: 餘額不足時無法轉帳
+  Given 帳戶餘額是 100 元
+  When 轉帳 500 元
+  Then 轉帳失敗，並顯示「餘額不足」
+```
+
+**追問：這幾個可以一起用嗎？**
+
+可以，它們不衝突。例如用 DDD 切出系統的邊界和用語，用 BDD 寫出驗收情境，實作時用 TDD。SDD 的規格裡也可以直接寫 Given-When-Then，讓 AI 產生的程式有明確的驗收標準。

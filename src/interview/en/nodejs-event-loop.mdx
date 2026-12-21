@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "How is the Node.js event loop different from the browser's?",
+  topic: "JavaScript",
+  difficulty: "Advanced",
+  order: 170,
+  article: "javascript-event-loop",
+};
+
+The idea is the same: one thing runs at a time, finished async work waits in line, and after every callback, all pending microtasks run before anything else. The difference is how the waiting is organized. Node's event loop is implemented by libuv and split into phases, each with its own queue, and it goes through them in order, round after round. There's also no screen to update.
+
+Interviewers usually ask about the two things Node adds: `process.nextTick` and `setImmediate`. `nextTick` isn't part of any phase. It runs as soon as the current code finishes, even before promises. `setImmediate` waits for the check phase, which comes after the poll phase, so it isn't immediate at all. The two names are really swapped, and even the Node.js docs say so.
+
+**At a glance**
+
+| Comparison | Browser | Node.js |
+| :--- | :--- | :--- |
+| How tasks are picked | Next task from a task queue | Phase by phase, in a cycle |
+| Runs first | Microtasks such as promises | `process.nextTick`, then promises |
+| Updates the screen | Yes | No |
+| Its own APIs | `requestAnimationFrame` | `setImmediate`, `process.nextTick` |
+
+The main phases of each round:
+
+1. **timers**: runs `setTimeout` and `setInterval` callbacks that are due
+2. **pending callbacks**: runs some I/O callbacks put off from the last round
+3. **poll**: gets new I/O events and runs their callbacks, and waits here when there's nothing to do
+4. **check**: runs `setImmediate` callbacks
+5. **close callbacks**: runs callbacks for close events, such as `socket.on("close")`
+
+```javascript
+import { readFile } from "node:fs";
+
+readFile("data.json", () => {
+  setTimeout(() => console.log("timeout"), 0);
+  setImmediate(() => console.log("immediate"));
+  Promise.resolve().then(() => console.log("promise"));
+  process.nextTick(() => console.log("nextTick"));
+});
+// nextTick, promise, immediate, timeout
+```
+
+The `readFile` callback runs in the poll phase. As soon as it finishes, `nextTick` runs, then the promise. The check phase comes next, so `setImmediate` always beats `setTimeout`, which has to wait until the loop gets back to the timers phase. Call the two from the main module instead of an I/O callback, and either one could go first.
+
+**Follow-up: Why does one heavy calculation slow down the whole server?**
+
+Because all your JavaScript runs on one thread. Until the calculation is done, the event loop can't get back to the poll phase, so new requests and timers all wait, not just the request doing the work. The fix is to move the work off the main thread, for example with `worker_threads`, or to split it into small chunks so the event loop can handle other things in between.

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is the OSI model, and how does it relate to the TCP/IP model?",
+  topic: "Networking",
+  difficulty: "Basic",
+  order: 12,
+  article: "network-osi",
+};
+
+The OSI model splits network communication into seven layers. Each layer does one job, uses what the layer below provides, and serves the layer above. Because of this layering, you can swap out one layer without touching the others. Switch from Wi-Fi to Ethernet, and HTTP doesn't change at all. It also helps when something breaks, because you can narrow down which layer the problem is in.
+
+But OSI is a conceptual model. The internet actually runs on the TCP/IP model, which has only four layers. OSI's application, presentation, and session layers become a single application layer in TCP/IP, and the data link and physical layers become the link layer.
+
+**At a glance**
+
+- **7. Application**: provides the protocols apps use, like HTTP and DNS
+- **6. Presentation**: handles data formats and encoding
+- **5. Session**: sets up and manages the conversation
+- **4. Transport**: gets data to the right program by port, like TCP and UDP
+- **3. Network**: finds a route to the destination by IP address
+- **2. Data link**: delivers data to the next hop on the same network by MAC address
+- **1. Physical**: turns bits into electrical, light, or radio signals
+
+How they map to TCP/IP:
+
+| TCP/IP | OSI |
+| :--- | :--- |
+| Application | Application, presentation, session |
+| Transport | Transport |
+| Internet | Network |
+| Link | Data link, physical |
+
+When data is sent, each layer adds its own header and passes it down. The receiver takes those headers off one layer at a time, from the bottom up.
+
+**Follow-up: Which layer does TLS belong to?**
+
+It's hard to say. It sits above TCP and below HTTP and handles encryption, so some people put it in the presentation layer and others in the session layer. That shows that OSI is a reference model for understanding and talking about networks, and real protocols don't always fit neatly into one layer. In the TCP/IP model, it simply counts as part of the application layer.

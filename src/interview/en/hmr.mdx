@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is HMR (Hot Module Replacement)?",
+  topic: "Frontend",
+  difficulty: "Intermediate",
+  order: 25,
+};
+
+HMR is a development feature. When you change some code, it swaps out only the modules that changed, without reloading the page. Half-typed form input, an open menu, and component state all stay put, and you see the result the moment you save.
+
+Here's how it works. The dev server watches your files. When one changes, it works out which modules are affected and tells the browser over a WebSocket. The browser fetches the new module, and a module that can accept the update swaps the old one out. If nothing up the chain can handle it, it falls back to a full page reload.
+
+**At a glance**
+
+1. The dev server notices a file changed and works out which modules are affected
+2. It tells the browser over a WebSocket
+3. The browser fetches the new module and walks up from it until it finds a module that accepts the update, then swaps it in
+4. If it reaches the top without finding one, the whole page reloads
+
+```javascript
+// Vite
+if (import.meta.hot) {
+  import.meta.hot.accept((newModule) => {
+    // update the page with the new module
+  });
+}
+```
+
+With React or Vue, the framework's plugin already handles this, so you don't write it yourself.
+
+**Follow-up: Why does component state sometimes still disappear when you edit a file?**
+
+Take React's Fast Refresh. If you only change what's inside a component, its state stays. But if the file exports something besides components, like a constant or a helper function, it can't swap just the component. It updates the modules that import the file too, and sometimes reloads the whole page. State also resets in class components, or when you change the Hooks themselves, such as adding a Hook or changing a `useState` initial value.

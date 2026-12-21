@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "什麼是防抖 (debounce)？",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 150,
+  article: "javascript-closure",
+};
+
+防抖是等事件停下來一段時間，才執行一次。這段時間內只要又觸發，就重新計時。
+
+最典型的例子是搜尋框。輸入「javascript」會觸發十次事件，不處理就會送出十次請求。加上 300 毫秒的防抖，等使用者停下來才會送出一次。
+
+```javascript
+function debounce(fn, delay) {
+  let timer;
+
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+const search = debounce((keyword) => fetchResults(keyword), 300);
+input.addEventListener("input", (event) => search(event.target.value));
+```
+
+**重點整理**
+
+- **適合**：搜尋建議、輸入時驗證表單、自動儲存、調整視窗大小後重新計算
+- **原理**：`timer` 留在閉包裡，每次觸發都先取消上一次的計時
+- **延遲多久**：搜尋框大約 300 毫秒。太短擋不了多少請求，太長會讓人覺得卡
+- **只建立一次**：如果每次觸發都重新呼叫 `debounce`，每次都會拿到新的計時器，就沒有效果。在 React 元件裡特別容易寫錯
+
+**追問：加了防抖，搜尋結果就不會錯亂了嗎？**
+
+還是有可能。防抖只會減少請求，不保證回來的順序。使用者打完「java」停了一下，再補成「javascript」，就會送出兩次。如果第一次比較慢，舊的結果反而會蓋掉新的。所以送出新的請求前，我會用 `AbortController` 取消上一個。

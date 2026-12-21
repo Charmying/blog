@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "What are the SOLID principles?",
+  topic: "Software Design",
+  difficulty: "Intermediate",
+  order: 20,
+  article: "SOLID-principles/single-responsibility-principle",
+};
+
+SOLID is a set of five object-oriented design principles, popularized by Robert C. Martin. The goal is code that's easy to change, where changing one thing doesn't break a dozen others. I don't treat them as rules every line has to follow. When code starts getting hard to change, I use them to figure out where the problem is.
+
+**At a glance**
+
+- **S, Single Responsibility Principle**: a module should have only one reason to change
+- **O, Open/Closed Principle**: open for extension, closed for modification. Add features by adding code, not by changing existing code
+- **L, Liskov Substitution Principle**: wherever a parent class is used, any subclass must work correctly in its place
+- **I, Interface Segregation Principle**: don't force code to depend on methods it doesn't use. Keep interfaces small and focused
+- **D, Dependency Inversion Principle**: high-level logic depends on abstractions, not directly on details like the database or a third-party service
+
+In practice, D is the one I use most:
+
+```typescript
+interface PaymentGateway {
+  charge(amount: number): Promise<void>;
+}
+
+class CheckoutService {
+  constructor(private gateway: PaymentGateway) {}
+
+  async checkout(amount: number) {
+    await this.gateway.charge(amount);
+  }
+}
+
+new CheckoutService(new StripeGateway()); // switching payment providers only changes this line
+new CheckoutService(new FakeGateway()); // use a fake in tests
+```
+
+`CheckoutService` only knows the `PaymentGateway` interface, not which provider is behind it. To add a new provider, you write a new class without touching `CheckoutService`, which also satisfies O.
+
+**Follow-up: Does single responsibility mean a class should do only one thing?**
+
+No. A "reason to change" means where the requests for change come from. Say a report's calculations and its formatting get change requests from accounting and from design. If both live in one class, changing the format could accidentally break the calculations. So you split responsibilities by who will ask you to change the code, not by how many methods there are.

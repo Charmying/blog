@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "什麼是 SOLID 原則？",
+  topic: "軟體設計",
+  difficulty: "Intermediate",
+  order: 20,
+  article: "SOLID-principles/single-responsibility-principle",
+};
+
+SOLID 是物件導向設計的五個原則，由 Robert C. Martin 整理推廣，目的是讓程式碼好改，不會改一個地方就壞一大片。我不會把它當成每行程式碼都要遵守的規則，而是在程式碼開始難改的時候，拿來判斷問題出在哪裡。
+
+**重點整理**
+
+- **S，單一職責原則**：一個模組只應該有一個改變的理由
+- **O，開放封閉原則**：對擴展開放，對修改封閉。加功能時新增程式碼，而不是改舊的
+- **L，Liskov 替換原則**：用到父類別的地方，換成任何子類別，行為都要正確
+- **I，介面隔離原則**：不要強迫呼叫端依賴它用不到的方法，介面要小而專一
+- **D，依賴反轉原則**：高層的邏輯依賴抽象，不直接依賴資料庫、第三方服務這些細節
+
+實際上最常用到的是 D：
+
+```typescript
+interface PaymentGateway {
+  charge(amount: number): Promise<void>;
+}
+
+class CheckoutService {
+  constructor(private gateway: PaymentGateway) {}
+
+  async checkout(amount: number) {
+    await this.gateway.charge(amount);
+  }
+}
+
+new CheckoutService(new StripeGateway()); // 換金流商，只要換這裡
+new CheckoutService(new FakeGateway()); // 測試時換成假的
+```
+
+`CheckoutService` 只認得 `PaymentGateway` 這個介面，不知道背後是哪一家金流。要新增金流商時，只要寫一個新的類別，不用改它，這也同時做到了 O。
+
+**追問：單一職責是指一個類別只能做一件事嗎？**
+
+不是。「改變的理由」指的是需求的來源。例如報表的計算和報表的格式，分別由會計和設計提出修改，放在同一個類別裡，改格式時就可能不小心動到計算。所以職責是用「誰會要求改它」來切，不是看方法有幾個。

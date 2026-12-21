@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "CSS 的 display 有哪些常用的值？差在哪裡？",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 10,
+};
+
+`display` 決定兩件事：元素自己怎麼排，還有裡面的子元素怎麼排。
+
+`block`、`inline`、`inline-block` 差在元素自己。`block` 獨佔一行，`inline` 和文字排在同一行，`inline-block` 也在同一行，但可以設定寬高。`flex` 和 `grid` 改變的是子元素的排列，`none` 則是完全不顯示。
+
+現在的版面我幾乎都用 `flex` 和 `grid`。只要排成一排，例如導覽列，用 `flex`。列和欄要一起對齊，例如卡片列表，用 `grid`。
+
+**重點整理**
+
+| 值 | 元素自己 | 適合 |
+| :--- | :--- | :--- |
+| `block` | <span className="whitespace-nowrap">獨佔一行</span> | 段落、區塊 |
+| `inline` | 同一行，不能設定寬高 | 文字、連結 |
+| <span className="whitespace-nowrap">`inline-block`</span> | 同一行，可以設定寬高 | 標籤、按鈕 |
+| `flex` | 獨佔一行 | <span className="whitespace-nowrap">一排或一欄</span> |
+| `grid` | 獨佔一行 | 列和欄 |
+| `none` | 不顯示，也不佔空間 | 隱藏元素 |
+
+想用 `flex` 排列子元素，又不想讓元素自己獨佔一行，就用 `inline-flex`。
+
+**追問：inline-block 的元素之間，為什麼會有空隙？**
+
+因為它們和文字排在同一行，HTML 裡的換行和縮排會變成一個空白。把父元素改成 `display: flex`，空隙就會消失，需要間距再用 `gap` 設定。

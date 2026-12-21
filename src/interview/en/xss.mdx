@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "What is an XSS attack, and how do you prevent it?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 5,
+  article: "owasp-top-10",
+};
+
+XSS (Cross-Site Scripting) is when an attacker gets their code to run on your page. It usually happens because the site takes something a user entered and puts it into the page as HTML. Once it runs, it can do almost anything the user can do on that site: read what's on the page, steal a token from `localStorage`, or send requests as them.
+
+The rule is to treat input as text, not HTML:
+
+```javascript
+// dangerous: with <img src=x onerror="alert(1)"> as the input, the code runs
+comment.innerHTML = input;
+
+// safe: it's shown as plain text, exactly as typed
+comment.textContent = input;
+```
+
+**At a glance**
+
+There are three types, depending on where the malicious content comes from:
+
+- **Stored**: it's saved in the database, in a comment for example, and hits everyone who sees it
+- **Reflected**: it's hidden in a URL, and the server puts it straight into the page it returns
+- **DOM-based**: your own frontend JavaScript takes something like the URL and puts it into the page
+
+Protection comes in layers:
+
+- **Let your framework output the content**: React, Vue, and Angular all treat it as text by default
+- **If you have to show HTML, sanitize it first**: for an article written in an editor, say, use DOMPurify to remove the dangerous parts
+- **Set a CSP (Content Security Policy)**: it limits which code can run, so you have a backup if you miss something
+- **Put `HttpOnly` on your login cookie**: even if an attack gets through, JavaScript can't read it
+
+**Follow-up: Does using React mean you're safe from XSS?**
+
+Not entirely. `dangerouslySetInnerHTML` puts HTML in as it is, with no processing. Be careful with URLs from users too. If one starts with `javascript:` and ends up in an `href`, clicking it runs the code. React 19 blocks these, but older versions only warn you. So I check that a URL is `http:` or `https:` before showing it.

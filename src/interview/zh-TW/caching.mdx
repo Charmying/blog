@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "什麼是快取？常見的快取策略有哪些？",
+  topic: "後端",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+快取是把拿過、算過的結果，存在比較快或比較近的地方，下次直接用，不用重新拿。CPU 有快取，瀏覽器有 HTTP 快取，CDN 把檔案放在離使用者近的節點，後端則常用 Redis 存資料庫查詢的結果。
+
+運作的方式都差不多。要的資料在快取裡，叫命中 (hit)，直接回傳；不在，叫未命中 (miss)，就去原本的地方拿，順便存一份。快取的空間有限，滿了就要依規則淘汰，最常見的是 LRU，丟掉最久沒用的。資料也會過期，通常用 TTL 控制。
+
+真正難的是一致性。原本的資料改了，快取還是舊的，使用者就會看到錯的內容。所以每用一個快取，都要先決定兩件事：資料舊多久可以接受，以及資料改的時候，快取要怎麼跟著更新。
+
+**重點整理**
+
+- **Cache-Aside**：最常見。讀取時先查快取，沒有再查資料庫，然後存進快取。更新時先寫資料庫，再刪掉快取
+- **Write-Through**：寫入時同時更新快取和資料庫。快取一直是新的，但每次寫入都比較慢
+- **Write-Back**：先寫快取，之後再批次寫回資料庫。寫入最快，但快取掛掉時可能會遺失資料
+
+```javascript
+async function getUser(id) {
+  const cached = await redis.get(`user:${id}`);
+  if (cached) return JSON.parse(cached);
+
+  const user = await db.users.findById(id);
+  await redis.set(`user:${id}`, JSON.stringify(user), { EX: 300 }); // 存 5 分鐘
+  return user;
+}
+```
+
+**追問：熱門的快取一過期，大量請求同時打到資料庫怎麼辦？**
+
+一個熱門的 key 過期，所有請求同時去資料庫拿，叫快取擊穿。可以讓同一時間只有一個請求去重建快取，其他請求等它，或先回傳舊的資料。如果是很多 key 同時過期，或整個快取服務掛掉，叫快取雪崩。前者可以在 TTL 加上一點隨機的時間，讓它們錯開。

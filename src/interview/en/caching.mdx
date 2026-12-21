@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What is caching, and what are the common caching strategies?",
+  topic: "Backend",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+Caching means keeping something you've already fetched or computed somewhere faster or closer, so next time you can use it instead of getting it again. CPUs have caches, browsers have the HTTP cache, CDNs keep files on servers near users, and backends often use Redis to store database query results.
+
+They all work in much the same way. If the data is in the cache, that's a hit, and it's returned right away. If not, that's a miss, so you get it from the original source and keep a copy. Space is limited, so when the cache fills up, it evicts entries by some rule. The most common is LRU, which drops whatever was used least recently. Entries also expire, usually after a TTL.
+
+The hard part is consistency. When the original data changes and the cache still holds the old version, users see the wrong thing. So for every cache, you have to decide two things: how stale the data is allowed to be, and how the cache gets updated when the data changes.
+
+**At a glance**
+
+- **Cache-aside**: the most common. To read, check the cache first, and on a miss, read the database and store the result in the cache. To update, write to the database, then delete the cached entry
+- **Write-through**: every write updates both the cache and the database. The cache is always fresh, but every write is slower
+- **Write-back**: write to the cache first and flush to the database in batches later. Writes are fastest, but data can be lost if the cache goes down
+
+```javascript
+async function getUser(id) {
+  const cached = await redis.get(`user:${id}`);
+  if (cached) return JSON.parse(cached);
+
+  const user = await db.users.findById(id);
+  await redis.set(`user:${id}`, JSON.stringify(user), { EX: 300 }); // keep for 5 minutes
+  return user;
+}
+```
+
+**Follow-up: What do you do when a popular cache entry expires and a flood of requests hits the database at once?**
+
+When a hot key expires and every request goes to the database at the same time, that's a cache stampede. You can let only one request rebuild the entry while the others wait for it, or keep serving the stale data until the new value is ready. If lots of keys expire at once, or the whole cache goes down, the same thing happens on a bigger scale. To keep keys from expiring together, add a little randomness to each TTL.

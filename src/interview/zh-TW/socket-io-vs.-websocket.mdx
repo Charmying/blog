@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "Socket.IO 和 WebSocket 差在哪裡？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 70,
+};
+
+WebSocket 是協定，瀏覽器內建就支援。Socket.IO 是建立在它上面的函式庫，多了斷線自動重連、房間、廣播、確認對方收到 (acknowledgment) 這些功能，連不上 WebSocket 時，還能退回 HTTP 長輪詢。
+
+最常見的誤會，是把它當成 WebSocket 的另一種寫法。Socket.IO 有自己的協定，訊息都包了一層自己的格式，所以一般的 WebSocket 客戶端連不上 Socket.IO 的伺服器，反過來也一樣，兩端都要用 Socket.IO。
+
+**重點整理**
+
+| 比較 | WebSocket | Socket.IO |
+| :--- | :--- | :--- |
+| 是什麼 | 協定，瀏覽器內建 | 函式庫，兩端都要安裝 |
+| 斷線重連 | 自己寫 | 內建 |
+| WebSocket 被擋時 | 連線失敗 | <span className="whitespace-nowrap">退回 HTTP 長輪詢</span> |
+| 房間和廣播 | 自己寫 | 內建 |
+| 能連到 | 任何 WebSocket 伺服器 | 只有 Socket.IO |
+
+Socket.IO 連線的過程：
+
+1. 先用 HTTP 長輪詢連上，伺服器回傳 session ID (`sid`)，以及心跳的間隔和逾時時間
+2. 在背景用同一個 `sid` 建立 WebSocket 連線，先送一個 `probe` 測試
+3. 測試成功，就把傳輸切換到 WebSocket，停止長輪詢
+4. 之後伺服器定時送出 ping，客戶端要在時限內回 pong，否則就視為斷線
+
+**追問：為什麼不直接用 WebSocket 連線？**
+
+為了先確保連得上。有些公司的 proxy 或防火牆會擋 WebSocket，先用長輪詢，至少有一條能用的連線，再試著升級。確定環境都支援的話，可以設定 `transports: ["websocket"]` 直接用 WebSocket。另外要注意，有多台伺服器時，長輪詢需要 sticky session，讓同一個 `sid` 的請求都送到同一台。

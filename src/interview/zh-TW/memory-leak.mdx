@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "前端怎麼避免記憶體洩漏 (Memory Leak)？",
+  topic: "效能",
+  difficulty: "Intermediate",
+  order: 50,
+};
+
+記憶體洩漏是用不到的東西還被某個地方引用著，所以垃圾回收不會把它清掉。SPA 最容易遇到，因為換頁不會重新載入，沒清掉的東西會越積越多，頁面就越來越慢。
+
+我的原則是誰建立的，就由誰清掉。元件出現時加上的監聽器和計時器，在元件消失時就要移除。
+
+**重點整理**
+
+常見的來源有這幾種：
+
+- **事件監聽器**：綁在 `window` 或 `document` 上的，要記得移除
+- **計時器**：`setInterval` 要用 `clearInterval` 停掉
+- **連線和訂閱**：WebSocket 要關閉，訂閱要取消
+- **快取**：一直往全域的 `Map` 或陣列裡加東西，要設定上限。用物件當 key 的話，可以改用 `WeakMap`
+- **已經移除的 DOM 元素**：只要還有變數指向它，就會一直留在記憶體裡
+
+監聽器很多的時候，我會用同一個 `AbortController` 一次移除：
+
+```javascript
+const controller = new AbortController();
+const { signal } = controller;
+
+window.addEventListener("resize", updateLayout, { signal });
+document.addEventListener("keydown", handleKeydown, { signal });
+
+// 離開頁面時，全部一起移除
+controller.abort();
+```
+
+**追問：怎麼確認真的有記憶體洩漏？**
+
+用 Chrome DevTools 的 Memory 面板。先拍一張 Heap snapshot，把可疑的操作重複做幾次，例如打開再關掉同一個彈出視窗，再拍一張來比較。如果做了五次就多出五份一樣的東西，而且沒有減少，就是洩漏了。接著點開那個物件，看 Retainers 是誰還引用著它。

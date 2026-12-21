@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is strict mode (use strict), and why use it?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 105,
+};
+
+Strict mode makes JavaScript throw an error for mistakes it would otherwise quietly ignore. You turn it on by putting `"use strict"` at the top of a file or function. The benefit is that you find out right away, not later when something on the page is broken.
+
+You rarely need to write it yourself now, though. ES modules and everything inside a `class` are always strict, so code in a Vite or Next.js project is already covered. You only add it to older projects that don't use modules.
+
+**At a glance**
+
+| Situation | Normal mode | Strict mode |
+| :--- | :--- | :--- |
+| Assigning to an undeclared variable | Creates a global | Error |
+| Changing a read-only property | Nothing happens | Error |
+| Two parameters with the same name | Allowed | Error |
+| `this` in a plain function call | The global object | `undefined` |
+
+```javascript
+"use strict";
+
+total = 10; // ReferenceError, total was never declared
+
+const user = Object.freeze({ name: "Charmy" });
+user.name = "Amy"; // TypeError, the object is frozen
+```
+
+**Follow-up: Can you just add "use strict" to the top of an old project's files?**
+
+Be careful. It affects the whole file, so code that used to fail quietly and look fine starts throwing errors. If your build simply joins files together, the ones after it become strict too. I'd start with new files, then add it to the old ones one at a time, testing as I go.

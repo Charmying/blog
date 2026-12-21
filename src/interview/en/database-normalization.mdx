@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "What is database normalization, and why do you need it?",
+  topic: "Database",
+  difficulty: "Intermediate",
+  order: 30,
+};
+
+Normalization means splitting data into several tables so each fact is stored only once, and everything else refers to it with a foreign key. The point is to avoid duplicates, because duplicated data sooner or later stops matching.
+
+Say the orders table stores the customer's name and phone number directly. If one customer places ten orders, their phone number is stored ten times. When they change it, you have to update ten rows, and if you miss one, the data contradicts itself. That's an update anomaly. There's also the insert anomaly, where you can't store a customer until they've placed an order, and the delete anomaly, where deleting a customer's only order deletes the customer too. Move customers into their own table, and all three problems go away.
+
+**At a glance**
+
+| Normal form | Requirement |
+| :--- | :--- |
+| First (1NF) | Each column holds a single value, so no list of phone numbers in one column |
+| Second (2NF) | In 1NF, and every non-key column depends on the whole primary key, not just part of it |
+| Third (3NF) | In 2NF, and non-key columns depend only on the key, not on other non-key columns |
+
+For example, if the orders table stores both `customer_id` and `customer_phone`, the phone number depends on the customer, not the order. That breaks 3NF, and the phone number belongs in the customers table.
+
+**Follow-up: Is more normalization always better?**
+
+No. The more you split, the more tables you have to join, and the slower reads get. Third normal form is usually enough. Where reads are heavy, like reports or list pages, teams sometimes denormalize on purpose and store a duplicate copy for speed, at the cost of keeping it consistent on every write. Also, an order should store the shipping address and price as they were when the order was placed, not a reference to them. That doesn't break normalization, because it's a different fact.

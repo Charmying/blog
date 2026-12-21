@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "什麼是 RESTful API？",
+  topic: "後端",
+  difficulty: "Basic",
+  order: 10,
+};
+
+REST 是一種設計 API 的風格，核心是把所有東西都看成資源 (resource)。每個資源有自己的網址，要對它做什麼，用 HTTP 方法表達，結果用狀態碼告訴你。照這個風格設計的 API，就叫 RESTful API。
+
+例如 `/users/42` 代表 ID 是 42 的使用者，用 `GET` 讀取、`PATCH` 修改、`DELETE` 刪除，網址裡不會出現 `getUser`、`deleteUser` 這種動詞。另一個重點是無狀態 (stateless)：每個請求都要帶齊需要的資訊，伺服器不會記得上一個請求，所以很容易加機器擴展，也容易快取。
+
+**重點整理**
+
+| 方法 | 網址 | 意思 |
+| :--- | :--- | :--- |
+| `GET` | `/users` | 取得使用者列表 |
+| `POST` | `/users` | 新增一個使用者 |
+| `GET` | `/users/42` | 取得 42 號使用者 |
+| `PUT` | `/users/42` | <span className="whitespace-nowrap">整筆取代</span> |
+| `PATCH` | `/users/42` | 修改部分欄位 |
+| `DELETE` | `/users/42` | 刪除 |
+
+常用的狀態碼：`200` 成功、`201` 已建立、`204` 成功但沒有內容、`400` 請求有誤、`401` 沒有登入、`403` 沒有權限、`404` 找不到、`500` 伺服器錯誤。
+
+**追問：PUT 和 PATCH 差在哪裡？**
+
+`PUT` 是整筆取代，沒帶到的欄位會被清掉；`PATCH` 只改有帶到的欄位。另一個差別是冪等 (idempotent)：同一個 `PUT` 送十次，結果和送一次一樣，所以網路逾時可以放心重試。`PATCH` 要看實作，不一定冪等；`POST` 則不是，重送可能會新增兩筆。

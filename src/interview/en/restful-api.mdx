@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What is a RESTful API?",
+  topic: "Backend",
+  difficulty: "Basic",
+  order: 10,
+};
+
+REST is a style of API design built around resources. Each resource has its own URL, you say what to do with it through the HTTP method, and the status code tells you how it went. An API designed this way is called a RESTful API.
+
+For example, `/users/42` is the user with ID 42. You read it with `GET`, update it with `PATCH`, and remove it with `DELETE`, so verbs like `getUser` or `deleteUser` never appear in the URL. The other key idea is statelessness: every request carries everything it needs, and the server doesn't remember the previous one. That makes it easy to scale out by adding servers, and easy to cache.
+
+**At a glance**
+
+| Method | URL | Meaning |
+| :--- | :--- | :--- |
+| `GET` | `/users` | List users |
+| `POST` | `/users` | Create a user |
+| `GET` | `/users/42` | Get user 42 |
+| `PUT` | `/users/42` | Replace the whole user |
+| `PATCH` | `/users/42` | Update some fields |
+| `DELETE` | `/users/42` | Delete the user |
+
+Common status codes: `200` success, `201` created, `204` success with no content, `400` bad request, `401` not signed in, `403` not allowed, `404` not found, `500` server error.
+
+**Follow-up: What's the difference between PUT and PATCH?**
+
+`PUT` replaces the whole resource, so any field you leave out gets cleared. `PATCH` only changes the fields you send. They also differ in idempotency. Sending the same `PUT` ten times has the same result as sending it once, so it's safe to retry after a timeout. Whether `PATCH` is idempotent depends on how it's implemented, and `POST` isn't, so sending it again might create two records.

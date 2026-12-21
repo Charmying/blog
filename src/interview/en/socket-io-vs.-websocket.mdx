@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What's the difference between Socket.IO and WebSocket?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 70,
+};
+
+WebSocket is a protocol that browsers support out of the box. Socket.IO is a library built on top of it. It adds automatic reconnection, rooms, broadcasting, and acknowledgments, and if WebSocket can't connect, it falls back to HTTP long polling.
+
+The most common mistake is to treat it as just another way to write WebSocket code. Socket.IO has its own protocol and wraps every message in its own format, so a plain WebSocket client can't connect to a Socket.IO server, and the reverse doesn't work either. Both ends have to use Socket.IO.
+
+**At a glance**
+
+| Comparison | WebSocket | Socket.IO |
+| :--- | :--- | :--- |
+| What it is | A protocol built into browsers | A library on both ends |
+| Reconnecting | Write it yourself | Built in |
+| If WebSocket is blocked | The connection fails | Falls back to HTTP long polling |
+| Rooms and broadcasting | Write them yourself | Built in |
+| Connects to | Any WebSocket server | Only Socket.IO servers |
+
+How a Socket.IO connection starts:
+
+1. It connects with HTTP long polling first, and the server sends back a session ID (`sid`) plus the heartbeat interval and timeout
+2. In the background, it opens a WebSocket with the same `sid` and sends a `probe` to test it
+3. If the test works, it switches over to the WebSocket and stops polling
+4. From then on, the server sends a ping at regular intervals, and if the client doesn't answer with a pong in time, the connection counts as dropped
+
+**Follow-up: Why not connect with WebSocket straight away?**
+
+To make sure it can connect at all. Some corporate proxies and firewalls block WebSocket, so starting with long polling gets you a working connection first, and then it tries to upgrade. If you know every environment supports WebSocket, you can set `transports: ["websocket"]` to use it from the start. Also, with more than one server, long polling needs sticky sessions so every request with the same `sid` reaches the same server.

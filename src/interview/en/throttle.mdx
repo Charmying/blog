@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "What is throttling?",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 160,
+};
+
+Throttling runs a function at most once in a set period of time. While the event keeps firing, it runs at a steady pace instead of waiting for everything to stop.
+
+Say you update a reading progress bar as the page scrolls. Scroll events can fire dozens of times a second. Throttled to once every 100 ms, the bar still moves along, with far less work.
+
+```javascript
+function throttle(fn, interval) {
+  let lastTime = 0;
+
+  return function (...args) {
+    const now = Date.now();
+    if (now - lastTime < interval) return;
+
+    lastTime = now;
+    fn.apply(this, args);
+  };
+}
+
+window.addEventListener("scroll", throttle(updateProgress, 100));
+```
+
+This is the simplest version. It can skip the very last event, which would leave the bar stuck at 98%. In a real project I'd use `throttle` from lodash, which runs that last one by default.
+
+**At a glance**
+
+| Comparison | Debounce | Throttle |
+| :--- | :--- | :--- |
+| Runs | After things stop | At a fixed interval |
+| While events keep firing | Doesn't run | Keeps running |
+| Good for | Search, autosave | Scrolling, dragging |
+
+Put simply, if you only care about the final result, debounce. If you need updates along the way, throttle.
+
+**Follow-up: Should everything related to scrolling be throttled?**
+
+Not necessarily. Check what the browser already offers first. To know when an element comes into view, use `IntersectionObserver`. To keep a heading at the top, use `position: sticky`. Neither needs a scroll listener, so they're faster and take less code.

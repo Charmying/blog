@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "IndexedDB 是什麼？和 localStorage 差在哪裡？",
+  topic: "Web",
+  difficulty: "Basic",
+  order: 25,
+  article: "web-storage",
+};
+
+IndexedDB 是瀏覽器內建的資料庫，可以存大量的資料，物件、圖片、檔案都可以直接放進去。`localStorage` 只能存字串，大約 5 MB，而且讀寫是同步的，資料一多，畫面就可能卡住。
+
+我會先考慮 `localStorage`，存主題、語言這類小設定很方便。資料量大、要依條件查詢，或是離線也要能用，才會用 IndexedDB，例如可以離線編輯的筆記。
+
+**重點整理**
+
+| 比較 | `localStorage` | IndexedDB |
+| :--- | :--- | :--- |
+| 可以存 | 字串 | 物件、檔案 |
+| 容量 | 約 5 MB | 大很多，看硬碟空間 |
+| 讀寫 | 同步 | 非同步 |
+| 查詢 | 只能用 key | 可以建立索引 |
+| Web Worker | 不能用 | 可以用 |
+| 適合 | 少量設定 | 大量或離線資料 |
+
+`sessionStorage` 的限制和 `localStorage` 差不多，只是分頁關閉就消失。Cookie 會跟著請求送到伺服器，不適合放大量資料。
+
+IndexedDB 原本的 API 寫起來很繁瑣，所以我會搭配 idb 這類小套件：
+
+```javascript
+import { openDB } from "idb";
+
+const db = await openDB("notes-app", 1, {
+  upgrade(db) {
+    db.createObjectStore("notes", { keyPath: "id" });
+  },
+});
+
+await db.put("notes", { id: 1, title: "買牛奶", createdAt: new Date() });
+const note = await db.get("notes", 1);
+```
+
+**追問：存在 IndexedDB 的資料，會自己不見嗎？**
+
+有可能。硬碟空間不夠時，瀏覽器可以清掉它。Safari 還有一個規定：使用者持續使用瀏覽器七天，卻都沒有操作過你的網站，這些資料就會被刪除，`localStorage` 也一樣。
+
+可以用 `navigator.storage.persist()` 請瀏覽器保留，但它不一定會答應。所以重要的資料一定要同步到伺服器，不能只放在瀏覽器裡。

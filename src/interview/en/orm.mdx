@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "What is an ORM, and what are its pros and cons?",
+  topic: "Database",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+An ORM (Object-Relational Mapping) maps database tables to objects in your code, so you work with the database in your programming language instead of writing SQL. Examples include Prisma and TypeORM for Node.js, Hibernate for Java, and Entity Framework for .NET.
+
+The upside is speed. Everyday creates, reads, and updates take very little code, TypeScript can check your types, and parameters are handled for you, so SQL injection is much less likely. The downside is that it hides the SQL. If you never look at the queries it generates, it's easy to write slow ones, and the classic example is N+1 queries. Complex reports and bulk updates often end up longer and slower in an ORM.
+
+So I use an ORM for everyday CRUD and write plain SQL for complex queries, which most ORMs let you do.
+
+**At a glance**
+
+| Comparison | ORM | Plain SQL |
+| :--- | :--- | :--- |
+| Development speed | Fast | Slower |
+| Type checking | Built in | Needs extra work |
+| SQL injection | Parameters handled for you | You have to use parameterized queries |
+| Performance | Watch the generated SQL | Fully in your control |
+| Complex queries | Awkward | Most direct |
+| Switching databases | Easier | Means rewriting SQL |
+
+**Follow-up: What is the N+1 query problem?**
+
+You query N rows, then run one more query for each row to get its related data, N+1 queries in total. With 100 posts, that's 101 trips to the database. It usually happens when you read related data inside a loop, and since many ORMs only load relations when you access them, you can't tell from the code. The fix is to load the related data up front:
+
+```javascript
+// N+1: one query for the posts, then one for each post's author
+const posts = await prisma.post.findMany();
+for (const post of posts) {
+  post.author = await prisma.user.findUnique({ where: { id: post.authorId } });
+}
+
+// Load them together with include, so the number of queries stays fixed
+const postsWithAuthor = await prisma.post.findMany({ include: { author: true } });
+```

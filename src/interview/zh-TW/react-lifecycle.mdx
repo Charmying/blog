@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "React 元件的生命週期是什麼？",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 42,
+};
+
+生命週期是元件從出現到消失的過程，分成三個階段：掛載 (mount)，元件第一次出現在畫面上；更新 (update)，props 或 state 改變後重新渲染；卸載 (unmount)，元件從畫面上移除。
+
+Class 元件用 `componentDidMount`、`componentDidUpdate`、`componentWillUnmount` 這些方法處理每個階段。函式元件沒有這些方法，改用 `useEffect`：掛載後執行，依賴改變時先清理再重新執行，卸載時清理。
+
+不過我不會用生命週期去想 `useEffect`。比較好的想法是：這個元件要和什麼外部的東西保持同步，什麼時候開始，什麼時候停止。
+
+**重點整理**
+
+| <span className="whitespace-nowrap">階段</span> | Class 元件 | 函式元件 |
+| :--- | :--- | :--- |
+| 掛載 | `componentDidMount` | `useEffect(fn, [])` |
+| 更新 | `componentDidUpdate` | `useEffect(fn, [deps])` |
+| 卸載 | `componentWillUnmount` | `useEffect` 回傳的清理函式 |
+
+這個對應只是方便理解，兩邊並不完全一樣。例如 `componentDidMount` 在瀏覽器畫出畫面之前執行，`useEffect` 通常在之後；有依賴陣列的 `useEffect`，掛載時也會執行一次。
+
+```jsx
+function WindowWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize); // 掛載後開始監聽
+
+    return () => window.removeEventListener("resize", handleResize); // 卸載時停止
+  }, []);
+
+  return <p>{width}px</p>;
+}
+```
+
+**追問：一次更新裡，React 做了哪些事？**
+
+分成兩步。先是渲染 (render)，React 呼叫你的元件，算出新的 JSX，和上一次的結果比較。這一步要保持純粹，不能有副作用，因為 React 可能呼叫好幾次。接著是提交 (commit)，把差異套用到 DOM 上。之後執行 `useLayoutEffect`，等瀏覽器畫完畫面，通常才執行 `useEffect`。

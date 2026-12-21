@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What's the difference between display: none and visibility: hidden?",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 15,
+  article: "web-browser-rendering",
+};
+
+Both hide the element. The difference is whether it leaves a gap behind. With `display: none`, it's as if the element didn't exist, and the content after it moves up. With `visibility: hidden`, it's only invisible, and its space is still there.
+
+For things that shouldn't take up room when they're closed, like menus and tabs, I use `display: none`. When I don't want the layout to jump as something disappears, I use `visibility: hidden`.
+
+**At a glance**
+
+`opacity: 0` often comes up in the same conversation:
+
+| Comparison | `display: none` | `visibility: hidden` | `opacity: 0` |
+| :--- | :--- | :--- | :--- |
+| Takes up space | No | Yes | Yes |
+| Clickable | No | No | Yes |
+| Screen readers | Skip it | Skip it | Read it |
+| Can show just a child | No | Yes | No |
+
+Toggling `display` makes the browser lay out the page again. Toggling `visibility` doesn't move anything, so it only needs a repaint.
+
+**Follow-up: Which one would you use for a fade-out?**
+
+I'd fade it with `opacity` and set `visibility` to `hidden` at the same time. With `opacity` alone, people can still click something they can't see. Put both in the `transition`, and `visibility` only switches once the fade is over:
+
+```css
+.menu {
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.menu.is-closed {
+  opacity: 0;
+  visibility: hidden;
+}
+```

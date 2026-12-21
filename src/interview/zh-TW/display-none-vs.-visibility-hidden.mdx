@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "display: none 和 visibility: hidden 差在哪裡？",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 15,
+  article: "web-browser-rendering",
+};
+
+兩個都看不到，差在會不會留下位置。`display: none` 就像元素不存在，後面的內容會補上來。`visibility: hidden` 只是看不見，原本的空間還在。
+
+選單、頁籤這種不顯示就不該佔位置的，用 `display: none`。不希望隱藏時版面跟著跳動，就用 `visibility: hidden`。
+
+**重點整理**
+
+`opacity: 0` 也常拿來一起比較：
+
+| 比較 | `display: none` | `visibility: hidden` | `opacity: 0` |
+| :--- | :--- | :--- | :--- |
+| 佔空間 | 不會 | 會 | 會 |
+| 可以點擊 | 不行 | 不行 | 可以 |
+| <span className="whitespace-nowrap">螢幕報讀器</span> | 讀不到 | 讀不到 | 讀得到 |
+| 只顯示子元素 | 不行 | 可以 | 不行 |
+
+切換 `display` 時，瀏覽器要重新排版。切換 `visibility` 不影響位置，只需要重畫。
+
+**追問：要做淡出的效果，該用哪一個？**
+
+用 `opacity` 淡出，同時把 `visibility` 改成 `hidden`。只用 `opacity` 的話，元素雖然看不見，還是點得到。兩個一起加上 `transition`，`visibility` 會等淡出結束才真的隱藏：
+
+```css
+.menu {
+  transition: opacity 0.2s, visibility 0.2s;
+}
+
+.menu.is-closed {
+  opacity: 0;
+  visibility: hidden;
+}
+```

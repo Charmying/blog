@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What is a CSRF attack, and how do you prevent it?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 6,
+};
+
+CSRF (Cross-Site Request Forgery) takes advantage of the fact that browsers attach cookies automatically. Say you're signed in to your bank and open a malicious site, which quietly sends a transfer request to the bank. The browser adds your cookie, and the bank thinks it's really you.
+
+The attacker never gets your cookie and can't see the bank's response. They just borrow the fact that you're signed in. So the key is to confirm that a request really came from your own site.
+
+**At a glance**
+
+- **Set `SameSite` on your cookies**: with `Lax` or `Strict`, POST requests from other sites don't carry them. Set it yourself, because not every browser defaults to `Lax`
+- **CSRF token**: the server gives the page a random value that has to come back with the request. A malicious site can't read that value, so it can't fake one
+- **Check where the request came from**: look at the `Origin` or `Sec-Fetch-Site` header, and reject anything that isn't your site
+- **Only use GET for reading**: a `Lax` cookie is still sent when someone follows a link from another site, so never change data with a GET
+
+```text
+Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax
+```
+
+Many frameworks have CSRF protection built in. Check that it's on before writing your own.
+
+**Follow-up: What's the difference between XSS and CSRF?**
+
+XSS runs the attacker's code inside your site. CSRF borrows your signed-in state from another site. XSS is worse, because the code is on your own page. It can read the CSRF token, and its requests really do come from your site, so CSRF protection can't stop it.

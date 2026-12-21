@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "什麼是 CSRF 攻擊？怎麼防範？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 6,
+};
+
+CSRF (Cross-Site Request Forgery) 是利用瀏覽器會自動帶上 Cookie 這件事。假設你登入了銀行，又打開一個惡意網站，那個網站偷偷對銀行送出轉帳的請求。瀏覽器會附上你的 Cookie，銀行就以為是你本人操作的。
+
+攻擊者其實拿不到你的 Cookie，也看不到銀行的回應，他只是借用了你的登入狀態。所以防範的重點，是確認請求真的來自自己的網站。
+
+**重點整理**
+
+- **Cookie 設定 `SameSite`**：設成 `Lax` 或 `Strict`，其他網站送出的 POST 請求就不會帶上它。要自己寫清楚，因為不是每個瀏覽器都預設 `Lax`
+- **CSRF token**：伺服器給頁面一個隨機的值，送出時要一起帶回來。惡意網站讀不到這個值，就沒辦法偽造
+- **檢查請求的來源**：看 `Origin` 或 `Sec-Fetch-Site` 標頭，不是自己的網站就拒絕
+- **GET 只用來讀取**：從其他網站點連結過來時，`Lax` 的 Cookie 還是會帶上，所以不能用 GET 修改資料
+
+```text
+Set-Cookie: session=abc123; HttpOnly; Secure; SameSite=Lax
+```
+
+很多框架已經內建 CSRF 防護，先確認有沒有打開，不用急著自己寫。
+
+**追問：XSS 和 CSRF 差在哪裡？**
+
+XSS 是在你的網站裡執行攻擊者的程式碼，CSRF 是從別的網站借用你的登入狀態。XSS 比較嚴重，因為程式碼就在你的頁面上，它讀得到 CSRF token，送出的請求也真的來自你的網站，CSRF 的防護就擋不住了。

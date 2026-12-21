@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What is a DDoS attack, and how do you defend against it?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 15,
+};
+
+A DDoS (Distributed Denial of Service) attack uses a huge number of devices to send traffic to one site at the same time, until it can't keep up and real users can't get in. The goal isn't to steal data but to take the service down. An attack from a single source is called a DoS. A DDoS comes from many at once.
+
+Your own servers can't do much alone, because the traffic may fill up your network before it even reaches them. So put a CDN or a cloud DDoS protection service in front, such as Cloudflare or AWS Shield. It spreads out and filters the attack, and passes only normal requests on to you.
+
+**At a glance**
+
+| Type | How it attacks | How to defend |
+| :--- | :--- | :--- |
+| Volumetric | Floods the network with data | A CDN or protection service absorbs it |
+| Protocol | Ties up connections, such as a SYN flood | Protection service, load balancer |
+| Application layer | Sends lots of normal-looking requests, such as endless searches | Caching, rate limiting, a WAF |
+
+Two things to get right beforehand:
+
+- **Don't let anyone go around the CDN**: your real server should only accept connections from the CDN. Otherwise, attackers can go straight for its IP address
+- **Put a limit on autoscaling**: servers keep being added as traffic grows. The site may survive, but the bill could be a shock
+
+**Follow-up: Why not just block the attackers' IP addresses?**
+
+It's usually not enough. The attack may come from tens of thousands of hacked devices, so you block one batch and the next one shows up. In some attacks, the source addresses are fake as well. Block too widely and you lock out real users, since people at the same company or on the same mobile network often share one IP address. So look at behavior too, like how often requests come in and what they ask for.

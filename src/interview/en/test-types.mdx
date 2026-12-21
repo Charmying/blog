@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between unit, integration, functional, and end-to-end tests?",
+  topic: "Software Engineering",
+  difficulty: "Basic",
+  order: 3,
+};
+
+Unit, integration, and end-to-end tests differ in how much they test at once. A unit test checks a single function or component, with its dependencies replaced by fakes. It's the fastest, and when it fails, it's easiest to see what broke. An integration test checks that a few pieces work together, like an API with a real database. An end-to-end (E2E) test runs through a whole flow from the user's point of view in a real browser, like signing in and placing an order. It's the closest to the real thing, but also the slowest, and the most likely to fail because something in the environment is unstable.
+
+Functional testing is the odd one out. It's not about scope but about what you check: whether the system does what the requirements say, regardless of how it's built inside. So integration tests and end-to-end tests can both be functional tests. The opposite is non-functional testing, such as performance and security.
+
+**At a glance**
+
+| Kind | Scope | Speed |
+| :--- | :--- | :--- |
+| Unit | One function or component | Fastest |
+| Integration | A few pieces together | Medium |
+| End-to-end | The whole system | Slowest |
+
+Unit and integration tests usually run on Vitest or Jest, and end-to-end tests on Playwright or Cypress.
+
+You usually have the most unit tests and the fewest end-to-end tests. That's the testing pyramid.
+
+**Follow-up: End-to-end tests are the closest to reality, so why not write more of them?**
+
+Because they're slow and unreliable. Network hiccups, timing, and test data can all make them fail now and then. Once there are a lot of them, CI gets slow and people start ignoring failures. So I use them only to confirm the most important flows, like signing in and checking out, and leave the details to unit and integration tests.

@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between SSL and TLS?",
+  topic: "Networking",
+  difficulty: "Basic",
+  order: 25,
+  article: "network-ssl-tls",
+};
+
+TLS is the successor to SSL. Netscape designed SSL in the 1990s. When the IETF took it over to standardize it, the next version came out in 1999 under a new name, TLS 1.0. So they're different generations of the same protocol, and they do three things: encrypt the data, make sure it hasn't been changed, and use a certificate to confirm who you're talking to. That's what HTTPS runs on.
+
+Every version of SSL has been retired, and so have TLS 1.0 and 1.1. Only TLS 1.2 and 1.3 are still in use. People still say "SSL certificate" out of habit, but certificates aren't tied to SSL or TLS, and any certificate you get today is used with TLS.
+
+**At a glance**
+
+| Version | Year | Status |
+| :--- | :--- | :--- |
+| SSL 2.0 | 1995 | Retired |
+| SSL 3.0 | 1996 | Retired |
+| TLS 1.0 | 1999 | Retired |
+| TLS 1.1 | 2006 | Retired |
+| TLS 1.2 | 2008 | Still in use |
+| TLS 1.3 | 2018 | Recommended |
+
+**Follow-up: How is TLS 1.3 better than 1.2?**
+
+It's faster and safer. The handshake takes one round trip instead of two, and with a site you've connected to before, 0-RTT lets the request go out in the very first packet. That early data can be replayed, though, so it's only safe for requests that don't change anything. TLS 1.3 also drops insecure algorithms like RC4 and 3DES, along with RSA key exchange, so every connection uses temporary keys. Even if the server's private key leaks later, traffic recorded in the past can't be decrypted. This is called forward secrecy.

@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "HTTP 快取是怎麼運作的？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+瀏覽器會把拿到的回應存起來，下次先看它過期了沒。還沒過期就直接用，完全不用送請求。過期了就問伺服器內容有沒有變，沒變的話，伺服器只會回應 304，不用重新傳一次內容。
+
+多久算過期，由伺服器用 `Cache-Control` 決定。我通常這樣設定：
+
+```text
+# app.3f2a1c.js，檔名會跟著內容變
+Cache-Control: public, max-age=31536000, immutable
+
+# index.html，每次都要拿到最新的
+Cache-Control: no-cache
+
+# 帳號、訂單這類個人資料
+Cache-Control: no-store
+```
+
+**重點整理**
+
+| 設定 | 意思 |
+| :--- | :--- |
+| `max-age=60` | 60 秒內直接用，不用問伺服器 |
+| `no-cache` | 可以存，但每次用之前都要先問 |
+| `no-store` | 完全不要存 |
+| `private` | 只有瀏覽器可以存，CDN 不行 |
+| `immutable` | 內容不會再變，重新整理也不用問 |
+
+最容易搞混的是 `no-cache`，它不是不快取，`no-store` 才是。
+
+伺服器怎麼知道內容有沒有變？第一次回應時會附上 `ETag`，就像內容的指紋。瀏覽器下次帶著它來問，一樣就代表沒變。
+
+**追問：沒有設定 Cache-Control，就不會快取嗎？**
+
+還是可能會。如果回應裡有 `Last-Modified`，瀏覽器可以自己推算要存多久，常見的算法是距離上次修改時間的 10%。一百天沒改過的檔案，就可能被存十天。所以不想快取時，一定要明確寫出來。

@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "How does HTTP caching work?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+The browser keeps a copy of each response and, next time, checks whether it has expired. If it hasn't, the browser uses it right away without sending a request. If it has, the browser asks the server whether anything changed. If nothing did, the server just answers with a 304 and doesn't send the content again.
+
+The server decides how long a copy lasts with `Cache-Control`. This is how I usually set it up:
+
+```text
+# app.3f2a1c.js, the name changes with the content
+Cache-Control: public, max-age=31536000, immutable
+
+# index.html, always needs to be the latest
+Cache-Control: no-cache
+
+# personal data, like accounts and orders
+Cache-Control: no-store
+```
+
+**At a glance**
+
+| Setting | What it means |
+| :--- | :--- |
+| `max-age=60` | Use it for 60 seconds without asking |
+| `no-cache` | Keep it, but ask the server before every use |
+| `no-store` | Don't keep it at all |
+| `private` | Only the browser may keep it, not a CDN |
+| `immutable` | It will never change, so don't ask even on a refresh |
+
+`no-cache` is the one people mix up. It doesn't mean "don't cache". That's `no-store`.
+
+How does the server know whether anything changed? Its first response includes an `ETag`, which is like a fingerprint of the content. The browser sends it back when it asks, and if it still matches, nothing has changed.
+
+**Follow-up: If you don't set Cache-Control, is nothing cached?**
+
+It still might be. If the response has `Last-Modified`, the browser can decide how long to keep it on its own, usually 10% of the time since the file last changed. A file that hasn't changed in a hundred days could be kept for ten. So if you don't want something cached, say so explicitly.

@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "什麼是節流 (throttle)？",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 160,
+};
+
+節流是在固定的時間內，最多只執行一次。事件一直觸發，它就照固定的頻率執行，不用等到停下來。
+
+例如捲動頁面時要更新閱讀進度。捲動事件一秒可能觸發幾十次，節流成每 100 毫秒一次，進度還是會跟著動，但要做的事少很多。
+
+```javascript
+function throttle(fn, interval) {
+  let lastTime = 0;
+
+  return function (...args) {
+    const now = Date.now();
+    if (now - lastTime < interval) return;
+
+    lastTime = now;
+    fn.apply(this, args);
+  };
+}
+
+window.addEventListener("scroll", throttle(updateProgress, 100));
+```
+
+這是最簡單的寫法，停下來前的最後一次可能會被略過，進度就會停在 98%。實際專案我會用 lodash 的 `throttle`，它預設會補上最後一次。
+
+**重點整理**
+
+| 比較 | 防抖 (debounce) | 節流 (throttle) |
+| :--- | :--- | :--- |
+| 執行時機 | 停下來之後 | 每隔固定時間 |
+| <span className="whitespace-nowrap">一直觸發時</span> | 不會執行 | 持續執行 |
+| 適合 | 搜尋框、自動儲存 | 捲動、拖曳 |
+
+簡單來說，只在乎最後的結果，用防抖。過程中也要更新，用節流。
+
+**追問：跟捲動有關的功能，都要用節流嗎？**
+
+不一定，先看瀏覽器有沒有現成的做法。要知道元素有沒有進入畫面，用 `IntersectionObserver`。要讓標題固定在上面，用 `position: sticky`。這些都不用監聽捲動事件，效能更好，程式碼也更少。

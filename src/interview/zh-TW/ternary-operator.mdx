@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "什麼時候適合用三元運算子？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 15,
+};
+
+要從兩個值選一個的時候。三元運算子會直接算出一個值，所以可以放在指派、`return`、模板字串和 JSX 裡，`if` 就不行。
+
+如果是要做不同的事，例如呼叫不同的函式，或是條件不只一個，我會改用 `if`。少寫幾行不重要，看的人一眼就懂比較重要。
+
+**重點整理**
+
+```javascript
+// 適合：二選一的值
+const label = isOpen ? "收合" : "展開";
+
+// 不適合：一個接一個，要停下來想
+const price = user.isVip ? 80 : user.isMember ? 90 : 100;
+
+// 改成函式，一行看一個條件
+function getPrice(user) {
+  if (user.isVip) return 80;
+  if (user.isMember) return 90;
+  return 100;
+}
+```
+
+如果結果只是 `true` 或 `false`，連三元都不需要，`age >= 18 ? true : false` 直接寫成 `age >= 18` 就好。
+
+**追問：在 JSX 裡，什麼時候用 &&，什麼時候用三元？**
+
+有就顯示、沒有就不顯示，用 `&&`。兩種畫面選一種，用三元。要注意 `&&` 的左邊是 `0` 時，畫面上會真的出現一個 0，所以要寫成比較：
+
+```jsx
+{items.length && <List items={items} />} // 沒有項目時會顯示 0
+{items.length > 0 && <List items={items} />} // 沒有項目時什麼都不顯示
+```

@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "When should you use the ternary operator?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 15,
+};
+
+When you're picking one of two values. A ternary produces a value, so you can use it in an assignment, a `return`, a template literal, or JSX. You can't do that with `if`.
+
+If the two branches do different things, like calling different functions, or there's more than one condition, I switch to `if`. Saving a few lines matters less than being clear at a glance.
+
+**At a glance**
+
+```javascript
+// good: one of two values
+const label = isOpen ? "Collapse" : "Expand";
+
+// not so good: chained, so you have to stop and think
+const price = user.isVip ? 80 : user.isMember ? 90 : 100;
+
+// as a function: one condition per line
+function getPrice(user) {
+  if (user.isVip) return 80;
+  if (user.isMember) return 90;
+  return 100;
+}
+```
+
+If the result is just `true` or `false`, you don't need a ternary at all. `age >= 18 ? true : false` is the same as `age >= 18`.
+
+**Follow-up: In JSX, when do you use && and when do you use a ternary?**
+
+Use `&&` to show something or nothing, and a ternary to pick one of two things to show. Watch out for a `0` on the left of `&&`, because the page will actually show a 0. Write a comparison instead:
+
+```jsx
+{items.length && <List items={items} />} // shows 0 when there are no items
+{items.length > 0 && <List items={items} />} // shows nothing when there are no items
+```

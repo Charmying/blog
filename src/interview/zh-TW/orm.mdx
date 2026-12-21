@@ -1,0 +1,38 @@
+export const metadata = {
+  question: "什麼是 ORM？有什麼優缺點？",
+  topic: "資料庫",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+ORM (Object-Relational Mapping) 把資料表對應成程式裡的物件，讓你用程式語言的寫法操作資料庫，不用自己寫 SQL。例如 Node.js 的 Prisma、TypeORM，Java 的 Hibernate，.NET 的 Entity Framework。
+
+好處是開發快，常見的新增、查詢、修改寫起來很短，搭配 TypeScript 還有型別檢查，參數也會自動處理，不容易出現 SQL Injection。缺點是它把 SQL 藏起來了，不看它產生的 SQL，很容易寫出效能很差的查詢，最典型的就是 N+1。複雜的報表或大量更新，用 ORM 寫反而又長又慢。
+
+所以我會用 ORM 處理一般的 CRUD，複雜的查詢直接寫 SQL，大部分的 ORM 也都支援這樣做。
+
+**重點整理**
+
+| 比較 | ORM | 直接寫 SQL |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">開發速度</span> | 快 | 比較慢 |
+| 型別檢查 | 有 | 要另外處理 |
+| SQL Injection | 自動處理參數 | 要記得用參數化查詢 |
+| 效能 | 要注意產生的 SQL | <span className="whitespace-nowrap">完全由你控制</span> |
+| 複雜查詢 | 不好寫 | 最直接 |
+| 換資料庫 | <span className="whitespace-nowrap">比較容易</span> | 要改寫 SQL |
+
+**追問：什麼是 N+1 查詢？**
+
+先查出 N 筆資料，再為每一筆各查一次關聯的資料，總共 N+1 次。100 篇文章，就會打 101 次資料庫。在迴圈裡讀取關聯的資料時最容易發生，很多 ORM 的關聯是用到才載入，寫的時候根本看不出來。解法是一開始就把關聯的資料一起載入：
+
+```javascript
+// N+1：1 次查文章，再為每篇文章各查 1 次作者
+const posts = await prisma.post.findMany();
+for (const post of posts) {
+  post.author = await prisma.user.findUnique({ where: { id: post.authorId } });
+}
+
+// 用 include 一起載入，查詢次數固定
+const postsWithAuthor = await prisma.post.findMany({ include: { author: true } });
+```

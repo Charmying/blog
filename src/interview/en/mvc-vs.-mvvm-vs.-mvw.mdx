@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between MVC, MVVM, and MVW?",
+  topic: "Software Design",
+  difficulty: "Basic",
+  order: 10,
+  article: "mvc-mvvm-mvw",
+};
+
+All three are architecture patterns that keep the UI, the data, and the logic apart. They differ in how the middle layer connects the UI to the data.
+
+In MVC (Model-View-Controller), the controller receives user input, updates the model, and decides which view to show. Backend frameworks like Rails, Laravel, and Spring MVC use this pattern. In MVVM (Model-View-ViewModel), the middle layer is a view model. It prepares the data and actions the view needs and stays in sync with the view through data binding. The view model never touches the DOM, which makes it easy to test. Vue and Angular were both influenced by it.
+
+MVW stands for Model-View-Whatever, a term from the AngularJS team. It means it doesn't matter what you call the middle layer, as long as the responsibilities are kept apart.
+
+**At a glance**
+
+| Comparison | MVC | MVVM |
+| :--- | :--- | :--- |
+| Middle layer | Controller | View model |
+| How the UI updates | The controller picks which view to show | Data binding updates it automatically |
+| Does the middle layer know the view? | Yes, it chooses the view | No, it only provides data and actions |
+| Common examples | Rails, Laravel, Spring MVC | Vue, Angular, WPF |
+
+**Follow-up: Is React MVC or MVVM?**
+
+Neither. React only handles the view. Early on, its own site described it as the V in MVC. Data flows one way: when state changes, the UI re-renders, and user actions update state through event handlers rather than two-way binding. If you had to label it, it's closest to the MVW idea, since how you organize the model and the logic is up to you.

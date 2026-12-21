@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between pnpm and npm, and which should you use?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+The commands feel about the same. What differs is how packages are stored. npm puts a copy in every project's `node_modules`. pnpm keeps packages in one place on your computer and links each project to them. Ten projects on the same version of React share a single copy on disk, and installs are usually faster too.
+
+pnpm is also stricter. You can only use packages listed in your `package.json`. npm puts your packages' own dependencies in the same flat folder, so you can `import` something you never listed. If it stops being installed one day, your code suddenly breaks. That's called a phantom dependency.
+
+**At a glance**
+
+| Comparison | npm | pnpm |
+| :--- | :--- | :--- |
+| Setup | Comes with Node.js | Installed separately |
+| Where packages live | A copy in each project | One copy shared by all projects |
+| Packages you didn't list | May work | Don't work |
+| Lockfile | `package-lock.json` | `pnpm-lock.yaml` |
+
+For a new project, a monorepo, or a computer full of projects, I'd choose pnpm. For a small project, or a team that's happy with npm, there's no real need to switch. Either way, stick to one per project, or the two lockfiles will drift apart.
+
+**Follow-up: What should you watch out for when moving from npm to pnpm?**
+
+First, run `pnpm import` to turn `package-lock.json` into `pnpm-lock.yaml`, so you keep the versions you already have wherever possible. Then delete the old lockfile and `node_modules`, and install again.
+
+The most common problem is that some package suddenly can't be found. That's usually a phantom dependency, and adding it to `package.json` fixes it. Also, pnpm doesn't run packages' install scripts by default, so you have to allow the ones you need. Remember to change the install command in your CI too.

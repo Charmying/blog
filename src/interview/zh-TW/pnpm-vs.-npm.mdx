@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "pnpm 和 npm 差在哪裡？怎麼選？",
+  topic: "軟體工程",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+指令用起來差不多，差在套件怎麼存。npm 會在每個專案的 `node_modules` 各放一份。pnpm 把套件集中存在電腦上的一個地方，專案再連結過去，所以十個專案用同一版 React，硬碟上也只有一份，安裝通常也更快。
+
+另一個差別是 pnpm 比較嚴格，只能用寫在 `package.json` 裡的套件。npm 會把套件的套件也攤平放在一起，沒有寫進去的也能 `import`。等到哪天它不再被安裝，程式就突然壞了，這就是幽靈依賴 (Phantom Dependency)。
+
+**重點整理**
+
+| 比較 | npm | pnpm |
+| :--- | :--- | :--- |
+| 安裝 | Node.js 內建 | 要另外安裝 |
+| 套件存放 | 每個專案各一份 | 所有專案共用一份 |
+| <span className="whitespace-nowrap">沒宣告的套件</span> | 可能可以用 | 不能用 |
+| 鎖定檔 | `package-lock.json` | `pnpm-lock.yaml` |
+
+新專案、monorepo，或電腦上有很多專案，我會選 pnpm。小專案，或團隊用 npm 一直很順利，就不需要特別換。不管選哪一個，同一個專案只能用一種，不然兩份鎖定檔會對不起來。
+
+**追問：專案從 npm 換成 pnpm，要注意什麼？**
+
+先用 `pnpm import` 把 `package-lock.json` 轉成 `pnpm-lock.yaml`，盡量沿用原本的版本。接著刪掉舊的鎖定檔和 `node_modules`，重新安裝。
+
+最常遇到的問題是有些套件突然找不到，通常就是幽靈依賴，把它補進 `package.json` 就好。另外，pnpm 預設不會執行套件的安裝腳本，有需要的套件要自己允許。CI 的安裝指令也要記得一起換。

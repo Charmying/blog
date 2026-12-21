@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between TCP and UDP?",
+  topic: "Networking",
+  difficulty: "Basic",
+  order: 15,
+  article: "network-tcp-ip",
+};
+
+Both are transport layer protocols. The difference is whether delivery is guaranteed. TCP sets up a connection with a three-way handshake before sending anything. After that, the other side confirms every piece of data it gets. Anything lost is sent again, anything out of order is put back in order, and TCP slows itself down when the network is congested. So TCP is reliable, at the cost of extra latency.
+
+UDP doesn't set up a connection or confirm anything. It just sends packets, and if one gets lost, it's gone. That sounds unreliable, but it's actually better when timing matters. If a video call loses a packet, the picture blurs for a moment. If it waited for the packet to be resent, the picture would freeze.
+
+**At a glance**
+
+| Comparison | TCP | UDP |
+| :--- | :--- | :--- |
+| Connection | Three-way handshake first | None |
+| Delivery | Guaranteed, lost data is resent | Not guaranteed |
+| Order | Guaranteed | Not guaranteed |
+| When the network is congested | Slows down | Doesn't care |
+| Header | At least 20 bytes | 8 bytes |
+| Common uses | Web pages, APIs, file transfers | Video calls, online games, DNS |
+
+**Follow-up: Why does TCP need a three-way handshake? Wouldn't two steps do?**
+
+The handshake has two jobs: confirm that both sides can send and receive, and exchange each side's starting sequence number. With only two steps, the server wouldn't know whether the client got its sequence number. Worse, an old connection request that got held up somewhere on the network could finally reach the server, and the server would treat it as a new connection and tie up resources waiting for it. The third step is how the server knows the client really wants this connection now.

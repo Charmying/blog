@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "嚴格模式 (use strict) 是什麼？有什麼好處？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 105,
+};
+
+嚴格模式會讓 JavaScript 不再默默放過一些錯誤，而是直接丟出來。在檔案或函式的最上面寫 `"use strict"` 就會啟用。好處是問題會馬上被發現，不用等到畫面壞了才回頭找。
+
+不過現在很少需要自己寫。ES Modules 和 `class` 裡面本來就是嚴格模式，用 Vite 或 Next.js 寫的程式碼都已經包含在內。只有沒用模組的舊專案，才需要自己加。
+
+**重點整理**
+
+| 情況 | <span className="whitespace-nowrap">一般模式</span> | 嚴格模式 |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">變數沒宣告就賦值</span> | 變成全域變數 | 報錯 |
+| 修改唯讀的屬性 | 沒有反應 | 報錯 |
+| 參數名稱重複 | 可以 | 報錯 |
+| 直接呼叫函式時的 `this` | 全域物件 | `undefined` |
+
+```javascript
+"use strict";
+
+total = 10; // ReferenceError，忘了宣告 total
+
+const user = Object.freeze({ name: "Charmy" });
+user.name = "Amy"; // TypeError，物件已經凍結
+```
+
+**追問：舊專案可以直接在最上面加 "use strict" 嗎？**
+
+要小心。整個檔案都會受影響，原本默默失敗、看起來沒事的程式碼會開始報錯。如果建置時是把好幾個檔案直接接在一起，後面的檔案也會一起變成嚴格模式。我會從新的檔案開始，舊的一個一個加，測試過再繼續。

@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "JSX 和 TSX 是什麼？為什麼要用？",
+  topic: "React",
+  difficulty: "Basic",
+  order: 5,
+};
+
+JSX 是 JavaScript 的語法擴充，讓你在 JavaScript 裡用類似 HTML 的寫法描述畫面。瀏覽器看不懂 JSX，所以建置時會先編譯成一般的函式呼叫。TSX 則是 TypeScript 版的 JSX，寫在 `.tsx` 檔案裡。
+
+不用 JSX 也能寫 React，只是每個元素都要自己呼叫 `createElement`，巢狀一多就很難讀。用 JSX，畫面的結構一眼就看得出來，而且它本身就是 JavaScript，條件和迴圈直接用語言的寫法，不用另外學一套模板語法。換成 TSX，props 還有型別檢查，傳錯或漏傳，在編輯器裡就會看到。
+
+**重點整理**
+
+```jsx
+// 你寫的
+<h1 className="title">Hello</h1>
+
+// 編譯後
+import { jsx as _jsx } from "react/jsx-runtime";
+_jsx("h1", { className: "title", children: "Hello" });
+```
+
+和 HTML 不一樣的地方：
+
+- **屬性名稱**：`class` 要寫成 `className`，`for` 要寫成 `htmlFor`，事件和大部分的屬性用小駝峰，例如 `onClick`、`tabIndex`
+- **大括號**：`{}` 裡只能放運算式，所以在 JSX 裡寫條件要用 `&&` 或三元運算子，列表用 `map`
+- **只能有一個根元素**：要回傳好幾個元素時，用 `<>...</>` 包起來
+- **標籤一定要關閉**：例如 `<img />`、`<br />`
+
+**追問：.tsx 和 .ts 差在哪裡？**
+
+只有 `.tsx` 可以寫 JSX。也因為 `<` 會被當成標籤的開頭，`.tsx` 裡不能用 `<User>data` 做型別斷言，要寫成 `data as User`。泛型的箭頭函式也要寫成 `<T,>(value: T) => value`，多一個逗號，編譯器才知道它不是標籤。

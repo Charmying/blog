@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "什麼是 SPA (Single-Page Application)？有什麼優缺點？",
+  topic: "前端",
+  difficulty: "Basic",
+  order: 15,
+  article: "web-csr-ssr-ssg",
+};
+
+SPA 只在一開始載入一次 HTML，之後換頁都由 JavaScript 更新畫面，不會重新載入整個頁面。Gmail 就是典型的例子。
+
+優點是換頁很快，而且不會中斷，例如切換頁面時音樂可以繼續播放。缺點是第一次要先下載比較多 JavaScript，內容比較晚出現，SEO 也要另外處理。
+
+所以後台、線上工具這類要一直操作的網站，很適合 SPA。部落格、官網這類以內容為主的，通常不需要。
+
+**重點整理**
+
+| 比較 | SPA | <span className="whitespace-nowrap">傳統多頁網站</span> |
+| :--- | :--- | :--- |
+| 換頁 | 只更新需要的部分 | 重新載入整頁 |
+| <span className="whitespace-nowrap">第一次打開</span> | 較慢 | 較快 |
+| 換頁後的狀態 | 保留 | 重新開始 |
+| SEO | <span className="whitespace-nowrap">要另外處理</span> | 比較單純 |
+| 適合 | 後台、線上工具 | 部落格、官網 |
+
+現在不一定要二選一。像 Next.js 和 Nuxt，第一次會先由伺服器送出完整的 HTML，之後換頁就和 SPA 一樣。
+
+**追問：SPA 部署後，為什麼重新整理就變成 404？**
+
+因為換頁時只是用 History API 改了網址，沒有真的向伺服器要過 `/products/1`。重新整理時，瀏覽器才第一次去要這個網址，但伺服器上沒有對應的檔案。
+
+解決方法是讓伺服器找不到檔案時都回傳 `index.html`，再由前端的路由決定要顯示哪一頁。以 Nginx 來說：
+
+```nginx
+location / {
+  try_files $uri /index.html;
+}
+```

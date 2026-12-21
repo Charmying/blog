@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "SOAP 和 REST 差在哪裡？怎麼選？",
+  topic: "後端",
+  difficulty: "Basic",
+  order: 20,
+};
+
+SOAP 是一套協定，規定訊息一定要用 XML，包在固定的 Envelope 結構裡，再用 WSDL 檔案描述有哪些操作、參數是什麼型別，通常透過 HTTP POST 送出。REST 只是一種設計風格，用網址代表資源，用 HTTP 方法代表動作，資料格式不限，最常見的是 JSON。
+
+SOAP 比較嚴謹也比較重，有 WS-Security 這類現成的企業標準，工具也能直接從 WSDL 產生程式碼。REST 很輕量，網頁和手機 App 用起來都簡單，還能利用 HTTP 快取。
+
+所以新的 API 我會選 REST。只有要串接的對象本來就是 SOAP，例如銀行、政府機關或舊的企業系統，或是合作方要求用 WS-* 這些標準時，才會用 SOAP。
+
+**重點整理**
+
+| 比較 | SOAP | REST |
+| :--- | :--- | :--- |
+| 本質 | 協定 | 設計風格 |
+| 資料格式 | <span className="whitespace-nowrap">只能是 XML</span> | 不限，通常是 JSON |
+| 介面定義 | 通常有 WSDL | 選用，常用 OpenAPI |
+| <span className="whitespace-nowrap">HTTP 方法</span> | 通常都用 POST | <span className="whitespace-nowrap">依動作而定</span> |
+| HTTP 快取 | 用不到 | 可以直接用 |
+| 常見場景 | 銀行、政府、舊的企業系統 | 大部分的網頁和 App |
+
+```xml
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">
+  <soap:Body>
+    <GetUser xmlns="https://example.com/users">
+      <Id>42</Id>
+    </GetUser>
+  </soap:Body>
+</soap:Envelope>
+```
+
+同一件事用 REST，就是 `GET /users/42`。
+
+**追問：SOAP 一定比 REST 安全嗎？**
+
+不一定。WS-Security 是在訊息本身加密和簽名，訊息經過好幾個中介系統也還是受到保護。REST 通常靠 HTTPS 保護傳輸過程，再用 OAuth 或 JWT 控管誰能存取。對大部分系統來說，HTTPS 加上確實的驗證和授權就夠了。安不安全取決於實作，不是選了 SOAP 就比較安全。

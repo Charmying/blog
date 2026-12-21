@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What's the difference between SOAP and REST, and how do you choose?",
+  topic: "Backend",
+  difficulty: "Basic",
+  order: 20,
+};
+
+SOAP is a protocol. Every message has to be XML wrapped in a fixed Envelope structure, a WSDL file describes the available operations and their parameter types, and messages are usually sent with HTTP POST. REST is just a design style: URLs stand for resources, HTTP methods stand for actions, and any data format works, though JSON is the most common.
+
+SOAP is stricter and heavier. It comes with ready-made enterprise standards like WS-Security, and tools can generate code straight from the WSDL. REST is lightweight, simple to use from websites and mobile apps, and can take advantage of HTTP caching.
+
+So for a new API, I'd pick REST. I'd only use SOAP when the system I'm integrating with already uses it, like a bank, a government agency, or an older enterprise system, or when a partner requires the WS-* standards.
+
+**At a glance**
+
+| Comparison | SOAP | REST |
+| :--- | :--- | :--- |
+| What it is | A protocol | A design style |
+| Data format | XML only | Anything, usually JSON |
+| Interface definition | Usually WSDL | Optional, often OpenAPI |
+| HTTP methods | Usually all POST | Different methods for different actions |
+| HTTP caching | Not used | Works as is |
+| Where you see it | Banks, government, older enterprise systems | Most websites and apps |
+
+```xml
+<soap:Envelope xmlns:soap="http://www.w3.org/2003/05/soap-envelope">
+  <soap:Body>
+    <GetUser xmlns="https://example.com/users">
+      <Id>42</Id>
+    </GetUser>
+  </soap:Body>
+</soap:Envelope>
+```
+
+In REST, the same request is just `GET /users/42`.
+
+**Follow-up: Is SOAP always more secure than REST?**
+
+No. WS-Security encrypts and signs the message itself, so it stays protected even when it passes through several intermediaries. REST usually relies on HTTPS to protect the connection, plus OAuth or JWTs to control access. For most systems, HTTPS with solid authentication and authorization is enough. Security depends on how you implement it, and choosing SOAP doesn't make you more secure.

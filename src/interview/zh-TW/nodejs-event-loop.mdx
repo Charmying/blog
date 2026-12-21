@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "Node.js 的 Event Loop 和瀏覽器的有什麼不一樣？",
+  topic: "JavaScript",
+  difficulty: "Advanced",
+  order: 170,
+  article: "javascript-event-loop",
+};
+
+基本概念一樣：一次只執行一件事，完成的非同步工作先排隊，每執行完一個 callback，就先把 microtask 全部執行完。差別在排隊的方式。Node.js 的 Event Loop 由 libuv 實作，分成好幾個階段，每個階段有自己的佇列，一圈一圈依序處理。而且它沒有畫面要更新。
+
+最常被問的是 Node.js 多出來的 `process.nextTick` 和 `setImmediate`。`nextTick` 不屬於任何階段，目前的程式碼一結束就執行，比 Promise 還早。`setImmediate` 則要等到 poll 階段之後的 check 階段才執行，並不是馬上。這兩個名字其實取反了，Node.js 的官方文件也這麼說。
+
+**重點整理**
+
+| 比較 | 瀏覽器 | Node.js |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">排程方式</span> | 從任務佇列挑下一個 | 依照階段輪流處理 |
+| 最優先的 | Promise 這類 microtask | `process.nextTick`，接著才是 Promise |
+| 更新畫面 | 有 | 沒有 |
+| 特有的 API | `requestAnimationFrame` | `setImmediate`、`process.nextTick` |
+
+每一圈主要經過這些階段：
+
+1. **timers**：執行時間到了的 `setTimeout` 和 `setInterval`
+2. **pending callbacks**：執行上一圈延後的部分 I/O callback
+3. **poll**：取得新的 I/O 事件，執行它們的 callback。沒事做時會在這裡等
+4. **check**：執行 `setImmediate`
+5. **close callbacks**：執行關閉事件的 callback，例如 `socket.on("close")`
+
+```javascript
+import { readFile } from "node:fs";
+
+readFile("data.json", () => {
+  setTimeout(() => console.log("timeout"), 0);
+  setImmediate(() => console.log("immediate"));
+  Promise.resolve().then(() => console.log("promise"));
+  process.nextTick(() => console.log("nextTick"));
+});
+// nextTick、promise、immediate、timeout
+```
+
+`readFile` 的 callback 在 poll 階段執行。它一結束，先跑 `nextTick`，再跑 Promise。接下來是 check 階段，所以 `setImmediate` 一定比 `setTimeout` 早，`setTimeout` 要等回到 timers 階段才會執行。如果不是在 I/O 的 callback 裡，而是在主程式直接呼叫，這兩個誰先就不一定了。
+
+**追問：為什麼一段很重的計算，會讓整台伺服器都變慢？**
+
+因為所有 JavaScript 都在同一個執行緒上跑。計算還沒結束，Event Loop 就回不到 poll 階段，新的請求、計時器全部卡住，不只是這一個請求變慢。解法是把計算移出主執行緒，例如交給 `worker_threads`，或是拆成很多小段，每段之間讓 Event Loop 有機會處理別的事。

@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "WebSocket 和 HTTP 差在哪裡？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 60,
+  article: "web-websocket",
+};
+
+HTTP 是一問一答，一定要客戶端先送出請求，伺服器才能回應，沒辦法自己主動把新資料送過來。WebSocket 建立連線後會一直開著，雙方隨時都能送訊息，適合聊天、協作編輯、即時報價這類要馬上看到更新的功能。
+
+WebSocket 的連線是從 HTTP 開始的。瀏覽器先送一個帶著 `Upgrade: websocket` 的 HTTP 請求，伺服器回應 `101 Switching Protocols`，之後同一條 TCP 連線就改用 WebSocket 的格式傳訊息，每則訊息只多幾個位元組的標頭。
+
+**重點整理**
+
+| 比較 | HTTP | WebSocket |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">通訊方式</span> | 客戶端問，伺服器答 | 雙方隨時都能送 |
+| 主動推送 | 要靠 SSE 或輪詢 | 原生支援 |
+| 額外負擔 | 完整的標頭 | 幾個位元組 |
+| 快取 | 可以用 HTTP 快取 | 沒有 |
+| 網址 | `https://` | `wss://` |
+
+握手的過程：
+
+```text
+GET /chat HTTP/1.1
+Host: example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+
+HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+```
+
+**追問：只需要伺服器推送，一定要用 WebSocket 嗎？**
+
+不一定。像通知、進度，或 AI 一個字一個字地回覆，只有伺服器往下送，用 Server-Sent Events (SSE) 更簡單。它就是一般的 HTTP 回應，前端用 `EventSource` 接收，斷線還會自動重連。WebSocket 斷線要自己重連，也要自己定時送心跳，確認連線還活著。

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "JPG、PNG、GIF、SVG、ICO、WebP、AVIF 差在哪裡？怎麼選？",
+  topic: "效能",
+  difficulty: "Basic",
+  order: 5,
+};
+
+圖示和 logo 用 SVG，放得再大都不會模糊。照片和其他圖片用 AVIF 或 WebP，看起來差不多，檔案卻比 JPG 和 PNG 小很多。
+
+其他格式現在大多是為了相容。有些地方還不支援新格式，例如 Email 和部分社群平台的預覽圖，就用 JPG 或 PNG。ICO 只剩下 `favicon.ico` 會用到。GIF 在網頁上可以直接淘汰，它的顏色少、檔案又大，動畫改用影片或動態 WebP 就好。
+
+**重點整理**
+
+| 格式 | 特色 | 適合 |
+| :--- | :--- | :--- |
+| SVG | 用數學描述形狀，放大不會模糊 | 圖示、logo |
+| AVIF | 通常最小，支援透明 | 照片、大圖 |
+| WebP | 比 JPG 小，支援透明，相容性比 AVIF 好 | 一般圖片 |
+| JPG | 到處都能開，不支援透明 | 備用的照片 |
+| PNG | 完全不失真，支援透明 | 備用的截圖、去背圖 |
+| ICO | 一個檔案可以放多種尺寸 | 只剩 favicon |
+| GIF | 每格最多 256 色，檔案大 | 不建議使用 |
+
+**追問：瀏覽器不支援 AVIF 怎麼辦？**
+
+用 `<picture>` 多準備幾種格式，瀏覽器會由上往下挑第一個支援的，其他的不會下載：
+
+```html
+<picture>
+  <source srcset="photo.avif" type="image/avif" />
+  <source srcset="photo.webp" type="image/webp" />
+  <img src="photo.jpg" alt="台北的夜景" width="800" height="600" />
+</picture>
+```
+
+用 Next.js 的 `<Image>` 或圖片 CDN 的話，通常會依照瀏覽器自動選好格式，不用自己準備。

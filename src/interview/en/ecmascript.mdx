@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "What is ECMAScript, and how is it related to JavaScript?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 5,
+};
+
+ECMAScript is the specification, and JavaScript is the language built to follow it. The spec says exactly how the syntax and built-in objects should behave. Engines like V8 in Chrome and SpiderMonkey in Firefox then implement it, which is why the same code gives the same result in different browsers.
+
+When people say ES6, they mean the 2015 edition, also called ES2015. There has been a new edition every year since, so later ones simply go by the year.
+
+**At a glance**
+
+Not everything you use in JavaScript comes from ECMAScript:
+
+- **Defined by ECMAScript**: `let`, arrow functions, `class`, `Promise`, `Array`, `Map`, `import`
+- **Provided by the browser**: `document`, `fetch`, `setTimeout`, `localStorage`
+- **Provided by Node.js**: `process`, and `fs` for reading and writing files
+
+That's why there's no `document` in Node.js. It belongs to the browser, not the language. `fetch` and `setTimeout` work in both only because Node.js has its own versions.
+
+**Follow-up: When can you start using a new feature from the spec?**
+
+Once the browsers you support have it, so I check MDN or Can I use first. If they don't yet, Babel or TypeScript can turn new syntax into older code. That doesn't help with new methods, like `at()` on arrays. Those need a polyfill.

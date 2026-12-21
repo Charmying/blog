@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What are microservices, and when should you use them?",
+  topic: "Software Design",
+  difficulty: "Advanced",
+  order: 30,
+};
+
+Microservices split a system into many small services, each owning one part of the business, like accounts, orders, or payments. Each has its own database, they talk through APIs or message queues, and each can be deployed and scaled on its own. The alternative is a monolith, where every feature lives in one application and ships together.
+
+Microservices mainly solve an organizational problem, not a technical one. Once there are many teams, everyone is changing the same codebase and waiting for the same release, and they get in each other's way. With microservices, each team owns its services and decides when to ship them, and a busy service can get more servers on its own.
+
+The cost is high. Function calls become network calls, which are slower and can fail. Data that spans services can't be kept consistent with a single transaction, so you need patterns like Saga. And when something goes wrong, you need distributed tracing just to find out which service is at fault. So with a small team and a product that's still changing fast, I'd start with a modular monolith with clear boundaries between modules. When deploying or scaling becomes a real bottleneck, I'd split that piece out.
+
+**At a glance**
+
+| Comparison | Monolith | Microservices |
+| :--- | :--- | :--- |
+| Deployment | Everything ships together | Each service ships on its own |
+| Scaling | Add servers for the whole system | Scale only the services that need it |
+| Data | Usually one shared database | A database per service |
+| Data consistency | One transaction | Eventual consistency |
+| Debugging | One set of logs | Distributed tracing |
+| Good fit | Small teams, early products | Many teams, large systems |
+
+**Follow-up: How do you decide where to split services?**
+
+Split by business area, not by technical layer. If you split into an API service, a business logic service, and a data access service, every feature still needs changes in all three. Bounded contexts from DDD are a common guide. For example, a "product" means different things in the catalog and in the warehouse, so those fit well as separate services. With good boundaries, most features only touch one service. If every change means updating several services and deploying them together, the boundaries are wrong. That's called a distributed monolith, and you get the downsides of both.

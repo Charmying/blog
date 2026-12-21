@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "什麼是 SQL Injection？怎麼避免？",
+  topic: "資訊安全",
+  difficulty: "Basic",
+  order: 3,
+  article: "owasp-top-10",
+};
+
+SQL Injection 是攻擊者在輸入裡夾帶 SQL，讓資料庫把它當成指令執行。原因是程式把使用者的輸入直接接進 SQL 字串，資料庫分不出哪些是指令、哪些是資料。結果可能是不用密碼就能登入，或是整個資料表被讀走、刪除。
+
+避免的方法是參數化查詢 (Parameterized Query)。SQL 和輸入的值分開傳給資料庫，不管使用者輸入什麼，都只會被當成資料。
+
+```javascript
+// 危險：email 輸入 ' OR '1'='1，就會拿到所有使用者
+db.query(`SELECT * FROM users WHERE email = '${email}'`);
+
+// 安全：輸入什麼都只是一個值
+db.query("SELECT * FROM users WHERE email = $1", [email]);
+```
+
+**重點整理**
+
+- **一律用參數化查詢**：這是最重要的一點，不要自己過濾引號
+- **欄位和資料表名稱不能用參數**：例如讓使用者選排序的欄位，要和一份固定的清單比對
+- **資料庫帳號只給需要的權限**：網站用不到刪除資料表，就不要給，萬一被攻擊，損失也比較小
+
+**追問：用了 ORM，就不會有 SQL Injection 了嗎？**
+
+大部分的情況不會，因為 ORM 的一般查詢會自動參數化。但幾乎每個 ORM 都可以直接執行原生 SQL，例如 Prisma 的 `$queryRawUnsafe`。只要在這裡自己把輸入接進字串，問題就回來了。

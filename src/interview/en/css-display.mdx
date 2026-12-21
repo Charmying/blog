@@ -1,0 +1,29 @@
+export const metadata = {
+  question: "What are the common values of CSS display, and how do they differ?",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 10,
+};
+
+`display` controls two things: how the element itself is laid out, and how its children are.
+
+`block`, `inline`, and `inline-block` are about the element itself. `block` takes up a whole line, and `inline` sits on the same line as the text. `inline-block` does too, but you can set its width and height. `flex` and `grid` change how the children are arranged, and `none` hides the element completely.
+
+I build almost every layout with `flex` and `grid` now. For a single row, like a navigation bar, I use `flex`. When rows and columns both have to line up, like a list of cards, I use `grid`.
+
+**At a glance**
+
+| Value | The element itself | Good for |
+| :--- | :--- | :--- |
+| `block` | Its own line | Paragraphs, sections |
+| `inline` | Same line, can't set width or height | Text, links |
+| `inline-block` | Same line, can set width and height | Tags, buttons |
+| `flex` | Its own line | One row or column |
+| `grid` | Its own line | Rows and columns |
+| `none` | Hidden, takes no space | Hiding things |
+
+If you want `flex` for the children but don't want the element to take up a whole line, use `inline-flex`.
+
+**Follow-up: Why is there a gap between inline-block elements?**
+
+Because they're laid out like text, so the line breaks and indentation in your HTML turn into a space. Set `display: flex` on the parent and the gap is gone. If you do want spacing, add it with `gap`.

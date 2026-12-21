@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "How do you choose between JPG, PNG, GIF, SVG, ICO, WebP, and AVIF?",
+  topic: "Performance",
+  difficulty: "Basic",
+  order: 5,
+};
+
+For icons and logos, use SVG, which stays sharp at any size. For photos and everything else, use AVIF or WebP. They look about the same as JPG and PNG, but the files are much smaller.
+
+The other formats are mostly around for compatibility. Some places still don't accept the newer ones, such as email and the link previews on some social platforms, so use JPG or PNG there. ICO is only needed for `favicon.ico`. On the web, you can simply stop using GIF. Its colors are limited and its files are big, so a video or an animated WebP does the job better.
+
+**At a glance**
+
+| Format | What it's like | Good for |
+| :--- | :--- | :--- |
+| SVG | Describes shapes with math, sharp at any size | Icons, logos |
+| AVIF | Usually the smallest, supports transparency | Photos, large images |
+| WebP | Smaller than JPG, supports transparency, works in more places than AVIF | Most images |
+| JPG | Opens anywhere, no transparency | Photos, as a fallback |
+| PNG | Loses no quality, supports transparency | Screenshots and transparent images, as a fallback |
+| ICO | Holds several sizes in one file | Favicons only |
+| GIF | At most 256 colors per frame, large files | Best avoided |
+
+**Follow-up: What if a browser doesn't support AVIF?**
+
+Offer several formats with `<picture>`. The browser goes from top to bottom, takes the first one it supports, and never downloads the others:
+
+```html
+<picture>
+  <source srcset="photo.avif" type="image/avif" />
+  <source srcset="photo.webp" type="image/webp" />
+  <img src="photo.jpg" alt="Taipei at night" width="800" height="600" />
+</picture>
+```
+
+The `<Image>` component in Next.js and image CDNs can usually pick the format for each browser, so you don't have to prepare them yourself.

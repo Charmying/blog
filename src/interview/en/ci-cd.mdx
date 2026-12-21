@@ -1,0 +1,22 @@
+export const metadata = {
+  question: "What is CI/CD, and why do you need it?",
+  topic: "Software Engineering",
+  difficulty: "Basic",
+  order: 5,
+};
+
+CI (continuous integration) means everyone merges their code into the main branch often, and every merge is built and tested automatically. CD means one of two things. Continuous delivery keeps the main branch ready to release at any time, so deploying takes one click. Continuous deployment goes a step further: once the tests pass, the change goes to production automatically, with nobody clicking anything.
+
+You need it because the earlier you catch a problem, the cheaper it is to fix. If people merge only once in a long while, conflicts and bugs all show up at once, and it's hard to tell whose change broke things. When every change is tested automatically, you know right away which commit broke the build. Deployment is the same. Manual deploys are easy to get wrong because someone skips a step. Automate them, and every deploy is identical, so releasing becomes routine. You can do it several times a day, and when something goes wrong, you only have to roll back one small change.
+
+**At a glance**
+
+| Name | What's automated |
+| :--- | :--- |
+| Continuous integration | Every push is built and tested |
+| Continuous delivery | A release-ready build is prepared, and a person decides when to deploy |
+| Continuous deployment | Every change that passes the tests goes to production |
+
+**Follow-up: If you use GitHub Actions, are you doing CI?**
+
+Not necessarily. CI is a practice, and tools just run it for you. If people still work on their own branches for weeks before merging, running GitHub Actions on every push doesn't make it continuous integration. What matters is merging small changes often, and making a failing build the first thing to fix.

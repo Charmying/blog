@@ -1,0 +1,23 @@
+export const metadata = {
+  question: "What is the SDLC, and how do you improve it?",
+  topic: "Software Engineering",
+  difficulty: "Advanced",
+  order: 50,
+  article: "sdlc",
+};
+
+The SDLC (software development life cycle) is the whole process software goes through, from idea to release and on through maintenance. It's usually split into seven phases: planning, requirements, design, implementation, testing, deployment, and maintenance. Waterfall and agile are both ways of arranging those phases. The difference is whether you go through them once in one big pass, or in many small loops.
+
+To improve the SDLC, I don't start by changing the process or buying tools. I start by measuring to find where the time goes. From the moment a request comes in to the moment it ships, very little of the time is actually spent writing code. Most of it is waiting: for the spec to be signed off, for code review, for a test environment, for the next scheduled release. Find the biggest bottleneck, then fix that.
+
+**At a glance**
+
+- **Make each change smaller**: smaller pull requests get reviewed faster and are easier to roll back
+- **Test earlier (shift left)**: write acceptance criteria during requirements, and write tests alongside the code instead of handing everything to QA at the end
+- **Automate**: use CI/CD to test and deploy automatically, so releasing becomes routine
+- **Shorten the feedback loop**: use feature flags to release to a few users first, watch your monitoring, and find out quickly whether a change works
+- **Track it with data**: for example, the DORA metrics, including deployment frequency, the time from commit to production, the change failure rate, and how long it takes to recover from a failure
+
+**Follow-up: You've adopted agile, so why is delivery still slow?**
+
+Usually because the rituals changed but the real bottleneck didn't. There are daily standups and two-week sprints, but at the end of each sprint, the QA team still spends a week on manual regression testing, or you can only deploy once a month, so changes still pile up and ship together. For agile to work, testing and deployment have to keep up, and what you finish in each sprint has to be something you can actually ship.

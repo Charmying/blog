@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What is a monorepo, and what are its pros and cons?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 30,
+};
+
+A monorepo keeps several projects in one Git repository, such as your website, your admin dashboard, and the components they share. They're just stored together. Each one can still be built and deployed separately, so it's not the same as a monolith, where everything is one big application.
+
+The biggest advantage is how easy it is to change shared code. Update a button component, and the website and dashboard can change in the same pull request, so you find out right away if something broke. In separate repositories, you'd have to publish a new version of the component library first, then upgrade it in every project.
+
+The downside is that installs and CI get slower as projects are added, and it's hard to control who can see which project. So I'd use one when the projects share a lot of code and the same team looks after them. If they have nothing to do with each other, keep them apart.
+
+**At a glance**
+
+| Comparison | Monorepo | One repo per project |
+| :--- | :--- | :--- |
+| Sharing code | Import it directly | Publish a package, then install it |
+| Changes across projects | One pull request | One in each repo |
+| Tools and conventions | Easy to keep the same | Set up separately |
+| CI | Needs setup to run only what changed | Simple |
+| Permissions | Hard to separate | Set for each repo |
+
+A typical structure:
+
+```text
+my-company/
+├── apps/
+│   ├── web/       # website
+│   └── admin/     # dashboard
+├── packages/
+│   └── ui/        # shared components
+├── package.json
+└── pnpm-workspace.yaml
+```
+
+**Follow-up: CI keeps getting slower as you add projects. What do you do?**
+
+Don't run everything every time. Tools like Turborepo and Nx know how the projects depend on each other, so they only build and test the ones that changed and the ones that depend on them. For the rest, they reuse the last result, and the whole team and CI can share that cache.

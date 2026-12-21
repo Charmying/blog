@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "How does HTTPS encrypt data?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "network-symmetric-asymmetric",
+};
+
+HTTPS uses both asymmetric and symmetric encryption. Asymmetric encryption doesn't need a key shared in advance, but it's slow. Symmetric encryption is fast, but both sides need the same key first. So at the start of a connection, the two sides use asymmetric cryptography to agree on a key, and everything after that is encrypted symmetrically with it.
+
+This is called the TLS handshake. In TLS 1.3, the browser and the server each create a temporary key pair and exchange only the public halves. From those, each side works out the same key on its own, so the key itself never crosses the network. The server also sends its certificate and signs the handshake with the matching private key to prove it really is that site.
+
+**At a glance**
+
+1. **Client Hello**: the browser sends the encryption methods it supports and its temporary public key
+2. **Server Hello**: the server picks the encryption method and sends back its own temporary public key. Now both sides can work out the same key, and the rest of the handshake is encrypted
+3. **Certificate and signature**: the server sends its certificate, then signs the whole handshake with its private key
+4. **Verification**: the browser checks that a trusted CA issued the certificate, that it matches the domain, and that it hasn't expired, then verifies the signature with the public key in the certificate
+5. **Done**: both sides confirm the handshake wasn't tampered with, and data is sent with symmetric encryption such as AES-GCM
+
+The whole TLS 1.3 handshake takes one round trip, one fewer than TLS 1.2.
+
+**Follow-up: Couldn't an attacker in the middle just make their own certificate for the site?**
+
+They could make one, but the browser won't trust it. A certificate has to be issued by a CA, and a CA only issues one to someone who can prove they control the domain. The browser follows the certificate chain all the way up to a root certificate built into the operating system or browser. A certificate the attacker signed themselves doesn't connect to that chain, so the browser shows a warning. That's why clicking through a certificate warning can mean handing your data straight to the attacker.

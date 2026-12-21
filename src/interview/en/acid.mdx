@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What is ACID?",
+  topic: "Database",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+ACID refers to the four guarantees of a database transaction. A transaction is a group of operations that either all take effect or none do. The classic example is a transfer: taking money from A and adding it to B have to succeed together, never halfway.
+
+**At a glance**
+
+- **Atomicity**: everything succeeds, or everything is rolled back. You never take the money without adding it to the other account
+- **Consistency**: the data follows the defined rules before and after the transaction, such as a balance never going negative
+- **Isolation**: transactions running at the same time don't interfere with each other, and how strictly they're isolated can be adjusted
+- **Durability**: once a transaction is committed, it isn't lost, even if the server crashes right after. The database writes changes to a log first and replays it on restart
+
+```sql
+BEGIN;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT; -- if anything fails along the way, ROLLBACK and neither update counts
+```
+
+Consistency is a bit different from the other three, because part of it is the application's job. The database can enforce constraints like foreign keys, unique values, and `CHECK`, but a rule like "a transfer doesn't change the total amount of money" depends on the transaction itself being written correctly.
+
+**Follow-up: What isolation levels are there?**
+
+The SQL standard defines four. Each one down the list is stricter, and slower:
+
+| Level | Problems that can still happen |
+| :--- | :--- |
+| Read Uncommitted | Dirty reads, non-repeatable reads, phantom reads |
+| Read Committed | Non-repeatable reads, phantom reads |
+| Repeatable Read | Phantom reads |
+| Serializable | None of these |
+
+A dirty read means reading data another transaction hasn't committed yet. A non-repeatable read means reading the same row twice and getting different values. A phantom read means running the same query twice and getting new rows the second time. In practice, the details vary by database. PostgreSQL defaults to Read Committed, and its Repeatable Read prevents phantom reads too. MySQL's InnoDB defaults to Repeatable Read, which avoids phantom reads in most cases as well.

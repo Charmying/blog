@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What is IndexedDB, and how is it different from localStorage?",
+  topic: "Web",
+  difficulty: "Basic",
+  order: 25,
+  article: "web-storage",
+};
+
+IndexedDB is a database built into the browser. It holds large amounts of data, and you can put objects, images, and files straight into it. `localStorage` only stores strings, up to about 5 MB. It's also synchronous, so reading or writing a lot of data can freeze the page.
+
+I reach for `localStorage` first, since it's handy for small settings like theme or language. I only use IndexedDB when there's a lot of data, when I need to query it, or when things have to work offline, like notes you can edit without a connection.
+
+**At a glance**
+
+| Comparison | `localStorage` | IndexedDB |
+| :--- | :--- | :--- |
+| Stores | Strings | Objects, files |
+| Size | About 5 MB | Much more, depends on the disk |
+| Reads and writes | Synchronous | Asynchronous |
+| Lookup | By key only | Supports indexes |
+| Web workers | No | Yes |
+| Good for | Small settings | Large or offline data |
+
+`sessionStorage` has much the same limits as `localStorage`, except that it's gone once the tab closes. Cookies travel to the server with each request, so they're no place for large data.
+
+The native IndexedDB API is verbose, so I pair it with a small library like idb:
+
+```javascript
+import { openDB } from "idb";
+
+const db = await openDB("notes-app", 1, {
+  upgrade(db) {
+    db.createObjectStore("notes", { keyPath: "id" });
+  },
+});
+
+await db.put("notes", { id: 1, title: "Buy milk", createdAt: new Date() });
+const note = await db.get("notes", 1);
+```
+
+**Follow-up: Can data in IndexedDB disappear by itself?**
+
+It can. When the disk runs low on space, the browser is allowed to clear it. Safari has a rule of its own, too: if someone uses the browser for seven days without interacting with your site, this data gets deleted, and so does `localStorage`.
+
+You can ask the browser to keep it with `navigator.storage.persist()`, but it may say no. So anything important has to be synced to a server, not just kept in the browser.

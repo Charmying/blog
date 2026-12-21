@@ -12,6 +12,8 @@ export const articleTags = [
   { "zh-TW": "Web", en: "Web" },
   { "zh-TW": "效能", en: "Performance" },
   { "zh-TW": "網路", en: "Networking" },
+  { "zh-TW": "後端", en: "Backend" },
+  { "zh-TW": "資料庫", en: "Database" },
   { "zh-TW": "資訊安全", en: "Security" },
   { "zh-TW": "資料結構", en: "Data Structures" },
   { "zh-TW": "演算法", en: "Algorithms" },

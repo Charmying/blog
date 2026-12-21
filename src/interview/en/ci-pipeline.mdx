@@ -1,0 +1,24 @@
+export const metadata = {
+  question: "What steps should a CI pipeline include?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 35,
+};
+
+The usual steps are installing dependencies, linting, type checking, testing, building, and running security checks. For the order, my rule is to run the fast checks first and stop on the first failure. That way, formatting and type errors show up in seconds, without waiting for the full test suite. Run steps in parallel where you can, and cache your dependencies. Ideally the whole pipeline finishes in under ten minutes. Any slower, and people start merging without waiting for the results.
+
+Finally, make these checks required before merging. Otherwise CI is just a suggestion, and a failing build can still get merged.
+
+**At a glance**
+
+1. **Install dependencies**: install from the lockfile, with something like `npm ci`, so you get the same versions every time
+2. **Lint and format checks**: keep the style consistent and catch common mistakes
+3. **Type checking**: for example, `tsc --noEmit`
+4. **Unit tests**
+5. **Build**: make sure the production build works
+6. **Integration and end-to-end tests**: these are slower, so run them in parallel, or only before merging
+7. **Security checks**: look for dependencies with known vulnerabilities and secrets committed by mistake
+
+**Follow-up: A test fails now and then but passes when you rerun it. What do you do?**
+
+That's a flaky test, and rerunning it every time isn't a fix. People get used to ignoring red builds, and when something really breaks, nobody notices. I quarantine the test so it can't block merges, and open an issue to find the cause. The usual suspects are tests that share data, tests that depend on the real clock or the network, and tests that check results before async work has finished.

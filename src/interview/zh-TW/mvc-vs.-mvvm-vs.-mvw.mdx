@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "MVC、MVVM、MVW 差在哪裡？",
+  topic: "軟體設計",
+  difficulty: "Basic",
+  order: 10,
+  article: "mvc-mvvm-mvw",
+};
+
+三個都是把畫面、資料和邏輯分開的架構模式，差在中間那一層怎麼把畫面和資料接起來。
+
+MVC (Model-View-Controller) 由 Controller 接收使用者的操作，更新 Model，再決定要顯示哪個 View。Rails、Laravel、Spring MVC 這類後端框架都用這個模式。MVVM (Model-View-ViewModel) 的中間層是 ViewModel，它把 View 需要的資料和操作準備好，透過資料綁定和 View 自動同步。ViewModel 完全不用碰 DOM，所以很好測試。Vue 和 Angular 都受到它的影響。
+
+MVW 是 Model-View-Whatever，AngularJS 團隊提出的說法，意思是中間那層叫什麼不重要，重點是把職責分開。
+
+**重點整理**
+
+| 比較 | MVC | MVVM |
+| :--- | :--- | :--- |
+| 中間層 | Controller | ViewModel |
+| <span className="whitespace-nowrap">更新畫面</span> | Controller 決定顯示哪個 View | 資料綁定，自動更新 |
+| 知道 View 嗎 | 知道，由它選擇 View | 不知道，只提供資料和操作 |
+| 例子 | Rails、Laravel、Spring MVC | Vue、Angular、WPF |
+
+**追問：React 是 MVC 還是 MVVM？**
+
+都不是。React 只負責 View，早期官網的說法就是「MVC 裡的 V」。它是單向資料流：state 改變，畫面重新渲染；使用者的操作透過事件處理函式更新 state，而不是雙向綁定。真要歸類的話，比較接近 MVW 的想法，Model 和邏輯怎麼組織，由你自己決定。

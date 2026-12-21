@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between encryption, encoding, and hashing?",
+  topic: "Security",
+  difficulty: "Basic",
+  order: 1,
+  article: "network-hashing",
+};
+
+They have different purposes, and not all of them can be reversed. Encoding changes the format so data is easier to send, and anyone can reverse it. Encryption keeps people from reading the content, and you need a key to get it back. Hashing turns the content into a fixed-length value that can't be reversed, so you can check whether two things match.
+
+The most common mistake is treating Base64 as encryption. It's only encoding. Anyone who has it can decode it right away, so never use it to protect passwords or anything secret.
+
+**At a glance**
+
+| Comparison | Encoding | Encryption | Hashing |
+| :--- | :--- | :--- | :--- |
+| Purpose | Change the format | Protect the content | Compare content |
+| Reversible | By anyone | With the key | No |
+| Examples | Base64, URL encoding | AES, RSA | SHA-256, Argon2 |
+| Used for | Special characters in URLs | HTTPS | Passwords, checking files |
+
+**Follow-up: Should user passwords be encrypted or hashed?**
+
+Hashed. Encryption can be reversed, so if the key leaks, everyone's password leaks with it. You don't need the original password to sign someone in, either. Run what they typed through the same process and compare the results.
+
+Don't use SHA-256 for this, though. It's so fast that attackers can try huge numbers of guesses. Use something designed for passwords and slow on purpose, like Argon2id or bcrypt. They also add a random salt to each password, so two people with the same password end up with different hashes.

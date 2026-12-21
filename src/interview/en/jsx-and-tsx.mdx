@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What are JSX and TSX, and why use them?",
+  topic: "React",
+  difficulty: "Basic",
+  order: 5,
+};
+
+JSX is a syntax extension for JavaScript that lets you describe UI with something that looks like HTML. Browsers can't read it, so it gets compiled into plain function calls when you build. TSX is the TypeScript version of JSX, and it lives in `.tsx` files.
+
+You can write React without JSX, but then you're calling `createElement` for every element yourself, and it gets hard to read once things are nested. With JSX, you can see the structure of the UI at a glance. It's still JavaScript, so conditions and loops use the language itself, with no template syntax to learn. With TSX, your props are type-checked too, so if you pass the wrong thing or forget one, your editor tells you.
+
+**At a glance**
+
+```jsx
+// What you write
+<h1 className="title">Hello</h1>
+
+// What it compiles to
+import { jsx as _jsx } from "react/jsx-runtime";
+_jsx("h1", { className: "title", children: "Hello" });
+```
+
+Where it differs from HTML:
+
+- **Attribute names**: `class` becomes `className` and `for` becomes `htmlFor`. Events and most attributes are camelCase, like `onClick` and `tabIndex`
+- **Curly braces**: only expressions go inside `{}`, so conditions in JSX use `&&` or the ternary operator, and lists use `map`
+- **One root element**: to return several elements, wrap them in `<>...</>`
+- **Every tag must be closed**: for example `<img />` and `<br />`
+
+**Follow-up: What's the difference between .tsx and .ts?**
+
+Only `.tsx` files can contain JSX. And since `<` could be the start of a tag, you can't write a type assertion as `<User>data` in a `.tsx` file. You have to write `data as User`. Generic arrow functions need an extra comma too, as in `<T,>(value: T) => value`, so the compiler knows it isn't a tag.

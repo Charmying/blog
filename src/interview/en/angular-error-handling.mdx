@@ -1,0 +1,67 @@
+export const metadata = {
+  question: "How do you handle errors consistently across an Angular app?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 85,
+};
+
+I think of it in three layers. The first is where the error happens. If you know how to deal with an error, handle it right there, like showing a retry button when an API call fails, because only that spot knows how to recover.
+
+The second is shared HTTP rules, handled in one place with an interceptor, like redirecting to the login page on a 401 or showing a generic message on a 5xx.
+
+The third is `ErrorHandler`. Any error that isn't handled ends up there. It's not for recovering. It's for reporting errors to a monitoring service like Sentry, so we know what went wrong.
+
+**At a glance**
+
+```typescript
+@Injectable()
+export class GlobalErrorHandler implements ErrorHandler {
+  private readonly monitoring = inject(MonitoringService);
+
+  handleError(error: unknown) {
+    this.monitoring.report(error);
+    console.error(error);
+  }
+}
+
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router); // you can't call inject inside catchError
+
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401) router.navigate(["/login"]);
+      return throwError(() => error);
+    }),
+  );
+};
+
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    provideHttpClient(withInterceptors([errorInterceptor])),
+  ],
+};
+```
+
+`provideBrowserGlobalErrorListeners()` also sends uncaught errors and unhandled promise rejections on `window` to `ErrorHandler`. New projects include it by default.
+
+**Follow-up: Why can't try/catch catch errors from an Observable?**
+
+Because by the time the error happens, the `try` block has long finished. `subscribe` only registers how to receive values. Data and errors arrive later, and errors travel through the Observable's own error channel. So use `catchError` inside `pipe`, or handle `error` in `subscribe`:
+
+```typescript
+try {
+  this.http.get("/api/users").subscribe(); // the error never reaches catch
+} catch {
+  // never runs
+}
+
+this.http
+  .get("/api/users")
+  .pipe(catchError(() => of([])))
+  .subscribe();
+```
+
+If you turn it into a promise with `firstValueFrom` and `await` it, try/catch works, because `await` waits for the result.

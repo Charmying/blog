@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "Cookie 和 token 都放在請求標頭裡，為什麼 token 不會被 CSRF 利用？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 7,
+};
+
+差在是誰放進去的。Cookie 由瀏覽器自動帶上，就算請求是從別的網站發出的也一樣，除非被 `SameSite` 擋下。CSRF 就是利用這一點。
+
+放在 `Authorization` 標頭的 token，要由你的 JavaScript 自己加上去。惡意網站雖然也能對你的 API 送出請求，但它拿不到 token。同源政策不讓它讀取你網站的 `localStorage` 或變數，請求裡就不會有 token，伺服器自然不認。
+
+所以 token 不怕 CSRF，但換來另一個風險：JavaScript 讀得到它，網站一旦有 XSS 漏洞，token 就會被偷走。
+
+**重點整理**
+
+| 比較 | Cookie | `Authorization` 標頭 |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">怎麼帶上</span> | <span className="whitespace-nowrap">瀏覽器自動帶</span> | <span className="whitespace-nowrap">JavaScript 自己加</span> |
+| CSRF | 有風險，<span className="whitespace-nowrap">要設定</span> `SameSite` | 不受影響 |
+| <span className="whitespace-nowrap">被 XSS 讀走</span> | 設定 `HttpOnly` 就不會 | 會 |
+
+`HttpOnly` 也只能讓 Cookie 不被帶走。XSS 的程式碼還是能在你的頁面上直接發出請求，所以不管選哪一種，XSS 本身都一定要防。
+
+**追問：所以只要放在標頭裡，就不怕 CSRF 嗎？**
+
+不是。關鍵是會不會自動帶上，不是放在哪裡。例如 HTTP Basic 驗證也是用 `Authorization` 標頭，但瀏覽器記住帳號密碼後會自動帶上，一樣會被 CSRF 利用。反過來，如果伺服器除了標頭，也接受從 Cookie 讀取 token，Cookie 這條路就又有風險了。

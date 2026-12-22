@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "Angular 的 Renderer2 是什麼？什麼時候用？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 48,
+};
+
+Renderer2 是 Angular 提供的一層 DOM 操作介面，有 `addClass`、`setStyle`、`listen` 這些方法。重點是你的程式碼不用直接碰瀏覽器的 DOM，所以在沒有瀏覽器的環境也能執行，例如做 SSR 時在伺服器上渲染。
+
+不過我會先用模板和 `host` 綁定，例如 `[class.active]` 和 `(click)`，大部分的需求都做得到，而且 Angular 會自動清理。模板碰不到的地方，例如要在 `<body>` 加上 class，才用 Renderer2。
+
+**重點整理**
+
+```typescript
+@Component({
+  selector: "app-modal",
+  template: `<ng-content />`,
+})
+export class Modal {
+  private readonly renderer = inject(Renderer2);
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    // 彈出視窗打開時，禁止後面的頁面捲動
+    this.renderer.addClass(this.document.body, "no-scroll");
+
+    inject(DestroyRef).onDestroy(() => {
+      this.renderer.removeClass(this.document.body, "no-scroll");
+    });
+  }
+}
+```
+
+- **用 `DOCUMENT` 取得 `document`**：直接用全域的 `document` 和 `window`，在伺服器上會出錯
+- **不會消毒**：`setProperty(element, "innerHTML", html)` 不會經過 Angular 的消毒，和直接設定 `innerHTML` 一樣危險
+- **瀏覽器專用的 API**：例如量測元素的大小，放進 `afterNextRender`，只會在瀏覽器裡執行
+
+**追問：Renderer2 和 ElementRef 差在哪裡？**
+
+`ElementRef` 是拿到元素本身。用它的 `nativeElement` 直接操作，就和寫原生的 JavaScript 一樣，在伺服器上可能會出錯。Renderer2 是操作的方法，你把元素交給它，由它決定怎麼改。所以兩個常常一起用：用 `ElementRef` 拿到元素，再交給 Renderer2 修改。

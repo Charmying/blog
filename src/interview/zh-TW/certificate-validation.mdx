@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "HTTPS 握手時，瀏覽器怎麼驗證憑證？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 36,
+  article: "network-pki-ca-ra",
+};
+
+瀏覽器要確認兩件事：憑證是可信的 CA 發的，而且對方真的擁有這張憑證。
+
+先檢查憑證鏈。伺服器會送出自己的憑證和中間憑證，瀏覽器一層一層往上，用上一層的公鑰驗證下一層的簽章，直到內建在作業系統或瀏覽器裡的根憑證。接著確認網域有列在憑證裡，憑證還沒過期，也沒有被撤銷。
+
+但憑證是公開的，任何人都能拿到一份。所以握手時，伺服器還要用憑證對應的私鑰簽名。瀏覽器用憑證裡的公鑰驗證通過，才確定對方真的是這個網站。
+
+**重點整理**
+
+- **憑證鏈**：每一層的簽章都正確，最上層是瀏覽器信任的根憑證
+- **網域**：要符合憑證的 SAN (Subject Alternative Name)。`*.example.com` 符合 `www.example.com`，但不符合 `example.com`
+- **有效期限**：現在的時間在 `notBefore` 和 `notAfter` 之間
+- **撤銷狀態**：現在的瀏覽器大多不會每次都去問 CA，而是用自己定期更新的撤銷清單
+- **憑證透明度**：主流瀏覽器都要求憑證公開記錄在 CT log 裡，偷偷簽發的憑證會被拒絕
+
+**追問：伺服器沒有送出中間憑證，會怎麼樣？**
+
+憑證鏈會接不上。麻煩的是用瀏覽器測可能看不出來，Chrome 會照憑證裡的網址自己去下載中間憑證，Firefox 也會事先下載公開的中間憑證。但 Node.js、curl 和很多 App 不會，就會出現 `unable to verify the first certificate` 這類錯誤。所以伺服器要設定完整的憑證鏈，例如 Let's Encrypt 的 `fullchain.pem`，而不是只有 `cert.pem`。

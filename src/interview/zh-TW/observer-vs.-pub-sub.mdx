@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "觀察者模式和發布／訂閱模式差在哪裡？各自適合什麼情況？",
+  topic: "軟體設計",
+  difficulty: "Intermediate",
+  order: 25,
+  article: "design-patterns/behavioral-patterns/observer",
+};
+
+差在雙方認不認識。觀察者模式裡，觀察者直接訂閱目標 (Subject)。目標自己保存觀察者的清單，狀態改變時，一個一個通知它們。
+
+發布／訂閱模式中間多了一個事件中心 (Broker)。發布者只管把訊息送到某個主題，訂閱者只管訂閱主題，雙方完全不知道對方的存在。
+
+所以觀察者模式適合一個來源、很多個監聽者，而且彼此本來就有關係的情況，例如 DOM 事件和 RxJS 的 Observable。發布／訂閱適合想讓模組完全分開的情況，例如前端的事件匯流排，或後端服務之間透過 Redis Pub/Sub、訊息佇列傳遞訊息。
+
+**重點整理**
+
+```javascript
+// 觀察者：直接訂閱目標
+button.addEventListener("click", handleClick);
+
+// 發布／訂閱：雙方只認識事件中心
+bus.on("order:created", sendEmail);
+bus.emit("order:created", order);
+```
+
+| 比較 | 觀察者 | 發布／訂閱 |
+| :--- | :--- | :--- |
+| 雙方 | <span className="whitespace-nowrap">觀察者認識目標</span> | 互不認識 |
+| 中間人 | 沒有 | 事件中心 |
+| <span className="whitespace-nowrap">通知方式</span> | 通常是同步的 | <span className="whitespace-nowrap">可以非同步，</span>甚至跨服務 |
+| 例子 | DOM 事件、RxJS | 事件匯流排、Redis Pub/Sub |
+
+發布／訂閱的代價是比較難追蹤。看到一個 `emit`，很難直接知道最後是誰在處理，事件名稱打錯了也不會報錯。
+
+**追問：Node.js 的 EventEmitter 是哪一種？**
+
+本身比較接近觀察者模式。監聽者直接在 emitter 物件上註冊，`emit` 時同步地依序呼叫它們。但如果把一個 EventEmitter 當成全域的事件中心，讓不同模組透過它溝通，用起來就是發布／訂閱。要看的不是用了什麼工具，而是雙方之間有沒有中間人。

@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "How does TCP open and close a connection?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 26,
+  article: "network-tcp-ip",
+};
+
+Opening a connection takes a three-way handshake. The client sends a SYN with its initial sequence number. The server replies with a SYN and an ACK, confirming it got the client's and sending its own. The client sends one more ACK, both sides are now `ESTABLISHED`, and data can start flowing.
+
+Closing takes four steps, because TCP is two-way and each direction has to be closed separately. The side that closes first sends a FIN, meaning it has nothing more to send. The other side replies with an ACK, but it may still have data to send, so it sends its own FIN only once it's done. The first side ACKs that, and the connection is finally over.
+
+**At a glance**
+
+Opening:
+
+1. The client sends a SYN and enters `SYN-SENT`
+2. The server replies with a SYN and an ACK, and enters `SYN-RECEIVED`
+3. The client sends an ACK, and both sides enter `ESTABLISHED`
+
+Closing, with the client closing first:
+
+1. The client sends a FIN and enters `FIN-WAIT-1`
+2. The server replies with an ACK and enters `CLOSE-WAIT`, where it can still send data. The client gets the ACK and enters `FIN-WAIT-2`
+3. When the server is done sending, it sends a FIN and enters `LAST-ACK`
+4. The client replies with an ACK and enters `TIME-WAIT`, where it waits a while before closing. The server closes as soon as it gets the ACK
+
+If the server has nothing left to send when the FIN arrives, steps 2 and 3 can go out as one packet, so closing takes only three.
+
+**Follow-up: Why does TIME-WAIT last so long?**
+
+It waits for 2MSL, twice the longest time a packet can survive on the network. Linux fixes it at 60 seconds. There are two reasons. First, the last ACK might get lost. The server will then resend its FIN, and the client has to still be around to answer it. Second, it gives any stray packets from this connection time to die out, so a new connection using the same IPs and ports doesn't pick them up.
+
+So when a machine opens and closes lots of connections to the same service in a short time, `TIME-WAIT` connections pile up and can even use up the available ports. The usual fix is to reuse connections, with HTTP keep-alive or a connection pool.

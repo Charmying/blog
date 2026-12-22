@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "How does the browser verify a certificate during the HTTPS handshake?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 36,
+  article: "network-pki-ca-ra",
+};
+
+The browser needs to confirm two things: that a trusted CA issued the certificate, and that the server really owns it.
+
+First it checks the chain. The server sends its own certificate along with the intermediates. The browser works its way up, using each certificate's public key to verify the signature on the one below, until it reaches a root certificate built into the operating system or the browser. Then it checks that the domain is listed in the certificate, that the certificate hasn't expired, and that it hasn't been revoked.
+
+But certificates are public, and anyone can get a copy. So during the handshake, the server also has to sign with the private key that matches the certificate. Only when that signature checks out against the certificate's public key does the browser know it's really talking to the site.
+
+**At a glance**
+
+- **Chain**: every signature checks out, and the top of the chain is a root the browser trusts
+- **Domain**: the hostname must match the certificate's SAN (Subject Alternative Name). `*.example.com` matches `www.example.com` but not `example.com`
+- **Validity period**: the current time is between `notBefore` and `notAfter`
+- **Revocation**: most browsers no longer ask the CA every time and use their own regularly updated revocation lists instead
+- **Certificate Transparency**: major browsers require certificates to be publicly recorded in CT logs, so a certificate issued in secret gets rejected
+
+**Follow-up: What happens if the server doesn't send the intermediate certificate?**
+
+The chain is broken. The tricky part is that testing in a browser might not show it. Chrome fetches the missing intermediate from the URL in the certificate, and Firefox downloads the public intermediates ahead of time. But Node.js, curl, and many apps don't, so they fail with errors like `unable to verify the first certificate`. Configure the server with the full chain, like Let's Encrypt's `fullchain.pem` rather than just `cert.pem`.

@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "在 Vue 元件裡，要怎麼監聽 window 的事件？",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 20,
+};
+
+在 `onMounted` 加上監聽器，在 `onUnmounted` 移除。一定要移除，因為 `window` 不會跟著元件消失。元件已經不在畫面上了，監聽器還是會繼續執行，元件每出現一次就多一個。
+
+移除時要傳入同一個函式，所以要先把處理函式宣告好，不能在兩個地方各寫一個箭頭函式。放在 `onMounted` 裡也比較安全，做 SSR 時伺服器上沒有 `window`，而 `onMounted` 只會在瀏覽器裡執行。
+
+**重點整理**
+
+```vue
+<script setup>
+import { onMounted, onUnmounted, ref } from "vue";
+
+const width = ref(0);
+
+function updateWidth() {
+  width.value = window.innerWidth;
+}
+
+onMounted(() => {
+  updateWidth();
+  window.addEventListener("resize", updateWidth);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", updateWidth);
+});
+</script>
+
+<template>
+  <p>視窗寬度：{{ width }}</p>
+</template>
+```
+
+**追問：很多元件都要監聽，要怎麼共用？**
+
+寫成一個 composable，把加上和移除包在一起，用的人就不會忘記移除：
+
+```javascript
+import { onMounted, onUnmounted } from "vue";
+
+export function useWindowEvent(event, handler) {
+  onMounted(() => window.addEventListener(event, handler));
+  onUnmounted(() => window.removeEventListener(event, handler));
+}
+```
+
+元件裡只要寫 `useWindowEvent("resize", updateWidth)`。VueUse 也有現成的 `useEventListener`，功能更完整。

@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "Angular 要怎麼動態建立元件？ViewContainerRef 是做什麼的？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 49,
+};
+
+`ViewContainerRef` 代表畫面上的一個位置，可以在這裡動態插入或移除元件和模板。用它的 `createComponent` 建立元件後，會拿到一個 `ComponentRef`，用 `setInput` 設定 input，不需要時呼叫 `destroy`。
+
+不過要先想想是不是真的需要。元件種類固定的話，`@if` 或 `@switch` 就夠了。只是要依變數決定顯示哪個元件，可以在模板裡用 `NgComponentOutlet`。要自己控制建立和銷毀的時機，例如彈出視窗和可以自訂的儀表板，才直接用 `ViewContainerRef`。
+
+**重點整理**
+
+```typescript
+@Component({
+  selector: "app-dashboard",
+  template: `
+    <button (click)="addChart()">新增圖表</button>
+    <ng-container #slot />
+  `,
+})
+export class Dashboard {
+  private readonly slot = viewChild.required("slot", { read: ViewContainerRef });
+
+  async addChart() {
+    const { Chart } = await import("./chart"); // 用到時才下載
+    const chart = this.slot().createComponent(Chart);
+    chart.setInput("title", "營收");
+  }
+}
+```
+
+| 方式 | 適合 |
+| :--- | :--- |
+| `@if`、`@switch` | <span className="whitespace-nowrap">元件種類固定</span> |
+| `NgComponentOutlet` | 依變數決定顯示哪個元件 |
+| `ViewContainerRef` | 自己控制建立和銷毀 |
+
+**追問：動態建立的元件需要自己銷毀嗎？**
+
+用 `ViewContainerRef` 建立的不用。容器所在的元件銷毀時，裡面的元件會跟著銷毀，也可以呼叫 `clear()` 一次清掉。
+
+但如果用的是 `@angular/core` 匯出的 `createComponent` 函式，例如要把彈出視窗直接放在 `<body>` 底下，它不屬於任何容器，就要自己呼叫 `destroy()`，不然會一直留在記憶體裡。

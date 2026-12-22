@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "How do you create components dynamically in Angular, and what is ViewContainerRef for?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 49,
+};
+
+`ViewContainerRef` represents a spot on the page where you can insert and remove components and templates on the fly. Calling its `createComponent` gives you a `ComponentRef`. You set inputs with `setInput`, and call `destroy` when you no longer need it.
+
+But first, ask whether you really need it. If the set of components is fixed, `@if` or `@switch` is enough. If a variable just decides which component to show, use `NgComponentOutlet` in the template. Reach for `ViewContainerRef` directly only when you need to control when things are created and destroyed, like modals or a customizable dashboard.
+
+**At a glance**
+
+```typescript
+@Component({
+  selector: "app-dashboard",
+  template: `
+    <button (click)="addChart()">Add chart</button>
+    <ng-container #slot />
+  `,
+})
+export class Dashboard {
+  private readonly slot = viewChild.required("slot", { read: ViewContainerRef });
+
+  async addChart() {
+    const { Chart } = await import("./chart"); // downloaded only when needed
+    const chart = this.slot().createComponent(Chart);
+    chart.setInput("title", "Revenue");
+  }
+}
+```
+
+| Approach | Best for |
+| :--- | :--- |
+| `@if`, `@switch` | A fixed set of components |
+| `NgComponentOutlet` | Picking a component from a variable |
+| `ViewContainerRef` | Controlling creation and destruction yourself |
+
+**Follow-up: Do you have to destroy dynamically created components yourself?**
+
+Not with `ViewContainerRef`. When the component that owns the container is destroyed, everything inside goes with it, and you can call `clear()` to remove them all at once.
+
+But if you use the `createComponent` function exported from `@angular/core`, for example to put a modal directly under `<body>`, the component doesn't belong to any container. You have to call `destroy()` yourself, or it stays in memory.

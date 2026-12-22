@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "How do you safely display dynamic HTML in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 47,
+};
+
+Bind it with `[innerHTML]`, and Angular sanitizes it automatically. `<script>` tags and event attributes like `onerror` are removed, URLs starting with `javascript:` are neutralized, and in development mode you also get a warning in the console. If you display it with `{{ }}` instead, the HTML is treated as plain text, and you'll see the tags.
+
+What you want to avoid is going around Angular. Setting `nativeElement.innerHTML` through `ElementRef` gives you no protection at all. `bypassSecurityTrustHtml` tells Angular "I promise this is safe", so only use it for content you fully trust, or content that's already been cleaned with something like DOMPurify.
+
+**At a glance**
+
+```typescript
+@Component({
+  selector: "app-post",
+  template: `<div [innerHTML]="content"></div>`,
+})
+export class Post {
+  readonly content = '<b>Bold</b><img src="photo.jpg" onerror="alert(1)">';
+  // shows the bold text and the image, but onerror is gone
+}
+```
+
+| Approach | Result |
+| :--- | :--- |
+| `{{ html }}` | Shown as plain text |
+| `[innerHTML]="html"` | Sanitized, then shown |
+| `bypassSecurityTrustHtml` | Shown as is, not sanitized |
+| `nativeElement.innerHTML` | Bypasses Angular, no protection |
+
+**Follow-up: Why don't components inside innerHTML work?**
+
+Because `[innerHTML]` just turns the string into plain DOM. Angular doesn't compile it. Any `(click)` inside does nothing, and component tags are stripped out during sanitization.
+
+To show components dynamically, use `@if` and `@switch`, or create them with `ViewContainerRef`. When the content comes from a CMS, a common approach is to have the CMS store only data and let the frontend decide which component to render.

@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "瀏覽器的 memory cache 和 disk cache 差在哪裡？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 45,
+};
+
+這兩個是 Chrome DevTools 顯示的資源來源。disk cache 就是 HTTP 快取，存在硬碟裡，不同分頁可以共用，關掉瀏覽器也還在。memory cache 則存在記憶體裡，放的是負責渲染頁面的行程 (renderer process) 載入過的資源，行程結束就沒了。
+
+讀取時，瀏覽器會先找 memory cache。找到的話，請求連 Service Worker 都不會經過。找不到，才交給 Service Worker，再查 disk cache，最後才送到網路。
+
+所以會看到哪一個，主要看目前的行程有沒有載入過這個資源。在同一個分頁重新整理，或點到同網站的其他頁面，通常是 memory cache。開新分頁或重開瀏覽器，記憶體裡沒有，就會從 disk cache 讀。
+
+網路上常說 CSS 放 disk、JS 和圖片放 memory，或是大檔案放 disk，這些都不是固定的規則。實際在 Chrome 重新整理，CSS 和 8 MB 的 JS 都可以從 memory cache 拿到。
+
+**重點整理**
+
+| 比較 | memory cache | disk cache |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">存在哪裡</span> | 渲染行程的記憶體 | 硬碟 |
+| 誰能用 | <span className="whitespace-nowrap">同一個行程</span> | <span className="whitespace-nowrap">其他分頁也能用</span> |
+| <span className="whitespace-nowrap">關掉瀏覽器後</span> | 沒了 | 還在 |
+| 常見情境 | 重新整理、同網站換頁 | 開新分頁、重開瀏覽器 |
+
+- **`no-store`**：兩邊都不會拿來重複使用，每次都重新請求
+- **`no-cache`**：就算在 memory cache 裡，也要先問伺服器，內容沒變才使用
+- **強制重新整理**：兩種快取都會略過，全部重新下載
+
+**追問：Push Cache 是什麼？現在還有嗎？**
+
+Push Cache 是存放 HTTP/2 Server Push 推送內容的地方，只存在那一條連線上。Server Push 讓伺服器在瀏覽器請求之前，就先把 CSS、JS 推過去。但伺服器不知道瀏覽器已經快取了哪些檔案，常常推送用不到的東西，反而浪費頻寬。
+
+實際效果不好，Chrome 106 起就停用了，Firefox 後來也跟進。現在要讓瀏覽器提早下載資源，會用 `<link rel="preload">`，或是 103 Early Hints。

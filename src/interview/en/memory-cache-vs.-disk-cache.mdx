@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What's the difference between the memory cache and the disk cache in the browser?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 45,
+};
+
+These are two of the sources Chrome DevTools shows for a resource. The disk cache is the HTTP cache. It lives on disk, can be shared across tabs, and survives closing the browser. The memory cache lives in the renderer process, which draws the page. It keeps resources the process has already loaded, and it's gone when the process ends.
+
+When loading a resource, the browser checks the memory cache first. On a hit, the request doesn't even go through the service worker. On a miss, it goes to the service worker, then the disk cache, and only then to the network.
+
+So which one you see mostly depends on whether the current process has already loaded the resource. Reloading in the same tab, or clicking through to another page on the same site, usually hits the memory cache. In a new tab or after restarting the browser, there's nothing in memory, so it comes from the disk cache.
+
+You'll often read that CSS goes to disk while JS and images go to memory, or that large files go to disk. None of those are fixed rules. In practice, both CSS and an 8 MB JS file can come from the memory cache when you reload a page in Chrome.
+
+**At a glance**
+
+| Comparison | Memory cache | Disk cache |
+| :--- | :--- | :--- |
+| Stored in | The renderer process's memory | Disk |
+| Used by | The same process | <span className="whitespace-nowrap">Other tabs too</span> |
+| After closing the browser | Gone | Still there |
+| Typical case | Reloads, pages on the same site | New tabs, browser restarts |
+
+- **`no-store`**: neither cache reuses it, so it's requested every time
+- **`no-cache`**: even in the memory cache, the browser asks the server first and only uses it if nothing changed
+- **Hard reload**: skips both caches and downloads everything again
+
+**Follow-up: What is the push cache, and does it still exist?**
+
+The push cache held whatever HTTP/2 server push sent, and it lived only as long as that connection. Server push let the server send CSS and JS before the browser asked for them. But the server can't tell what the browser already has cached, so it often pushed things that weren't needed and wasted bandwidth.
+
+It didn't work well in practice, so Chrome turned it off in version 106, and Firefox later did the same. Today, to get the browser to download resources early, you use `<link rel="preload">` or 103 Early Hints.

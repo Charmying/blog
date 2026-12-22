@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "What is a BFC, and what is it used for?",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 50,
+};
+
+A BFC (Block Formatting Context) is a self-contained layout area on the page. How things are laid out inside it doesn't affect anything outside, and the outside can't affect what's inside.
+
+It's mostly used to fix three problems: a parent that doesn't wrap its floated children, vertical margins that merge together, and text that wraps around a float. Today the most direct way to create one is `display: flow-root`, which has no side effects. People used to reach for `overflow: hidden`, but that clips anything that sticks out.
+
+**At a glance**
+
+Common things that create a BFC:
+
+- The root element, `<html>`
+- `float` other than `none`
+- `position` set to `absolute` or `fixed`
+- `display` set to `flow-root`, `inline-block`, or `table-cell`
+- `overflow` other than `visible` or `clip`
+- Flex and grid items
+
+Common uses:
+
+- **Containing floats**: when every child is floated, the parent's height drops to 0. Once the parent creates a BFC, its height includes the floats
+- **Preventing margin collapse**: in the same BFC, the vertical margins of adjacent blocks collapse into one, and so do a parent's and its first child's. Wrapping one of them in a new BFC keeps them apart
+- **Staying clear of floats**: a BFC doesn't overlap floats. Float a sidebar to the left and make the content on the right a BFC, and it sits next to the sidebar instead of wrapping around it
+
+```css
+.container {
+  display: flow-root;
+}
+```
+
+**Follow-up: What are IFC, FFC, and GFC?**
+
+They're all formatting contexts. The difference is how things inside them are laid out:
+
+| Name | Created by | Layout inside |
+| :--- | :--- | :--- |
+| BFC | `display: flow-root` and others | Blocks stack from top to bottom |
+| IFC | A block with only inline content | Text and inline elements flow into lines |
+| FFC | `display: flex` | Flexbox rules |
+| GFC | `display: grid` | Grid rules |
+
+FFC and GFC are common shorthand. The spec calls them a flex formatting context and a grid formatting context. Inside them, `float` on a child has no effect, and margins don't collapse.

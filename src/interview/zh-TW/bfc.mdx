@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "什麼是 BFC？有哪些應用？",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 50,
+};
+
+BFC (Block Formatting Context) 是頁面上一塊獨立的排版區域。裡面的元素怎麼排，不會影響到外面，外面也影響不到裡面。
+
+它最常用來解決三個問題：父元素包不住浮動的子元素、上下的 margin 合在一起，還有文字繞著浮動元素排。現在要建立 BFC，最直接的寫法是 `display: flow-root`，它沒有其他副作用。以前常用 `overflow: hidden`，但內容超出範圍時會被裁掉。
+
+**重點整理**
+
+常見會建立 BFC 的情況：
+
+- 根元素 `<html>`
+- `float` 不是 `none`
+- `position` 是 `absolute` 或 `fixed`
+- `display` 是 `flow-root`、`inline-block` 或 `table-cell`
+- `overflow` 不是 `visible` 或 `clip`
+- Flexbox 和 Grid 的子元素
+
+常見的應用：
+
+- **包住浮動元素**：子元素都浮動時，父元素的高度會變成 0。父元素建立 BFC，就會把浮動元素算進高度
+- **避免 margin 合併**：同一個 BFC 裡，相鄰區塊的上下 margin 會合併，父元素和第一個子元素之間也會。把其中一個包在新的 BFC 裡，就能隔開
+- **不被浮動元素蓋住**：BFC 不會和浮動元素重疊。左邊浮動一個側欄，右邊的內容建立 BFC，就會排在側欄旁邊，不會繞著它
+
+```css
+.container {
+  display: flow-root;
+}
+```
+
+**追問：IFC、FFC、GFC 又是什麼？**
+
+都是格式化上下文，差在裡面的東西怎麼排：
+
+| <span className="whitespace-nowrap">名稱</span> | 誰會建立 | <span className="whitespace-nowrap">裡面怎麼排</span> |
+| :--- | :--- | :--- |
+| BFC | `display: flow-root` 等 | 區塊由上往下排 |
+| IFC | 只有行內<span className="whitespace-nowrap">內容的區塊</span> | 文字和行內元素排成一行一行 |
+| FFC | `display: flex` | 照 Flexbox 的規則 |
+| GFC | `display: grid` | 照 Grid 的規則 |
+
+FFC 和 GFC 是常見的簡稱，規範裡寫的是 flex formatting context 和 grid formatting context。在這兩種裡面，子元素的 `float` 沒有作用，margin 也不會合併。

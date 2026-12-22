@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "React 的 setState 是同步還是非同步？",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 38,
+};
+
+兩個都不太對，比較準確的說法是批次更新 (Batching)。呼叫 setState 不會馬上重新渲染，React 會把同一個事件裡的更新收集起來，最後只渲染一次。所以呼叫之後立刻讀 state，拿到的還是舊的值。
+
+會有這個問題，是因為 React 17 以前的行為不一致。在 React 的事件處理函式裡會批次更新，但在 `setTimeout`、Promise 或原生的事件監聽器裡，每次呼叫 setState 都會馬上渲染，看起來就像同步。React 18 起，只要用 `createRoot`，不管在哪裡都會自動批次更新，就沒有這個差別了。
+
+**重點整理**
+
+- **不會馬上改變**：這次渲染裡的 state 是固定的，下一次渲染才會拿到新的值
+- **不能 `await`**：setState 不會回傳 Promise
+- **Class 元件也一樣**：`this.setState` 的第二個參數可以傳入函式，在更新完成後執行
+- **要馬上更新 DOM**：用 `flushSync`，例如新增項目後，要立刻捲動到它的位置
+
+```jsx
+import { flushSync } from "react-dom";
+
+function handleAdd(item) {
+  flushSync(() => {
+    setItems([...items, item]);
+  });
+  listRef.current.lastElementChild.scrollIntoView(); // DOM 已經更新
+}
+```
+
+**追問：更新之後，想馬上用到新的值怎麼辦？**
+
+先把新的值算出來存在變數裡，更新 state 和接下來的邏輯都用它：
+
+```jsx
+function handleClick() {
+  const nextCount = count + 1;
+  setCount(nextCount);
+  saveCount(nextCount); // 用 nextCount，不要用 count
+}
+```
+
+如果是要等畫面更新之後才做的事，例如同步到外部的套件，才放進 `useEffect`。

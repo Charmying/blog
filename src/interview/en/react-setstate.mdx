@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Is setState synchronous or asynchronous in React?",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 38,
+};
+
+Neither is quite right. The more accurate answer is batching. Calling setState doesn't re-render right away. React collects the updates from the same event and renders once at the end. So if you read the state right after calling it, you still get the old value.
+
+The question goes back to React 17 and earlier, when the behavior wasn't consistent. Updates were batched inside React event handlers, but inside `setTimeout`, promises, or native event listeners, every setState call rendered immediately, so it looked synchronous. Since React 18, as long as you use `createRoot`, updates are batched automatically everywhere, so that difference is gone.
+
+**At a glance**
+
+- **No immediate change**: state is fixed for the current render. You get the new value in the next one
+- **Can't be awaited**: setState doesn't return a promise
+- **Same in class components**: `this.setState` takes a function as its second argument, which runs once the update is done
+- **Need the DOM updated now**: use `flushSync`, for example to scroll to an item right after adding it
+
+```jsx
+import { flushSync } from "react-dom";
+
+function handleAdd(item) {
+  flushSync(() => {
+    setItems([...items, item]);
+  });
+  listRef.current.lastElementChild.scrollIntoView(); // the DOM is already updated
+}
+```
+
+**Follow-up: What if you need the new value right after updating?**
+
+Compute the new value first and keep it in a variable, then use that both to update the state and for whatever comes next:
+
+```jsx
+function handleClick() {
+  const nextCount = count + 1;
+  setCount(nextCount);
+  saveCount(nextCount); // use nextCount, not count
+}
+```
+
+If it has to happen after the screen updates, like syncing with an outside library, put it in `useEffect`.

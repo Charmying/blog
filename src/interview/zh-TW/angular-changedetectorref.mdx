@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Angular 的 ChangeDetectorRef 是什麼？什麼時候會用到？",
+  topic: "Angular",
+  difficulty: "Advanced",
+  order: 115,
+};
+
+ChangeDetectorRef 讓你手動控制一個元件的變更偵測。平常 Angular 會自己決定什麼時候檢查，但資料改變了，Angular 卻不知道的話，畫面就不會更新。例如在 OnPush 元件裡訂閱了 Observable，拿到新資料後直接改一般的屬性。這時就要用它通知 Angular。
+
+最常用的是 `markForCheck()` 和 `detectChanges()`。前者是把這個元件標記成需要檢查，等下一次變更偵測一起處理。後者是馬上檢查這個元件和它底下的元件。大部分的情況，`markForCheck()` 就夠了。
+
+**重點整理**
+
+```typescript
+export class Notifications {
+  private readonly cdr = inject(ChangeDetectorRef);
+  count = 0;
+
+  constructor() {
+    inject(NotificationService)
+      .count$.pipe(takeUntilDestroyed())
+      .subscribe((count) => {
+        this.count = count;
+        this.cdr.markForCheck(); // 通知 Angular 這個元件要更新
+      });
+  }
+}
+```
+
+| 方法 | 作用 |
+| :--- | :--- |
+| `markForCheck()` | 標記這個元件和上層元件，等下一次檢查 |
+| `detectChanges()` | 馬上檢查這個元件和底下的元件 |
+| `detach()` | 讓這個元件不再自動檢查 |
+| `reattach()` | <span className="whitespace-nowrap">恢復自動檢查</span> |
+| `checkNoChanges()` | 檢查值有沒有在檢查之後又被改掉 |
+
+**追問：用了 Signal 之後，還需要 ChangeDetectorRef 嗎？**
+
+大部分不需要。模板讀取的 Signal 改變時，Angular 自己就知道哪個元件要更新。上面的例子改成 `toSignal(count$)`，`markForCheck()` 就可以拿掉了。
+
+還會用到它的，主要是整合不支援 Signal 的舊程式或第三方套件。另一種是用 `detach()` 控制更新得很頻繁的畫面，例如一秒變好幾十次的報價，自己決定多久用 `detectChanges()` 重畫一次。

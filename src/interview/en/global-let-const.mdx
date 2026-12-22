@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Top-level let and const variables aren't on window. So where are they?",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 115,
+  article: "javascript-scope",
+};
+
+They're still in the global scope, just not on the `window` object. The global scope actually has two parts. One is the `window` object itself, where `var` and function declarations become properties. The other is a separate declarative record that holds `let`, `const`, and `class`.
+
+Both parts are global, so other `<script>` tags on the same page can read these variables by name. You just can't get them through `window`.
+
+**At a glance**
+
+```javascript
+var a = 1;
+let b = 2;
+
+console.log(window.a); // 1
+console.log(window.b); // undefined
+console.log(b); // 2, reading it by name works
+```
+
+- **Reading them**: use the variable name directly. Neither `window` nor `globalThis` has them
+- **In DevTools**: when paused in the Sources panel, they're listed under Script in the Scope pane
+- **In ES modules**: top-level declarations belong to the module, and not even `var` becomes a property of `window`
+
+**Follow-up: Why was it designed this way?**
+
+To keep `window` clean, and to avoid accidentally overwriting the browser's own properties. For example, `window.name` can only be a string, so a global `var` with the same name actually changes it:
+
+```javascript
+var name = 123;
+console.log(typeof name); // "string"
+```
+
+With `let`, `name` is just an ordinary variable and doesn't touch `window.name`:
+
+```javascript
+let name = 123;
+console.log(typeof name); // "number"
+```

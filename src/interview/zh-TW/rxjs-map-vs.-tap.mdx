@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "RxJS 的 map 和 tap 差在哪裡？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 65,
+  article: "javascript-rxjs",
+};
+
+`map` 用來轉換資料，回傳的值會變成往下傳的新資料。`tap` 用來執行副作用，例如記錄 log、更新載入狀態。它的回傳值會被忽略，資料原封不動地往下傳。
+
+所以要改變資料，就用 `map`。要做資料以外的事，又不想影響資料流，就用 `tap`。
+
+**重點整理**
+
+```typescript
+this.http.get<User[]>("/api/users").pipe(
+  tap((users) => console.log(`拿到 ${users.length} 筆`)),
+  map((users) => users.filter((user) => user.active)),
+);
+```
+
+- **沒有訂閱就不會執行**：Observable 是惰性的，`tap` 也一樣
+- **每次訂閱都會執行一次**：兩個地方訂閱同一個 HTTP 請求，`tap` 會執行兩次，請求也會送出兩次
+- **不要在 `tap` 裡訂閱**：要接著做另一件非同步的事，用 `switchMap` 這類 operator
+
+**追問：為什麼 tap 裡的 console.log 沒有印出來？**
+
+通常是沒有人訂閱。只寫了 `pipe`，沒有呼叫 `subscribe`，也沒有用 `async` pipe 或 `toSignal`，整條資料流根本還沒開始。
+
+另一個可能是資料在前面就被 `filter` 擋掉了，或是發生了錯誤。`tap` 收到資料才會執行，錯誤要另外傳入 `error` 處理。

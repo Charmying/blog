@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "Cookies and tokens both travel in request headers, so why aren't tokens vulnerable to CSRF?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 7,
+};
+
+The difference is who puts them there. The browser attaches cookies automatically, even when the request comes from another site, unless `SameSite` blocks it. That's exactly what CSRF exploits.
+
+A token in the `Authorization` header has to be added by your own JavaScript. A malicious site can still send requests to your API, but it can't get the token. The same-origin policy stops it from reading your site's `localStorage` or variables, so the request has no token, and the server rejects it.
+
+So tokens are safe from CSRF, but you trade that for another risk: JavaScript can read them, so if the site ever has an XSS hole, the token gets stolen.
+
+**At a glance**
+
+| Comparison | Cookie | `Authorization` header |
+| :--- | :--- | :--- |
+| How it's attached | Automatically by the browser | By your JavaScript |
+| CSRF | At risk, set `SameSite` | Not at risk |
+| Read by XSS | Not with `HttpOnly` | Yes |
+
+`HttpOnly` only keeps the cookie from being stolen. XSS code can still send requests right from your page, so whichever you choose, you have to prevent XSS itself.
+
+**Follow-up: So anything in a header is safe from CSRF?**
+
+No. What matters is whether it's attached automatically, not where it goes. HTTP Basic auth also uses the `Authorization` header, but once the browser remembers the credentials it sends them automatically, so it's just as open to CSRF. On the flip side, if the server also accepts the token from a cookie, not just the header, the cookie path is at risk again.

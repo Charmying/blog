@@ -1,0 +1,60 @@
+export const metadata = {
+  question: "How do you center a div horizontally and vertically?",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 25,
+  isHandsOn: true,
+};
+
+These days the most common way is Flexbox or Grid. You set it on the parent, and it doesn't matter how big the child is:
+
+```css
+/* Flexbox */
+.parent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Grid */
+.parent {
+  display: grid;
+  place-items: center;
+}
+```
+
+If the element has to sit on top of other content, like a modal, use `position: fixed` to move it to the middle of the screen, then `transform` to pull it back by half its own width and height.
+
+**At a glance**
+
+```css
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+```
+
+- **Flexbox**: the most common, and it also works with several items in a row
+- **Grid**: the shortest to write
+- **`position: fixed`**: doesn't affect the layout around it, so it suits modals
+- **Horizontal only**: use `margin: 0 auto` on a block element with a set width, or `text-align: center` on the parent for text and inline elements
+
+Vertical centering needs the parent to have a height, like `min-height: 100vh`. Otherwise the parent is only as tall as its content, and it looks like nothing is centered.
+
+**Follow-up: Why does margin: auto center horizontally but not vertically?**
+
+Because in normal block layout, `auto` on the left and right splits the leftover width, but `auto` on the top and bottom just becomes 0.
+
+Flexbox and Grid are different. `auto` margins on every side take up the leftover space, so `margin: auto` on the child is all it takes to center it completely:
+
+```css
+.parent {
+  display: flex;
+}
+
+.child {
+  margin: auto;
+}
+```

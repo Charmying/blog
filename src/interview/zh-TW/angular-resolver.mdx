@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "Angular 路由的 Resolver 是做什麼的？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 44,
+};
+
+Resolver 會在進入路由之前先把資料拿好，元件一出現就有資料可以用，不用處理資料還沒到的情況。資料拿不到時，也能直接把使用者帶到其他頁面。
+
+代價是導覽要等它完成。API 慢的話，使用者點了連結，畫面卻停在原本的頁面，好像沒反應一樣。所以我只把它用在頁面一定要有、而且很快就拿得到的資料。其他的資料，我會讓頁面先出來，在元件裡顯示載入狀態。
+
+**重點整理**
+
+```typescript
+export const userResolver: ResolveFn<User> = (route) =>
+  inject(UserService).getUser(route.paramMap.get("id")!);
+
+export const routes: Routes = [
+  { path: "users/:id", component: UserDetail, resolve: { user: userResolver } },
+];
+
+// 搭配 withComponentInputBinding()，資料會直接傳進 input
+export class UserDetail {
+  readonly user = input.required<User>();
+}
+```
+
+- **導覽時要有提示**：用 `Router` 的 `currentNavigation()` 判斷是否正在導覽，在畫面上方顯示載入條
+- **巢狀路由會依序執行**：父路由的 resolver 完成後，才輪到子路由的，層數越多等越久
+
+**追問：Resolver 裡的 API 失敗了怎麼辦？**
+
+沒有處理的話，這次導覽會失敗，使用者停在原本的頁面，什麼提示都沒有。可以在 resolver 裡用 `catchError` 回傳 `RedirectCommand`，把使用者帶到錯誤頁：
+
+```typescript
+export const userResolver: ResolveFn<User> = (route) => {
+  const router = inject(Router);
+
+  return inject(UserService)
+    .getUser(route.paramMap.get("id")!)
+    .pipe(catchError(() => of(new RedirectCommand(router.parseUrl("/not-found")))));
+};
+```
+
+如果每個 resolver 的處理方式都一樣，也可以用 `withNavigationErrorHandler` 集中處理所有導覽的錯誤。

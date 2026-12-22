@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What does a route resolver do in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 44,
+};
+
+A resolver fetches data before you enter a route, so the component has its data the moment it appears, with no loading state to handle. If the data can't be loaded, it can also send the user somewhere else right away.
+
+The cost is that navigation waits for it. If the API is slow, the user clicks a link and the screen stays on the old page, as if nothing happened. So I only use resolvers for data the page can't do without and that loads quickly. For everything else, I let the page show up first and display a loading state in the component.
+
+**At a glance**
+
+```typescript
+export const userResolver: ResolveFn<User> = (route) =>
+  inject(UserService).getUser(route.paramMap.get("id")!);
+
+export const routes: Routes = [
+  { path: "users/:id", component: UserDetail, resolve: { user: userResolver } },
+];
+
+// withComponentInputBinding() passes the data straight into the input
+export class UserDetail {
+  readonly user = input.required<User>();
+}
+```
+
+- **Show progress during navigation**: use the `Router`'s `currentNavigation()` to tell whether a navigation is in progress, and show a loading bar at the top of the page
+- **Nested routes run in order**: a child route's resolver starts only after the parent's has finished, so the more levels, the longer the wait
+
+**Follow-up: What if the API call in a resolver fails?**
+
+If you don't handle it, the navigation fails, and the user stays on the old page with no feedback at all. In the resolver, you can use `catchError` to return a `RedirectCommand` and send the user to an error page:
+
+```typescript
+export const userResolver: ResolveFn<User> = (route) => {
+  const router = inject(Router);
+
+  return inject(UserService)
+    .getUser(route.paramMap.get("id")!)
+    .pipe(catchError(() => of(new RedirectCommand(router.parseUrl("/not-found")))));
+};
+```
+
+If every resolver handles failures the same way, you can also use `withNavigationErrorHandler` to deal with all navigation errors in one place.

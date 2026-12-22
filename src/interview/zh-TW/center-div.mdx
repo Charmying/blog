@@ -1,0 +1,60 @@
+export const metadata = {
+  question: "怎麼讓 div 水平垂直置中？",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 25,
+  isHandsOn: true,
+};
+
+現在最常用的是 Flexbox 或 Grid，寫在父元素上，不用知道子元素有多大：
+
+```css
+/* Flexbox */
+.parent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Grid */
+.parent {
+  display: grid;
+  place-items: center;
+}
+```
+
+如果元素要疊在其他內容上面，例如彈出視窗，就用 `position: fixed` 移到畫面中間，再用 `transform` 往回移自己一半的寬高。
+
+**重點整理**
+
+```css
+.modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+```
+
+- **Flexbox**：最常用，一排有好幾個元素時也適合
+- **Grid**：寫法最短
+- **`position: fixed`**：不影響其他元素的排版，適合彈出視窗
+- **只要水平置中**：有設定寬度的區塊元素用 `margin: 0 auto`，文字和行內元素在父元素加上 `text-align: center`
+
+垂直置中的前提是父元素有高度，例如 `min-height: 100vh`。不然父元素只有內容那麼高，看起來就像沒有置中。
+
+**追問：為什麼 margin: auto 可以水平置中，卻不能垂直置中？**
+
+因為在一般的區塊排版裡，左右的 `auto` 會平分剩下的寬度，但上下的 `auto` 會直接算成 0。
+
+到了 Flexbox 或 Grid 裡就不一樣了，上下左右的 `auto` 都會吃掉剩下的空間，所以子元素只要寫 `margin: auto` 就能完全置中：
+
+```css
+.parent {
+  display: flex;
+}
+
+.child {
+  margin: auto;
+}
+```

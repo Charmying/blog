@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "Angular 的路由守衛有哪幾種？要怎麼套用到子路由？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 42,
+};
+
+路由守衛 (Route Guard) 是切換頁面時執行的函式，決定能不能進入或離開某個路由。回傳 `true` 就放行，`false` 就擋下來，也可以回傳 `UrlTree` 轉到別的頁面。
+
+常用的有四種。`canActivate` 決定能不能進入這個路由，`canActivateChild` 決定能不能進入它底下的子路由，`canDeactivate` 決定能不能離開，例如表單還沒儲存。`canMatch` 比較特別，它決定這個路由設定要不要被採用，不通過時，Angular 會繼續找下一個符合的路由。
+
+要保護一整組子路由，就在父路由加上 `canActivateChild`。只加 `canActivate` 的話，在子路由之間切換時不會再檢查一次。
+
+**重點整理**
+
+```typescript
+export const routes: Routes = [
+  // 只保護這個路由
+  { path: "profile", component: Profile, canActivate: [authGuard] },
+
+  // 保護底下所有的子路由
+  {
+    path: "admin",
+    canActivateChild: [adminGuard],
+    children: [
+      { path: "users", component: Users },
+      { path: "settings", component: Settings },
+    ],
+  },
+];
+```
+
+| 守衛 | 決定 |
+| :--- | :--- |
+| `canActivate` | <span className="whitespace-nowrap">能不能進入</span> |
+| `canActivateChild` | 能不能進入子路由 |
+| `canDeactivate` | 能不能離開 |
+| `canMatch` | 要不要採用這個路由 |
+
+以前的 `canLoad` 已經被 `canMatch` 取代。Resolver 雖然也寫在路由上，但它是用來預先拿資料的，不是守衛。
+
+**追問：canActivate 和 canMatch 差在哪裡？**
+
+`canActivate` 是路由已經比對成功了，才決定能不能進去。不通過，這次導覽就取消了。`canMatch` 在比對路由時就執行，不通過的話，Angular 會當作這個路由不存在，繼續找下一個。
+
+所以同一個網址要依身份顯示不同的頁面，例如管理員和一般使用者看到不同的 dashboard，就用 `canMatch`。延遲載入的路由沒通過 `canMatch`，程式碼也不會被下載。

@@ -1,0 +1,46 @@
+export const metadata = {
+  question: "What kinds of route guards does Angular have, and how do you apply one to child routes?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 42,
+};
+
+A route guard is a function that runs during navigation and decides whether you can enter or leave a route. Return `true` to let the navigation through, `false` to block it, or a `UrlTree` to send the user somewhere else.
+
+There are four common ones. `canActivate` decides whether you can enter a route, `canActivateChild` whether you can enter its child routes, and `canDeactivate` whether you can leave, for example when a form hasn't been saved. `canMatch` is a bit different. It decides whether this route config should be used at all, and when it fails, Angular keeps looking for the next route that matches.
+
+To protect a whole group of child routes, put `canActivateChild` on the parent. With only `canActivate`, moving between child routes doesn't run the check again.
+
+**At a glance**
+
+```typescript
+export const routes: Routes = [
+  // protects only this route
+  { path: "profile", component: Profile, canActivate: [authGuard] },
+
+  // protects every child route
+  {
+    path: "admin",
+    canActivateChild: [adminGuard],
+    children: [
+      { path: "users", component: Users },
+      { path: "settings", component: Settings },
+    ],
+  },
+];
+```
+
+| Guard | Decides |
+| :--- | :--- |
+| `canActivate` | Whether you can enter |
+| `canActivateChild` | Whether you can enter a child route |
+| `canDeactivate` | Whether you can leave |
+| `canMatch` | Whether this route config is used |
+
+The old `canLoad` has been replaced by `canMatch`. Resolvers live on routes too, but they fetch data ahead of time. They aren't guards.
+
+**Follow-up: What's the difference between canActivate and canMatch?**
+
+`canActivate` runs after the route has already matched and decides whether you can go in. If it fails, the navigation is cancelled. `canMatch` runs while routes are being matched, and if it fails, Angular treats the route as if it weren't there and moves on to the next one.
+
+So when the same URL should show different pages depending on who you are, like separate dashboards for admins and regular users, use `canMatch`. And if a lazy-loaded route doesn't pass `canMatch`, its code is never downloaded.

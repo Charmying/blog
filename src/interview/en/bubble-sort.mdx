@@ -1,0 +1,56 @@
+export const metadata = {
+  question: "How do you implement bubble sort, what's its complexity, and how can you optimize it?",
+  topic: "Algorithms",
+  difficulty: "Basic",
+  order: 10,
+  isHandsOn: true,
+  article: "basic-sorting",
+};
+
+Bubble sort keeps comparing neighboring elements and swaps them when they're out of order. After each pass, the largest remaining element has been pushed to the end, like a bubble rising to the surface. The next pass can leave it alone and only sort what's left in front.
+
+Average and worst-case time complexity are both O(n²), because it makes about n passes with about n comparisons each. It swaps in place and only needs a few variables, so space complexity is O(1). Equal elements never get swapped, so it's a stable sort.
+
+**At a glance**
+
+```javascript
+function bubbleSort(array) {
+  for (let end = array.length - 1; end > 0; end--) {
+    let swapped = false;
+
+    for (let i = 0; i < end; i++) {
+      if (array[i] > array[i + 1]) {
+        [array[i], array[i + 1]] = [array[i + 1], array[i]];
+        swapped = true;
+      }
+    }
+
+    if (!swapped) break; // no swaps in this pass, so it's already sorted
+  }
+
+  return array;
+}
+```
+
+| Case | Time complexity |
+| :--- | :--- |
+| Best, already sorted | O(n) |
+| Average | O(n²) |
+| Worst, in reverse order | O(n²) |
+
+Ways to optimize it:
+
+- **Stop early**: if a pass makes no swaps at all, the array is sorted, so stop. The code above already does this, which is why the best case takes a single pass
+- **Remember the last swap**: everything after the last swap is already in place, so the next pass only needs to go that far
+- **Cocktail shaker sort**: alternate between a pass to the right and a pass to the left. In the usual version, a small element near the end moves only one step per pass, and going both ways is much faster
+
+**Follow-up: Would you ever use bubble sort in real code?**
+
+Almost never. Its value is that it's easy to understand, but it gets too slow once there's a lot of data. In practice you just use `sort`. V8 uses Timsort, which is O(n log n) and also stable. If you don't want to change the original array, use `toSorted`.
+
+One catch: by default, `sort` converts elements to strings before comparing them, so always pass a compare function when sorting numbers:
+
+```javascript
+[10, 9, 1].sort(); // [1, 10, 9]
+[10, 9, 1].sort((a, b) => a - b); // [1, 9, 10]
+```

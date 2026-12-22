@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "Angular 的 ViewEncapsulation 有哪幾種？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 28,
+};
+
+ViewEncapsulation 決定元件的樣式能影響到哪裡。預設是 `Emulated`，Angular 會在元件模板的元素加上一個獨特的屬性，再把 CSS 選擇器改寫成只選有這個屬性的元素。所以元件的樣式不會跑到外面，但全域的樣式還是會影響元件。
+
+`ShadowDom` 改用瀏覽器原生的 Shadow DOM，隔離得更徹底。`None` 則完全不隔離，元件的樣式就是全域樣式，會影響整個網站。
+
+**重點整理**
+
+```css
+/* 元件裡寫的 */
+p {
+  color: red;
+}
+
+/* Emulated 改寫後 */
+p[_ngcontent-ng-c1234] {
+  color: red;
+}
+```
+
+| 模式 | <span className="whitespace-nowrap">樣式影響外面</span> | <span className="whitespace-nowrap">外面影響元件</span> |
+| :--- | :--- | :--- |
+| `Emulated` | 不會 | 會 |
+| `ShadowDom` | 不會 | 大部分不會 |
+| `None` | 會 | 會 |
+
+`ShadowDom` 寫「大部分不會」，是因為 Angular 還是會把其他元件的樣式放進 shadow root。第四種 `ExperimentalIsolatedShadowDom` 會完全隔開，但還在實驗階段。
+
+不管哪一種，`color`、`font` 這類會繼承的屬性和 CSS 變數，都還是會從外面傳進來。
+
+**追問：想改子元件或第三方元件的樣式，該怎麼做？**
+
+最好的方式是元件本身開放 CSS 變數，例如 `--button-color`，外面只要設定變數，不用知道裡面的結構。
+
+元件沒有開放的話，可以寫在全域的樣式表裡，用比較明確的 class 限制範圍。`::ng-deep` 雖然還能用，但官方已經不建議。它會讓後面的選擇器變成全域的，很容易影響到別的地方。

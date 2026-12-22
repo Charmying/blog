@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "Hosts A and B have an open TCP connection, and B suddenly reboots. What state is A's connection in?",
+  topic: "Networking",
+  difficulty: "Advanced",
+  order: 80,
+  article: "network-tcp-ip",
+};
+
+Still `ESTABLISHED`. In a sudden reboot, like after a power cut or a system crash, B can't send a FIN, and its record of the connection is gone. But TCP has no heartbeat by default, so A has no idea and keeps treating the connection as alive. A connection that's still open on one side but gone on the other is called a half-open connection.
+
+When A finds out depends on what it does next.
+
+**At a glance**
+
+- **A sends data after B is back up**: B has no record of the connection and replies with an RST. A's connection closes immediately, and the program gets `ECONNRESET`
+- **A sends data before B is back up**: no ACK comes back, so A keeps retransmitting until it gives up. On Linux that takes about 15 minutes by default, and then the program gets an error, usually `ETIMEDOUT`
+- **A is only waiting for data**: nothing happens. The connection can stay `ESTABLISHED` forever
+
+So for connections that sit idle for a long time, you have to check for yourself whether the other side is still there. TCP keepalive can do it, but on Linux it doesn't start checking until a connection has been idle for two hours, so you usually want to shorten that. More often, apps send heartbeats at the application layer, like WebSocket ping and pong, or a database connection pool that checks its connections regularly.
+
+**Follow-up: What if only the program on B crashes?**
+
+Then it's different. When a program crashes, the operating system is still running and closes all of its connections, sending a FIN. If there's unread data, it sends an RST instead. A normal reboot of B works the same way, because the system ends every program first.
+
+When A gets the FIN, it enters `CLOSE-WAIT`, and its next read returns end of file (EOF), so it knows the other side has closed. If A's program doesn't handle that and never calls `close`, the connection stays stuck in `CLOSE-WAIT`. Lots of `CLOSE-WAIT` connections on a server usually mean your own program forgot to close them.

@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "What is ChangeDetectorRef in Angular, and when do you need it?",
+  topic: "Angular",
+  difficulty: "Advanced",
+  order: 115,
+};
+
+ChangeDetectorRef lets you control change detection for a single component by hand. Normally Angular decides when to check, but if data changes without Angular knowing, the view doesn't update. Say an OnPush component subscribes to an Observable and assigns the new data to a plain property. That's when you use it to tell Angular.
+
+The two you'll use most are `markForCheck()` and `detectChanges()`. The first marks the component as needing a check, which then happens in the next change detection run. The second checks the component and everything below it right away. Most of the time, `markForCheck()` is all you need.
+
+**At a glance**
+
+```typescript
+export class Notifications {
+  private readonly cdr = inject(ChangeDetectorRef);
+  count = 0;
+
+  constructor() {
+    inject(NotificationService)
+      .count$.pipe(takeUntilDestroyed())
+      .subscribe((count) => {
+        this.count = count;
+        this.cdr.markForCheck(); // tell Angular this component needs updating
+      });
+  }
+}
+```
+
+| Method | What it does |
+| :--- | :--- |
+| `markForCheck()` | Marks this component and its ancestors to be checked in the next run |
+| `detectChanges()` | Checks this component and its children right away |
+| `detach()` | Stops this component from being checked automatically |
+| `reattach()` | Turns automatic checking back on |
+| `checkNoChanges()` | Checks whether any value changed again after being checked |
+
+**Follow-up: With signals, do you still need ChangeDetectorRef?**
+
+Mostly not. When a signal read in a template changes, Angular knows on its own which components need updating. Switch the example above to `toSignal(count$)`, and you can drop `markForCheck()`.
+
+It's still useful mainly when integrating older code or third-party libraries that don't support signals. Another case is using `detach()` for views that update very often, like prices that change dozens of times a second, so you decide how often to redraw with `detectChanges()`.

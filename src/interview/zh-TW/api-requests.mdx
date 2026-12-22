@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "前端呼叫 API 有哪些方式？",
+  topic: "Web",
+  difficulty: "Basic",
+  order: 27,
+};
+
+瀏覽器內建的有兩個：`XMLHttpRequest` 和 `fetch`。`XMLHttpRequest` 是比較舊的寫法，用事件和 callback，現在很少直接用。`fetch` 是現在的標準，回傳 Promise，可以搭配 `async/await`。
+
+再往上一層是套件。最常見的是 axios，它在瀏覽器裡預設用 `XMLHttpRequest`，幫你處理好 JSON 和錯誤，還有攔截器可以用。Angular 則內建 `HttpClient`。在 React 或 Vue，我通常會再加上 TanStack Query 這類工具，它不負責送出請求，而是管理快取、重試和載入狀態，底下還是用 `fetch` 或 axios。
+
+**重點整理**
+
+| 方式 | 說明 |
+| :--- | :--- |
+| `XMLHttpRequest` | 舊的寫法，拿得到上傳進度 |
+| `fetch` | 現在的標準，回傳 Promise |
+| axios | 套件，有攔截器，自動轉換 JSON |
+| `HttpClient` | Angular 內建，回傳 Observable |
+| TanStack Query、SWR | 管理快取和載入狀態 |
+
+要由伺服器主動推送資料的，就改用 WebSocket 或 Server-Sent Events。
+
+**追問：fetch 和 axios 差在哪裡？**
+
+| 比較 | `fetch` | axios |
+| :--- | :--- | :--- |
+| 安裝 | 內建 | <span className="whitespace-nowrap">要另外安裝</span> |
+| <span className="whitespace-nowrap">4xx、5xx</span> | 不會丟出錯誤，要檢查 `response.ok` | 會丟出錯誤 |
+| JSON | 要呼叫 `response.json()` | 自動轉換 |
+| 逾時 | `AbortSignal.timeout()` | 設定 `timeout` |
+| 攔截器 | 沒有 | 有 |
+| 上傳進度 | 沒有 | 有 |
+
+新專案我通常直接用 `fetch`，自己包一個小函式處理錯誤和 JSON 就夠了。需要攔截器、上傳進度，或團隊本來就在用，才選 axios。

@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "What are the ways to call an API from the frontend?",
+  topic: "Web",
+  difficulty: "Basic",
+  order: 27,
+};
+
+Browsers have two built in: `XMLHttpRequest` and `fetch`. `XMLHttpRequest` is the older one, built on events and callbacks, and you rarely use it directly anymore. `fetch` is the standard today. It returns a promise, so it works with `async/await`.
+
+One level up are libraries. The most common is axios, which uses `XMLHttpRequest` in the browser by default, handles JSON and errors for you, and adds interceptors. Angular has `HttpClient` built in. In React or Vue, I usually add something like TanStack Query on top. It doesn't send requests itself. It manages caching, retries, and loading states, with `fetch` or axios underneath.
+
+**At a glance**
+
+| Option | What it is |
+| :--- | :--- |
+| `XMLHttpRequest` | The older way, can report upload progress |
+| `fetch` | The standard today, returns a promise |
+| axios | A library with interceptors and automatic JSON |
+| `HttpClient` | Built into Angular, returns an Observable |
+| TanStack Query, SWR | Manage caching and loading states |
+
+When the server needs to push data to you, use WebSocket or Server-Sent Events instead.
+
+**Follow-up: What's the difference between fetch and axios?**
+
+| Comparison | `fetch` | axios |
+| :--- | :--- | :--- |
+| Setup | Built in | Installed separately |
+| 4xx, 5xx | Doesn't throw, check `response.ok` | Throws an error |
+| JSON | Call `response.json()` | Parsed automatically |
+| Timeout | Use `AbortSignal.timeout()` | Set `timeout` |
+| Interceptors | No | Yes |
+| Upload progress | No | Yes |
+
+For a new project, I usually go straight to `fetch` and write a small wrapper for errors and JSON. I'd pick axios only if I need interceptors or upload progress, or the team already uses it.

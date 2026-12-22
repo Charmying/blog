@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "Angular 要怎麼安全地顯示動態的 HTML？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 47,
+};
+
+用 `[innerHTML]` 綁定就好，Angular 會自動消毒 (sanitize)。`<script>` 標籤和 `onerror` 這類事件屬性會被移除，`javascript:` 開頭的網址也會失效，開發模式下還會在 Console 提醒你。如果用 `{{ }}` 顯示，HTML 會被當成純文字，直接看到標籤。
+
+要避免的是繞過 Angular。直接設定 `ElementRef` 的 `nativeElement.innerHTML`，完全沒有保護。`bypassSecurityTrustHtml` 則是在告訴 Angular「這段內容我保證安全」，只能用在完全可信、或已經用 DOMPurify 這類工具處理過的內容。
+
+**重點整理**
+
+```typescript
+@Component({
+  selector: "app-post",
+  template: `<div [innerHTML]="content"></div>`,
+})
+export class Post {
+  readonly content = '<b>粗體</b><img src="photo.jpg" onerror="alert(1)">';
+  // 畫面上會顯示粗體字和圖片，但 onerror 已經被移除
+}
+```
+
+| 寫法 | 結果 |
+| :--- | :--- |
+| `{{ html }}` | <span className="whitespace-nowrap">顯示成純文字</span> |
+| `[innerHTML]="html"` | 消毒後顯示 |
+| `bypassSecurityTrustHtml` | 不消毒，原樣顯示 |
+| `nativeElement.innerHTML` | 不經過 Angular，沒有保護 |
+
+**追問：用 innerHTML 放進去的元件，為什麼沒有作用？**
+
+因為 `[innerHTML]` 只是把字串變成一般的 DOM，Angular 不會再編譯它。裡面的 `(click)` 不會有作用，元件的標籤在消毒時也會被移除。
+
+要動態顯示元件，應該用 `@if`、`@switch`，或用 `ViewContainerRef` 動態建立。內容來自 CMS 的話，常見的做法是 CMS 只存資料，由前端決定要渲染哪個元件。

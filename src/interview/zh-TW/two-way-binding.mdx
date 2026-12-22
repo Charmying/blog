@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "Vue 和 Angular 的雙向綁定是怎麼運作的？",
+  topic: "前端",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "mvc-mvvm-mvw",
+};
+
+雙向綁定其實是兩個單向綁定合起來的語法糖。資料到畫面，靠的是框架的響應式系統或變更偵測。畫面到資料，靠的是事件監聽器，使用者輸入時，把新的值寫回資料。
+
+在 Vue 裡，`v-model` 用在文字輸入框時，就是綁定 `value`，再監聽 `input` 事件。資料改變時，Vue 的響應式系統知道哪些元件用到它，就重新渲染那些元件。Angular 的 `[(ngModel)]` 也一樣，拆開來就是 `[ngModel]` 和 `(ngModelChange)`，畫面再靠變更偵測更新。
+
+**重點整理**
+
+```html
+<!-- Vue -->
+<input v-model="name" />
+<input :value="name" @input="name = $event.target.value" />
+
+<!-- Angular -->
+<input [(ngModel)]="name" />
+<input [ngModel]="name" (ngModelChange)="name = $event" />
+```
+
+每組的第二行，就是第一行展開後的寫法。只有一點不同：在 Vue 裡輸入中文時，`v-model` 會等選字完成才更新，自己監聽 `@input` 的話，選字的過程中也會一直更新。
+
+| 比較 | Vue | Angular |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">資料到畫面</span> | 響應式系統 | 變更偵測 |
+| 畫面到資料 | `input` 事件 | `ngModelChange` 事件 |
+| 自訂元件 | `defineModel()` | `model()` |
+
+**追問：React 為什麼沒有雙向綁定？**
+
+React 選擇讓資料只往一個方向流。畫面上的值一定來自 state，要改變只能在 `onChange` 裡明確地呼叫 setState。寫起來比較囉嗦，但資料是在哪裡改的，一清二楚。這種寫法叫受控元件 (Controlled Component)：
+
+```jsx
+<input value={name} onChange={(event) => setName(event.target.value)} />
+```

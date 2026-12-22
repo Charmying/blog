@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "How does two-way binding work in Vue and Angular?",
+  topic: "Frontend",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "mvc-mvvm-mvw",
+};
+
+Two-way binding is really syntactic sugar for two one-way bindings. Data reaches the view through the framework's reactivity system or change detection. The view reaches the data through an event listener that writes the new value back when the user types.
+
+In Vue, `v-model` on a text input binds `value` and listens for the `input` event. When the data changes, Vue's reactivity system knows which components use it and re-renders just those. Angular's `[(ngModel)]` works the same way. Split apart, it's `[ngModel]` plus `(ngModelChange)`, and the view updates through change detection.
+
+**At a glance**
+
+```html
+<!-- Vue -->
+<input v-model="name" />
+<input :value="name" @input="name = $event.target.value" />
+
+<!-- Angular -->
+<input [(ngModel)]="name" />
+<input [ngModel]="name" (ngModelChange)="name = $event" />
+```
+
+In each pair, the second line is what the first one expands to. There's one difference in Vue: when you type Chinese or Japanese with an IME, `v-model` waits until you've picked the characters before updating, while a hand-written `@input` keeps updating as you type.
+
+| Comparison | Vue | Angular |
+| :--- | :--- | :--- |
+| Data to view | Reactivity system | Change detection |
+| View to data | `input` event | `ngModelChange` event |
+| Custom components | `defineModel()` | `model()` |
+
+**Follow-up: Why doesn't React have two-way binding?**
+
+React keeps data flowing in one direction. The value on screen always comes from state, and the only way to change it is to call setState explicitly in `onChange`. It's more verbose, but you always know exactly where the data changed. This pattern is called a controlled component:
+
+```jsx
+<input value={name} onChange={(event) => setName(event.target.value)} />
+```

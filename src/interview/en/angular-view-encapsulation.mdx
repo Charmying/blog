@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "What are the ViewEncapsulation modes in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 28,
+};
+
+ViewEncapsulation decides how far a component's styles reach. The default is `Emulated`. Angular adds a unique attribute to the elements in the component's template, then rewrites the CSS selectors to match only elements with that attribute. So the component's styles don't leak out, but global styles still reach in.
+
+`ShadowDom` uses the browser's native Shadow DOM and isolates more thoroughly. `None` doesn't isolate at all: the component's styles are global styles and affect the whole site.
+
+**At a glance**
+
+```css
+/* what you write in the component */
+p {
+  color: red;
+}
+
+/* after Emulated rewrites it */
+p[_ngcontent-ng-c1234] {
+  color: red;
+}
+```
+
+| Mode | Leaks out | Outside styles get in |
+| :--- | :--- | :--- |
+| `Emulated` | No | Yes |
+| `ShadowDom` | No | Mostly not |
+| `None` | Yes | Yes |
+
+`ShadowDom` says "mostly not" because Angular still copies other components' styles into the shadow root. A fourth mode, `ExperimentalIsolatedShadowDom`, keeps them out completely, but it's still experimental.
+
+In every mode, inherited properties like `color` and `font`, along with CSS variables, still come in from outside.
+
+**Follow-up: How do you style a child or third-party component?**
+
+The best way is for the component to expose CSS variables, like `--button-color`. Whoever uses it just sets the variable and doesn't need to know the structure inside.
+
+If the component doesn't expose any, put the styles in a global stylesheet and scope them with a specific class. `::ng-deep` still works, but the Angular team strongly discourages it. Everything in the selector after it stops being scoped, which can easily affect other parts of the page.

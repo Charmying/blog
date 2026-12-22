@@ -1,0 +1,50 @@
+export const metadata = {
+  question: "Why do Redux reducers have to be pure functions?",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 68,
+};
+
+A pure function always gives the same result for the same input and doesn't change anything outside itself. A reducer takes the old state and an action and works out the new state, and both properties matter to Redux.
+
+First, Redux tells whether state changed by comparing references, not by checking the contents one by one. If you modify the original object and return it, the reference stays the same, so the UI doesn't update. Second, the results are predictable. The same state and action always give the same result. That's how Redux DevTools can replay actions and jump back to any point in time, and why testing is just a matter of giving an input and checking the output.
+
+So a reducer can't modify state directly, call an API, or use `Date.now()` or `Math.random()`. API calls belong in thunks or middleware. Timestamps and random values should be generated beforehand and passed in with the action.
+
+**At a glance**
+
+```javascript
+// modifies the state and returns the same array, so the UI won't update
+function todosReducer(state = [], action) {
+  if (action.type === "todos/added") {
+    state.push(action.payload);
+  }
+  return state;
+}
+
+// returns a new array
+function todosReducer(state = [], action) {
+  if (action.type === "todos/added") {
+    return [...state, action.payload];
+  }
+  return state;
+}
+```
+
+**Follow-up: Redux Toolkit reducers modify state directly. Doesn't that make them impure?**
+
+It only looks that way. `createSlice` uses Immer, and the `state` you get is a draft. Immer records your changes and produces a new state at the end, leaving the original untouched, so from the outside it's still a pure function:
+
+```javascript
+const todosSlice = createSlice({
+  name: "todos",
+  initialState: [],
+  reducers: {
+    added(state, action) {
+      state.push(action.payload); // changes the draft
+    },
+  },
+});
+```
+
+Keep in mind this only works inside `createSlice` and `createReducer`. And either modify the draft or return a new value, never both.

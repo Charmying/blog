@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What scopes does dependency injection have in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "angular-dependency-injection",
+};
+
+Where you register a provider decides its scope, and how many instances you get. Angular has two kinds of injectors. Environment injectors cover the whole app or a section of routes, while element injectors belong to a particular component or directive.
+
+When something is injected, Angular starts at the component itself and walks up the component tree through the element injectors. If none of them has it, Angular moves on to the environment injectors, and if it reaches the top without finding one, it throws an error. So the closer a provider is to the component, the higher its priority.
+
+**At a glance**
+
+| Registered in | Available to |
+| :--- | :--- |
+| `providedIn: "root"` | The whole app |
+| `providers` in `bootstrapApplication` | The whole app |
+| A route's `providers` | That route and its children |
+| A component's `providers` | The component and everything below it |
+| A component's `viewProviders` | The component and what's in its own template |
+
+- **How many instances**: the first three share one within their scope. Providers on a component create one per component, and it's destroyed along with the component
+- **`viewProviders`**: like `providers`, but content projected in through `<ng-content>` can't see it
+- **`@Service()`**: new in Angular 22, and also provided in `root` by default
+
+**Follow-up: What's the difference between providedIn: "root" and the providers in bootstrapApplication?**
+
+The scope is the same: one instance shared across the whole app. The difference is that `providedIn: "root"` lives on the service itself, so if nothing uses the service, it's dropped from the bundle. Anything listed in `providers` gets bundled whether it's used or not.
+
+So ordinary services use `providedIn: "root"`. Only providers that take configuration or have side effects, like `provideRouter(routes)` and `provideHttpClient()`, go in `providers`.

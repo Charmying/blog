@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What does npm install do, and how does it know what to install?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 15,
+};
+
+`package.json` records which packages the project needs and which version ranges are acceptable, like `^1.2.0`. `npm install` uses it to work out which version of each package to install and where to put it, then downloads them.
+
+If there's a `package-lock.json`, npm installs the exact versions recorded there, from the recorded URLs, so everyone ends up with the same result. If not, it asks the registry for the newest version that fits each range, works through the dependencies of dependencies all the way down, and writes the result to `package-lock.json`.
+
+**At a glance**
+
+1. Read `package.json` and `package-lock.json`
+2. Work out the whole dependency tree. Compatible versions are kept to a single copy at the top of `node_modules` where possible, and only conflicting versions go into a package's own `node_modules`
+3. Check the local cache first, download from the registry only when needed, and use `integrity` to make sure the files haven't been tampered with
+4. Extract everything into `node_modules`, and link the commands packages provide into `node_modules/.bin`
+5. Run install scripts. Since npm 12, packages' install scripts don't run by default, and you have to allow them first with `npm approve-scripts`
+6. Update `package-lock.json`
+
+| Range | Versions it allows |
+| :--- | :--- |
+| `^1.2.3` | `1.2.3` and up, below `2.0.0` |
+| `~1.2.3` | `1.2.3` and up, below `1.3.0` |
+| `1.2.3` | Only `1.2.3` |
+
+**Follow-up: What's the difference between npm install and npm ci?**
+
+`npm ci` is for CI and deployments. It requires a `package-lock.json`, installs exactly what's in it, and never updates it. If `package.json` and the lockfile don't match, it fails instead of fixing things on its own. It also deletes the whole `node_modules` before installing, so you always start clean.
+
+So use `npm install` during development and `npm ci` in CI and deployments. That way, what gets installed is exactly what you tested locally.

@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "Angular 的 AOT 和 JIT 差在哪裡？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 27,
+  article: "jit-aot",
+};
+
+差在模板什麼時候編譯成 JavaScript。JIT (Just-in-Time) 是在瀏覽器裡執行時才編譯，所以要把 Angular 的編譯器一起下載下來。AOT (Ahead-of-Time) 是在建置時就編譯好，瀏覽器拿到的就是可以直接執行的程式碼。
+
+AOT 幾乎全面勝出。不用下載編譯器，檔案比較小。不用先編譯，畫面出來得比較快。模板裡打錯的屬性或型別錯誤，建置時就會報錯。Angular 9 起，`ng build` 和 `ng serve` 預設都用 AOT。
+
+常有人把 Ivy 和 AOT 混在一起。Ivy 是 Angular 9 起使用的編譯器和渲染引擎，AOT 和 JIT 說的則是編譯的時機，Ivy 兩種都支援。
+
+**重點整理**
+
+| 比較 | JIT | AOT |
+| :--- | :--- | :--- |
+| 編譯時機 | 在瀏覽器裡執行時 | 建置時 |
+| <span className="whitespace-nowrap">下載編譯器</span> | 要 | 不用 |
+| 啟動速度 | 較慢 | 較快 |
+| 模板錯誤 | 執行時才發現 | 建置時就發現 |
+
+**追問：AOT 為什麼比較安全？**
+
+因為模板在建置時就變成 JavaScript 了，瀏覽器裡沒有編譯器，就不可能在執行時把一段字串當成模板來編譯。如果用 JIT，又把使用者輸入拼進模板裡，等於讓使用者在你的頁面上寫程式。所以 Angular 官方提醒，不要用使用者輸入拼接模板，正式環境一定要用 AOT。

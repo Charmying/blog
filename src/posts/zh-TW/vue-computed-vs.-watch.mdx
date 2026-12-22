@@ -1,0 +1,345 @@
+export const metadata = {
+  title: 'Vue computed 與 watch：差異與使用時機',
+  date: '2026-12-22',
+  excerpt: 'Vue 的 computed 和 watch 差在哪裡：同一個需求的兩種寫法、computed 的快取與限制、watch 的監聽來源、選項與執行時機、如何避免過期的請求蓋掉新資料、watchEffect 的用途，以及如何判斷該用哪一個。',
+  tags: ['前端', 'Vue'],
+};
+
+# Vue computed 與 watch：差異與使用時機
+
+購物車裡的數量一改，合計也要跟著變。在 Vue 裡，`computed` 和 `watch` 都做得到：前者直接算出新的合計，後者發現數量變了，再去更新合計。兩種寫法的畫面看起來一模一樣，很容易讓人覺得用哪個都可以。
+
+但它們的用途不同。`computed` 用來得到一個值，你只要寫出這個值怎麼算，什麼時候重算由 Vue 決定。`watch` 用來做一件事，例如送出請求或寫入 localStorage，它會在指定的資料改變之後，執行你交給它的函式。用反了，程式通常還是會動，只是多出一些要自己顧的細節，而 bug 往往就藏在這些細節裡。
+
+本文涵蓋同一個需求的兩種寫法、`computed` 的快取與限制、`watch` 的監聽來源、選項與執行時機、過期的請求、`watchEffect`，以及如何選擇。範例使用 Vue 3.5 的 Composition API。
+
+```mermaid
+mindmap
+    root((computed 與 watch))
+        兩種寫法
+        computed
+            快取
+            可寫入的 computed
+            getter 只負責計算
+        watch
+            監聽來源
+            選項
+            執行時機
+            過期的請求
+        watchEffect
+        三者比較
+        如何選擇
+        常見誤解
+```
+
+---
+
+## 同一個需求，兩種寫法
+
+先用 `computed` 算出購物車的合計：
+
+```vue
+<template>
+  <p>合計：{{ total }} 元</p>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const items = ref([
+  { id: 1, name: '鍵盤', price: 1200, quantity: 1 },
+  { id: 2, name: '滑鼠', price: 600, quantity: 2 },
+]);
+
+const total = computed(() =>
+  items.value.reduce((sum, item) => sum + item.price * item.quantity, 0),
+);
+</script>
+```
+
+畫面一開始顯示 2400 元。把鍵盤的數量改成 2，就會變成 3600 元。
+
+改用 `watch` 的話，`total` 就得是一個自己更新的 ref：
+
+```javascript
+const total = ref(0);
+
+watch(
+  items,
+  (newItems) => {
+    total.value = newItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  },
+  { immediate: true, deep: true },
+);
+```
+
+畫面相同，卻多了四件要自己顧的事：
+
+- 少了 `immediate: true`，合計一開始會是 0，等到 `items` 第一次改變才會算
+- 少了 `deep: true`，修改數量不會觸發 `watch`，合計會停在舊的數字
+- `watch` 的函式不會在資料改變的當下執行。改完數量馬上讀取 `total.value`，拿到的還是 2400，換成 `computed` 則是 3600
+- `total` 是一般的 ref，其他程式碼也能改掉它，而 `computed` 預設是唯讀的
+
+合計可以從 `items` 直接算出來，像這樣的值就該用 `computed`。
+
+---
+
+## computed
+
+`computed` 接收一個 getter 函式，回傳一個唯讀的 ref。執行 getter 時，Vue 會記下它讀取了哪些響應式資料 (reactive data)，這些資料就是它的依賴。依賴改變之後，下一次讀取這個值時才會重新計算。
+
+### 快取
+
+只要依賴沒有改變，不管讀取幾次，`computed` 都會直接回傳上一次的結果。同樣的計算寫成一般函式，則每次呼叫都會重跑。假設畫面上有兩個地方用到合計：
+
+| 情況 | `computed` 計算次數 | 一般函式計算次數 |
+| :--- | :--- | :--- |
+| 第一次渲染 | 1 | 2 |
+| 其他資料改變，元件重新渲染 | 0 | 2 |
+| 商品數量改變 | 1 | 2 |
+
+幾個細節：
+
+- `computed` 是惰性的 (lazy)，沒有人讀取它的值，getter 就不會執行
+- 只有響應式資料才算依賴。`computed(() => Date.now())` 算過一次之後就不會再變，因為 `Date.now()` 不是響應式資料
+- 每次計算都會重新收集依賴。`showPrice.value ? price.value : '—'` 在 `showPrice` 為 `false` 時不會讀取 `price`，所以這時 `price` 改變也不會重算
+
+### 可寫入的 computed
+
+直接指定新的值給 `computed`，只會得到一則警告，值不會改變。如果一個值既要算出來，又要能寫入，可以同時提供 `get` 和 `set`。購物車的「全選」就是這種情況：
+
+```vue
+<template>
+  <label><input v-model="allSelected" type="checkbox" /> 全選</label>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const items = ref([
+  { id: 1, name: '鍵盤', selected: true },
+  { id: 2, name: '滑鼠', selected: false },
+]);
+
+const allSelected = computed({
+  get: () => items.value.every((item) => item.selected),
+  set: (selected) => {
+    items.value.forEach((item) => {
+      item.selected = selected;
+    });
+  },
+});
+</script>
+```
+
+`set` 沒有把「全選」存起來，它改的是來源，也就是每件商品的 `selected`。勾選全選，每件商品都會被選取；取消其中一件，全選也會跟著取消。
+
+### getter 只負責計算
+
+getter 應該只讀取資料並回傳結果，不要修改其他狀態、送出請求或操作 DOM。以下是兩個常見的錯誤：
+
+```javascript
+// 錯誤：sort 會直接改變 items 的順序
+const sortedItems = computed(() => items.value.sort((a, b) => a.price - b.price));
+
+// 正確：先複製一份再排序
+const sortedItems = computed(() => [...items.value].sort((a, b) => a.price - b.price));
+
+// 錯誤：async 函式回傳的是 Promise，不是使用者資料
+const user = computed(async () => fetchUser(userId.value));
+```
+
+把「要做的事」放進 getter 還有一個問題：`computed` 是惰性的，如果沒有地方讀取它的值，那件事就不會發生。`eslint-plugin-vue` 的 `flat/essential` 設定會抓出上面兩個錯誤。
+
+---
+
+## watch
+
+`watch` 會監聽你指定的來源，並在來源改變之後執行回呼函式，同時傳入新的值和舊的值：
+
+```javascript
+const theme = ref('light');
+
+watch(theme, (newTheme, oldTheme) => {
+  console.log(`${oldTheme} → ${newTheme}`); // 'light → dark'
+  localStorage.setItem('theme', newTheme);
+});
+
+theme.value = 'dark';
+```
+
+寫入 localStorage 不會算出任何新的值，它是一件要做的事，也就是副作用 (side effect)。這正是 `watch` 的用途。
+
+### 監聽來源
+
+第一個參數可以是以下幾種來源：
+
+| 來源 | 寫法 | 什麼時候觸發 |
+| :--- | :--- | :--- |
+| ref 或 computed | `watch(theme, callback)` | 它的 `.value` 變成另一個值 |
+| getter 函式 | `watch(() => user.name, callback)` | 回傳值改變 |
+| reactive 物件 | `watch(user, callback)` | 物件的任何一層改變 |
+| 陣列 | `watch([theme, () => user.name], callback)` | 其中任何一個來源改變 |
+
+常見的錯誤是直接傳入 reactive 物件的屬性。`watch(user.name, callback)` 傳進去的只是當下的字串，Vue 無法追蹤它，只會印出警告，所以要包成 `() => user.name`。解構出來的 props 也一樣，在 Vue 3.5 要寫成 `() => id`，直接傳入 `id` 會編譯失敗。
+
+### 選項
+
+第三個參數可以調整 `watch` 的行為：
+
+| 選項 | 作用 |
+| :--- | :--- |
+| `immediate: true` | 建立時先執行一次，這時舊的值是 `undefined` |
+| `deep: true` | 物件內層的改變也會觸發。Vue 3.5 起可以改填數字，指定要深入幾層 |
+| `once: true` | 只觸發一次，之後自動停止 (Vue 3.4 起) |
+| `flush: 'post'` | 等元件的 DOM 更新之後才執行 |
+
+使用 `deep` 時要注意兩件事。它會走訪物件的每一層，資料量大的時候成本不低，如果只在意其中一個欄位，用 getter 監聽那個欄位就好。另外，如果只是修改物件的內容，沒有換成另一個物件，回呼函式拿到的新值和舊值會是同一個物件，比不出差別。
+
+### 執行時機
+
+`watch` 不會每改一次就執行一次。同一段同步程式碼裡的多次修改，預設會合併成一次：
+
+```javascript
+const count = ref(0);
+
+watch(count, (newCount, oldCount) => {
+  console.log(oldCount, newCount); // 只印出一次：0 3
+});
+
+count.value++;
+count.value++;
+count.value++;
+```
+
+預設情況下，回呼函式會在元件的 DOM 更新之前執行，所以這時讀到的還是舊的畫面。需要更新後的 DOM 時，就加上 `flush: 'post'`。例如聊天室收到新訊息後，要把清單捲到最底：
+
+```javascript
+const list = useTemplateRef('list');
+
+watch(
+  () => messages.value.length,
+  () => {
+    list.value.scrollTop = list.value.scrollHeight;
+  },
+  { flush: 'post' },
+);
+```
+
+### 過期的請求
+
+用 `watch` 載入資料時，要考慮先送出的請求比較晚回來的情況。使用者從 1 號會員切換到 2 號會員，如果 1 號的回應比較慢，就會蓋掉 2 號的資料，畫面最後顯示的是錯的人。`onWatcherCleanup` (Vue 3.5 起) 可以解決這個問題，它註冊的函式會在回呼函式下一次執行之前，或 `watch` 停止時執行：
+
+```javascript
+watch(
+  userId,
+  async (id) => {
+    let isStale = false;
+    onWatcherCleanup(() => {
+      isStale = true;
+    });
+
+    const response = await fetch(`/api/users/${id}`);
+    const data = await response.json();
+
+    if (!isStale) {
+      user.value = data;
+    }
+  },
+  { immediate: true },
+);
+```
+
+`onWatcherCleanup` 要寫在第一個 `await` 之前，之後才呼叫就不會生效。較舊的版本可以改用回呼函式的第三個參數 `onCleanup`，作用相同。
+
+---
+
+## watchEffect
+
+`watchEffect` 不需要指定來源。它會立刻執行一次函式，記下過程中讀取了哪些響應式資料，之後只要其中一個改變，就再執行一次：
+
+```javascript
+watchEffect(() => {
+  document.title = `購物車 (${items.value.length})`;
+});
+```
+
+寫起來比較短，代價是沒辦法一眼看出它依賴哪些資料，也拿不到舊的值。此外，它只會追蹤第一個 `await` 之前讀取的資料：
+
+```javascript
+watchEffect(async () => {
+  const response = await fetch(`/api/users/${userId.value}`); // 會追蹤 userId
+  const data = await response.json();
+  user.value = { ...data, locale: locale.value }; // 不會追蹤 locale
+});
+```
+
+在 `<script setup>` 裡同步建立的 `watch` 和 `watchEffect`，會在元件卸載時自動停止。如果是在 `setTimeout` 之類的非同步回呼裡建立，就要保存它回傳的函式，並在不需要時自己呼叫。
+
+---
+
+## 三者比較
+
+| 比較 | `computed` | `watch` | `watchEffect` |
+| :--- | :--- | :--- | :--- |
+| 用途 | 算出一個值 | 資料改變後做一件事 | 資料改變後做一件事 |
+| 回傳 | 唯讀的 ref | 用來停止監聽的函式 | 用來停止監聽的函式 |
+| 依賴 | 自動追蹤 | 自己指定 | 自動追蹤 |
+| 第一次執行 | 第一次被讀取時 | 來源第一次改變之後 | 建立時 |
+| 快取 | 有 | 沒有 | 沒有 |
+| 舊的值 | getter 的第一個參數 (Vue 3.4 起) | 回呼函式的第二個參數 | 無法取得 |
+| 非同步工作 | 不適合 | 適合 | 適合 |
+
+Options API 也有同名的 `computed` 和 `watch` 選項，選擇的原則相同。
+
+---
+
+## 如何選擇
+
+先問自己：要的是一個值，還是做一件事？
+
+```mermaid
+flowchart TD
+    start{"要的是一個值？"} -->|"是"| computed["computed"]
+    start -->|"否，要做一件事"| event{"由使用者的操作<br/>直接觸發？"}
+    event -->|"是"| handler["事件處理函式"]
+    event -->|"否，因為資料改變"| source{"需要指定來源<br/>或舊的值？"}
+    source -->|"是"| watch["watch"]
+    source -->|"否"| effect["watchEffect"]
+```
+
+套用到常見的需求：
+
+| 需求 | 選擇 |
+| :--- | :--- |
+| 合計、篩選後的清單、表單能不能送出 | `computed` |
+| 使用者 ID 改變時重新載入資料 | `watch` |
+| 把設定寫入 localStorage | `watch` |
+| 畫面更新後捲動清單或重畫圖表 | `watch` 加上 `flush: 'post'` |
+| 讓網頁標題和資料保持一致 | `watchEffect` |
+| 按下按鈕後送出表單 | 事件處理函式 |
+
+最後一列很容易忽略。既然知道是哪個操作引起的，直接寫在事件處理函式裡最清楚。如果繞一圈改用 `watch` 監聽某個狀態，別的程式碼改到同一個狀態時，表單也會跟著送出。
+
+還有一個簡單的檢查方式：如果 `watch` 的回呼函式只是把算出來的結果存進另一個 ref，它多半應該改成 `computed`。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| `computed` 和 `watch` 只是寫法不同，可以互換。 | 有時候畫面看起來一樣，但用途不同。要一個值用 `computed`，要做一件事用 `watch`。 |
+| 元件每次重新渲染，`computed` 都會重算。 | 依賴改變之後才會重算，其他時候都直接回傳快取的結果。 |
+| `computed` 一定是唯讀的。 | 預設是唯讀的，同時提供 `get` 和 `set` 就可以寫入。 |
+| 監聽物件一定要加 `deep: true`。 | 直接傳入 reactive 物件時，預設就會監聽每一層。傳入 ref 或 getter 時才需要加。 |
+| 資料一改變，`watch` 就會立刻執行。 | 預設會等同步的程式碼執行完，再把多次修改合併成一次執行。 |
+| `watchEffect` 是新版的 `watch`，應該全部換掉。 | 兩者各有用途。需要舊的值，或想明確指定來源時，`watch` 比較合適。 |
+
+---
+
+## 總結
+
+`computed` 和 `watch` 都會對資料的改變做出反應，但回答的是不同的問題。`computed` 描述一個值怎麼算出來，快取和重算都交給 Vue。`watch` 描述資料改變之後要做什麼，`watchEffect` 則是不用列出來源的版本。
+
+不確定的時候，先試試 `computed`。如果要的是一個值，它的程式碼比較短，也不會忘記更新。等到你發現自己需要送出請求、寫入儲存空間或操作 DOM，再換成 `watch`。

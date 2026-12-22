@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "What is Renderer2 in Angular, and when do you use it?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 48,
+};
+
+Renderer2 is a layer Angular provides for working with the DOM, with methods like `addClass`, `setStyle`, and `listen`. The point is that your code doesn't touch the browser's DOM directly, so it also runs where there's no browser, like on the server during SSR.
+
+Still, I reach for templates and `host` bindings first, like `[class.active]` and `(click)`. They cover most needs, and Angular cleans up after them automatically. I only use Renderer2 for things the template can't reach, like adding a class to `<body>`.
+
+**At a glance**
+
+```typescript
+@Component({
+  selector: "app-modal",
+  template: `<ng-content />`,
+})
+export class Modal {
+  private readonly renderer = inject(Renderer2);
+  private readonly document = inject(DOCUMENT);
+
+  constructor() {
+    // keep the page behind the modal from scrolling while it's open
+    this.renderer.addClass(this.document.body, "no-scroll");
+
+    inject(DestroyRef).onDestroy(() => {
+      this.renderer.removeClass(this.document.body, "no-scroll");
+    });
+  }
+}
+```
+
+- **Get `document` through `DOCUMENT`**: using the global `document` and `window` directly breaks on the server
+- **No sanitization**: `setProperty(element, "innerHTML", html)` skips Angular's sanitization, so it's just as dangerous as setting `innerHTML` yourself
+- **Browser-only APIs**: for things like measuring an element's size, put the code in `afterNextRender`, which only runs in the browser
+
+**Follow-up: What's the difference between Renderer2 and ElementRef?**
+
+`ElementRef` gives you the element itself. Working with its `nativeElement` directly is just like writing plain JavaScript, and it may break on the server. Renderer2 is how you make the changes: you hand it the element, and it decides how to apply them. So the two often go together: get the element from `ElementRef`, then change it through Renderer2.

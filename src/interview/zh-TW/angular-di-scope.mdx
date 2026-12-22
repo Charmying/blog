@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "Angular 的依賴注入有哪些作用範圍？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "angular-dependency-injection",
+};
+
+provider 寫在哪裡，決定了它的作用範圍，也決定會有幾個實例。Angular 有兩種 injector：環境 injector 負責整個應用程式或某一段路由，元素 injector 則屬於某個元件或指令。
+
+注入時，Angular 會從元件自己開始，沿著元件樹往上找元素 injector。找不到再找環境 injector，一路找到最上層都沒有，就丟出錯誤。所以離元件越近的 provider 越優先。
+
+**重點整理**
+
+| 寫在哪裡 | 誰能用 |
+| :--- | :--- |
+| `providedIn: "root"` | <span className="whitespace-nowrap">整個應用程式</span> |
+| `bootstrapApplication` 的 `providers` | 整個應用程式 |
+| 路由的 `providers` | 這個路由和它的子路由 |
+| 元件的 `providers` | 這個元件和底下的元件 |
+| 元件的 `viewProviders` | 這個元件和它模板裡的元件 |
+
+- **有幾個實例**：前三種在自己的範圍裡共用一個。寫在元件上的，每個元件各有一個，元件銷毀時也跟著銷毀
+- **`viewProviders`**：和 `providers` 很像，但用 `<ng-content>` 投影進來的內容拿不到
+- **`@Service()`**：Angular 22 新增的寫法，預設也是 `root`
+
+**追問：providedIn: "root" 和寫在 bootstrapApplication 的 providers 裡，差在哪裡？**
+
+範圍一樣，都是整個應用程式共用一個。差別是 `providedIn: "root"` 寫在 Service 自己身上，沒有被用到，打包時就會被移除。寫在 `providers` 裡的，不管有沒有用到都會打包進去。
+
+所以一般的 Service 用 `providedIn: "root"`。需要傳入設定或有副作用的，例如 `provideRouter(routes)` 和 `provideHttpClient()`，才寫在 `providers` 裡。

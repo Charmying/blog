@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "How do you improve rendering performance in Angular?",
+  topic: "Angular",
+  difficulty: "Advanced",
+  order: 130,
+  article: "angular-control-flow",
+};
+
+Measure first. Use the Profiler in Angular DevTools to see which components spend the most time in change detection, or the Performance panel in Chrome to find where it's slow. Don't optimize on a hunch.
+
+The common problems fall into roughly three groups: checking too often, doing too much work on each check, and rendering too much at once. The fixes match: let Angular check only the components that changed, make the work in templates cheap, and render less or render it later.
+
+**At a glance**
+
+- **OnPush and signals**: OnPush is the default since Angular 22. Keep data in signals, and Angular updates only the components that use it
+- **`track` by a unique ID**: when data is fetched again, Angular can then reuse the existing DOM instead of rebuilding all of it
+- **No expensive method calls in templates**: they run again on every change detection pass. Use `computed` or a pure pipe instead, so the result is cached
+- **Filter before rendering**: don't filter with `@if` inside `@for`. Work out the list to show with `computed` first
+- **Virtual scrolling for long lists**: the CDK's `cdk-virtual-scroll-viewport` renders only the items you can see
+- **Load later with `@defer`**: components further down the page, or ones people rarely use, load only when they scroll into view or the browser is idle
+
+```typescript
+readonly activeUsers = computed(() => this.users().filter((user) => user.active));
+```
+
+```html
+@for (user of activeUsers(); track user.id) {
+  <app-user-card [user]="user" />
+}
+
+@defer (on viewport) {
+  <app-comments />
+} @placeholder {
+  <p>Loading comments</p>
+}
+```
+
+**Follow-up: What should you put in @for's track?**
+
+Something unique for each item that never changes, usually `item.id`. Angular uses it to tell which items in the new list were already there, and only updates what changed.
+
+If you write `track item`, it compares the objects themselves. When the data is fetched from the API again, every object is new, so Angular thinks everything was replaced and rebuilds the whole list. `track $index` only suits lists where items are never added, removed, or reordered. Otherwise the DOM gets matched to the wrong items, and text typed into an input can end up on a different item.

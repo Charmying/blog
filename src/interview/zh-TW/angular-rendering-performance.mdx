@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Angular 要怎麼提升渲染效能？",
+  topic: "Angular",
+  difficulty: "Advanced",
+  order: 130,
+  article: "angular-control-flow",
+};
+
+先量再改。用 Angular DevTools 的 Profiler 看哪個元件的變更偵測最花時間，或用 Chrome 的 Performance 面板找出慢在哪裡，不要憑感覺優化。
+
+常見的問題大概分成三類：檢查得太頻繁、每次檢查做太多事，還有一次渲染太多東西。對應的做法是讓 Angular 只檢查有變的元件，讓模板裡的計算變便宜，以及減少或延後要渲染的內容。
+
+**重點整理**
+
+- **OnPush 和 Signal**：Angular 22 起預設就是 OnPush。資料放在 Signal 裡，Angular 就只更新用到它的元件
+- **`track` 用唯一的 ID**：重新拿到資料時，Angular 才能重複使用原本的 DOM，不用全部重建
+- **模板不要呼叫耗時的方法**：每次變更偵測都會重新執行。改用 `computed` 或 pure pipe，結果會被記住
+- **先過濾資料再渲染**：不要在 `@for` 裡用 `@if` 篩選，先用 `computed` 算出要顯示的清單
+- **長列表用虛擬捲動**：CDK 的 `cdk-virtual-scroll-viewport` 只渲染看得到的項目
+- **用 `@defer` 延後載入**：畫面下方或不常用的元件，捲動到或瀏覽器閒置時才載入
+
+```typescript
+readonly activeUsers = computed(() => this.users().filter((user) => user.active));
+```
+
+```html
+@for (user of activeUsers(); track user.id) {
+  <app-user-card [user]="user" />
+}
+
+@defer (on viewport) {
+  <app-comments />
+} @placeholder {
+  <p>留言載入中</p>
+}
+```
+
+**追問：@for 的 track 要填什麼？**
+
+填每個項目唯一而且不會變的值，通常是 `item.id`。Angular 用它判斷新的清單裡哪些項目原本就有，只更新有變的部分。
+
+如果寫 `track item`，用物件本身比對，重新從 API 拿到資料時，每個物件都是新的，Angular 會以為全部換掉了，整個列表重建。`track $index` 只適合不會新增、刪除或排序的清單，否則 DOM 會對到錯的項目，例如輸入框裡打的字跑到別的項目上。

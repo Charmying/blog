@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "React Router 的 <Link> 和 <a> 差在哪裡？",
+  topic: "React",
+  difficulty: "Basic",
+  order: 36,
+};
+
+`<Link>` 最後也會渲染成 `<a>`，差在點下去之後。一般的 `<a>` 會讓瀏覽器換到一個全新的頁面，HTML 和 JS 都要重新載入，程式從頭執行，畫面上的 state 也全部重來。`<Link>` 會攔下這次點擊，用 History API 改網址，再由 React Router 換掉需要改變的元件，不用重新載入頁面。
+
+因為它還是真的 `<a>`，有 `href`，所以按右鍵開新分頁、按住 Ctrl 或 Cmd 點擊都照常運作，搜尋引擎也看得懂。
+
+**重點整理**
+
+| 比較 | `<a>` | `<Link>` |
+| :--- | :--- | :--- |
+| 換頁方式 | <span className="whitespace-nowrap">整頁重新載入</span> | 只換掉需要改變的元件 |
+| <span className="whitespace-nowrap">畫面上的 state</span> | 全部重來 | 沒換掉的元件會保留 |
+| 適合 | 外部網站、下載檔案 | <span className="whitespace-nowrap">網站內的頁面</span> |
+
+```jsx
+import { Link } from "react-router";
+
+<Link to="/about">關於我</Link>
+<a href="https://example.com">外部網站</a>
+```
+
+**追問：什麼時候用 useNavigate，而不是 Link？**
+
+點了就直接換頁的，用 `<Link>`。要等程式做完某件事才換頁，例如表單送出成功，或登出後回到首頁，才用 `useNavigate`。
+
+能用 `<Link>` 就用 `<Link>`。它是真的連結，可以開新分頁，螢幕報讀器也知道這是連結。用按鈕加上 `navigate` 做出來的，這些都沒有。

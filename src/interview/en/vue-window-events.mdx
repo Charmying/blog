@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "How do you listen to window events in a Vue component?",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 20,
+};
+
+Add the listener in `onMounted` and remove it in `onUnmounted`. You have to remove it, because `window` doesn't go away with the component. Even after the component is gone from the screen, the listener keeps running, and every time the component shows up again, you get one more.
+
+You have to pass the same function to remove it, so declare the handler up front instead of writing an inline arrow function in each place. Putting it in `onMounted` is also safer: during SSR there's no `window` on the server, and `onMounted` only runs in the browser.
+
+**At a glance**
+
+```vue
+<script setup>
+import { onMounted, onUnmounted, ref } from "vue";
+
+const width = ref(0);
+
+function updateWidth() {
+  width.value = window.innerWidth;
+}
+
+onMounted(() => {
+  updateWidth();
+  window.addEventListener("resize", updateWidth);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", updateWidth);
+});
+</script>
+
+<template>
+  <p>Window width: {{ width }}</p>
+</template>
+```
+
+**Follow-up: How do you share this when lots of components need it?**
+
+Write a composable that pairs adding and removing, so nobody using it can forget to remove the listener:
+
+```javascript
+import { onMounted, onUnmounted } from "vue";
+
+export function useWindowEvent(event, handler) {
+  onMounted(() => window.addEventListener(event, handler));
+  onUnmounted(() => window.removeEventListener(event, handler));
+}
+```
+
+In a component, that's just `useWindowEvent("resize", updateWidth)`. VueUse also has a ready-made `useEventListener` with more features.

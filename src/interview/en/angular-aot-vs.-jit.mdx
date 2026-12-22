@@ -1,0 +1,26 @@
+export const metadata = {
+  question: "What's the difference between AOT and JIT in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 27,
+  article: "jit-aot",
+};
+
+It's about when templates get compiled into JavaScript. JIT (Just-in-Time) compiles them in the browser at runtime, so Angular's compiler has to be downloaded too. AOT (Ahead-of-Time) compiles them at build time, so the browser gets code it can run right away.
+
+AOT wins on almost every count. There's no compiler to download, so the bundle is smaller. There's no compile step first, so the page shows up sooner. And typos or type errors in templates are caught at build time. Since Angular 9, both `ng build` and `ng serve` use AOT by default.
+
+People often mix up Ivy and AOT. Ivy is the compiler and rendering engine Angular has used since version 9, while AOT and JIT describe when compilation happens. Ivy supports both.
+
+**At a glance**
+
+| Comparison | JIT | AOT |
+| :--- | :--- | :--- |
+| Compiles | In the browser at runtime | At build time |
+| Downloads the compiler | Yes | No |
+| Startup | Slower | Faster |
+| Template errors | Found at runtime | Caught at build time |
+
+**Follow-up: Why is AOT more secure?**
+
+Because templates are already JavaScript by the time they reach the browser. There's no compiler there, so nothing can compile a string into a template at runtime. With JIT, building a template out of user input means letting users write code on your page. That's why the Angular docs warn against building templates from user input and say to always use AOT in production.

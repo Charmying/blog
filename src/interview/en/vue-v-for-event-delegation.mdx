@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Should you use event delegation for v-for lists in Vue?",
+  topic: "Vue",
+  difficulty: "Intermediate",
+  order: 30,
+  article: "web-dom",
+};
+
+Usually not. Vue adds a listener to each item, but listeners are cheap, and you won't notice a few hundred of them. Writing `@click` right on the item keeps the code clearest, and you get that item's data directly.
+
+With delegation, you listen on the parent, work out from `event.target` which item was clicked, read its ID from a `data-*` attribute, and then look the item up again. The code takes a detour, and the performance difference is usually too small to measure.
+
+In plain JavaScript, delegation has one more benefit: items added later work too. In Vue, new items get their listeners automatically anyway, so that benefit disappears. When you really do have thousands of items, the bottleneck is usually the DOM and the components themselves, not the listeners. What helps then is virtual scrolling, which renders only the few dozen items on screen.
+
+**At a glance**
+
+```vue
+<!-- the usual way -->
+<li v-for="item in items" :key="item.id" @click="select(item)">
+  {{ item.name }}
+</li>
+
+<!-- event delegation -->
+<ul @click="onListClick">
+  <li v-for="item in items" :key="item.id" :data-id="item.id">
+    {{ item.name }}
+  </li>
+</ul>
+```
+
+```javascript
+function onListClick(event) {
+  const li = event.target.closest("li[data-id]");
+  if (!li) return;
+
+  select(items.value.find((item) => String(item.id) === li.dataset.id));
+}
+```
+
+**Follow-up: Why don't you have to think about this in React?**
+
+Because React already delegates for you. Since React 17, event listeners are attached to the root element. When an event bubbles up, React finds the matching component and runs your `onClick`. So even if a thousand items each have an `onClick`, the work is done by the listener on the root, not by one on each item.

@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What's the difference between the Observer pattern and Pub/Sub, and when would you use each?",
+  topic: "Software Design",
+  difficulty: "Intermediate",
+  order: 25,
+  article: "design-patterns/behavioral-patterns/observer",
+};
+
+The difference is whether the two sides know each other. In the Observer pattern, observers subscribe directly to the subject. The subject keeps its own list of observers and notifies them one by one when its state changes.
+
+Pub/Sub adds a broker in the middle. Publishers just send messages to a topic, subscribers just subscribe to topics, and neither knows the other exists.
+
+So the Observer pattern fits one source with many listeners that are already related, like DOM events and RxJS Observables. Pub/Sub fits when you want modules fully decoupled, like an event bus on the frontend, or backend services passing messages through Redis Pub/Sub or a message queue.
+
+**At a glance**
+
+```javascript
+// Observer: subscribe to the subject directly
+button.addEventListener("click", handleClick);
+
+// Pub/Sub: both sides only know the broker
+bus.on("order:created", sendEmail);
+bus.emit("order:created", order);
+```
+
+| Comparison | Observer | Pub/Sub |
+| :--- | :--- | :--- |
+| The two sides | Observers know the subject | Don't know each other |
+| Middleman | None | A broker |
+| Notifications | Usually synchronous | Can be asynchronous, even across services |
+| Examples | DOM events, RxJS | Event buses, Redis Pub/Sub |
+
+The cost of Pub/Sub is that it's harder to trace. When you see an `emit`, it's hard to tell who ends up handling it, and a typo in an event name won't raise an error.
+
+**Follow-up: Which one is Node.js's EventEmitter?**
+
+On its own, it's closer to the Observer pattern. Listeners register directly on the emitter, and `emit` calls them synchronously, in order. But if you use one EventEmitter as a global event hub that different modules talk through, it's working as Pub/Sub. What matters isn't which tool you use, but whether there's a middleman between the two sides.

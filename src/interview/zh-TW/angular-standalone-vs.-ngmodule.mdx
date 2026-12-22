@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "Angular 的 standalone 元件和 NgModule 差在哪裡？",
+  topic: "Angular",
+  difficulty: "Basic",
+  order: 25,
+  article: "angular-standalone",
+};
+
+差在依賴由誰管理。以前每個元件都要宣告在某個 NgModule 裡，元件能用哪些東西，要看它所屬的 NgModule 匯入了什麼。standalone 元件自己在 `imports` 寫清楚需要哪些元件、指令和 pipe，不用再透過 NgModule。
+
+好處是看元件本身就知道它依賴什麼，要延遲載入單一元件也更簡單。Angular 19 起，元件預設就是 standalone，官方也建議新的程式碼都這樣寫。NgModule 還能用，主要是為了相容舊專案。
+
+**重點整理**
+
+```typescript
+// NgModule
+@NgModule({
+  declarations: [UserList],
+  imports: [CommonModule, SharedModule],
+})
+export class UserModule {}
+
+// standalone
+@Component({
+  selector: "app-user-list",
+  imports: [UserCard, DatePipe],
+  templateUrl: "./user-list.html",
+})
+export class UserList {}
+```
+
+| 比較 | NgModule | standalone |
+| :--- | :--- | :--- |
+| 依賴寫在 | NgModule 的 `imports` | 元件自己的 `imports` |
+| 啟動 | `bootstrapModule()` | `bootstrapApplication()` |
+| <span className="whitespace-nowrap">設定路由</span> | `RouterModule.forRoot()` | `provideRouter()` |
+
+Angular 19 起，要宣告在 NgModule 裡的元件，反而要寫 `standalone: false`。
+
+**追問：舊專案要怎麼從 NgModule 換成 standalone？**
+
+用官方的遷移工具 `ng generate @angular/core:standalone`，照順序執行三個步驟：先把元件、指令和 pipe 轉成 standalone，再移除不需要的 NgModule，最後把啟動方式換成 `bootstrapApplication`。
+
+每做完一步，都先確認能建置、測試通過，再做下一步。大型專案也可以指定路徑，一個區塊一個區塊慢慢換，兩種寫法可以同時存在。

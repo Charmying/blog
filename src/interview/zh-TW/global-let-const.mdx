@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "在全域用 let、const 宣告的變數不在 window 上，那在哪裡？",
+  topic: "JavaScript",
+  difficulty: "Intermediate",
+  order: 115,
+  article: "javascript-scope",
+};
+
+還是在全域作用域裡，只是不在 `window` 物件上。全域作用域其實分成兩部分，一部分就是 `window` 物件，`var` 和函式宣告會變成它的屬性。另一部分是獨立的宣告區，`let`、`const` 和 `class` 都放在這裡。
+
+兩部分都是全域的，所以同一個頁面的其他 `<script>` 也能直接用名字讀到，只是沒辦法透過 `window` 取得。
+
+**重點整理**
+
+```javascript
+var a = 1;
+let b = 2;
+
+console.log(window.a); // 1
+console.log(window.b); // undefined
+console.log(b); // 2，直接用名字就讀得到
+```
+
+- **要讀取**：直接用變數名稱，`window` 和 `globalThis` 都拿不到
+- **在 DevTools 裡**：在 Sources 面板用中斷點停下來時，它們會列在 Scope 的 Script 底下
+- **在 ES 模組裡**：最上層的宣告只屬於這個模組，連 `var` 都不會變成 `window` 的屬性
+
+**追問：為什麼要這樣設計？**
+
+為了不污染 `window`，也避免不小心改到瀏覽器原本的屬性。例如 `window.name` 只能是字串，在全域用 `var` 宣告同名的變數，其實是在改它：
+
+```javascript
+var name = 123;
+console.log(typeof name); // "string"
+```
+
+換成 `let`，`name` 就只是一般的變數，不會碰到 `window.name`：
+
+```javascript
+let name = 123;
+console.log(typeof name); // "number"
+```

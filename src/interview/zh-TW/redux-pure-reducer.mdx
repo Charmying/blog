@@ -1,0 +1,50 @@
+export const metadata = {
+  question: "Redux 的 reducer 為什麼要是純函式？",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 68,
+};
+
+純函式是同樣的輸入一定得到同樣的結果，而且不會改到外面的東西。reducer 負責用舊的 state 和 action 算出新的 state，這兩個條件對 Redux 都很重要。
+
+第一，Redux 判斷 state 有沒有變，看的是參考，不會逐一比對內容。直接修改原本的物件再回傳，參考沒變，畫面就不會更新。第二，結果可以預測。同樣的 state 加上同樣的 action，一定得到同樣的結果，所以 Redux DevTools 能重播 action、回到任何一個時間點，測試也只要給輸入、比對輸出。
+
+所以 reducer 裡不能直接改 state，不能呼叫 API，也不能用 `Date.now()` 或 `Math.random()`。API 要放在 thunk 或 middleware 裡呼叫，時間和亂數則先產生好，再放進 action。
+
+**重點整理**
+
+```javascript
+// 直接修改，回傳同一個陣列，畫面不會更新
+function todosReducer(state = [], action) {
+  if (action.type === "todos/added") {
+    state.push(action.payload);
+  }
+  return state;
+}
+
+// 回傳新的陣列
+function todosReducer(state = [], action) {
+  if (action.type === "todos/added") {
+    return [...state, action.payload];
+  }
+  return state;
+}
+```
+
+**追問：Redux Toolkit 的 reducer 可以直接改 state，不就不是純函式了嗎？**
+
+看起來像在改，其實沒有。`createSlice` 用了 Immer，你拿到的 `state` 是一份草稿 (draft)。Immer 會記下你做了哪些修改，最後產生一個新的 state，原本的完全沒動，所以從外面看還是純函式：
+
+```javascript
+const todosSlice = createSlice({
+  name: "todos",
+  initialState: [],
+  reducers: {
+    added(state, action) {
+      state.push(action.payload); // 改的是草稿
+    },
+  },
+});
+```
+
+要注意，這只在 `createSlice` 和 `createReducer` 裡有用。而且要嘛修改草稿，要嘛回傳新的值，不能兩個都做。

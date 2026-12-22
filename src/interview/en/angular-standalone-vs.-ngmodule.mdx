@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "What's the difference between standalone components and NgModules in Angular?",
+  topic: "Angular",
+  difficulty: "Basic",
+  order: 25,
+  article: "angular-standalone",
+};
+
+It comes down to who manages dependencies. Every component used to be declared in an NgModule, and what it could use depended on what that NgModule imported. A standalone component lists the components, directives, and pipes it needs in its own `imports`, without going through an NgModule.
+
+The upside is that you can see what a component depends on just by looking at it, and lazy loading a single component gets simpler. Since Angular 19, components are standalone by default, and the Angular team recommends writing all new code this way. NgModules still work, mainly for compatibility with older projects.
+
+**At a glance**
+
+```typescript
+// NgModule
+@NgModule({
+  declarations: [UserList],
+  imports: [CommonModule, SharedModule],
+})
+export class UserModule {}
+
+// standalone
+@Component({
+  selector: "app-user-list",
+  imports: [UserCard, DatePipe],
+  templateUrl: "./user-list.html",
+})
+export class UserList {}
+```
+
+| Comparison | NgModule | Standalone |
+| :--- | :--- | :--- |
+| Dependencies listed in | The NgModule's `imports` | The component's own `imports` |
+| Bootstrapping | `bootstrapModule()` | `bootstrapApplication()` |
+| Router setup | `RouterModule.forRoot()` | `provideRouter()` |
+
+Since Angular 19, it works the other way around: a component declared in an NgModule needs `standalone: false`.
+
+**Follow-up: How do you move an existing project from NgModules to standalone?**
+
+Use the official migration, `ng generate @angular/core:standalone`, and run its three steps in order. First, convert components, directives, and pipes to standalone. Then remove the NgModules you no longer need. Finally, switch bootstrapping to `bootstrapApplication`.
+
+After each step, make sure the project builds and the tests pass before moving on. In a large project, you can also point it at a path and migrate one area at a time, since both styles can live side by side.

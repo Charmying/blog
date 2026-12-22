@@ -1,0 +1,67 @@
+export const metadata = {
+  question: "Angular 要怎麼統一處理錯誤？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 85,
+};
+
+我會分成三層。第一層是錯誤發生的地方。知道怎麼處理的錯誤就在那裡處理，例如 API 失敗時顯示重試按鈕，因為只有那裡知道該怎麼補救。
+
+第二層是 HTTP 的共同規則，用 interceptor 集中處理，例如收到 401 就導向登入頁，5xx 時顯示通用的提示。
+
+第三層是 `ErrorHandler`。沒被處理的錯誤，最後都會送到這裡。它不是用來補救的，而是把錯誤回報給 Sentry 這類監控服務，讓我們知道哪裡出了問題。
+
+**重點整理**
+
+```typescript
+@Injectable()
+export class GlobalErrorHandler implements ErrorHandler {
+  private readonly monitoring = inject(MonitoringService);
+
+  handleError(error: unknown) {
+    this.monitoring.report(error);
+    console.error(error);
+  }
+}
+
+export const errorInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router); // 在 catchError 裡就不能呼叫 inject
+
+  return next(req).pipe(
+    catchError((error: HttpErrorResponse) => {
+      if (error.status === 401) router.navigate(["/login"]);
+      return throwError(() => error);
+    }),
+  );
+};
+
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    { provide: ErrorHandler, useClass: GlobalErrorHandler },
+    provideHttpClient(withInterceptors([errorInterceptor])),
+  ],
+};
+```
+
+`provideBrowserGlobalErrorListeners()` 會把 `window` 上沒被接住的錯誤和 Promise 錯誤，也送到 `ErrorHandler`。新的專案預設就有。
+
+**追問：為什麼 try/catch 抓不到 Observable 的錯誤？**
+
+因為錯誤發生時，`try` 早就執行完了。`subscribe` 只是註冊了要怎麼接收，資料和錯誤都是之後才送來，而且錯誤會走 Observable 自己的錯誤通道。所以要在 `pipe` 裡用 `catchError`，或是在 `subscribe` 裡處理 `error`：
+
+```typescript
+try {
+  this.http.get("/api/users").subscribe(); // 錯誤不會進到 catch
+} catch {
+  // 不會執行
+}
+
+this.http
+  .get("/api/users")
+  .pipe(catchError(() => of([])))
+  .subscribe();
+```
+
+用 `firstValueFrom` 轉成 Promise，再搭配 `await`，就可以用 try/catch，因為 `await` 會等到結果出來。

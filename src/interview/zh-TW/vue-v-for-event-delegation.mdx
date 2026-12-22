@@ -1,0 +1,42 @@
+export const metadata = {
+  question: "Vue 用 v-for 渲染列表時，需要用事件委派嗎？",
+  topic: "Vue",
+  difficulty: "Intermediate",
+  order: 30,
+  article: "web-dom",
+};
+
+大部分的時候不需要。Vue 會在每個項目上各加一個監聽器，但監聽器的成本很小，幾百個項目也感覺不出來。直接在項目上寫 `@click`，程式碼最清楚，拿到的就是那一筆資料。
+
+改用委派的話，要在外層監聽，再從 `event.target` 找出點到哪個項目，讀出 `data-*` 裡的 ID，再找回那筆資料。程式碼繞了一圈，換來的效能差異通常量不出來。
+
+事件委派在原生 JavaScript 還有一個好處，是之後新增的項目也會有作用。但在 Vue 裡，新的項目本來就會自動綁上事件，這個好處也不存在了。真的有上千個項目時，瓶頸通常是 DOM 和元件本身，不是監聽器。這時比較有效的是虛擬捲動 (Virtual Scrolling)，只渲染看得到的那幾十個。
+
+**重點整理**
+
+```vue
+<!-- 一般寫法 -->
+<li v-for="item in items" :key="item.id" @click="select(item)">
+  {{ item.name }}
+</li>
+
+<!-- 事件委派 -->
+<ul @click="onListClick">
+  <li v-for="item in items" :key="item.id" :data-id="item.id">
+    {{ item.name }}
+  </li>
+</ul>
+```
+
+```javascript
+function onListClick(event) {
+  const li = event.target.closest("li[data-id]");
+  if (!li) return;
+
+  select(items.value.find((item) => String(item.id) === li.dataset.id));
+}
+```
+
+**追問：React 為什麼不用考慮這個問題？**
+
+因為 React 已經幫你委派了。React 17 起，事件監聽器都加在根元素上，事件冒泡上來時，React 再找出對應的元件，執行你寫的 `onClick`。所以就算一千個項目都寫了 `onClick`，處理事件的還是根元素上的監聽器，不是每個項目各一個。

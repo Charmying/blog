@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "前端需要自己加密資料嗎？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 12,
+  article: "network-e2ee",
+};
+
+大部分的時候不需要，也做不到真正的保護。前端的程式碼，使用者打開 DevTools 就看得到，攻擊者也一樣。只要金鑰寫在裡面，加密就只是多一點麻煩，擋不住真的想破解的人。
+
+傳輸時的安全，HTTPS 已經處理好了。真正要保護的資料，例如密碼和個資，應該由後端負責雜湊或加密，前端只要確保全程走 HTTPS。
+
+常見的誤會是把 token 加密後再存進 `localStorage`。金鑰同樣在前端，網站有 XSS 漏洞的話，攻擊者一樣能解開。
+
+**重點整理**
+
+前端真正適合用到密碼學的，是這幾種情況：
+
+- **端對端加密**：像通訊軟體，金鑰只在使用者的裝置上，連伺服器都看不到內容。用瀏覽器內建的 Web Crypto API
+- **檢查第三方檔案**：用 SRI (Subresource Integrity) 確認 CDN 上的檔案沒被改過
+- **產生隨機值**：用 `crypto.randomUUID()` 或 `crypto.getRandomValues()`，不要用 `Math.random()`
+
+```html
+<script
+  src="https://cdn.example.com/lib.js"
+  integrity="sha384-..."
+  crossorigin="anonymous"
+></script>
+```
+
+檔案的內容和 `integrity` 對不上，瀏覽器就不會執行它。
+
+**追問：登入時，密碼要先在前端雜湊或加密再送出嗎？**
+
+不需要。HTTPS 已經加密了整個請求。前端先雜湊也擋不住攻擊者，因為對伺服器來說，雜湊後的值就是新的密碼，被攔截到一樣能直接拿來登入。
+
+真正重要的是後端。收到密碼後要用 Argon2id 或 bcrypt 雜湊再存起來，日誌和錯誤訊息裡也不能印出密碼。

@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "Angular 要怎麼管理設定和常數？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 37,
+  article: "angular-dependency-injection",
+};
+
+先分清楚是哪一種。永遠不變的常數，例如每頁顯示的筆數，直接寫成 `export const` 就好。會因環境而不同的設定，例如 API 網址，才需要多想一下。
+
+建置時就能決定的，用 Angular CLI 的 environment 檔，建置不同環境時換成對應的檔案。如果同一份建置要部署到測試和正式環境，就要在執行時才讀取設定。
+
+設定要給元件和 Service 用的話，我會用 `InjectionToken` 提供，而不是直接 import。這樣測試時能換成假的值，不同的路由也能給不同的設定。
+
+**重點整理**
+
+```typescript
+export interface AppConfig {
+  apiUrl: string;
+}
+
+export const APP_CONFIG = new InjectionToken<AppConfig>("APP_CONFIG");
+
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [{ provide: APP_CONFIG, useValue: { apiUrl: "https://api.example.com" } }],
+};
+
+// 使用的地方
+@Injectable({ providedIn: "root" })
+export class UserService {
+  private readonly config = inject(APP_CONFIG);
+}
+```
+
+**追問：同一份建置要部署到不同環境，設定要怎麼載入？**
+
+在啟動前讀取設定檔。`provideAppInitializer` 裡的函式回傳 Promise 時，Angular 會等它完成才開始渲染：
+
+```typescript
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAppInitializer(async () => {
+      const configService = inject(ConfigService); // 要在 await 之前呼叫
+      const response = await fetch("/config.json");
+      configService.set(await response.json());
+    }),
+  ],
+};
+```
+
+每個環境部署時放上不同的 `config.json`，程式碼完全不用重新建置。以前的寫法是 `APP_INITIALIZER`，Angular 19 起已經不建議使用。

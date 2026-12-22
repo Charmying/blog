@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "How do you manage configuration and constants in Angular?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 37,
+  article: "angular-dependency-injection",
+};
+
+First, figure out which kind you're dealing with. Constants that never change, like the page size, can just be an `export const`. Settings that differ between environments, like the API URL, take a bit more thought.
+
+If they can be decided at build time, use the Angular CLI's environment files, which get swapped in when you build for each environment. If the same build has to be deployed to both staging and production, you have to load the settings at runtime.
+
+When components and services need the settings, I provide them with an `InjectionToken` instead of importing them directly. That way tests can swap in fake values, and different routes can get different settings.
+
+**At a glance**
+
+```typescript
+export interface AppConfig {
+  apiUrl: string;
+}
+
+export const APP_CONFIG = new InjectionToken<AppConfig>("APP_CONFIG");
+
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [{ provide: APP_CONFIG, useValue: { apiUrl: "https://api.example.com" } }],
+};
+
+// where it's used
+@Injectable({ providedIn: "root" })
+export class UserService {
+  private readonly config = inject(APP_CONFIG);
+}
+```
+
+**Follow-up: How do you load settings when one build is deployed to different environments?**
+
+Read a config file before the app starts. If the function in `provideAppInitializer` returns a promise, Angular waits for it before rendering:
+
+```typescript
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAppInitializer(async () => {
+      const configService = inject(ConfigService); // has to come before await
+      const response = await fetch("/config.json");
+      configService.set(await response.json());
+    }),
+  ],
+};
+```
+
+Each environment gets its own `config.json` at deploy time, and the code never has to be rebuilt. The older way was `APP_INITIALIZER`, which has been deprecated since Angular 19.

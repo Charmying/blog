@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "How does multiplexing work in HTTP/2?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 55,
+};
+
+In HTTP/1.1, a connection handles one request at a time. Until a response comes back, the next request has to wait. So browsers open several connections to the same site, usually up to six, and anything beyond that still has to queue.
+
+HTTP/2 splits every request and response into frames, and each frame is labeled with the stream it belongs to. Frames from different requests can be interleaved on one connection, and the other side reassembles them by stream ID. One connection can handle many requests at once, and a slow response doesn't hold up the rest.
+
+**At a glance**
+
+```text
+HTTP/1.1
+Connection 1: [ style.css ][ app.js ]
+Connection 2: [ logo.png ][ data.json ]
+
+HTTP/2
+Connection 1: [css][js][png][css][json][js][png][json]
+```
+
+- **Frame**: the smallest unit sent. Headers and body travel in separate frames
+- **Stream**: one request and its response, identified by an ID. A connection can carry many at once
+- **Header compression**: HPACK compresses headers, so repeated ones don't have to be sent in full every time
+
+Multiplexing fixes the queueing at the HTTP layer. Underneath it's still TCP, so when a single packet is lost, every stream waits for it to be resent. That's the problem HTTP/3 solves.
+
+**Follow-up: With HTTP/2, do you still need bundling and domain sharding?**
+
+Domain sharding, no. It actually hurts. It was a way around the six-connection limit, and on HTTP/2 it just adds DNS lookups and TLS handshakes, and keeps requests from sharing one connection.
+
+Bundling doesn't need to go as far. We used to put all the JS into one big file to cut down on requests. Request count isn't the bottleneck anymore, and a few separate files make better use of the cache: change one module, and only that file has to be downloaded again. But don't split into hundreds of tiny files either. Every request still has a cost, and small files don't compress as well. Your bundler's default splitting is usually enough.

@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "npm install 做了哪些事？為什麼能自動裝好需要的套件？",
+  topic: "軟體工程",
+  difficulty: "Intermediate",
+  order: 15,
+};
+
+因為 `package.json` 記錄了專案需要哪些套件，以及可以接受的版本範圍，例如 `^1.2.0`。`npm install` 會根據它，算出每個套件要裝哪個版本、放在哪裡，再下載下來。
+
+有 `package-lock.json` 的話，就照裡面記錄的版本和下載網址安裝，每個人裝出來的都一樣。沒有的話，npm 會到 registry 查詢，找出符合範圍的最新版本，再一路處理套件依賴的套件，最後把結果寫進 `package-lock.json`。
+
+**重點整理**
+
+1. 讀取 `package.json` 和 `package-lock.json`
+2. 算出整棵依賴樹。版本相容的套件盡量只放一份，放在 `node_modules` 最上層，版本衝突的才放進各自的 `node_modules`
+3. 先找本機的快取，沒有才從 registry 下載，再用 `integrity` 確認檔案沒被改過
+4. 解壓縮到 `node_modules`，把套件提供的指令連結到 `node_modules/.bin`
+5. 執行安裝腳本。npm 12 起，套件的安裝腳本預設不會執行，要先用 `npm approve-scripts` 允許
+6. 更新 `package-lock.json`
+
+| 寫法 | 可以裝的版本 |
+| :--- | :--- |
+| `^1.2.3` | `1.2.3` 以上，小於 `2.0.0` |
+| `~1.2.3` | `1.2.3` 以上，小於 `1.3.0` |
+| `1.2.3` | 只能是 `1.2.3` |
+
+**追問：npm install 和 npm ci 差在哪裡？**
+
+`npm ci` 是給 CI 和部署用的。它一定要有 `package-lock.json`，而且只照它安裝，不會更新它。如果 `package.json` 和鎖定檔對不上，就直接報錯，不會自己修正。它還會先刪掉整個 `node_modules` 再安裝，確保環境是乾淨的。
+
+所以開發時用 `npm install`，CI 和部署用 `npm ci`，才能確定裝出來的和本機測過的一模一樣。

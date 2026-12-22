@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "Does the frontend need to encrypt data itself?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 12,
+  article: "network-e2ee",
+};
+
+Usually not, and it wouldn't really protect much anyway. Anyone can read frontend code by opening DevTools, and that includes attackers. If the key is in that code, encryption just adds a bit of hassle. It won't stop someone who actually wants to break it.
+
+HTTPS already takes care of security in transit. Data that really needs protecting, like passwords and personal information, should be hashed or encrypted by the backend. The frontend just has to make sure everything goes over HTTPS.
+
+A common mistake is encrypting a token before saving it in `localStorage`. The key is still on the frontend, so if the site has an XSS hole, the attacker can decrypt it just the same.
+
+**At a glance**
+
+Where cryptography actually makes sense on the frontend:
+
+- **End-to-end encryption**: in messaging apps, for example, keys stay on the user's device, and not even the server can read the content. Use the browser's built-in Web Crypto API
+- **Checking third-party files**: use SRI (Subresource Integrity) to make sure a file on a CDN hasn't been tampered with
+- **Generating random values**: use `crypto.randomUUID()` or `crypto.getRandomValues()`, not `Math.random()`
+
+```html
+<script
+  src="https://cdn.example.com/lib.js"
+  integrity="sha384-..."
+  crossorigin="anonymous"
+></script>
+```
+
+If the file doesn't match `integrity`, the browser won't run it.
+
+**Follow-up: Should passwords be hashed or encrypted on the frontend before they're sent at login?**
+
+No. HTTPS already encrypts the whole request. Hashing on the frontend doesn't stop attackers either, because to the server the hash simply becomes the new password. Anyone who intercepts it can sign in with it directly.
+
+What really matters is the backend. Hash passwords with Argon2id or bcrypt before storing them, and never print them in logs or error messages.

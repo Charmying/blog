@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What's the difference between <Link> and <a> in React Router?",
+  topic: "React",
+  difficulty: "Basic",
+  order: 36,
+};
+
+`<Link>` renders an `<a>` too. The difference is what happens on click. A regular `<a>` makes the browser open a whole new page. The HTML and JS load again, the code runs from scratch, and all the state on screen starts over. `<Link>` intercepts the click, updates the URL with the History API, and lets React Router swap only the components that need to change, with no page reload.
+
+Since it's still a real `<a>` with an `href`, right-clicking to open a new tab and Ctrl- or Cmd-clicking work as usual, and search engines can follow it.
+
+**At a glance**
+
+| Comparison | `<a>` | `<Link>` |
+| :--- | :--- | :--- |
+| Navigation | Reloads the whole page | Swaps only the components that change |
+| State on screen | Starts over | Kept in components that stay |
+| Best for | External sites, file downloads | Pages in your own app |
+
+```jsx
+import { Link } from "react-router";
+
+<Link to="/about">About me</Link>
+<a href="https://example.com">External site</a>
+```
+
+**Follow-up: When should you use useNavigate instead of Link?**
+
+If a click should go straight to another page, use `<Link>`. If the page should change only after your code finishes something, like submitting a form or signing the user out, use `useNavigate`.
+
+Use `<Link>` whenever you can. It's a real link, so it can open in a new tab, and screen readers know it's a link. A button that calls `navigate` gets none of that.

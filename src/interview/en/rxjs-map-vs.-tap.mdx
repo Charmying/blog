@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "What's the difference between map and tap in RxJS?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 65,
+  article: "javascript-rxjs",
+};
+
+`map` transforms data. Whatever it returns becomes the new value passed down the stream. `tap` runs side effects, like logging or updating a loading state. Its return value is ignored, and the data passes through unchanged.
+
+So if you want to change the data, use `map`. If you want to do something besides changing the data, without affecting the stream, use `tap`.
+
+**At a glance**
+
+```typescript
+this.http.get<User[]>("/api/users").pipe(
+  tap((users) => console.log(`Got ${users.length} users`)),
+  map((users) => users.filter((user) => user.active)),
+);
+```
+
+- **Nothing runs without a subscription**: Observables are lazy, and so is `tap`
+- **It runs once per subscription**: if two places subscribe to the same HTTP request, `tap` runs twice, and the request is sent twice too
+- **Don't subscribe inside `tap`**: to follow up with another async task, use an operator like `switchMap`
+
+**Follow-up: Why isn't the console.log inside tap printing anything?**
+
+Usually because nothing is subscribed. If you only wrote `pipe` and never subscribed, whether with `subscribe`, the `async` pipe, or `toSignal`, the stream never started.
+
+Another possibility is that the data was blocked earlier by a `filter`, or an error happened. `tap` only runs when data arrives. To handle errors in it, pass it an `error` callback.

@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is a man-in-the-middle attack, and how does HTTPS prevent it?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 38,
+  article: "network-mitm",
+};
+
+In a man-in-the-middle attack, the attacker sits between you and a website. Both sides think they're talking directly, but everything passes through the attacker. Common ways in are a fake Wi-Fi network, or spoofed ARP or DNS responses on the local network. Over plain HTTP, the attacker can read and even change everything.
+
+HTTPS stops this in two ways. The data is encrypted, so the attacker can't read it. And the server has to present a certificate and prove it owns the private key, so the attacker can't pretend to be the site. A certificate the attacker made up isn't trusted, and the browser shows a warning right away.
+
+So the real risk is wherever HTTPS isn't used or gets bypassed.
+
+**At a glance**
+
+- **SSL stripping**: if even one request goes over HTTP, like clicking an `http://` link, the attacker can intercept it and keep you on HTTP from then on. HSTS makes the browser go straight to HTTPS
+- **Clicking through**: continuing past a certificate warning can mean handing your data to the attacker. On sites with HSTS, the browser doesn't even offer the option
+- **Unknown root certificates**: if an attacker gets their root certificate onto your device, the browser trusts every certificate they sign. Don't install certificates or profiles you don't recognize
+- **Apps that skip verification**: some apps turn off certificate checks to make testing easier and ship that way, which leaves them with no protection at all
+
+```text
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+```
+
+With this header, the browser uses HTTPS for the site until `max-age` runs out. If the site is also on the preload list, which is built into browsers, not even the first visit uses HTTP.
+
+**Follow-up: How can a company network see HTTPS traffic?**
+
+Because company computers have the company's own root certificate installed. The company proxy intercepts the connection, signs a certificate for each site on the fly with that root, and connects to the real site itself. The browser trusts the root, so there's no warning.
+
+It really is a man in the middle, just on devices the company manages. Your own phone or laptop doesn't have that root, so you'd get a warning. Apps that use certificate pinning usually can't connect on a network like this.

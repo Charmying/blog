@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "什麼是 TypeScript 的泛型？什麼時候用？",
+  topic: "TypeScript",
+  difficulty: "Intermediate",
+  order: 30,
+  article: "generics",
+};
+
+泛型是把型別當成參數。寫函式時先不決定型別，用 `T` 代表，呼叫時再由傳進來的值決定。這樣同一個函式可以處理很多種型別，又不會像 `any` 那樣把型別弄丟。
+
+我會在輸入和輸出的型別有關係時用它，例如傳進 `User[]`，就要拿到 `User`。如果 `T` 在函式的型別裡只出現一次，通常代表不需要泛型。
+
+**重點整理**
+
+```typescript
+function getFirst<T>(items: T[]): T | undefined {
+  return items[0];
+}
+
+getFirst([1, 2, 3]); // number | undefined
+getFirst(["Charmy"]); // string | undefined
+
+// 限制 T 一定要有 length
+function getLongest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+
+getLongest([1], [1, 2]); // number[]
+getLongest(10, 20); // 報錯，數字沒有 length
+```
+
+- **`<T>`**：宣告型別參數，呼叫時通常會自動推導，不用自己寫
+- **`extends`**：限制 `T` 至少要有什麼，函式裡才能放心使用
+- **不只函式**：`interface`、`type`、`class` 也能用，例如 `Promise<User>`
+
+**追問：Partial、Pick、Omit 是做什麼的？**
+
+它們是 TypeScript 內建的泛型，從現有的型別做出新的型別，不用再寫一份：
+
+```typescript
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+type UserUpdate = Partial<User>; // 每個欄位都變成選填
+type UserPreview = Pick<User, "id" | "name">; // 只留這兩個
+type NewUser = Omit<User, "id">; // 拿掉 id
+```
+
+好處是 `User` 改了，其他的會跟著變。

@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What's the difference between any, unknown, and never in TypeScript?",
+  topic: "TypeScript",
+  difficulty: "Basic",
+  order: 20,
+};
+
+`any` turns type checking off, so nothing you do with it is an error. `unknown` accepts any value too, but you have to check what it is before you use it. `never` means there can't be a value at all. A function that always throws, for example, can have `never` as its return type.
+
+So when I don't know the type of some data yet, I use `unknown`, not `any`. `any` spreads: everything you read from it is also `any`, so you won't find out about a mistake until the code runs.
+
+**At a glance**
+
+| Comparison | `any` | `unknown` | `never` |
+| :--- | :--- | :--- | :--- |
+| Accepts | Any value | Any value | Nothing |
+| Using it directly | Not checked | Check the type first | Never happens |
+| Good for | Migrating old code | Data from outside | Catching missed cases |
+
+`never` is most useful for making sure you've handled every case:
+
+```typescript
+type Shape = { kind: "circle"; radius: number } | { kind: "square"; size: number };
+
+function getArea(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.size ** 2;
+    default: {
+      const unhandled: never = shape; // add a shape without handling it, and this line is an error
+      return unhandled;
+    }
+  }
+}
+```
+
+**Follow-up: If you add types to an API response, is the data safe?**
+
+No. Types are gone once the code is compiled, so `const user: User = await response.json()` just asks the compiler to trust you. If the backend leaves a field out, the code still breaks at runtime. Important data should be checked when it arrives. A library like Zod gives you both the check and the type from one schema.

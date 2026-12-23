@@ -1,7 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { getPathname, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
 const localeLabels: Record<Locale, string> = {
@@ -22,6 +23,7 @@ export function LocaleSwitcher({ availableSlugs }: { availableSlugs?: Record<Loc
   const router = useRouter();
   const t = useTranslations("Nav");
   const nextLocale: Locale = locale === "zh-TW" ? "en" : "zh-TW";
+  const replaceWithNextLocale = (href: string) => router.replace(getPathname({ href, locale: nextLocale }));
 
   function handleSwitch() {
     const match = pathname.match(ARTICLE_PATTERN);
@@ -29,13 +31,14 @@ export function LocaleSwitcher({ availableSlugs }: { availableSlugs?: Record<Loc
       const slug = decodeURIComponent(match[1]);
       const existsInTarget = availableSlugs[nextLocale]?.includes(slug);
       if (!existsInTarget) {
-        router.replace("/articles", { locale: nextLocale });
+        replaceWithNextLocale("/articles");
         return;
       }
     }
 
-    const qs = typeof window !== "undefined" ? window.location.search : "";
-    router.replace(qs ? `${pathname}${qs}` : pathname, { locale: nextLocale });
+    // An article's heading ids come from its text, so its hash only works in one language.
+    const { search, hash } = window.location;
+    replaceWithNextLocale(`${pathname}${search}${match ? "" : hash}`);
   }
 
   return (

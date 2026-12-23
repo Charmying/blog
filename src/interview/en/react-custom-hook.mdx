@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "What is a custom Hook, and when should you write one?",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 45,
+};
+
+A custom Hook is a function whose name starts with `use` and that calls other Hooks. It's for reusing logic, not UI. I write one when two components need the same state and `useEffect`, or when a component has so much logic that you can't tell what it does anymore.
+
+Keep in mind that it shares the logic, not the state. Two components that call the same Hook each get their own state. To share the data itself, you need Context or a state management library.
+
+**At a glance**
+
+```jsx
+function useDebouncedValue(value, delay) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
+function Search() {
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300); // updates 300 ms after typing stops
+
+  return (
+    <>
+      <input value={keyword} onChange={(event) => setKeyword(event.target.value)} />
+      <SearchResults keyword={debouncedKeyword} />
+    </>
+  );
+}
+```
+
+If it doesn't call any Hooks, write a regular function and don't start its name with `use`.
+
+**Follow-up: Why can't you call a Hook inside an if?**
+
+Because React tells Hooks apart by the order they're called in, not by variable name. Every render has to call the same Hooks in the same order, or React can't tell which state belongs to which Hook. Put one inside an `if` or a loop, and the order can change. So call Hooks at the top level of a component or custom Hook, and put the condition inside the Hook. The exception is `use` in React 19, which you can call inside an `if`.

@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "什麼是自訂 Hook？什麼時候用？",
+  topic: "React",
+  difficulty: "Intermediate",
+  order: 45,
+};
+
+自訂 Hook 是名稱用 `use` 開頭，裡面會用到其他 Hook 的函式。它用來重複使用邏輯，不是畫面。兩個元件都要用同一段 state 加 `useEffect`，或是一個元件裡的邏輯多到看不出在做什麼，我就會抽成自訂 Hook。
+
+要注意，共用的是邏輯，不是 state。兩個元件呼叫同一個 Hook，各自有自己的 state。要共用同一份資料，得用 Context 或狀態管理套件。
+
+**重點整理**
+
+```jsx
+function useDebouncedValue(value, delay) {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer);
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+
+function Search() {
+  const [keyword, setKeyword] = useState("");
+  const debouncedKeyword = useDebouncedValue(keyword, 300); // 停止輸入 300 毫秒後才更新
+
+  return (
+    <>
+      <input value={keyword} onChange={(event) => setKeyword(event.target.value)} />
+      <SearchResults keyword={debouncedKeyword} />
+    </>
+  );
+}
+```
+
+裡面沒有用到 Hook 的，寫成一般的函式就好，不要用 `use` 開頭。
+
+**追問：為什麼 Hook 不能寫在 if 裡？**
+
+因為 React 是靠呼叫的順序來分辨每個 Hook，不是靠變數名稱。每次渲染都要照同樣的順序，呼叫同樣的 Hook，React 才知道哪個 state 是誰的。寫在 `if` 或迴圈裡，順序一變就對不上了。所以 Hook 要寫在元件或自訂 Hook 的最上層，條件寫在 Hook 裡面。React 19 的 `use` 是例外，可以寫在 `if` 裡。

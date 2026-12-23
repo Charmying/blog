@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "How do you run a load test, and which metrics matter?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 38,
+  article: "test-jmeter-load-testing",
+};
+
+A load test simulates many people using the system at once. It shows how much traffic the system can take while still responding normally, and what breaks first when it can't keep up. JMeter and k6 are common tools.
+
+You need a target before you start, such as 200 requests per second at peak, 95% of them done within 1 second, and an error rate below 0.1%. Without one, you can't tell whether the numbers are good or bad. The scenario should be realistic too. Mix signing in, searching, and submitting in the same proportions as real usage, and add users gradually so you can see where it starts to slow down.
+
+**At a glance**
+
+| Metric | What to look at |
+| :--- | :--- |
+| Response time | P95 and P99, not just the average |
+| Throughput | Requests completed per second |
+| Error rate | The share of timeouts and `5xx` errors |
+| Server resources | CPU, memory, and database connections, to find the bottleneck |
+
+- **How to spot the limit**: you keep adding users, but throughput stops rising and response times start to climb
+- **Keep the environment close to production**: if the specs or the amount of data are too different, the results don't tell you much
+- **Get the OK first**: don't just run it against production or someone else's service, because to them it looks like an attack
+
+**Follow-up: Why look at P95 instead of the average?**
+
+Because the average hides the slow requests. Say 94 out of 100 requests take 0.1 seconds and 6 take 10 seconds. The average is about 0.7 seconds, which looks fine. But P95 is 10 seconds, which means at least 1 in 20 requests has to wait that long.

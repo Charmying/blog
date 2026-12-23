@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "有了 access token，為什麼還需要 refresh token？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 10,
+  article: "network-jwt",
+};
+
+因為 access token 通常發出去就收不回來。效期設得長，被偷走就會被用很久；設得短，使用者又要一直重新登入。所以分成兩個：access token 效期很短，每個請求都帶著；refresh token 效期長，只用來換新的 access token。
+
+Refresh token 會記錄在伺服器，登出或發現異常時可以撤銷。我還會加上輪替 (rotation)，每用一次就換一個新的，舊的馬上失效。如果有人拿舊的來用，代表 refresh token 可能被偷了，伺服器就把這次登入的 token 全部撤銷。
+
+**重點整理**
+
+| 比較 | Access token | Refresh token |
+| :--- | :--- | :--- |
+| 效期 | 短，例如 15 分鐘 | 長，例如 7 天 |
+| 用途 | 呼叫 API | 換新的 access token |
+| <span className="whitespace-nowrap">送到哪裡</span> | 每個 API | 只有更新 token 的 API |
+| 伺服器 | 只驗證簽章 | 有紀錄，可以撤銷 |
+
+**追問：很多請求同時收到 401，前端要怎麼處理？**
+
+只能更新一次。如果每個請求都自己去更新，開了輪替之後，第一個成功，其他的都會用到已經失效的 refresh token，反而被當成盜用，使用者就被登出了。做法是讓大家等同一個更新，完成後再各自重送：
+
+```javascript
+let refreshing = null;
+
+function refreshToken() {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST" }).finally(() => {
+    refreshing = null;
+  });
+
+  return refreshing;
+}
+```

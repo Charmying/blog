@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "If you have an access token, why do you need a refresh token?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 10,
+  article: "network-jwt",
+};
+
+Because once you issue an access token, you usually can't take it back. Give it a long life, and a stolen one works for a long time. Give it a short life, and users have to keep signing in. So you split it in two: a short-lived access token that goes with every request, and a long-lived refresh token that's only used to get a new access token.
+
+The server keeps a record of the refresh token, so it can be revoked on sign-out or when something looks wrong. I'd add rotation too: each time it's used, you get a new one and the old one stops working right away. If someone uses an old one, the refresh token may have been stolen, so the server revokes every token from that sign-in.
+
+**At a glance**
+
+| Comparison | Access token | Refresh token |
+| :--- | :--- | :--- |
+| Lifetime | Short, such as 15 minutes | Long, such as 7 days |
+| Used to | Call APIs | Get a new access token |
+| Sent to | Every API | Only the API that refreshes tokens |
+| On the server | Only the signature is checked | Recorded, so it can be revoked |
+
+**Follow-up: Many requests get a 401 at the same time. What should the frontend do?**
+
+Refresh only once. If each request refreshes on its own, rotation gets in the way: the first one succeeds, and the rest use a refresh token that no longer works. That looks like theft, so the user gets signed out. Have them all wait for the same refresh, then resend each request:
+
+```javascript
+let refreshing = null;
+
+function refreshToken() {
+  refreshing ??= fetch("/api/auth/refresh", { method: "POST" }).finally(() => {
+    refreshing = null;
+  });
+
+  return refreshing;
+}
+```

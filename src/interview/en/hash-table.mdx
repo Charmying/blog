@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "What is a hash table, and why are lookups so fast?",
+  topic: "Data Structures",
+  difficulty: "Intermediate",
+  order: 20,
+  article: "hash-table",
+};
+
+A hash table stores pairs of keys and values. `Map` in JavaScript is a common example. A hash function turns the key into a number, which is then turned into a position in an array. So instead of searching one by one, you work out the position and go straight to it, which is O(1) on average.
+
+The cost is some extra memory, and the data isn't kept in sorted order. It's the right choice for finding data quickly by a value. It's not a good fit for sorting or for finding a range, like products between $100 and $200.
+
+**At a glance**
+
+The most common use is remembering what you've already seen, which saves you a loop:
+
+```javascript
+// find the two numbers that add up to target and return their indexes
+function twoSum(numbers, target) {
+  const seen = new Map();
+
+  for (const [index, number] of numbers.entries()) {
+    const other = seen.get(target - number);
+    if (other !== undefined) return [other, index];
+    seen.set(number, index);
+  }
+
+  return null;
+}
+
+twoSum([2, 7, 11, 15], 9); // [0, 1]
+```
+
+With two loops it's O(n²). With a `Map`, it's O(n).
+
+**Follow-up: What if two keys end up in the same position?**
+
+That's a collision, and it's bound to happen, because there are far more possible keys than positions. A common solution is to keep a small list at each position. Everything that lands there goes into the list, and a lookup compares the keys one by one.
+
+As long as the hash function spreads keys evenly, each position usually holds only one or two items. As the data grows, the hash table moves to a larger array and places everything again, so it doesn't get too crowded. If everything happened to land in the same position, lookups would drop to O(n).

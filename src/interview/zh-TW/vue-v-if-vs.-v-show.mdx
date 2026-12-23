@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "Vue 的 v-if 和 v-show 差在哪裡？",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 8,
+  article: "vue-v-if-v-for",
+};
+
+`v-if` 的條件不成立時，元素根本不在 DOM 裡，每次切換都會銷毀再重新建立。`v-show` 則是元素一直都在，只是用 CSS 的 `display: none` 藏起來。
+
+所以很常切換的，例如展開的選單，用 `v-show`。很少會變的，例如登入後才有的區塊，用 `v-if`，不顯示的時候就完全不用渲染。
+
+**重點整理**
+
+| 比較 | `v-if` | `v-show` |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">條件不成立時</span> | <span className="whitespace-nowrap">不在 DOM 裡</span> | 還在，只是看不到 |
+| 切換時 | 銷毀再建立 | 只改 CSS |
+| 元件的狀態 | 會重置 | 會保留 |
+| 主要成本 | 每次切換 | <span className="whitespace-nowrap">第一次渲染</span> |
+| <span className="whitespace-nowrap">搭配 `v-else`</span> | 可以 | 不行 |
+
+```vue
+<nav v-show="isMenuOpen">...</nav>
+
+<UserPanel v-if="user" :user="user" />
+<LoginButton v-else />
+```
+
+**追問：v-if 和 v-for 可以寫在同一個元素上嗎？**
+
+不要這樣寫。Vue 3 會先執行 `v-if`，這時迴圈還沒開始，讀不到迴圈的變數。要過濾列表，就先用 `computed` 算出要顯示的項目，再交給 `v-for`。要切換整個列表，就把 `v-if` 移到外層的元素。

@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "Why is an element still covered when its z-index is huge?",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 60,
+};
+
+Because `z-index` is only compared within the same stacking context. Elements inside a stacking context are ordered among themselves first, then compared with everything outside as one unit. If the outer element loses, a `z-index` of 9999 inside it won't help.
+
+The most common case is a modal whose parent happens to have `transform` or `opacity`. That creates a stacking context, and the modal is stuck inside it. So I don't keep raising the number. I start at the covered element and work my way up to find the parent that's causing it.
+
+**At a glance**
+
+```css
+.card {
+  transform: translateY(0); /* creates a new stacking context */
+}
+
+.card .modal {
+  position: absolute;
+  z-index: 9999; /* only compared inside .card */
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10; /* still covers .modal */
+}
+```
+
+Common ways to create a stacking context:
+
+- `position` is `relative` or `absolute`, and `z-index` is set
+- `position` is `fixed` or `sticky`
+- `opacity` is less than 1
+- `transform` or `filter` is set
+- A Flexbox or Grid child has a `z-index`
+- `isolation: isolate`, which exists just to create one and does nothing else
+
+Also, `z-index` has no effect on a regular `position: static` element, unless it's a Flexbox or Grid child.
+
+**Follow-up: How do you make sure a modal is always on top?**
+
+Use `<dialog>` with `showModal()`. The browser puts it in the top layer, where `z-index` and stacking contexts don't matter, and it takes care of focus and the Esc key too. If you're building your own, render it directly under `<body>`, for example with `createPortal` in React or `<Teleport>` in Vue.

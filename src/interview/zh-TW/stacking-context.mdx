@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "z-index 設得很大，為什麼還是被蓋住？",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 60,
+};
+
+因為 `z-index` 只在同一個堆疊環境 (stacking context) 裡比較。堆疊環境裡的元素會先排好順序，再當成一個整體和外面的比。外層輸了，裡面設 9999 也沒有用。
+
+最常見的情況是，彈出視窗的外層剛好有 `transform` 或 `opacity`，自成一個堆疊環境，把它關在裡面。所以我不會一直加大數字，而是從被蓋住的元素往上找，看是哪一層的問題。
+
+**重點整理**
+
+```css
+.card {
+  transform: translateY(0); /* 建立新的堆疊環境 */
+}
+
+.card .modal {
+  position: absolute;
+  z-index: 9999; /* 只在 .card 裡面比較 */
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10; /* 還是蓋在 .modal 上面 */
+}
+```
+
+常見會建立堆疊環境的情況：
+
+- `position` 是 `relative` 或 `absolute`，而且設了 `z-index`
+- `position` 是 `fixed` 或 `sticky`
+- `opacity` 小於 1
+- 設了 `transform` 或 `filter`
+- Flexbox、Grid 的子元素設了 `z-index`
+- `isolation: isolate`，專門用來建立堆疊環境，沒有其他效果
+
+另外，`z-index` 對一般的 `position: static` 元素沒有作用，Flexbox 和 Grid 的子元素除外。
+
+**追問：彈出視窗要怎麼確保在最上層？**
+
+用 `<dialog>` 的 `showModal()`。瀏覽器會把它放到最上層 (top layer)，不受 `z-index` 和堆疊環境影響，還會順便處理焦點和 Esc 鍵。如果是自己做的，就把它渲染到 `<body>` 底下，例如 React 的 `createPortal` 或 Vue 的 `<Teleport>`。

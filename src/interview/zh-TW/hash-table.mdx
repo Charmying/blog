@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "什麼是雜湊表？為什麼查詢這麼快？",
+  topic: "資料結構",
+  difficulty: "Intermediate",
+  order: 20,
+  article: "hash-table",
+};
+
+雜湊表用來存一組一組的 key 和 value，JavaScript 的 `Map` 就是常見的例子。它用雜湊函數把 key 算成一個數字，再換成陣列裡的位置。所以不用一個一個找，算出來就直接去那個位置拿，平均是 O(1)。
+
+代價是要多用一些記憶體，也不會照大小排序。要用某個值快速找到資料，就用它。要排序或找一個範圍，例如 100 到 200 元的商品，就不適合。
+
+**重點整理**
+
+最常見的用法，是把已經看過的東西記下來，省掉一層迴圈：
+
+```javascript
+// 找出相加等於 target 的兩個數字，回傳它們的索引
+function twoSum(numbers, target) {
+  const seen = new Map();
+
+  for (const [index, number] of numbers.entries()) {
+    const other = seen.get(target - number);
+    if (other !== undefined) return [other, index];
+    seen.set(number, index);
+  }
+
+  return null;
+}
+
+twoSum([2, 7, 11, 15], 9); // [0, 1]
+```
+
+用兩層迴圈是 O(n²)，用 `Map` 就變成 O(n)。
+
+**追問：兩個 key 算出同一個位置怎麼辦？**
+
+這叫碰撞，一定會發生，因為可能的 key 遠比位置多。常見的做法是讓每個位置放一個小串列，同一個位置的都放在裡面，查詢時再逐一比對 key。
+
+只要雜湊函數分散得夠平均，每個位置通常只有一兩筆。資料變多時，雜湊表會換成更大的陣列，把所有的資料重新放一次，避免越來越擠。如果剛好全部擠在同一個位置，查詢就會退化成 O(n)。

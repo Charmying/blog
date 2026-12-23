@@ -1,0 +1,59 @@
+export const metadata = {
+  question: "什麼是響應式網頁設計 (RWD)？怎麼做？",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 45,
+};
+
+響應式網頁設計是同一份 HTML，在不同寬度的螢幕上用不同的排版，不用另外做一個手機版網站。
+
+我會先寫手機版，再用 `min-width` 的媒體查詢，替大螢幕加上需要的樣式。手機版的排版比較單純，從它開始，要覆蓋的樣式比較少。能用 Grid、Flexbox 自己適應的，就不寫媒體查詢。斷點要看內容從哪個寬度開始變擠，不是看某一支手機的尺寸。
+
+**重點整理**
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+```
+
+```css
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 每張卡片至少 240px，放不下就自動換行 */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* 夠寬才把側邊欄放到旁邊 */
+@media (min-width: 768px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+  }
+}
+```
+
+- **viewport**：少了它，手機會先用電腦版的寬度排版再縮小，字會變得很小，媒體查詢也不會照預期運作
+- **圖片**：除了縮放，再用 `srcset` 和 `sizes`，讓手機下載比較小的檔案
+
+**追問：媒體查詢和容器查詢差在哪裡？**
+
+媒體查詢看的是視窗有多寬，容器查詢看的是元件所在的容器有多寬。同一張卡片可能放在主要區塊，也可能放在很窄的側邊欄，視窗一樣寬，能用的空間卻差很多，這時就要用容器查詢：
+
+```css
+.card-wrapper {
+  container-type: inline-size;
+}
+
+@container (min-width: 400px) {
+  .card {
+    display: flex;
+  }
+}
+```
+
+所以整頁的版面用媒體查詢，會重複使用的元件用容器查詢。

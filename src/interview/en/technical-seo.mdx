@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What can the frontend do for SEO?",
+  topic: "Web",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "web-technical-seo-performance-glossary",
+};
+
+First, make sure search engines can get the content. Important text should already be in the HTML, generated with SSR or SSG, rather than appearing only after JavaScript runs. Google does run JavaScript, but it may take a while to get to it, and other crawlers might not run it at all.
+
+Next, help them understand it. Give every page its own title and description, and use semantic tags and the right heading levels. If the same content lives at several URLs, say which one is the main one. Speed, meaning Core Web Vitals, comes last.
+
+**At a glance**
+
+| What to add | What it does |
+| :--- | :--- |
+| `title`, `description` | The title and description in search results |
+| `canonical` | Picks the main URL when content is duplicated |
+| `noindex` | Keeps a page out of search results |
+| `robots.txt` | Limits which paths crawlers can fetch |
+| `sitemap.xml` | Lists the pages you want indexed |
+| `hreflang` | Points to versions in other languages |
+| JSON-LD | Describes the content in a fixed format, such as an article's author and date |
+
+Status codes matter too. An SPA often still returns `200` when a page doesn't exist, so a search engine may treat the error page as a normal one.
+
+**Follow-up: Why does a page blocked by robots.txt still show up in search results?**
+
+Because `robots.txt` only tells crawlers not to fetch the content. It doesn't tell them not to index the page. If another site links to it, the URL can still show up. To keep it out, use `noindex`, and don't block the page in `robots.txt` at the same time, or the crawler can't get in to see the `noindex`.
+
+Neither one is protection. Anything confidential should require signing in.

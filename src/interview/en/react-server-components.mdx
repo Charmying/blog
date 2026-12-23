@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "What's the difference between Server Components and Client Components in React?",
+  topic: "React",
+  difficulty: "Advanced",
+  order: 80,
+  article: "web-hydration",
+};
+
+A Server Component only runs on the server, and its code is never sent to the browser. It can read the database directly, but it can't use `useState` or `useEffect` or attach event handlers. A Client Component is the React component you already know. It's interactive, and its code goes to the browser.
+
+In the Next.js App Router, components are Server Components by default. A file only becomes a Client Component when it starts with `"use client"`. I put `"use client"` on the smallest component I can. An article page, for example, can be a Server Component with just the copy button as a Client Component, so the browser downloads far less JavaScript.
+
+**At a glance**
+
+| Comparison | Server Component | Client Component |
+| :--- | :--- | :--- |
+| Runs | On the server, or at build time | In the browser, and on the server during SSR |
+| Direct database access | Yes | No |
+| State and events | No | Yes |
+| Code | Never sent to the browser | Sent to the browser |
+
+```jsx
+// page.jsx: Server Component
+export default async function ArticlePage({ params }) {
+  const { id } = await params;
+  const article = await db.article.findUnique({ where: { id } });
+
+  return (
+    <>
+      <h1>{article.title}</h1>
+      <CopyButton text={article.content} />
+    </>
+  );
+}
+```
+
+```jsx
+// copy-button.jsx: Client Component
+"use client";
+
+export function CopyButton({ text }) {
+  return <button onClick={() => navigator.clipboard.writeText(text)}>Copy</button>;
+}
+```
+
+- **`"use client"` is a boundary**: any component this file imports becomes client code too
+- **Props must be serializable**: a Server Component can't pass a regular function, such as an event handler, to a Client Component
+- **Nesting still works**: a Client Component can't import a Server Component, but it can receive one as `children`
+
+**Follow-up: How is this different from SSR?**
+
+SSR generates the HTML on the server first, so users see the content sooner. The component code still has to be downloaded and run again in the browser (hydration) before the page is interactive. A Server Component's code never reaches the browser and doesn't need hydration. The two usually work together: Next.js runs the Server Components first, then turns the result and the Client Components into HTML.

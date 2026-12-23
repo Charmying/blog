@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "什麼是 Big O？常見的複雜度有哪些？",
+  topic: "演算法",
+  difficulty: "Basic",
+  order: 5,
+  article: "big-o-notation",
+};
+
+Big O 用來表示資料變多時，執行時間或記憶體會增加得多快。它不是在算幾秒，而是看趨勢。O(n) 是資料變成 10 倍，時間也大約變成 10 倍。O(n²) 則會變成大約 100 倍。
+
+計算時只看影響最大的部分，常數和比較小的項都可以忽略，所以 O(2n + 10) 就是 O(n)。最簡單的判斷方式是看迴圈：走過全部的資料一次是 O(n)，兩層就是 O(n²)，每次都砍掉一半是 O(log n)。
+
+**重點整理**
+
+| <span className="whitespace-nowrap">複雜度</span> | 例子 | 1,000 筆 |
+| :--- | :--- | :--- |
+| O(1) | <span className="whitespace-nowrap">用索引讀取</span> | 1 步 |
+| O(log n) | 二分搜尋 | 約 10 步 |
+| O(n) | 走過陣列 | 約 1,000 步 |
+| <span className="whitespace-nowrap">O(n log n)</span> | 合併排序 | 約 1 萬步 |
+| O(n²) | 兩層迴圈 | <span className="whitespace-nowrap">約 100 萬步</span> |
+
+要注意藏在方法裡的迴圈：
+
+```javascript
+// 看起來只有一層，其實是 O(n²)，因為 includes 也會走過整個陣列
+const shared = ids.filter((id) => otherIds.includes(id));
+
+// 先轉成 Set，變成 O(n)
+const otherIdSet = new Set(otherIds);
+const sharedIds = ids.filter((id) => otherIdSet.has(id));
+```
+
+**追問：複雜度比較低，就一定比較快嗎？**
+
+不一定。Big O 忽略了常數，資料很少時，O(n²) 也可能比 O(n log n) 快。例如 Timsort 遇到很短的片段，用的就是 O(n²) 的插入排序。所以我會先看資料有多少，只有幾十筆，就選最好讀的寫法。真的慢了，再測量和優化。

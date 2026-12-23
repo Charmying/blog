@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is Big O, and what are the common complexities?",
+  topic: "Algorithms",
+  difficulty: "Basic",
+  order: 5,
+  article: "big-o-notation",
+};
+
+Big O describes how fast the running time or memory grows as the data grows. It isn't about seconds. It's about the trend. With O(n), 10 times the data takes about 10 times as long. With O(n²), it takes about 100 times as long.
+
+You only keep the part that matters most and drop constants and smaller terms, so O(2n + 10) is just O(n). The easiest way to tell is to look at the loops: going through all the data once is O(n), a loop inside a loop is O(n²), and cutting the data in half each time is O(log n).
+
+**At a glance**
+
+| Complexity | Example | 1,000 items |
+| :--- | :--- | :--- |
+| O(1) | Reading an array by index | 1 step |
+| O(log n) | Binary search | About 10 steps |
+| O(n) | Going through a whole array | About 1,000 steps |
+| <span className="whitespace-nowrap">O(n log n)</span> | Merge sort | About 10,000 steps |
+| O(n²) | A loop inside a loop | About 1,000,000 steps |
+
+Watch out for loops hidden inside methods:
+
+```javascript
+// looks like one loop, but it's O(n²), because includes goes through the whole array too
+const shared = ids.filter((id) => otherIds.includes(id));
+
+// turn it into a Set first, and it's O(n)
+const otherIdSet = new Set(otherIds);
+const sharedIds = ids.filter((id) => otherIdSet.has(id));
+```
+
+**Follow-up: Is a lower complexity always faster?**
+
+Not always. Big O ignores constants, so with little data, O(n²) can beat O(n log n). Timsort, for example, uses insertion sort, which is O(n²), on very short runs. So I look at how much data there is first. For a few dozen items, I pick whatever is easiest to read. If it turns out to be slow, I measure it and optimize.

@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "What are pipes in Angular, and why not just call a method in the template?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 26,
+  article: "angular-pipe",
+};
+
+A pipe changes how data is displayed in a template, such as showing a date as `2026/12/23` or adding commas to an amount. It only affects what's shown and never changes the original data.
+
+A method could do the same thing, but it runs again on every change detection, even when the data hasn't changed. Pipes are pure by default, so they don't recalculate when the input stays the same. And once you've written one, every component can use it.
+
+**At a glance**
+
+```typescript
+@Pipe({ name: "truncate" })
+export class TruncatePipe implements PipeTransform {
+  transform(value: string, limit = 20): string {
+    return value.length > limit ? `${value.slice(0, limit)}…` : value;
+  }
+}
+```
+
+```html
+<h2>{{ title | truncate: 30 }}</h2>
+<p>{{ createdAt | date: "yyyy/MM/dd" }}</p>
+<p>{{ price | currency: "TWD" : "symbol" : "1.0-0" }}</p>
+<p>{{ (user$ | async)?.name }}</p>
+```
+
+- **`date`, `number`, `currency`**: format dates, numbers, and amounts
+- **`async`**: subscribes to an Observable or Promise and unsubscribes when the component is destroyed
+- **Import before use**: add any pipe, built-in or your own, to the component's `imports`
+
+**Follow-up: You pushed a new item to an array. Why didn't the pipe run again?**
+
+Because a pure pipe only checks whether the reference changed, and after `push` it's still the same array. Create a new one, as in `this.items = [...this.items, item]`, and the pipe runs again.
+
+You could also set `pure: false`, but then it runs on every change detection, which gets slow with a lot of data. For filtering and sorting, I use `computed` instead.

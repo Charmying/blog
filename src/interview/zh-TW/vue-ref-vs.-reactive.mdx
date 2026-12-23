@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "Vue 的 ref 和 reactive 差在哪裡？",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 5,
+};
+
+兩個都是讓資料有響應性，改了資料，畫面就會更新。`ref` 可以放任何型別，在 `<script>` 裡要用 `.value` 讀寫，模板裡不用。`reactive` 只能放物件、陣列這類的值，直接讀寫屬性，不用 `.value`。
+
+我一律用 `ref`，官方也建議以它為主。`reactive` 有幾個容易出錯的地方：不能放字串和數字，不能整個換成新的物件，解構之後也會失去響應性。
+
+**重點整理**
+
+| 比較 | `ref` | `reactive` |
+| :--- | :--- | :--- |
+| 能放 | 任何型別 | 物件、陣列、`Map`、`Set` |
+| <span className="whitespace-nowrap">在 `<script>` 裡</span> | <span className="whitespace-nowrap">要寫 `.value`</span> | 直接讀寫屬性 |
+| 整個換掉 | 可以 | 會失去響應性 |
+
+```vue
+<script setup>
+import { reactive, ref } from "vue";
+
+const count = ref(0);
+const form = reactive({ name: "", email: "" });
+
+function reset() {
+  count.value = 0;
+  Object.assign(form, { name: "", email: "" }); // 只能改屬性，不能整個換掉
+}
+</script>
+
+<template>
+  <button @click="count++">{{ count }}</button>
+  <input v-model="form.name" />
+  <input v-model="form.email" />
+  <button @click="reset">清空</button>
+</template>
+```
+
+**追問：為什麼解構 reactive 之後，畫面就不會更新？**
+
+因為 Vue 是在讀寫物件的屬性時追蹤的。`const { count } = state` 只是把當下的值複製到一個新的變數，之後和 `state` 沒有關係了。需要解構時用 `toRefs(state)`，每個屬性都會變成和原本連動的 `ref`。
+
+`props` 是例外。Vue 3.5 之後，在 `<script setup>` 裡直接解構 `defineProps()`，會保留響應性。

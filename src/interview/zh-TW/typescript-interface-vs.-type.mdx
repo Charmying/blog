@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "TypeScript 的 interface 和 type 差在哪裡？",
+  topic: "TypeScript",
+  difficulty: "Basic",
+  order: 10,
+  article: "typescript-interface-enum-type",
+};
+
+兩個都能描述物件的形狀，大部分時候可以互換。差別是 `type` 可以替任何型別取名字，例如 `"active" | "inactive"` 這種聯合型別，`interface` 做不到。`interface` 則是同名的會自動合併，`type` 同名會直接報錯。
+
+我的習慣是物件用 `interface`，其他的用 `type`。選哪一個不是重點，整個專案一致比較重要。
+
+**重點整理**
+
+| 比較 | `interface` | `type` |
+| :--- | :--- | :--- |
+| 能描述 | 物件、函式 | 任何型別 |
+| <span className="whitespace-nowrap">聯合型別</span> | 不行 | 可以 |
+| 擴充 | `extends` | `&` |
+| 同名 | 自動合併 | 報錯 |
+
+```typescript
+interface User {
+  id: number;
+  name: string;
+}
+
+interface Admin extends User {
+  role: "admin";
+}
+
+type Status = "active" | "inactive";
+type UserWithStatus = User & { status: Status };
+```
+
+自動合併最常用來補型別，例如替 `Window` 加上 `dataLayer`，或替第三方套件的型別加上自己的欄位。
+
+**追問：enum 和 as const 怎麼選？**
+
+我會用 `as const`。`enum` 是 TypeScript 自己的語法，編譯後會多出一個物件。Node.js 現在可以直接執行 `.ts` 檔，但預設也不支援 `enum`。`as const` 的物件就是一般的 JavaScript，型別再從它推導出來：
+
+```typescript
+const Role = { Admin: "admin", Member: "member" } as const;
+type Role = (typeof Role)[keyof typeof Role]; // "admin" | "member"
+```

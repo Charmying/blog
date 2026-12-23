@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What's the difference between interface and type in TypeScript?",
+  topic: "TypeScript",
+  difficulty: "Basic",
+  order: 10,
+  article: "typescript-interface-enum-type",
+};
+
+Both can describe the shape of an object, and most of the time you can use either one. The difference is that `type` can name any type, including a union like `"active" | "inactive"`, which `interface` can't. Interfaces with the same name, on the other hand, merge automatically, while declaring a `type` twice is an error.
+
+I use `interface` for objects and `type` for everything else. Which one you pick matters less than being consistent across the project.
+
+**At a glance**
+
+| Comparison | `interface` | `type` |
+| :--- | :--- | :--- |
+| Can describe | Objects and functions | Any type |
+| Unions | No | Yes |
+| Extending | `extends` | `&` |
+| Same name twice | Merged | Error |
+
+```typescript
+interface User {
+  id: number;
+  name: string;
+}
+
+interface Admin extends User {
+  role: "admin";
+}
+
+type Status = "active" | "inactive";
+type UserWithStatus = User & { status: Status };
+```
+
+Merging is mostly used to fill in types, such as adding `dataLayer` to `Window` or your own fields to a third-party library's types.
+
+**Follow-up: How do you choose between enum and as const?**
+
+I'd go with `as const`. `enum` is TypeScript's own syntax, and it adds an extra object to the compiled code. Node.js can now run `.ts` files directly, but it doesn't support `enum` by default either. With `as const`, the object is plain JavaScript, and the type is derived from it:
+
+```typescript
+const Role = { Admin: "admin", Member: "member" } as const;
+type Role = (typeof Role)[keyof typeof Role]; // "admin" | "member"
+```

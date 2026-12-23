@@ -6,6 +6,7 @@ export const articleTags = [
   { "zh-TW": "HTML", en: "HTML" },
   { "zh-TW": "CSS", en: "CSS" },
   { "zh-TW": "JavaScript", en: "JavaScript" },
+  { "zh-TW": "TypeScript", en: "TypeScript" },
   { "zh-TW": "React", en: "React" },
   { "zh-TW": "Angular", en: "Angular" },
   { "zh-TW": "Vue", en: "Vue" },

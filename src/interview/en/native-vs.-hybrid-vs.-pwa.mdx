@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between a native app, a hybrid app, and a PWA, and how do you choose?",
+  topic: "Frontend",
+  difficulty: "Basic",
+  order: 17,
+};
+
+A native app is written in Swift or Kotlin. It has the best performance and feel, but you write it once for iOS and again for Android. A hybrid app puts web pages in a WebView inside an app, so one codebase ships to both stores, and plugins from Cordova or Capacitor give it access to native features. A PWA is still a website, but you can add it to the home screen and use it offline.
+
+For something with heavy animation or performance needs, like a game, I'd go native. If it's mostly forms and data and you already have a web team, hybrid takes the least work. If you don't need the stores and just want the website to be handier, use a PWA.
+
+**At a glance**
+
+| Comparison | Native | Hybrid | PWA |
+| :--- | :--- | :--- | :--- |
+| Code | One per platform | Shared | It's the website |
+| Installed from | The store | The store | The browser |
+| Native features | All of them | Through plugins | Whatever the browser supports |
+| Updates | Go through review | Usually go through review | Live once deployed |
+
+React Native and Flutter are another option. They share code too, but the UI isn't a web page in a WebView.
+
+**Follow-up: How does a web page in a hybrid app use the phone's native features?**
+
+Through a plugin. A plugin has two halves: JavaScript that the page calls, and native code in a language like Swift or Kotlin. The JavaScript sends the request over a bridge, the native side does the work, such as checking a fingerprint, and the result comes back asynchronously.
+
+Because the page can call native features, the WebView should only load pages you trust.

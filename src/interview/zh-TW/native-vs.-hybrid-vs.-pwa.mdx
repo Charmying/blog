@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "原生 App、Hybrid App、PWA 差在哪裡？怎麼選？",
+  topic: "前端",
+  difficulty: "Basic",
+  order: 17,
+};
+
+原生 App 用 Swift 或 Kotlin 開發，效能和體驗最好，但 iOS 和 Android 要各寫一份。Hybrid App 是把網頁放進 App 的 WebView 裡，一份程式碼可以上架兩個平台，手機的原生功能靠 Cordova、Capacitor 的外掛。PWA 還是網站，只是可以加到主畫面，也能離線使用。
+
+動畫多、很吃效能的，例如遊戲，選原生。以表單和資料為主，又已經有網頁團隊的，Hybrid 最省力。不需要上架，只是想讓網站更方便的，用 PWA。
+
+**重點整理**
+
+| 比較 | 原生 | Hybrid | PWA |
+| :--- | :--- | :--- | :--- |
+| 程式碼 | <span className="whitespace-nowrap">各寫一份</span> | 共用 | <span className="whitespace-nowrap">就是網站</span> |
+| 安裝 | 商店 | 商店 | 瀏覽器 |
+| <span className="whitespace-nowrap">原生功能</span> | 全部 | 靠外掛 | 看瀏覽器 |
+| 更新 | 要送審 | <span className="whitespace-nowrap">通常要送審</span> | 馬上生效 |
+
+React Native 和 Flutter 是另一種做法：一樣共用程式碼，但畫面不是放在 WebView 裡的網頁。
+
+**追問：Hybrid App 的網頁怎麼呼叫手機的原生功能？**
+
+透過外掛。外掛分成兩半，一半是給網頁呼叫的 JavaScript，一半是 Swift 或 Kotlin 這類的原生程式碼。JavaScript 把要求透過橋接 (bridge) 交給原生執行，例如指紋辨識，完成後再用非同步的方式把結果傳回來。
+
+也因為網頁可以呼叫原生功能，WebView 只能載入自己信任的網頁。

@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useState, type ReactNode, type ToggleEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode, type ToggleEvent } from "react";
+import { flushSync } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Dropdown } from "@/components/dropdown";
@@ -77,22 +78,47 @@ function syncHash({ currentTarget: { id, open } }: ToggleEvent<HTMLDetailsElemen
   }
 }
 
+/** Searches the answers already on the page, because passing their text as a prop too would make the page a third heavier. */
+function findQuestions(questions: Question[], query: string): string[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const hasTerms = (element?: Element | null) => {
+    const text = element?.textContent.toLowerCase() ?? "";
+    return terms.every((term) => text.includes(term));
+  };
+  const matches = questions.map(({ slug }) => slug).filter((slug) => hasTerms(document.getElementById(slug)));
+  const titleMatches = matches.filter((slug) => hasTerms(document.getElementById(slug)?.firstElementChild));
+
+  return [...new Set([...titleMatches, ...matches])];
+}
+
 export function QuestionList({ questions, topics, difficulties }: QuestionListProps) {
   const t = useTranslations("InterviewPage");
   const router = useRouter();
   const [active, setActive] = useState<Filters>({ topic: null, difficulty: null });
+  const [results, setResults] = useState<string[] | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const labels = new Map([...topics, ...difficulties].map(({ id, label }) => [id, label]));
   const getMatches = ({ topic, difficulty }: Filters) =>
     questions.filter((question) => (!topic || question.topic === topic) && (!difficulty || question.difficulty === difficulty));
-  const visibleQuestions = getMatches(active);
+  const visibleSlugs = getMatches(active).map(({ slug }) => slug).filter((slug) => !results || results.includes(slug));
+  const sortedQuestions = results ? [...questions].sort((a, b) => results.indexOf(a.slug) - results.indexOf(b.slug)) : questions;
   const availableDifficulties = difficulties.filter(({ id }) => id === active.difficulty || getMatches({ topic: active.topic, difficulty: id }).length > 0);
 
   // Runs again once the filters from the URL apply, because the questions they hide move the linked one.
   useEffect(() => {
     openLinkedQuestion();
-    window.addEventListener("hashchange", openLinkedQuestion);
-    return () => window.removeEventListener("hashchange", openLinkedQuestion);
+
+    const handleHashChange = () => {
+      if (searchRef.current) searchRef.current.value = "";
+      flushSync(() => setResults(null));
+      openLinkedQuestion();
+    };
+
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
   }, [active.topic, active.difficulty]);
+
+  const search = (query: string) => setResults(query.trim() ? findQuestions(questions, query) : null);
 
   return (
     <section className="px-4 py-12 xs:py-14 sm:py-16">
@@ -120,10 +146,19 @@ export function QuestionList({ questions, topics, difficulties }: QuestionListPr
           </nav>
         )}
         {questions.length > 0 && (
-          <div className="mb-8 flex items-center justify-between gap-6">
-            <p className="text-sm font-medium tracking-tight">
-              {active.topic || active.difficulty ? `${visibleQuestions.length} / ${questions.length}` : t("questionCount", { count: questions.length })}
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+            <p aria-live="polite" className="text-sm font-medium tracking-tight">
+              {active.topic || active.difficulty || results ? `${visibleSlugs.length} / ${questions.length}` : t("questionCount", { count: questions.length })}
             </p>
+            <input
+              ref={searchRef}
+              type="search"
+              aria-label={t("search")}
+              placeholder={t("search")}
+              onChange={({ target, nativeEvent }) => !(nativeEvent as InputEvent).isComposing && search(target.value)}
+              onCompositionEnd={({ currentTarget }) => search(currentTarget.value)}
+              className="search-field order-first w-full md:order-none md:ml-auto md:w-64"
+            />
             <Dropdown
               label={t("difficultyFilter")}
               options={[{ value: null, label: t("allDifficulties") }, ...availableDifficulties.map(({ id, label }) => ({ value: id, label }))]}
@@ -132,28 +167,25 @@ export function QuestionList({ questions, topics, difficulties }: QuestionListPr
             />
           </div>
         )}
-        {visibleQuestions.length === 0 ? (
-          <EmptyState message={t("noQuestions")} />
-        ) : (
-          <ul className="-mx-4 border-t border-(--divider)">
-            {visibleQuestions.map(({ slug, question, topic, difficulty, isHandsOn, answer }) => (
-              <li key={slug} className="border-b border-(--divider)">
-                <details id={slug} onToggle={syncHash} className="group scroll-mt-20">
-                  <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-5 transition-colors duration-200 hover:bg-(--button-bg) [&::-webkit-details-marker]:hidden">
-                    <h2 className="text-[17px] font-semibold tracking-[-0.01em] leading-snug">{question}</h2>
-                    <span className="mt-1 text-[13px] text-(--secondary)">
-                      {[labels.get(topic), labels.get(difficulty), isHandsOn && t("handsOn")].filter(Boolean).join(" · ")}
-                    </span>
-                    <svg className="col-start-2 row-span-2 row-start-1 w-4 h-4 opacity-40 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
-                    </svg>
-                  </summary>
-                  <div className="prose-custom px-4 pt-2 pb-4">{answer}</div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
+        {visibleSlugs.length === 0 && <EmptyState message={t("noQuestions")} />}
+        <ul hidden={visibleSlugs.length === 0} className="-mx-4 border-t border-(--divider)">
+          {sortedQuestions.map(({ slug, question, topic, difficulty, isHandsOn, answer }) => (
+            <li key={slug} hidden={!visibleSlugs.includes(slug)} className="border-b border-(--divider)">
+              <details id={slug} onToggle={syncHash} className="group scroll-mt-20">
+                <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-5 transition-colors duration-200 hover:bg-(--button-bg) [&::-webkit-details-marker]:hidden">
+                  <h2 className="text-[17px] font-semibold tracking-[-0.01em] leading-snug">{question}</h2>
+                  <span className="mt-1 text-[13px] text-(--secondary)">
+                    {[labels.get(topic), labels.get(difficulty), isHandsOn && t("handsOn")].filter(Boolean).join(" · ")}
+                  </span>
+                  <svg className="col-start-2 row-span-2 row-start-1 w-4 h-4 opacity-40 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
+                  </svg>
+                </summary>
+                <div className="prose-custom px-4 pt-2 pb-4">{answer}</div>
+              </details>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

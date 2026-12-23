@@ -882,11 +882,40 @@ body.theme-ready {
 }
 
 .view-toggle__btn:focus-visible,
+.search-field:focus-visible,
 .sort-dropdown__trigger:focus-visible,
 .sort-dropdown__item:focus-visible,
 .code-block__copy:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Search Field */
+.search-field {
+  padding: 0.5rem 0.875rem;
+  /* iOS zooms in when a focused field is smaller than 16px */
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  box-shadow: 0 1px 3px var(--shadow-sm);
+}
+
+.search-field::placeholder {
+  color: var(--secondary);
+}
+
+.search-field::-webkit-search-cancel-button {
+  filter: grayscale(1);
+}
+
+@media (min-width: 48rem) {
+  .search-field {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Sort Dropdown */

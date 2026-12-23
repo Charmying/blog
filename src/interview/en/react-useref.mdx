@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "What is useRef in React, and how is it different from useState?",
+  topic: "React",
+  difficulty: "Basic",
+  order: 32,
+};
+
+Both remember a value between renders. The difference is that changing state triggers a re-render, and changing `ref.current` doesn't.
+
+So anything shown on the screen goes in `useState`. If I just need to hold on to something the screen doesn't use, like a timer ID, I use `useRef`. Its most common use is getting a DOM element, for example to focus an input.
+
+**At a glance**
+
+| Comparison | `useState` | `useRef` |
+| :--- | :--- | :--- |
+| After a change | Re-renders | Doesn't re-render |
+| How to change it | `setCount(1)` | `ref.current = 1` |
+| New value available | On the next render | Right away |
+| Good for | Data on the screen | DOM elements, timer IDs |
+
+```jsx
+function SearchBox() {
+  const inputRef = useRef(null);
+
+  return (
+    <>
+      <input ref={inputRef} />
+      <button onClick={() => inputRef.current.focus()}>Search</button>
+    </>
+  );
+}
+```
+
+**Follow-up: Can you read or write ref.current while rendering?**
+
+Only to initialize it the first time. Rendering has to stay pure, so the same props and state give you the same output. React doesn't know when `ref.current` changes, so the screen could end up out of sync with it. Read and write it in event handlers or `useEffect` instead.

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "React 的 useRef 是什麼？和 useState 差在哪裡？",
+  topic: "React",
+  difficulty: "Basic",
+  order: 32,
+};
+
+兩個都能在重新渲染之間記住一個值。差別是改 state 會重新渲染，改 `ref.current` 不會。
+
+所以會顯示在畫面上的，用 `useState`。畫面用不到、只是要先記著的，例如計時器的 ID，用 `useRef`。它最常見的用途是拿到 DOM 元素，例如讓輸入框取得焦點。
+
+**重點整理**
+
+| 比較 | `useState` | `useRef` |
+| :--- | :--- | :--- |
+| 改變之後 | 重新渲染 | 不會重新渲染 |
+| 怎麼改 | `setCount(1)` | `ref.current = 1` |
+| <span className="whitespace-nowrap">讀到新的值</span> | 下一次渲染 | 馬上 |
+| 適合 | 畫面上的資料 | DOM 元素、計時器 ID |
+
+```jsx
+function SearchBox() {
+  const inputRef = useRef(null);
+
+  return (
+    <>
+      <input ref={inputRef} />
+      <button onClick={() => inputRef.current.focus()}>搜尋</button>
+    </>
+  );
+}
+```
+
+**追問：可以在渲染時讀寫 ref.current 嗎？**
+
+除了第一次初始化，都不要。渲染要保持純粹，同樣的 props 和 state 要得到同樣的畫面。`ref.current` 改了，React 不會知道，畫面就可能和它對不上。所以要在事件處理函式或 `useEffect` 裡讀寫。

@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What's the difference between ref and reactive in Vue?",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 5,
+};
+
+Both make data reactive, so the page updates when the data changes. `ref` can hold any type. You read and write it through `.value` in `<script>`, but not in the template. `reactive` only holds objects, arrays, and similar values, and you use their properties directly, without `.value`.
+
+I always use `ref`, and it's what the Vue docs recommend as the main choice. `reactive` has a few traps: it can't hold a string or a number, you can't swap in a whole new object, and it loses reactivity when you destructure it.
+
+**At a glance**
+
+| Comparison | `ref` | `reactive` |
+| :--- | :--- | :--- |
+| Can hold | Any type | Objects, arrays, `Map`, `Set` |
+| In `<script>` | Needs `.value` | Use the properties directly |
+| Replacing the whole value | Works | Loses reactivity |
+
+```vue
+<script setup>
+import { reactive, ref } from "vue";
+
+const count = ref(0);
+const form = reactive({ name: "", email: "" });
+
+function reset() {
+  count.value = 0;
+  Object.assign(form, { name: "", email: "" }); // change the properties, don't replace the object
+}
+</script>
+
+<template>
+  <button @click="count++">{{ count }}</button>
+  <input v-model="form.name" />
+  <input v-model="form.email" />
+  <button @click="reset">Clear</button>
+</template>
+```
+
+**Follow-up: Why does the page stop updating after you destructure a reactive object?**
+
+Because Vue tracks reads and writes of the object's properties. `const { count } = state` just copies the current value into a new variable, which has nothing to do with `state` after that. If you need to destructure, use `toRefs(state)`, which turns each property into a `ref` that stays linked to the original.
+
+Props are the exception. Since Vue 3.5, destructuring `defineProps()` directly in `<script setup>` keeps them reactive.

@@ -1,0 +1,36 @@
+export const metadata = {
+  question: "A package your project uses has a security vulnerability. What do you do?",
+  topic: "Software Engineering",
+  difficulty: "Intermediate",
+  order: 17,
+};
+
+First, find out whether it affects us. `npm audit` lists the vulnerable packages and how severe each one is, but not all of them are a real risk. I check whether the package is used in production or only in development, and whether we use the part that has the problem.
+
+If it needs fixing, upgrade to a version with the fix. For a minor version, I upgrade and run the tests. A major version may have breaking changes, so I read the release notes and handle it separately. If there's no fix yet, avoid that feature or switch to another package, and keep track of it.
+
+**At a glance**
+
+```bash
+npm audit --omit=dev # only what production uses
+npm audit fix # upgrade to compatible, safe versions
+npm ls minimist # see which package brought it in
+```
+
+- **Don't reach for `--force`**: `npm audit fix --force` installs major versions that may break things
+- **Update in small steps**: let Dependabot or Renovate open PRs for you, which is easier than one big upgrade after a long time
+- **Add it to CI**: `npm audit --audit-level=high` fails the check when there's a high-severity vulnerability
+
+**Follow-up: The vulnerability is in a dependency of a dependency. How do you upgrade it?**
+
+Try upgrading the package you installed directly first, because its latest version has often fixed it already. If there isn't one yet, set the version with `overrides` in `package.json`:
+
+```json
+{
+  "overrides": {
+    "minimist": "^1.2.8"
+  }
+}
+```
+
+This overrides the range the package's author chose, so make sure to test it, and remove it once the package is updated.

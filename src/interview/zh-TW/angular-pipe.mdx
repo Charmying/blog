@@ -1,0 +1,39 @@
+export const metadata = {
+  question: "Angular 的 pipe 是什麼？為什麼不直接在模板裡呼叫方法？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 26,
+  article: "angular-pipe",
+};
+
+pipe 用來在模板裡轉換資料的顯示方式，例如把日期變成 `2026/12/23`，或把金額加上千分位。它只影響顯示，不會改到原本的資料。
+
+直接呼叫方法也做得到，但方法每次變更偵測都會重新執行，就算資料沒變也一樣。pipe 預設是 pure，輸入沒變就不會重算。而且寫好一次，每個元件都能用。
+
+**重點整理**
+
+```typescript
+@Pipe({ name: "truncate" })
+export class TruncatePipe implements PipeTransform {
+  transform(value: string, limit = 20): string {
+    return value.length > limit ? `${value.slice(0, limit)}…` : value;
+  }
+}
+```
+
+```html
+<h2>{{ title | truncate: 30 }}</h2>
+<p>{{ createdAt | date: "yyyy/MM/dd" }}</p>
+<p>{{ price | currency: "TWD" : "symbol" : "1.0-0" }}</p>
+<p>{{ (user$ | async)?.name }}</p>
+```
+
+- **`date`、`number`、`currency`**：格式化日期、數字、金額
+- **`async`**：訂閱 Observable 或 Promise，元件銷毀時會自動取消
+- **使用前要匯入**：不管是內建還是自己寫的 pipe，都要加到元件的 `imports`
+
+**追問：陣列 push 了新的項目，pipe 為什麼沒有重新計算？**
+
+因為 pure pipe 只看參考有沒有變，`push` 之後還是同一個陣列。改成建立新的陣列，例如 `this.items = [...this.items, item]`，就會重新計算。
+
+設定 `pure: false` 也可以，但每次變更偵測都會執行一次，資料多就會變慢。過濾和排序這類的計算，我會改用 `computed`。

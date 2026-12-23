@@ -1,0 +1,56 @@
+export const metadata = {
+  question: "How does the frontend show an AI chat reply as it's being written?",
+  topic: "Frontend",
+  difficulty: "Intermediate",
+  order: 55,
+};
+
+A model generates text in small pieces anyway, so the server doesn't wait for the whole reply. It sends each piece as soon as it's ready. On the frontend, instead of calling `response.json()` after `fetch`, you read `response.body` piece by piece and update the page as you go.
+
+The total time doesn't get any shorter, but users see the first words quickly instead of staring at a blank screen. The cost is a few more cases to handle, such as the connection dropping halfway or the user wanting to stop.
+
+**At a glance**
+
+```javascript
+async function streamReply(prompt, onText, signal) {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    onText(value);
+  }
+}
+```
+
+- **`TextDecoderStream`**: a Chinese character or an emoji takes several bytes and can be split across two chunks. This waits for all of them before decoding
+- **A chunk isn't a message**: many AI APIs send SSE, and a chunk may hold only half a message, so buffer the text and parse it once it's complete
+- **Don't re-render on every chunk**: long replies get slow, so collect the text and update once per frame
+- **Sanitize before showing it**: when you turn the reply's Markdown into HTML, you still have to prevent XSS
+
+Browsers have a built-in `EventSource` for SSE, but it can only send GET requests and can't set custom headers, so chat usually uses `fetch`.
+
+**Follow-up: What should the frontend do when the user clicks stop?**
+
+Cancel the request with an `AbortController`, and leave the text that already arrived on the page:
+
+```javascript
+const controller = new AbortController();
+
+streamReply(prompt, appendText, controller.signal).catch((error) => {
+  if (error.name !== "AbortError") showError(error); // the user stopped it, so it's not an error
+});
+
+stopButton.addEventListener("click", () => controller.abort());
+```
+
+The backend should also stop calling the model when the connection closes. Otherwise it keeps generating text nobody will read, and you still pay for it.

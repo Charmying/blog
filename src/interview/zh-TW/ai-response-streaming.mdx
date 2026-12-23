@@ -1,0 +1,56 @@
+export const metadata = {
+  question: "AI 聊天的回覆一個字一個字出現，前端是怎麼做到的？",
+  topic: "前端",
+  difficulty: "Intermediate",
+  order: 55,
+};
+
+模型本來就是一小段一小段產生文字，所以伺服器不等全部完成，產生一段就送一段。前端用 `fetch` 拿到回應後，不呼叫 `response.json()`，而是從 `response.body` 一段一段讀出來，邊讀邊更新畫面。
+
+總共花的時間沒有變短，但使用者很快就看到第一個字，不用對著空白的畫面等。代價是要多處理一些狀況，例如回覆到一半斷線，或使用者想要停止。
+
+**重點整理**
+
+```javascript
+async function streamReply(prompt, onText, signal) {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt }),
+    signal,
+  });
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    onText(value);
+  }
+}
+```
+
+- **`TextDecoderStream`**：一個中文字通常有 3 個位元組，可能被切成兩段送來，它會等收齊再解碼
+- **一段不等於一則訊息**：很多 AI API 用 SSE 格式傳送，收到的一段可能只有半則，要先累積，收完整了再解析
+- **不要每收到一段就重新渲染**：內容很長時會卡，可以先累積起來，每個影格更新一次
+- **顯示前要過濾**：把回覆的 Markdown 轉成 HTML 時，一樣要防範 XSS
+
+SSE 雖然有內建的 `EventSource`，但它只能送 GET，也不能自訂標頭，所以聊天通常用 `fetch`。
+
+**追問：使用者按下停止，前端要怎麼處理？**
+
+用 `AbortController` 取消請求，已經收到的文字留在畫面上：
+
+```javascript
+const controller = new AbortController();
+
+streamReply(prompt, appendText, controller.signal).catch((error) => {
+  if (error.name !== "AbortError") showError(error); // 使用者自己停止的，不算錯誤
+});
+
+stopButton.addEventListener("click", () => controller.abort());
+```
+
+後端也要在連線中斷時停止呼叫模型，不然它會繼續產生沒有人看的內容，費用照算。

@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "什麼是負載平衡？請求要怎麼分配？",
+  topic: "網路",
+  difficulty: "Intermediate",
+  order: 32,
+  article: "load-balancing",
+};
+
+負載平衡是在好幾台伺服器前面放一個入口，由它把請求分給後面的伺服器。流量變大時可以多加幾台，其中一台壞了，請求也會自動送到其他台，網站不會整個停掉。
+
+怎麼分配要看請求的性質。每個請求花的時間差不多，用輪流 (Round Robin) 就好。有的快有的慢，就送給目前連線最少的那一台 (Least Connections)。伺服器的規格不同，再依照能力加上權重。
+
+**重點整理**
+
+負載平衡器常見的有兩種：
+
+| 比較 | Layer 4 | Layer 7 |
+| :--- | :--- | :--- |
+| 看得到 | IP、連接埠 | 網址、標頭、Cookie |
+| <span className="whitespace-nowrap">分配單位</span> | <span className="whitespace-nowrap">每條連線</span> | <span className="whitespace-nowrap">每個請求</span> |
+| 負擔 | 較低 | 較高 |
+| 適合 | 流量很大、不是 HTTP 的服務 | 網站、API |
+
+它會定期做健康檢查 (health check)，沒有正常回應的伺服器，就先不分配請求過去。
+
+**追問：請求每次都送到不同的伺服器，登入狀態怎麼辦？**
+
+把登入狀態移到伺服器外面。session 放在每一台都連得到的地方，例如 Redis，或改用 JWT，這樣送到哪一台都一樣。
+
+另一種做法是 sticky session，讓同一個使用者固定連到同一台。設定比較簡單，但那一台壞了，上面的登入狀態就沒了，流量也比較難平均，所以我會優先選前面的做法。

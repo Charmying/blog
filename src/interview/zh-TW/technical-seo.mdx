@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "前端可以為 SEO 做哪些事？",
+  topic: "Web",
+  difficulty: "Intermediate",
+  order: 35,
+  article: "web-technical-seo-performance-glossary",
+};
+
+第一步是確定搜尋引擎拿得到內容。重要的文字要直接在 HTML 裡，用 SSR 或 SSG 產生，不要等 JavaScript 執行完才出現。Google 會執行 JavaScript，但可能要多等一段時間，其他爬蟲則不一定會執行。
+
+再來是讓它看懂。每一頁有自己的標題和說明，用語意化標籤和正確的標題層級。同樣的內容有好幾個網址時，指定正式的那一個。最後才是速度，也就是 Core Web Vitals。
+
+**重點整理**
+
+| 做法 | 用途 |
+| :--- | :--- |
+| `title`、`description` | 搜尋結果上的標題和說明 |
+| `canonical` | 內容重複時，指定正式的網址 |
+| `noindex` | 不要出現在搜尋結果 |
+| `robots.txt` | 限制爬蟲可以抓哪些路徑 |
+| `sitemap.xml` | 列出希望被收錄的頁面 |
+| `hreflang` | 標示其他語言的版本 |
+| JSON-LD | 用固定的格式說明內容，例如文章的作者和日期 |
+
+狀態碼也要正確。SPA 找不到頁面時常常還是回傳 `200`，搜尋引擎就可能把錯誤頁當成正常的頁面。
+
+**追問：用 robots.txt 擋住的頁面，為什麼還會出現在搜尋結果？**
+
+因為 `robots.txt` 只是叫爬蟲不要抓內容，不是叫它不要收錄。只要有別的網站連到這一頁，網址還是可能出現。不想出現就要用 `noindex`，而且不能同時用 `robots.txt` 擋住，不然爬蟲進不去，就看不到 `noindex`。
+
+這兩個都不是保護。機密的內容，要登入才看得到。

@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What's the difference between authentication and authorization?",
+  topic: "Security",
+  difficulty: "Basic",
+  order: 2,
+  article: "owasp-top-10",
+};
+
+Authentication confirms who you are, such as signing in with a password or a fingerprint. Authorization confirms what you're allowed to do. Regular staff might only be able to look things up, for example, while a manager can approve them. Authentication comes first.
+
+Being signed in doesn't mean you can do everything, so every API that needs a permission has to check for it. The frontend hides buttons based on the user's role too, but that only keeps the UI clear. A user can skip the UI and call the API directly, so the real check has to be on the backend.
+
+**At a glance**
+
+| Comparison | Authentication | Authorization |
+| :--- | :--- | :--- |
+| Question it answers | Who are you? | What can you do? |
+| Common methods | Passwords, one-time codes, fingerprints | Based on roles or permissions |
+| On failure | `401` | `403` |
+
+The check people forget most is whether the data belongs to the user. If changing `/orders/123` to `/orders/124` in the URL shows someone else's order, that's a hole. The role is fine, but the order isn't theirs, so the request still has to be blocked.
+
+**Follow-up: What's the difference between 401 and 403?**
+
+`401` means the server doesn't know who you are, for example because you haven't signed in or your token expired. Signing in again might fix it. `403` means it knows who you are, but you don't have permission, so signing in again won't help. When the frontend gets a `401`, it tries to refresh the token first, then sends the user to the sign-in page if that fails. When it gets a `403`, it says the user doesn't have access.
+
+What makes this confusing is that `401` is named Unauthorized, when it really means not authenticated.

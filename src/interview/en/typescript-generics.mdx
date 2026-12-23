@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "What are generics in TypeScript, and when should you use them?",
+  topic: "TypeScript",
+  difficulty: "Intermediate",
+  order: 30,
+  article: "generics",
+};
+
+Generics let you pass a type as a parameter. When you write the function, you leave the type open and call it `T`, and the value you pass in decides what it is. That way one function works with many types, without losing the type the way `any` does.
+
+I use them when the input and output types are related. If I pass in a `User[]`, I should get a `User` back. If `T` only appears once in the function's types, you probably don't need a generic.
+
+**At a glance**
+
+```typescript
+function getFirst<T>(items: T[]): T | undefined {
+  return items[0];
+}
+
+getFirst([1, 2, 3]); // number | undefined
+getFirst(["Charmy"]); // string | undefined
+
+// T must have a length
+function getLongest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+
+getLongest([1], [1, 2]); // number[]
+getLongest(10, 20); // error, a number has no length
+```
+
+- **`<T>`**: declares a type parameter. It's usually inferred when you call the function, so you don't have to write it out
+- **`extends`**: sets the minimum `T` has to have, so you can safely use it inside the function
+- **Not just functions**: `interface`, `type`, and `class` can use them too, as in `Promise<User>`
+
+**Follow-up: What are Partial, Pick, and Omit for?**
+
+They're generics built into TypeScript. They make a new type from an existing one, so you don't have to write it again:
+
+```typescript
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+
+type UserUpdate = Partial<User>; // every field becomes optional
+type UserPreview = Pick<User, "id" | "name">; // keep only these two
+type NewUser = Omit<User, "id">; // drop id
+```
+
+When `User` changes, the others change with it.

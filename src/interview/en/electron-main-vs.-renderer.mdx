@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "What's the difference between the main process and a renderer process in Electron?",
+  topic: "Frontend",
+  difficulty: "Intermediate",
+  order: 60,
+};
+
+Electron bundles Chromium and Node.js so you can build desktop apps with web technology. There's only one main process. It creates windows and menus, reads and writes files, and has full access to Node.js. A renderer process handles the UI. There's usually one per window, and you write it like any web page.
+
+They can't call each other's functions directly, so they send messages over IPC. When a user clicks "Save report", for example, the renderer sends the content to main, main writes the file, and the result comes back.
+
+**At a glance**
+
+| Comparison | Main | Renderer |
+| :--- | :--- | :--- |
+| How many | One | Usually one per window |
+| Handles | Windows, menus, files | The UI and interaction |
+| Node.js | Available | Off by default |
+| If it crashes | The whole app quits | Only that window is affected |
+
+```javascript
+// main.js
+ipcMain.handle("report:save", (event, content) => saveReport(content));
+
+// preload.js
+contextBridge.exposeInMainWorld("api", {
+  saveReport: (content) => ipcRenderer.invoke("report:save", content),
+});
+
+// renderer.js
+await window.api.saveReport(content);
+```
+
+Keep heavy computation out of main. When it's blocked, every window stops responding. Use `utilityProcess` or a worker instead.
+
+**Follow-up: Why not let the UI use Node.js directly?**
+
+Security. On a regular website, an attacker who gets in through XSS is still confined to the browser. If the UI could use Node.js directly, the same hole would let them read and write files on the computer and run any program.
+
+That's why Electron turns `nodeIntegration` off and `contextIsolation` on by default. In `preload`, I only expose the few functions the UI needs, never the whole `ipcRenderer`, and main still has to check whatever it receives.

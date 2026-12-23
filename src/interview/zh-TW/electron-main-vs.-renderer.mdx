@@ -1,0 +1,40 @@
+export const metadata = {
+  question: "Electron 的 main process 和 renderer process 差在哪裡？",
+  topic: "前端",
+  difficulty: "Intermediate",
+  order: 60,
+};
+
+Electron 把 Chromium 和 Node.js 包在一起，讓我們用網頁技術寫桌面應用程式。Main process 只有一個，負責建立視窗、選單和讀寫檔案，可以使用完整的 Node.js。Renderer process 負責畫面，通常每個視窗一個，寫法和一般的網頁一樣。
+
+兩邊不能直接呼叫對方的函式，要用 IPC 傳訊息。例如使用者按下「儲存報告」，renderer 把內容傳給 main，main 寫入檔案，再把結果傳回來。
+
+**重點整理**
+
+| 比較 | Main | Renderer |
+| :--- | :--- | :--- |
+| 數量 | 一個 | 通常每個視窗一個 |
+| 負責 | 視窗、選單、檔案 | <span className="whitespace-nowrap">畫面和互動</span> |
+| Node.js | 可以用 | 預設不行 |
+| 當掉時 | <span className="whitespace-nowrap">整個程式結束</span> | 只影響那個視窗 |
+
+```javascript
+// main.js
+ipcMain.handle("report:save", (event, content) => saveReport(content));
+
+// preload.js
+contextBridge.exposeInMainWorld("api", {
+  saveReport: (content) => ipcRenderer.invoke("report:save", content),
+});
+
+// renderer.js
+await window.api.saveReport(content);
+```
+
+很重的計算不要放在 main，它一卡住，所有的視窗都會沒有反應。可以交給 `utilityProcess` 或 Worker。
+
+**追問：為什麼不讓畫面直接使用 Node.js？**
+
+因為安全。一般網頁有 XSS 漏洞時，攻擊者還被關在瀏覽器裡。如果畫面能直接使用 Node.js，同一個漏洞就能讀寫電腦上的檔案、執行任何程式。
+
+所以 Electron 預設關閉 `nodeIntegration`，並開啟 `contextIsolation`。我只會在 `preload` 開放需要的幾個函式，不會把整個 `ipcRenderer` 交出去，main 收到內容後也要再檢查一次。

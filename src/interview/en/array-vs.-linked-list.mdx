@@ -1,0 +1,25 @@
+export const metadata = {
+  question: "What's the difference between an array and a linked list?",
+  topic: "Data Structures",
+  difficulty: "Basic",
+  order: 10,
+  article: "linked-list",
+};
+
+An array keeps its data side by side in memory, so an index is enough to work out the position, and reading is O(1). Inserting at the front or in the middle means moving everything after it, which is O(n). In a linked list, each node sits anywhere in memory and remembers where the next one is. Inserting only changes the links, but to get to a given position, you have to walk there from the start.
+
+In practice, I almost always use an array. I'd only consider a linked list when items are constantly added and removed at both ends, or when I already have the node and need to remove it quickly, as in an LRU cache.
+
+**At a glance**
+
+| Operation | Array | Linked list |
+| :--- | :--- | :--- |
+| Read by index | O(1) | O(n) |
+| Insert at the start | O(n) | O(1) |
+| Add to the end | O(1) on average | O(1), if you keep track of the end |
+| Insert in the middle | O(n) | O(1), not counting the search |
+| Memory | Less | Extra links in every node |
+
+**Follow-up: Inserting into a linked list is faster, so why is it rarely used?**
+
+Because you have to find the position first, and just walking there is O(n). The CPU also loads nearby data into its cache whenever it reads memory. An array's data sits together, so it's fast to read. A linked list's nodes are scattered, so every step may have to go back to memory. Even with the same Big O, the array is usually faster.

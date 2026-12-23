@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "What is semantic HTML, and why does it matter?",
+  topic: "HTML",
+  difficulty: "Basic",
+  order: 15,
+};
+
+Semantic HTML means using tags that say what the content is. Navigation goes in `<nav>`, the main content in `<main>`, and a button is a `<button>`, rather than using a `<div>` for everything.
+
+It may look the same on the screen, but screen readers rely on the tags to tell users whether something is a heading or a button, and search engines use them to understand the page. A `<button>` can also be reached with Tab and pressed with Enter or Space right away. With a `<div>`, you have to add all of that yourself.
+
+**At a glance**
+
+| Tag | Use it for |
+| :--- | :--- |
+| `<header>`, `<footer>` | The top and bottom of the page |
+| `<nav>` | The main navigation links |
+| `<main>` | The main content, once per page |
+| `<article>` | Content that makes sense on its own, such as a blog post |
+| `<section>` | A part of the page with its own heading |
+| `<h1>` to `<h6>` | Headings, chosen by level and not by font size |
+| `<a>`, `<button>` | `<a>` to go somewhere, `<button>` to do something |
+
+**Follow-up: When do you need ARIA?**
+
+When HTML has no tag for what you're building, or when you need to add information. There's no tag for tabs, for example, so you use `role="tab"`. A button with only an icon needs an `aria-label`.
+
+If there's already a tag for it, use the tag. ARIA only changes what a screen reader announces. It doesn't add any behavior, so with `<div role="button">` you still have to handle focus and the keyboard yourself.

@@ -1,0 +1,52 @@
+export const metadata = {
+  question: "React 的 Server Component 和 Client Component 差在哪裡？",
+  topic: "React",
+  difficulty: "Advanced",
+  order: 80,
+  article: "web-hydration",
+};
+
+Server Component 只在伺服器上執行，程式碼不會送到瀏覽器。它可以直接讀資料庫，但不能用 `useState`、`useEffect`，也不能綁定事件。Client Component 就是原本的 React 元件，可以互動，程式碼會送到瀏覽器。
+
+在 Next.js 的 App Router 裡，元件預設是 Server Component，檔案最上面寫了 `"use client"` 才是 Client Component。我會把 `"use client"` 放在越小的元件越好。例如文章頁是 Server Component，只有複製按鈕是 Client Component，瀏覽器要下載的 JavaScript 就會少很多。
+
+**重點整理**
+
+| 比較 | Server Component | Client Component |
+| :--- | :--- | :--- |
+| 在哪裡執行 | 伺服器，或建置時 | 瀏覽器，SSR 時也會在伺服器執行 |
+| <span className="whitespace-nowrap">直接讀資料庫</span> | 可以 | 不行 |
+| state、事件 | 不行 | 可以 |
+| 程式碼 | 不會送到瀏覽器 | 會送到瀏覽器 |
+
+```jsx
+// page.jsx：Server Component
+export default async function ArticlePage({ params }) {
+  const { id } = await params;
+  const article = await db.article.findUnique({ where: { id } });
+
+  return (
+    <>
+      <h1>{article.title}</h1>
+      <CopyButton text={article.content} />
+    </>
+  );
+}
+```
+
+```jsx
+// copy-button.jsx：Client Component
+"use client";
+
+export function CopyButton({ text }) {
+  return <button onClick={() => navigator.clipboard.writeText(text)}>複製</button>;
+}
+```
+
+- **`"use client"` 是分界**：這個檔案匯入的元件，也都會變成客戶端的程式碼
+- **props 要能序列化**：Server Component 不能把一般的函式傳給 Client Component，例如事件處理函式
+- **可以包在裡面**：Client Component 不能匯入 Server Component，但可以用 `children` 接收
+
+**追問：和 SSR 差在哪裡？**
+
+SSR 是先在伺服器產生 HTML，讓使用者早點看到內容，但元件的程式碼還是要下載，在瀏覽器再執行一次 (hydration) 才能互動。Server Component 的程式碼則完全不會送到瀏覽器，也不需要 hydration。兩個通常一起用：Next.js 先執行 Server Component，再把結果和 Client Component 一起產生成 HTML。

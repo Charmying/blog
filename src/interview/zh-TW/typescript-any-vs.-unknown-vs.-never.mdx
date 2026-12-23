@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "TypeScript 的 any、unknown、never 差在哪裡？",
+  topic: "TypeScript",
+  difficulty: "Basic",
+  order: 20,
+};
+
+`any` 是關掉型別檢查，對它做什麼都不會報錯。`unknown` 也能接收任何值，但使用之前要先確認它是什麼。`never` 是不可能有值，例如一定會丟出錯誤的函式，回傳型別就能寫成 `never`。
+
+所以還不知道型別的資料，我用 `unknown`，不用 `any`。`any` 會擴散，從它身上取出來的值也都是 `any`，寫錯了要到執行時才會發現。
+
+**重點整理**
+
+| 比較 | `any` | `unknown` | `never` |
+| :--- | :--- | :--- | :--- |
+| 能接收 | <span className="whitespace-nowrap">任何值</span> | 任何值 | 沒有 |
+| <span className="whitespace-nowrap">直接使用</span> | 不檢查 | <span className="whitespace-nowrap">要先確認型別</span> | <span className="whitespace-nowrap">不會發生</span> |
+| 適合 | 舊程式碼過渡 | 外部來的資料 | 檢查有沒有漏掉的情況 |
+
+`never` 最實用的地方，是確認每一種情況都處理了：
+
+```typescript
+type Shape = { kind: "circle"; radius: number } | { kind: "square"; size: number };
+
+function getArea(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return Math.PI * shape.radius ** 2;
+    case "square":
+      return shape.size ** 2;
+    default: {
+      const unhandled: never = shape; // 之後多了新的形狀卻沒處理，這一行就會報錯
+      return unhandled;
+    }
+  }
+}
+```
+
+**追問：API 回傳的資料加上型別，就安全了嗎？**
+
+不是。TypeScript 的型別編譯後就不見了，`const user: User = await response.json()` 只是叫編譯器相信你。後端少給一個欄位，執行時還是會出錯。重要的資料要在收到時檢查一次，可以用 Zod 這類套件，寫一份 schema 就同時有檢查和型別。

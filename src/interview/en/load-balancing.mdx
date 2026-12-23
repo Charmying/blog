@@ -1,0 +1,30 @@
+export const metadata = {
+  question: "What is load balancing, and how are requests distributed?",
+  topic: "Networking",
+  difficulty: "Intermediate",
+  order: 32,
+  article: "load-balancing",
+};
+
+Load balancing puts a single entry point in front of several servers and spreads requests across them. When traffic grows, you can add more servers. If one goes down, requests automatically go to the others, so the whole site doesn't stop.
+
+How to distribute them depends on the requests. If they all take about the same time, taking turns (round robin) is fine. If some are fast and some are slow, send each one to the server with the fewest connections (least connections). If the servers have different specs, add weights based on what each can handle.
+
+**At a glance**
+
+There are two common kinds of load balancer:
+
+| Comparison | Layer 4 | Layer 7 |
+| :--- | :--- | :--- |
+| Can see | IP addresses and ports | URLs, headers, cookies |
+| Distributes | Each connection | Each request |
+| Overhead | Lower | Higher |
+| Good for | Very high traffic, non-HTTP services | Websites, APIs |
+
+It also runs regular health checks. A server that doesn't respond properly stops getting requests.
+
+**Follow-up: If each request can land on a different server, what happens to the signed-in state?**
+
+Move it out of the servers. Keep sessions somewhere every server can reach, such as Redis, or use a JWT, and it no longer matters which server gets the request.
+
+The other option is a sticky session, which keeps each user on the same server. It's easier to set up, but if that server goes down, the sessions on it are gone, and traffic is harder to spread evenly. So I'd go with the first approach.

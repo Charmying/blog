@@ -1,0 +1,62 @@
+export const metadata = {
+  question: "Angular 的 Reactive Forms 和 Template-driven Forms 差在哪裡？怎麼選？",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 45,
+  article: "angular-formgroup",
+};
+
+差在表單的結構和規則寫在哪裡。Template-driven Forms 寫在模板，用 `ngModel` 綁定，表單物件由 Angular 在背後建立。Reactive Forms 寫在 TypeScript，自己建立 `FormGroup`，再綁到模板上。
+
+只有兩三個欄位的，例如訂閱電子報，Template-driven 就夠了。欄位很多、規則會互相影響，或要動態增減欄位的，例如轉帳或投保，我會用 Reactive。規則都在程式碼裡，看得清楚，也不用渲染畫面就能測試。
+
+**重點整理**
+
+| 比較 | Template-driven | Reactive |
+| :--- | :--- | :--- |
+| 寫在 | 模板 | TypeScript |
+| <span className="whitespace-nowrap">綁定方式</span> | `ngModel` | `formGroup`、`formControlName` |
+| 驗證 | 模板上的屬性 | 驗證函式 |
+| 型別檢查 | 很少 | 完整 |
+| 適合 | <span className="whitespace-nowrap">簡單的表單</span> | 複雜的表單 |
+
+```typescript
+@Component({
+  selector: "app-transfer-form",
+  imports: [ReactiveFormsModule],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <input formControlName="account" />
+      <input type="number" formControlName="amount" />
+      <button [disabled]="form.invalid">轉帳</button>
+    </form>
+  `,
+})
+export class TransferForm {
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  readonly form = this.fb.group({
+    account: ["", Validators.required],
+    amount: [0, Validators.min(1)],
+  });
+
+  submit() {
+    const { account, amount } = this.form.getRawValue(); // string 和 number
+  }
+}
+```
+
+Angular 22 的新專案，也可以考慮已經穩定的 Signal Forms。它用 Signal 保存表單的資料，型別直接從資料推導。
+
+**追問：跨欄位的驗證要寫在哪裡？**
+
+寫在 `FormGroup` 上，因為單一欄位的驗證函式只拿得到自己的值。例如確認兩次輸入的密碼一樣：
+
+```typescript
+const passwordsMatch: ValidatorFn = (group) =>
+  group.get("password")?.value === group.get("confirm")?.value ? null : { mismatch: true };
+
+readonly form = this.fb.group({ password: "", confirm: "" }, { validators: passwordsMatch });
+```
+
+錯誤會出現在 `form.errors`，不在欄位上，顯示錯誤訊息時要注意。

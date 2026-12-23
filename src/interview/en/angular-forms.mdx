@@ -1,0 +1,62 @@
+export const metadata = {
+  question: "What's the difference between Reactive Forms and Template-driven Forms in Angular, and how do you choose?",
+  topic: "Angular",
+  difficulty: "Intermediate",
+  order: 45,
+  article: "angular-formgroup",
+};
+
+It's about where the form's structure and rules live. With Template-driven Forms, they're in the template. You bind fields with `ngModel`, and Angular creates the form objects behind the scenes. With Reactive Forms, they're in TypeScript. You create the `FormGroup` yourself and bind it to the template.
+
+For two or three fields, like a newsletter sign-up, Template-driven is enough. When there are many fields, rules that affect each other, or fields that get added and removed, like a bank transfer or an insurance application, I use Reactive. All the rules are in the code, so they're easy to follow, and you can test them without rendering anything.
+
+**At a glance**
+
+| Comparison | Template-driven | Reactive |
+| :--- | :--- | :--- |
+| Lives in | The template | TypeScript |
+| Binding | `ngModel` | `formGroup`, `formControlName` |
+| Validation | Attributes in the template | Validator functions |
+| Type checking | Very little | Full |
+| Good for | Simple forms | Complex forms |
+
+```typescript
+@Component({
+  selector: "app-transfer-form",
+  imports: [ReactiveFormsModule],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <input formControlName="account" />
+      <input type="number" formControlName="amount" />
+      <button [disabled]="form.invalid">Transfer</button>
+    </form>
+  `,
+})
+export class TransferForm {
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  readonly form = this.fb.group({
+    account: ["", Validators.required],
+    amount: [0, Validators.min(1)],
+  });
+
+  submit() {
+    const { account, amount } = this.form.getRawValue(); // string and number
+  }
+}
+```
+
+For a new project on Angular 22, Signal Forms are also worth considering now that they're stable. They keep the form's data in a signal and infer the types from it.
+
+**Follow-up: Where does validation across several fields go?**
+
+On the `FormGroup`, because a validator on a single field only gets that field's value. For example, to check that both passwords match:
+
+```typescript
+const passwordsMatch: ValidatorFn = (group) =>
+  group.get("password")?.value === group.get("confirm")?.value ? null : { mismatch: true };
+
+readonly form = this.fb.group({ password: "", confirm: "" }, { validators: passwordsMatch });
+```
+
+The error ends up in `form.errors`, not on the field, so keep that in mind when you show the message.

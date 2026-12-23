@@ -14,6 +14,7 @@ export function Dropdown<T>({ label, options, value, onChange }: DropdownProps<T
   const [isOpen, setIsOpen] = useState(false);
   const close = useCallback(() => setIsOpen(false), []);
   const dropdownRef = useClickOutside<HTMLDivElement>(close);
+  const selectedLabel = options.find((option) => option.value === value)?.label;
 
   useEffect(() => {
     const onEscape = (e: KeyboardEvent) => e.key === "Escape" && isOpen && close();
@@ -28,10 +29,8 @@ export function Dropdown<T>({ label, options, value, onChange }: DropdownProps<T
 
   return (
     <div className="sort-dropdown" ref={dropdownRef}>
-      <button type="button" onClick={() => setIsOpen(!isOpen)} aria-haspopup="listbox" aria-expanded={isOpen} aria-label={label} className="sort-dropdown__trigger">
-        <span className="sort-dropdown__label">
-          {options.find((option) => option.value === value)?.label}
-        </span>
+      <button type="button" onClick={() => setIsOpen(!isOpen)} aria-haspopup="listbox" aria-expanded={isOpen} aria-label={`${label}: ${selectedLabel}`} className="sort-dropdown__trigger">
+        <span className="sort-dropdown__label">{selectedLabel}</span>
         <svg className={`sort-dropdown__arrow ${isOpen ? "sort-dropdown__arrow--open" : ""}`} width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
           <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>

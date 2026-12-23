@@ -1,0 +1,61 @@
+export const metadata = {
+  question: "二分搜尋怎麼實作？什麼時候可以用？",
+  topic: "演算法",
+  difficulty: "Basic",
+  order: 20,
+  isHandsOn: true,
+  article: "binary-search",
+};
+
+二分搜尋每次都看中間的元素。目標比它大，就只留右半邊；比它小，就只留左半邊，直到找到，或沒有東西可以找為止。每次都砍掉一半，所以是 O(log n)，一百萬筆資料最多只要看 20 次。
+
+前提是資料已經排好，而且可以用索引直接讀取。如果只找一次，先排序再搜尋反而比較慢，從頭找就好。
+
+**重點整理**
+
+```javascript
+function binarySearch(numbers, target) {
+  let left = 0;
+  let right = numbers.length - 1;
+
+  while (left <= right) {
+    const middle = Math.floor((left + right) / 2);
+
+    if (numbers[middle] === target) return middle;
+    if (numbers[middle] < target) left = middle + 1;
+    else right = middle - 1;
+  }
+
+  return -1;
+}
+
+binarySearch([1, 3, 5, 7, 9, 11], 7); // 3
+binarySearch([1, 3, 5, 7, 9, 11], 4); // -1
+```
+
+容易寫錯的地方：
+
+- **`left <= right`**：少了等號，剩下最後一個元素時就不會檢查
+- **`middle + 1` 和 `middle - 1`**：中間的已經比過了，沒有排除它，可能會變成無窮迴圈
+
+**追問：有重複的值，要怎麼找到第一個？**
+
+找到時不要馬上回傳，繼續往左邊縮小範圍，直到只剩一個位置，最後再確認是不是目標：
+
+```javascript
+function findFirst(numbers, target) {
+  let left = 0;
+  let right = numbers.length;
+
+  while (left < right) {
+    const middle = Math.floor((left + right) / 2);
+
+    if (numbers[middle] < target) left = middle + 1;
+    else right = middle; // 相等時也往左找
+  }
+
+  return numbers[left] === target ? left : -1;
+}
+
+findFirst([1, 3, 3, 3, 5], 3); // 1
+```

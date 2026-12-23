@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "What are Core Web Vitals, and how do you improve them?",
+  topic: "Performance",
+  difficulty: "Intermediate",
+  order: 8,
+  article: "web-technical-seo-performance-glossary",
+};
+
+Core Web Vitals are three metrics Google uses to measure user experience, and they're also a factor in search ranking. LCP is how long the main content takes to appear, INP is how quickly the page responds after you interact with it, and CLS is how much the layout jumps around.
+
+Before fixing anything, I check which one is failing, because each has different causes. A slow LCP usually means a slow server, or the largest image started downloading too late. A high INP means long JavaScript tasks are blocking the main thread. A high CLS mostly comes from images without a width and height, or content that suddenly gets inserted.
+
+**At a glance**
+
+| Metric | Good | Common fixes |
+| :--- | :--- | :--- |
+| LCP | <span className="whitespace-nowrap">2.5 s or less</span> | Smaller images, a CDN, no lazy loading on the largest image |
+| INP | 200 ms or less | Break up long tasks, ship less JavaScript |
+| CLS | 0.1 or less | Set image sizes, reserve space for ads |
+
+A page is judged at the 75th percentile, which means at least three out of four visits have to meet the target.
+
+**Follow-up: Lighthouse gives a high score. Why does the real data still fail?**
+
+Lighthouse simulates one page load under fixed conditions, which is lab data. Core Web Vitals are based on real users (field data), and their phones, networks, and actions all differ. Lighthouse also doesn't interact with the page while loading it, so it can't measure INP and can only estimate it with TBT.
+
+So I use Lighthouse to find the cause, then Search Console or the `web-vitals` library to confirm it actually got faster for users.

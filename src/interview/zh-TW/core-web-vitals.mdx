@@ -1,0 +1,27 @@
+export const metadata = {
+  question: "什麼是 Core Web Vitals？怎麼改善？",
+  topic: "效能",
+  difficulty: "Intermediate",
+  order: 8,
+  article: "web-technical-seo-performance-glossary",
+};
+
+Core Web Vitals 是 Google 用來衡量使用體驗的三個指標，也會納入搜尋排名的考量。LCP 看主要內容多久出現，INP 看操作之後多久有反應，CLS 看版面會不會亂跳。
+
+改善之前，我會先看是哪一個不及格，因為三個的原因完全不同。LCP 慢，通常是伺服器回應慢，或最大的那張圖太晚開始下載。INP 高，是很長的 JavaScript 任務佔住了主執行緒。CLS 高，大多是圖片沒有設定寬高，或是內容突然插進來。
+
+**重點整理**
+
+| <span className="whitespace-nowrap">指標</span> | 良好 | 常見的改善方式 |
+| :--- | :--- | :--- |
+| LCP | <span className="whitespace-nowrap">2.5 秒內</span> | 縮小圖片、用 CDN，最大的圖不要 lazy loading |
+| INP | 200 毫秒內 | 拆開很長的任務、減少 JavaScript |
+| CLS | 0.1 以下 | 圖片設定寬高、替廣告預留位置 |
+
+及不及格，看的是第 75 百分位數，也就是每四次造訪，至少要有三次達標。
+
+**追問：Lighthouse 分數很高，為什麼實際數據還是不及格？**
+
+Lighthouse 是在固定的條件下模擬載入一次頁面，屬於實驗室數據 (lab data)。Core Web Vitals 看的是真實使用者的數據 (field data)，他們的手機、網路和操作都不一樣。而且 Lighthouse 載入頁面時不會操作它，所以量不到 INP，只能用 TBT 估計。
+
+所以我會用 Lighthouse 找原因，再用 Search Console 或 `web-vitals` 套件，確認使用者真的感覺變快了。

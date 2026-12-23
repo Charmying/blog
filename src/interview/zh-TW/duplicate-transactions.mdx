@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "使用者連點兩次送出，怎麼避免重複交易？",
+  topic: "後端",
+  difficulty: "Advanced",
+  order: 50,
+};
+
+前端先在送出後停用按鈕，可以擋掉大部分的連點。但這不夠，逾時後重試、重新整理再送一次，或是有人直接呼叫 API，後端還是會收到兩次。所以真正的保證要放在後端。
+
+常見的做法是冪等鍵 (idempotency key)。前端替每一筆交易產生一個唯一的 ID，不管重試幾次都帶同一個。後端把這個 ID 和交易寫在同一個資料庫交易裡，並替 ID 加上唯一限制。第二次寫入會失敗，這時就回傳第一次的結果，不會再執行一次。
+
+**重點整理**
+
+| 哪一層 | 做法 | 擋掉什麼 |
+| :--- | :--- | :--- |
+| 前端 | 送出後停用按鈕 | 連點 |
+| API | 冪等鍵 | 重試、重新送出 |
+| <span className="whitespace-nowrap">資料庫</span> | 唯一限制 | 兩個請求同時到 |
+
+```javascript
+const idempotencyKey = crypto.randomUUID(); // 每筆交易產生一次，重試時沿用
+
+await fetch("/api/transfers", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+  body: JSON.stringify({ account, amount }),
+});
+```
+
+- **不要先查再寫**：兩個請求同時到的時候，可能都查到「還沒有」，然後都寫進去。要靠資料庫的唯一限制來擋
+- **同一個鍵，內容卻不同**：要回傳錯誤，不能當成同一筆
+
+**追問：請求逾時了，要怎麼知道交易有沒有成功？**
+
+逾時只代表沒有收到回應，交易可能已經完成了。所以不能直接顯示失敗，更不能換一個新的鍵重送。我會帶同一個冪等鍵再送一次，或用它查詢狀態，都會拿到原本那一筆的結果。確認之前，畫面顯示「處理中」，並請使用者不要重複操作。

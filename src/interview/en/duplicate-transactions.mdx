@@ -1,0 +1,35 @@
+export const metadata = {
+  question: "A user double-clicks submit. How do you avoid a duplicate transaction?",
+  topic: "Backend",
+  difficulty: "Advanced",
+  order: 50,
+};
+
+On the frontend, disabling the button after submitting stops most double clicks. That's not enough, though. The backend can still get the request twice when it's retried after a timeout, when the user refreshes and submits again, or when someone calls the API directly. So the real guarantee has to be on the backend.
+
+The usual approach is an idempotency key. The frontend generates a unique ID for each transaction and sends the same one on every retry. The backend saves that ID and the transaction in a single database transaction, with a unique constraint on the ID. The second insert fails, so you return the first result instead of running it again.
+
+**At a glance**
+
+| Layer | What to do | What it stops |
+| :--- | :--- | :--- |
+| Frontend | Disable the button after submitting | Double clicks |
+| API | Idempotency key | Retries, submitting again |
+| Database | Unique constraint | Two requests arriving at once |
+
+```javascript
+const idempotencyKey = crypto.randomUUID(); // once per transaction, reused on retry
+
+await fetch("/api/transfers", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+  body: JSON.stringify({ account, amount }),
+});
+```
+
+- **Don't check first and then write**: when two requests arrive at once, both can find nothing there and both write. Let the database's unique constraint stop the second one
+- **Same key, different content**: return an error instead of treating it as the same transaction
+
+**Follow-up: The request timed out. How do you know if the transaction went through?**
+
+A timeout only means you didn't get a response. The transaction may already be done. So don't just show a failure, and definitely don't resend it with a new key. I'd send it again with the same idempotency key, or use the key to look up the status. Either way, you get the result of the original one. Until it's confirmed, show "Processing" and ask the user not to submit again.

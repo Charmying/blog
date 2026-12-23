@@ -1,0 +1,59 @@
+export const metadata = {
+  question: "What is responsive web design, and how do you do it?",
+  topic: "CSS",
+  difficulty: "Basic",
+  order: 45,
+};
+
+Responsive web design means the same HTML uses different layouts at different screen widths, so you don't need a separate mobile site.
+
+I write the mobile version first, then use `min-width` media queries to add what larger screens need. The mobile layout is simpler, so starting there means fewer styles to override. If Grid or Flexbox can adapt on its own, I skip the media query. And I set breakpoints where the content starts to feel cramped, not at the size of a particular phone.
+
+**At a glance**
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+```
+
+```css
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* each card is at least 240px and wraps when there's no room */
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+/* only put the sidebar next to the content when it fits */
+@media (min-width: 768px) {
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+  }
+}
+```
+
+- **Viewport**: without it, a phone lays the page out at a desktop width and shrinks it. The text ends up tiny, and media queries don't behave the way you expect
+- **Images**: besides scaling them, use `srcset` and `sizes` so phones download a smaller file
+
+**Follow-up: What's the difference between a media query and a container query?**
+
+A media query looks at how wide the window is. A container query looks at how wide the component's container is. The same card might sit in the main area or in a narrow sidebar. The window is just as wide, but the card has far less room, and that's when you need a container query:
+
+```css
+.card-wrapper {
+  container-type: inline-size;
+}
+
+@container (min-width: 400px) {
+  .card {
+    display: flex;
+  }
+}
+```
+
+So I use media queries for the page layout and container queries for components that get reused.

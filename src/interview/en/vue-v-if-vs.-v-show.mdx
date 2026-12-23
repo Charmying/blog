@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What's the difference between v-if and v-show in Vue?",
+  topic: "Vue",
+  difficulty: "Basic",
+  order: 8,
+  article: "vue-v-if-v-for",
+};
+
+When a `v-if` condition is false, the element isn't in the DOM at all, and every toggle destroys it and creates it again. With `v-show`, the element is always there. It's just hidden with `display: none` in CSS.
+
+So for something that toggles often, like a menu that opens and closes, I use `v-show`. For something that rarely changes, like a section only signed-in users get, I use `v-if`, so nothing is rendered when it isn't shown.
+
+**At a glance**
+
+| Comparison | `v-if` | `v-show` |
+| :--- | :--- | :--- |
+| When the condition is false | Not in the DOM | Still there, just hidden |
+| On toggle | Destroyed and recreated | Only the CSS changes |
+| Component state | Reset | Kept |
+| Main cost | Every toggle | The first render |
+| Works with `v-else` | Yes | No |
+
+```vue
+<nav v-show="isMenuOpen">...</nav>
+
+<UserPanel v-if="user" :user="user" />
+<LoginButton v-else />
+```
+
+**Follow-up: Can you put v-if and v-for on the same element?**
+
+Don't. Vue 3 runs `v-if` first, before the loop starts, so it can't read the loop variable. To filter a list, work out the items to show with `computed`, then pass them to `v-for`. To toggle the whole list, move `v-if` to the element around it.

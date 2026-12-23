@@ -172,12 +172,12 @@ export function QuestionList({ questions, topics, difficulties }: QuestionListPr
           {sortedQuestions.map(({ slug, question, topic, difficulty, isHandsOn, answer }) => (
             <li key={slug} hidden={!visibleSlugs.includes(slug)} className="border-b border-(--divider)">
               <details id={slug} onToggle={syncHash} className="group scroll-mt-20">
-                <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-5 transition-colors duration-200 hover:bg-(--button-bg) [&::-webkit-details-marker]:hidden">
+                <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 px-4 py-5 transition-colors duration-200 hover:bg-(--button-bg) md:grid-cols-[1fr_auto_auto] [&::-webkit-details-marker]:hidden">
                   <h2 className="text-[17px] font-semibold tracking-[-0.01em] leading-snug">{question}</h2>
-                  <span className="mt-1 text-[13px] text-(--secondary)">
+                  <span className="mt-1 text-[13px] text-(--secondary) md:mt-0">
                     {[labels.get(topic), labels.get(difficulty), isHandsOn && t("handsOn")].filter(Boolean).join(" · ")}
                   </span>
-                  <svg className="col-start-2 row-span-2 row-start-1 w-4 h-4 opacity-40 transition-transform duration-200 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <svg className="col-start-2 row-span-2 row-start-1 w-4 h-4 opacity-40 transition-transform duration-200 group-open:rotate-180 md:col-start-3 md:row-span-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 9l6 6 6-6" />
                   </svg>
                 </summary>

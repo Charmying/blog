@@ -106,6 +106,7 @@
     "heroSubtitle": "先想一遍，再點開看回答",
     "all": "全部",
     "topicFilter": "依主題篩選",
+    "search": "搜尋題目或回答",
     "difficultyFilter": "依難易度篩選",
     "allDifficulties": "所有難易度",
     "difficulty": {
@@ -116,7 +117,7 @@
     "questionCount": "共 {count} 題",
     "handsOn": "實戰",
     "readMore": "延伸閱讀：<link>{title}</link>",
-    "noQuestions": "目前沒有題目"
+    "noQuestions": "找不到相關題目"
   },
   "UsesPage": {
     "title": "工具與設備",

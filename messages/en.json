@@ -106,6 +106,7 @@
     "heroSubtitle": "Think it through, then open the answer",
     "all": "All",
     "topicFilter": "Filter by topic",
+    "search": "Search questions and answers",
     "difficultyFilter": "Filter by difficulty",
     "allDifficulties": "All difficulties",
     "difficulty": {
@@ -116,7 +117,7 @@
     "questionCount": "{count, plural, one {# question} other {# questions}}",
     "handsOn": "Hands-on",
     "readMore": "Read more: <link>{title}</link>",
-    "noQuestions": "No questions yet"
+    "noQuestions": "No matching questions"
   },
   "UsesPage": {
     "title": "Uses",

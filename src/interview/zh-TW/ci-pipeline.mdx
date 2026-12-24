@@ -3,6 +3,7 @@ export const metadata = {
   topic: "軟體工程",
   difficulty: "Intermediate",
   order: 35,
+  article: "web-source-to-screen",
 };
 
 基本上會有安裝相依套件、lint、型別檢查、測試、建置和安全性檢查。順序上，我的原則是先跑快的，失敗就停。這樣幾秒鐘就能抓到格式和型別的錯誤，不用等完整的測試跑完。能平行的步驟就平行跑，相依套件也要快取。整個流程最好在十分鐘內跑完，太慢的話，大家就會開始不等結果就合併。

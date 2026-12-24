@@ -3,6 +3,7 @@ export const metadata = {
   topic: "Software Engineering",
   difficulty: "Intermediate",
   order: 35,
+  article: "web-source-to-screen",
 };
 
 The usual steps are installing dependencies, linting, type checking, testing, building, and running security checks. For the order, my rule is to run the fast checks first and stop on the first failure. That way, formatting and type errors show up in seconds, without waiting for the full test suite. Run steps in parallel where you can, and cache your dependencies. Ideally the whole pipeline finishes in under ten minutes. Any slower, and people start merging without waiting for the results.

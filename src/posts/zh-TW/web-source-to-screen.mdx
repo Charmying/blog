@@ -1,192 +1,423 @@
 export const metadata = {
-  title: '從原始碼到畫面：前端應用完整執行週期',
-  date: '2026-06-18',
-  excerpt: '介紹前端應用從建置、部署、執行到瀏覽器渲染的完整生命週期，包含打包機制、Content Hash、Hydration 的運作原理、Googlebot 如何索引頁面，以及關鍵渲染路徑的效能考量。',
-  tags: ['前端', 'Web', '效能'],
+  title: '從原始碼到畫面：前端應用的開發、部署與渲染流程',
+  date: '2026-12-25',
+  excerpt: '前端程式碼從存檔到出現在使用者畫面上的每一步：npm run dev 與 HMR、git push 之後的 CI、AOT 與 JIT 在流程中的位置、npm run build 的產出與快取、部署與 CD、使用者打開網址後的請求、CSR、SSR、SSG 三種渲染策略與 Hydration，以及瀏覽器的渲染流程。',
+  tags: ['前端', 'Web', '軟體工程'],
 };
 
-# 從原始碼到畫面：前端應用完整執行週期
+# 從原始碼到畫面：前端應用的開發、部署與渲染流程
 
-從執行 `npm run build` 到使用者看到畫面，中間發生的事遠比「把檔案傳上伺服器」複雜。整個流程可以分成四個階段：Build Time → Deploy → Runtime → Browser Rendering。
+改一行程式碼、存檔，localhost 上的畫面馬上跟著變；把同一行程式碼 push 上去，幾分鐘後所有使用者都看得到。前者只發生在你的電腦上，後者要經過 CI、建置、部署和網路傳輸，最後由使用者的瀏覽器把收到的檔案畫成畫面。
 
-了解整個流程，才知道效能問題出在哪、線上問題該從哪裡查，也更容易看懂各種渲染策略。
+這條路上的每一段都有自己的工具，也都有容易搞混的觀念，例如 `npm start` 是不是開發模式、改程式碼不用重新整理是不是因為 JIT、SSR 的頁面送到瀏覽器時是不是已經畫好了。知道每一步在哪裡發生，畫面出問題時才知道該查本機、CI 的紀錄、CDN 的快取，還是瀏覽器本身。
+
+本文涵蓋開發伺服器與 HMR、push 之後的 CI、AOT 與 JIT 在流程中的位置、建置的產出與快取、部署與 CD、使用者打開網址後的請求、三種渲染策略，以及瀏覽器的渲染流程。渲染策略和瀏覽器渲染兩節，分別建立在 [CSR vs. SSR vs. SSG：前端渲染方式](/articles/web-csr-ssr-ssg) 和 [Browser Rendering Pipeline：瀏覽器渲染流程](/articles/web-browser-rendering) 之上。
 
 ```mermaid
 mindmap
-    root((前端執行週期))
-        Build Time
-            轉譯與打包
-            Tree-shaking
+    root((從原始碼到畫面))
+        全貌
+        開發
+            開發伺服器
+            HMR
+        推送與 CI
+        建置
+            AOT 與 JIT
             建置產出
-        Deploy
-            靜態託管 CDN
-            伺服器託管
-        Runtime
+            檔名 hash 與快取
+            環境變數
+            在本機執行正式版
+        部署與 CD
+        請求
+        渲染策略
             Hydration
-            Googlebot 索引
         瀏覽器渲染
-            關鍵渲染路徑
-            效能：GPU 加速
+        常見誤解
 ```
 
 ---
 
-## Build Time
+## 全貌
 
-Build Time 是在開發環境或 CI/CD 流程 (例如 GitHub Actions) 中執行的靜態轉換階段。目標是把模組化的原始碼轉化為瀏覽器可以高效載入的最佳化資產。
+整個流程以上線為界分成兩半。上線前的步驟發生在你這一端：程式碼在你的電腦上開發，push 之後由 CI 檢查、建置，再部署到 CDN 或伺服器。上線後的步驟跟著使用者發生：每次有人打開網址，瀏覽器都要找到伺服器、下載檔案，再把它們畫成畫面。
 
-### 轉譯與打包 (Transpiling & Bundling)
+```mermaid
+flowchart TD
+    subgraph local["開發：你的電腦"]
+        install["安裝相依套件 (npm install)"] --> devserver["開發伺服器 (npm run dev)"]
+        devserver --> edit["修改程式碼並存檔"]
+        edit -->|"HMR"| localhost["在 localhost 確認畫面"]
+        localhost -->|"繼續修改"| edit
+    end
+    subgraph pipeline["CI/CD"]
+        push["git push"] --> checks["安裝相依套件、Lint、測試"]
+        checks --> build["建置 (npm run build)<br/>AOT 編譯<br/>SSG 在這裡產生 HTML"]
+        build --> deploy["部署到 CDN 或伺服器"]
+    end
+    subgraph request["請求：使用者打開網址"]
+        url["輸入網址"] --> dns["DNS 查詢"]
+        dns --> conn["建立 TCP 與 TLS 連線"]
+        conn --> cdn{"CDN 有快取？"}
+        cdn -->|"沒有"| origin["來源伺服器<br/>SSR 在這裡產生 HTML"]
+    end
+    subgraph browser["渲染：使用者的瀏覽器"]
+        html["收到 HTML"] --> tree["建構 DOM 與 CSSOM"]
+        tree --> pixels["Layout、Paint、Composite"]
+        pixels --> screen["畫面出現"]
+        html --> js["下載並執行 JavaScript (JIT)<br/>CSR 在這裡產生內容"]
+        js -->|"修改 DOM"| tree
+        js --> interactive["可以互動<br/>SSR、SSG 要先完成 Hydration"]
+    end
+    localhost -->|"git commit"| push
+    deploy -->|"上線"| url
+    cdn -->|"有"| html
+    origin --> html
+```
 
-工具 (例如 SWC 或 esbuild) 把 TypeScript、JSX/TSX 轉成目標瀏覽器支援的 JavaScript。接著打包工具 (例如 Vite、Webpack) 分析整個模組依賴圖，將數百個分散的原始碼檔案合併成少數幾個 Bundle。
+渲染策略決定的，就是「產生頁面內容的 HTML」這件工作放在哪一半。SSG 在建置時就把每一頁產生好，每次建置做一次；SSR 在每次請求時由伺服器產生；CSR 則交給每個使用者的瀏覽器自己產生。
 
-### Tree-shaking 與 Code Splitting
+---
 
-ES Modules 的靜態結構讓打包工具能在 AST 層級分析，找出「有匯出但從未被使用」的程式碼並剔除，這就是 Tree-shaking，能顯著縮小 Bundle 體積。
+## 開發：npm run dev
 
-Code Splitting 則利用動態 `import()` 把應用切成多個非同步 Chunks，讓初次載入只下載必要的程式碼，其餘按需載入。
+拿到專案的第一步是 `npm install`，依照 package.json 把相依套件裝進 node_modules，有 lockfile 的話就照 lockfile 裡的版本。之後日常開發，從 `npm run dev` 開始。
 
-### 建置產出結構
+`npm run dev` 只是請 npm 執行 package.json 裡 `scripts.dev` 寫的指令。npm 執行腳本時會把 `node_modules/.bin` 加進 PATH，所以 `"dev": "vite"` 可以直接呼叫裝在專案裡的 Vite，不需要全域安裝。
+
+腳本叫什麼名字由專案決定，npm 並沒有規定 dev 或 start 代表什麼。三種常見專案的預設腳本：
+
+| 專案 | `npm run dev` | `npm start` |
+| - | - | - |
+| Vite | 開發伺服器 (`vite`) | 沒有這個腳本，在本機預覽正式版用 `npm run preview` |
+| Next.js | 開發伺服器 (`next dev`) | 正式版伺服器 (`next start`)，要先執行 `npm run build` |
+| Angular CLI | 沒有這個腳本 | 開發伺服器 (`ng serve`) |
+
+`npm start` 是 `npm run start` 的簡寫。package.json 沒有定義 start，但專案根目錄有 server.js 的話，npm 會改執行 `node server.js`。Vite 專案兩個都沒有，所以打 `npm start` 會看到 `Missing script: "start"` 的錯誤。不確定某個指令做什麼，打開 package.json 看 scripts 最準。
+
+### 開發伺服器做了什麼
+
+以 Vite 為例，開發伺服器不會先把整個專案打包：
+
+- 第一次啟動時，先把 node_modules 裡的相依套件預先打包 (pre-bundling)：CommonJS 套件轉成 ES Modules，內部拆成很多小模組的套件合併成一個。結果快取在 `node_modules/.vite`，之後啟動直接沿用，所以第一次啟動 (冷啟動) 通常最慢
+- 自己寫的程式碼不打包。瀏覽器透過原生 ES Modules 分別請求每個模組，Vite 收到請求才轉譯那個檔案 (TypeScript、JSX、Vue 單檔元件)，所以啟動時間不太受專案大小影響
+- 為了速度，Vite 只轉譯 TypeScript，不做型別檢查。型別錯誤不會擋住畫面，要靠編輯器、`tsc --noEmit`，或建置腳本裡的 `tsc -b` 抓出來
+
+Next.js 的開發伺服器則是在你打開或切換到某個路由時，才編譯那個路由，所以開發時第一次進某一頁會等比較久。
+
+開發模式跑的程式碼和正式建置不一樣：沒有壓縮、檔名沒有 hash，還帶著只在開發時才有的檢查和警告。效能要用正式建置來量，開發模式的數字不能當準。
+
+### HMR
+
+存檔之後畫面不用重新整理就更新，靠的是 HMR (Hot Module Replacement，熱模組替換)：
+
+```mermaid
+sequenceDiagram
+    participant E as 編輯器
+    participant S as 開發伺服器
+    participant B as 瀏覽器
+    E->>S: 存檔
+    S->>S: 偵測到變更，重新轉譯這個模組
+    S->>B: 透過 WebSocket 通知有更新
+    B->>S: 請求新版模組
+    S-->>B: 回傳轉譯後的模組
+    B->>B: 換掉舊模組，頁面不重新載入
+```
+
+開發伺服器和瀏覽器之間維持一條 WebSocket 連線。檔案一改，伺服器主動通知，瀏覽器再去取新的模組換掉舊的。頁面沒有重新載入，所以和這次修改無關的狀態會留著。
+
+React 專案的 HMR 由 Fast Refresh 處理，Vite 的 React 外掛和 Next.js 都內建。修改只匯出 React 元件的檔案時，只有這個檔案裡的元件會重新渲染，state 也會保留。如果修改的檔案被 React 元件樹以外的程式碼 import，Fast Refresh 沒辦法只換掉它，就會退回整頁重新載入。
+
+「改程式碼不用重新整理」靠的是 HMR，和 JIT 無關。以 Angular 為例，`ng build` 和 `ng serve` 預設都用 AOT 編譯模板，開發時存檔一樣會自動更新畫面。JIT 和 AOT 分別在流程的哪裡發生，建置一節會說明。
+
+---
+
+## 推送與 CI
+
+`git commit` 只在本機的儲存庫記下一個版本。`git push` 把這些 commit 送到 GitHub 這類遠端儲存庫，遠端收到後會通知已經串接好的服務，CI 和部署都從這裡開始。
+
+CI (Continuous Integration，持續整合) 是頻繁地把小改動合併回主線，每次都自動建置和測試。通常的做法是在 push 或開 Pull Request 時，用乾淨的環境安裝相依套件、執行檢查和測試，在新程式碼合進主線之前先抓出問題。以 GitHub Actions 為例，設定寫在儲存庫的 `.github/workflows/` 裡。假設 package.json 已經定義了 lint、test 和 build 三個腳本：
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+```
+
+幾個細節：
+
+- 在 GitHub 提供的 runner 上，每個 job 都在一台全新的虛擬機上執行，上面沒有你的程式碼，也沒有 node_modules，所以要先 checkout、安裝 Node.js 和相依套件
+- CI 用 `npm ci`，不用 `npm install`。`npm ci` 一定要有 lockfile，lockfile 和 package.json 對不上就直接報錯，安裝前會先刪掉既有的 node_modules，而且絕不改寫 package.json 和 lockfile，每次裝到的版本都和 lockfile 一模一樣
+- `cache: npm` 快取的是 npm 下載套件用的快取目錄，不是 node_modules，lockfile 沒變時可以省下下載時間
+- 任何一步失敗，整個 job 就失敗，Pull Request 上會出現紅色叉叉。儲存庫可以設定成檢查沒通過就不能合併
+
+---
+
+## 建置：npm run build
+
+不管在 CI 裡還是部署平台上，核心步驟都是 `npm run build`。建置把寫給人看的原始碼，轉成給瀏覽器下載的檔案：
+
+- 型別檢查：腳本有設定才會做，例如 Vite 範本的 `tsc -b && vite build`
+- 轉譯：TypeScript、JSX、Vue 或 Angular 模板轉成 JavaScript
+- 打包：從入口檔沿著 import 建出模組依賴圖，把上百個檔案合併成少數幾個 chunk
+- Tree shaking：利用 ES Modules 的靜態結構，刪掉有匯出但從未被使用的程式碼
+- Code splitting：動態 `import()` 的模組拆成獨立的 chunk，用到時才下載
+- 壓縮：移除空白和註解、縮短變數名稱
+- 檔名 hash：在檔名加上由內容算出的 hash
+- 預先渲染：用 SSG 的頁面在這一步執行元件、取得資料，輸出每一頁的 HTML
+
+### AOT 與 JIT
+
+AOT 和 JIT 講的是程式碼什麼時候被編譯：AOT (Ahead-of-Time) 在執行前編譯，JIT (Just-in-Time) 在執行時編譯。放進這條流程裡，兩者發生在不同的地方：
+
+- AOT 發生在程式碼送到瀏覽器之前：上面的轉譯就是 AOT 編譯，把 TypeScript、JSX 和 Angular 模板轉成 JavaScript。正式版在建置時完成，開發時由開發伺服器在送出每個模組前處理，兩種情況下瀏覽器拿到的都是能直接執行的 JavaScript
+- JIT 發生在瀏覽器裡：V8 這類 JavaScript 引擎先把下載的 JavaScript 轉成 bytecode 開始執行，再把執行頻繁的函式即時編譯成機器碼。不管開發還是正式環境，瀏覽器都是這樣執行 JavaScript
+
+Angular 還有自己的 JIT，編譯的對象是模板。JIT 模式下，模板編譯器跟著程式碼一起送到瀏覽器，打開頁面時才在瀏覽器裡編譯模板，所以 bundle 比較大、啟動比較慢，模板錯誤也要到執行時才會發現。Angular 8 以前，`ng build` 和 `ng serve` 預設用 JIT；從 Angular 9 開始預設改成 AOT，瀏覽器裡剩下的 JIT 就只有 JavaScript 引擎本身的那一層。細節參考 [JIT vs. AOT：程式碼如何被編譯](/articles/jit-aot)。
+
+### 建置產出
+
+Vite 專案預設輸出到 `dist/`：
 
 ```bash
 dist/
-├── index.html              # CSR：空殼 HTML；SSG：完整預渲染的 HTML
+├── index.html                # 唯一的 HTML，引用下面帶 hash 的檔案
+├── favicon.svg               # public/ 裡的檔案，原樣複製，不加 hash
 └── assets/
-    ├── main-9a7b2c.js      # 主程式 Bundle (含 Content Hash)
-    ├── vendor-f4e2d1.js    # 分離的第三方套件 (利於長效快取)
-    ├── style-b3e8a9.css    # 壓縮後的全域樣式表
-    └── images/
-        └── hero.webp       # 轉換格式並壓縮後的圖片
+    ├── index-BkX9pQ2r.js     # 入口 chunk
+    ├── Settings-Dq4mT7vL.js  # 動態 import() 拆出來的 chunk
+    ├── index-C3fNw8aZ.css    # 打包後的 CSS
+    └── hero-B7sYk2hD.webp    # 程式碼 import 的圖片
 ```
 
-檔名帶有 Content Hash (例如 `main-9a7b2c.js`)：只要程式碼不變，檔名就不變，瀏覽器可以安全地長期快取；程式碼一更新，檔名跟著改變，使用者就會拿到新的檔案。前提是 `index.html` 本身不要長期快取，因為新的檔名就寫在裡面。
+CSR 的單頁應用只有一個 index.html；用 SSG 的話，每一頁都有自己的 HTML。Next.js 則輸出到 `.next/`，裡面同時有給瀏覽器的靜態檔案、預先渲染好的 HTML，以及伺服器要執行的程式碼。
+
+### 檔名 hash 與快取
+
+`index-BkX9pQ2r.js` 裡的 `BkX9pQ2r` 是由檔案內容算出來的 hash：內容不變，檔名就不變；內容一改，檔名跟著變。快取因此可以分成兩種規則：
+
+| 檔案 | Cache-Control | 原因 |
+| - | - | - |
+| 檔名帶 hash 的 JS、CSS、圖片 | `max-age=31536000, immutable` | 內容一改檔名就變，同一個檔名的內容永遠不變，可以放心快取一年 |
+| HTML | `no-cache` | 檔名固定，每次使用前都要向伺服器確認是不是最新版；沒變的話伺服器回 304，不用重新下載 |
+
+部署新版之後，使用者下次載入頁面拿到的是新的 HTML，裡面引用的是新檔名，瀏覽器自然會下載新檔案；沒改到的檔案檔名不變，繼續用快取。兩條規則要同時成立：HTML 如果也被長時間快取，使用者會一直拿到舊的 HTML，也就一直載入舊的檔案。
+
+### 環境變數
+
+前端程式碼裡的環境變數，不是在使用者的瀏覽器裡讀取，而是在建置時直接寫進 JavaScript：
+
+```ts
+// 原始碼
+const apiUrl = import.meta.env.VITE_API_URL;
+
+// 建置後，值已經寫在 JavaScript 裡
+const apiUrl = 'https://api.example.com';
+```
+
+這帶來兩個結果：
+
+- 改了環境變數，要重新建置才會生效
+- 寫進前端程式碼的值，任何人打開 DevTools 都看得到。Vite 和 Next.js 分別只會把 `VITE_` 和 `NEXT_PUBLIC_` 開頭的環境變數放進給瀏覽器的程式碼，就是為了避免不小心把機密資料送出去。API 金鑰這類機密資料只能放在伺服器端
+
+### 在本機執行正式版
+
+push 之前，可以先在本機跑一次正式版：Vite 用 `npm run build` 再 `npm run preview`，Next.js 用 `npm run build` 再 `npm start`。`vite preview` 只用來在本機預覽，不是正式環境的伺服器。
 
 ---
 
-## Deploy
+## 部署與 CD
 
-建置完成後，將 `dist/` 的資產推送到基礎設施。
+建置產物要放到使用者連得到的地方，才算上線。放在哪裡，取決於使用者請求頁面時，需不需要伺服器執行程式碼：
 
-靜態託管
+| 產物 | 放在哪裡 | 例子 |
+| - | - | - |
+| 只有靜態檔案 (CSR、SSG) | 靜態託管，前面接 CDN | Vercel、Netlify、Cloudflare Pages、Amazon S3 加 CloudFront |
+| 請求時要執行程式碼 (SSR) | Node.js 伺服器、Serverless Function 或 Edge Runtime | 自己管理的主機、Vercel Functions、Cloudflare Workers |
 
-CSR 與 SSG 的產出都是靜態檔案，直接部署到 Vercel、Netlify、Cloudflare Pages 或 AWS S3 + CloudFront。這些平台會把檔案同步到全球各地的 CDN 邊緣節點 (Edge Nodes)，使用者的請求就近命中最近的節點，延遲極低。
+靜態檔案在請求時不需要運算，CDN 在世界各地的節點可以直接快取並回應。SSR 每次請求都要執行程式碼：長時間執行的 Node.js 伺服器隨時待命，但擴展要自己處理；Serverless Function 由平台依流量啟動，閒置一段時間後的第一個請求要等執行環境啟動，這段延遲就是冷啟動 (cold start)；Edge Runtime 在離使用者更近的節點執行，但能用的 API 比完整的 Node.js 少。
 
-伺服器託管
+CD 有兩種意思：
 
-SSR 需要一個能接收請求、即時渲染 HTML 的伺服器環境，通常是 Node.js。可以部署到傳統主機、Serverless 平台，或是邊緣運算服務 (例如 Cloudflare Workers)；後者讓伺服器邏輯在更靠近使用者的地方執行，進一步縮短 TTFB。
+- 持續交付 (Continuous Delivery)：每個通過 CI 的版本都隨時可以上線，但上正式環境要有人核准
+- 持續部署 (Continuous Deployment)：通過 CI 就自動部署到正式環境，中間沒有人工步驟
+
+Vercel、Netlify 這類平台把建置和 CD 合在一起。串接 Git 儲存庫之後，每次 push 都會觸發建置和部署：
+
+- push 到正式分支以外的分支，或開 Pull Request，會產生預覽部署 (preview deployment)，有自己的網址，合併前就能在真實環境裡看結果
+- 合併進正式分支 (通常是 main)，產生正式部署 (production deployment)
+- 每次部署都是一份獨立、不會再變動的版本。上線是把正式網域指向新的部署；要退回舊版，就把網域指回上一個部署，不用重新建置，立即生效
+
+這和直接把新檔案覆蓋到伺服器上不同：直接覆蓋的話，部署到一半時新舊檔案可能混在一起，要退回舊版，也得把它重新部署一次。常見的分工是 GitHub Actions 跑檢查和測試，部署平台負責建置和部署。
 
 ---
 
-## Runtime
+## 請求：使用者打開網址
 
-使用者在瀏覽器輸入網址的那一刻，Runtime 開始了。根據採用的渲染策略，伺服器的回應方式不同：
+網站上線後，從使用者輸入網址到瀏覽器收到回應的第一個位元組，中間是這樣：
 
-- CSR：回傳空殼 HTML + JS Bundle，瀏覽器下載並執行 JS 後才產生畫面
-- SSG：從 CDN 直接回傳 build time 預先渲染好的靜態 HTML
-- SSR：伺服器接收請求後即時執行程式碼、fetch 資料、renderToString，再回傳完整 HTML
+```mermaid
+sequenceDiagram
+    participant B as 瀏覽器
+    participant D as DNS
+    participant C as CDN 節點
+    participant O as 來源伺服器
+    B->>D: example.com 的 IP 是什麼？
+    D-->>B: CDN 節點的 IP
+    B->>C: 建立 TCP 連線，完成 TLS 握手
+    B->>C: GET /
+    alt 有快取
+        C-->>B: 直接回傳
+    else 沒有快取
+        C->>O: 向來源伺服器取得
+        O-->>C: 回應 (SSR 在這裡產生 HTML)
+        C-->>B: 回傳，可以快取的話存起來
+    end
+```
 
-三種策略的詳細對比與使用時機，參考 [CSR vs. SSR vs. SSG](/articles/web-csr-ssr-ssg)。
+1. DNS 查詢：把網域名稱換成 IP。網站用了 CDN 的話，查到的 IP 會把請求帶到離使用者近的 CDN 節點
+2. 建立連線：TCP 三向握手之後，HTTPS 還要完成 TLS 握手。TLS 1.3 從建立連線到能送出請求要兩個來回 (TLS 1.2 要三個)；HTTP/3 改用 QUIC，把傳輸和加密的握手合在一起，來回次數更少
+3. 送出請求：CDN 節點有快取就直接回應 (cache hit)；沒有就向來源伺服器取得 (cache miss)，再依 Cache-Control 決定要不要存起來。靜態檔案的來源是儲存空間，SSR 的來源則是會在這時候執行程式碼、產生 HTML 的伺服器
+
+從開始載入到收到回應第一個位元組的時間，叫 TTFB (Time to First Byte)，包含 DNS、連線和伺服器處理的時間。SSR 的伺服器要先取得資料、產生 HTML 才能回應，所以 TTFB 通常比從 CDN 直接拿靜態檔案長。
+
+HTML 回來之後，瀏覽器開始解析，並繼續請求裡面引用的 CSS、JavaScript 和圖片。這些請求通常沿用同一條連線；帶 hash 的檔案如果已經在快取裡，連請求都不用送。
+
+流量大的網站，來源伺服器前面通常還有負載平衡器，把請求分給多台機器，CDN 這一層也常加上 WAF 過濾惡意請求。DNS 查詢和 TLS 握手的細節，參考 [DNS：網際網路的命名系統](/articles/network-dns) 和 [HTTP vs. HTTPS：傳輸協定的差異](/articles/network-http-https)。
+
+---
+
+## 渲染策略
+
+CSR、SSR、SSG 決定的是頁面內容的 HTML 在哪裡、什麼時候產生，不是瀏覽器的工作先做了多少。不管哪一種，瀏覽器收到 HTML 之後，都要自己解析、Layout、Paint。
+
+| 面向 | CSR | SSR | SSG |
+| - | - | - | - |
+| 內容的 HTML 在哪裡產生 | 使用者的瀏覽器 | 伺服器 | 建置環境 |
+| 什麼時候產生 | JavaScript 執行之後 | 每次請求時 | 建置時 |
+| 資料什麼時候取得 | JavaScript 執行之後，向 API 請求 | 伺服器產生 HTML 之前 | 建置時 |
+| 瀏覽器收到的 HTML | 掛載用的元素和 script 標籤，幾乎沒有內容 | 完整內容 | 完整內容 |
+| 部署需求 | 靜態託管 | 能執行程式碼的伺服器 | 靜態託管 |
+
+這裡的「資料」，指頁面要顯示、但沒有寫死在程式碼裡的內容，例如從 API、資料庫或 CMS 拿到的文章、商品和使用者資訊。
+
+現代框架可以混用。Next.js 可以讓每個路由各自選擇：內容固定的頁面在建置時產生，需要請求資訊 (例如 cookies) 的頁面在每次請求時產生。ISR 則讓靜態頁面在設定的時間過後，於背景重新產生，不用整個網站重新建置。
 
 ### Hydration
 
-SSG 和 SSR 的第一份 HTML 就有內容，使用者能立刻看到畫面，但此時頁面還沒有任何互動能力，JavaScript 還沒執行，事件監聽器都還沒綁定。
-
-Hydration (水合) 是讓靜態 HTML「活起來」的過程。框架不是重新建立整個 DOM，而是走過伺服器已渲染的 DOM 節點，一一對應到自己的虛擬 DOM，再就地綁定事件監聽器：
+SSR 和 SSG 的頁面，HTML 一到就看得到內容，但按鈕還不能按：事件監聽器定義在 JavaScript 裡，要等 JavaScript 下載、執行完才掛得上去。框架接手伺服器產生的 HTML、掛上事件監聽器的過程，叫 Hydration (水合)。React 用不同的 API 區分從頭渲染和 Hydration，同一個容器只會用其中一個：
 
 ```tsx
-// React 18+
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
 
 const container = document.getElementById('root')!;
 
-// 接管伺服器已渲染的 DOM，就地綁定事件監聽器
+// CSR：清掉容器原本的內容，由 React 從頭建立 DOM
+createRoot(container).render(<App />);
+
+// SSR、SSG：容器裡已經有 HTML，React 接手它並掛上事件監聽器
 hydrateRoot(container, <App />);
 ```
 
-`hydrateRoot` 和 `createRoot` 的差別在於：`createRoot` 假設 DOM 是空的，從頭建立；`hydrateRoot` 假設 DOM 已存在，只做「接管」。
-
-如果伺服器渲染的 HTML 和客戶端的預期結構不符，就會發生 Hydration Mismatch。React 會回報錯誤，並在客戶端重新渲染不一致的那一塊，SSR 在那裡帶來的效能優勢也就沒了。詳細的原因和修法，參考 [Hydration 水合](/articles/web-hydration)。
-
-### Googlebot 如何索引動態頁面
-
-常見誤解：Googlebot 無法執行 JavaScript。其實 Google 的 Web Rendering Service (WRS) 以 Chromium 為基礎，可以執行 JavaScript。它處理一個頁面分成三個階段：
-
-1. 抓取 (Crawling)：Googlebot 取得 HTML，並找出裡面的連結。SSR/SSG 頁面此時已有完整內容，純 CSR 頁面則只有空殼。
-2. 渲染 (Rendering)：只要回傳 200，也沒有設定 `noindex`，不管用哪種渲染策略，頁面都會進入渲染佇列，等到有運算資源時再執行 JavaScript。可能只等幾秒，也可能更久。
-3. 索引 (Indexing)：Google 用渲染後的 HTML 建立索引，沒有出現在裡面的內容就不會被索引。
-
-對 SEO 有要求的頁面，SSR 或 SSG 還是比較穩妥：爬蟲抓到的第一份 HTML 就有完整內容，不必等 JavaScript 執行，而且不是每個爬蟲都能執行 JavaScript。
+`hydrateRoot` 預期客戶端渲染的結果和伺服器的 HTML 完全一致。兩邊不一樣，例如渲染時用了 `Date.now()`，或依 `window` 存不存在走不同的分支，就會發生 hydration mismatch。React 在開發模式會警告，也能從部分這類錯誤中恢復，但官方文件明確要求把 mismatch 當成 bug 修掉。細節參考 [Hydration 水合：讓伺服器渲染的 HTML 活起來](/articles/web-hydration)。
 
 ---
 
 ## 瀏覽器渲染
 
-HTML、CSS、JS 資產抵達瀏覽器後，渲染引擎 (Chromium 使用的是 Blink) 啟動關鍵渲染路徑 (Critical Rendering Path，CRP)，將資料轉化為螢幕像素：
+瀏覽器不等 HTML 下載完，邊收邊解析：
 
 ```mermaid
-flowchart LR
-    html["HTML"] --> dom["DOM Tree"]
-    css["CSS"] --> cssom["CSSOM Tree"]
-    dom --> render["Render Tree"]
-    cssom --> render
-    render --> layout["Layout"]
-    layout --> paint["Paint"]
-    paint --> composite["Composite (GPU)"]
+flowchart TD
+    html["HTML"] --> dom["DOM"]
+    css["CSS"] --> cssom["CSSOM"]
+    dom --> rt["Render Tree"]
+    cssom --> rt
+    rt --> layout["Layout：計算位置與大小"]
+    layout --> paint["Paint：產生繪製指令"]
+    paint --> composite["Composite：合成圖層"]
+    composite --> screen["畫面"]
+    js["JavaScript"] -->|"修改"| dom
 ```
 
-六個關鍵步驟：
+1. 解析 HTML，建構 DOM。同時 preload scanner 會往後掃，提早請求 CSS、JavaScript 和圖片
+2. 下載 CSS，建構 CSSOM。CSS 會阻擋渲染：CSSOM 完成之前，瀏覽器不會畫出任何東西
+3. DOM 和 CSSOM 合併成 Render Tree，只留下要顯示的節點，`display: none` 的元素不在裡面
+4. Layout：以像素為單位，算出每個節點的位置和大小
+5. Paint：依照 Layout 的結果產生繪製指令，例如在哪裡畫什麼顏色的背景、哪段文字、哪條邊框
+6. Composite：把各個圖層依正確順序合成，送到螢幕上。這一步在合成器執行緒進行，不佔用主執行緒，通常會用到 GPU
 
-1. DOM 建構：解析 HTML 建立 DOM Tree。遇到沒有 `async`/`defer` 的 `<script>` 會暫停解析，先執行腳本。
-2. CSSOM 建構：解析 CSS 建立 CSSOM Tree。CSSOM 未完成前，整個畫面渲染被阻塞 (Render-blocking)。
-3. Render Tree：DOM + CSSOM 合併，只保留需要顯示的節點 (`display: none` 的節點會連同整棵子樹一起排除)。
-4. Layout：計算每個節點在視窗中的確切位置與大小，`%`、`auto` 這類要看版面才能決定的值，也在這時換算成像素。
-5. Paint：根據 Layout 結果繪製視覺元素 (文字、顏色、邊框、陰影)。
-6. Composite：各圖層提交給 GPU，按 z-index 順序合層輸出到螢幕。
+Paint 並不是直接把像素畫到螢幕上，而是產生一份繪製指令清單。這些指令再被轉成像素 (rasterize)，最後由 Composite 把各個圖層組成畫面。
 
-這條管線的快慢直接影響兩個載入指標：FCP (First Contentful Paint) 衡量使用者首次看到內容的時間；LCP (Largest Contentful Paint) 衡量最大可見元素完成渲染的時間，也是 Core Web Vitals 之一。Chrome DevTools 的 Performance 面板可以錄製完整的渲染過程，幫助找出瓶頸所在。
+解析途中遇到 `<script>`，會依寫法決定要不要停下來：
 
-### 效能關鍵：只觸發 Composite，跳過 Layout 和 Paint
+| 寫法 | 下載 | 什麼時候執行 |
+| - | - | - |
+| `<script src>` | 暫停解析，先下載 | 下載完立刻執行，執行完才繼續解析 |
+| `<script defer>` | 和解析同時進行 | HTML 解析完之後，依出現順序 |
+| `<script async>` | 和解析同時進行 | 下載完立刻執行 |
+| `<script type="module">` | 和解析同時進行 | 預設和 defer 相同 |
 
-修改 `top`、`left` 等幾何屬性會觸發 Layout → Paint → Composite 的完整流程，每一幀都重新計算，代價高。
+Vite 建置出的 index.html 用 `type="module"` 載入入口 chunk，Next.js 輸出的 script 標籤帶有 `async`，所以下載時都不會擋住 HTML 解析。
 
-`transform` 和 `opacity` 則只觸發 Compositing，直接交給 GPU 處理，完全繞過 Layout 和 Paint，動畫流暢度明顯更好：
+第一次畫出有內容的畫面叫 FCP (First Contentful Paint)，畫面上最大的可見元素畫出來叫 LCP (Largest Contentful Paint)，LCP 是 Core Web Vitals 之一。CSR 的頁面內容要等 JavaScript 下載、執行完才畫得出來；SSR 和 SSG 的內容就在 HTML 裡，CSS 準備好就能畫出來。
 
-```css
-/* 每幀觸發 Layout → Paint → Composite */
-.box {
-  position: absolute;
-  top: 10px;
-  transition: top 0.3s ease;
-}
-.box:hover {
-  top: 100px;
-}
+頁面載入後，使用者的操作觸發 JavaScript 修改 DOM 或樣式時，瀏覽器只重跑受影響的步驟：
 
-/* 只觸發 Composite，GPU 直接處理 */
-.box {
-  position: absolute;
-  transform: translateY(10px);
-  will-change: transform; /* 提示瀏覽器提前將此元素提升為獨立合成圖層 */
-  transition: transform 0.3s ease;
-}
-.box:hover {
-  transform: translateY(100px);
-}
-```
+| 修改的屬性 | 要重跑的步驟 |
+| - | - |
+| `width`、`height`、`top` 這類影響幾何的屬性 | Layout → Paint → Composite |
+| `color`、`background-color` 這類只影響外觀的屬性 | Paint → Composite |
+| 有獨立圖層的元素上的 `transform`、`opacity` | 只有 Composite |
 
-深入了解 Reflow 和 Repaint 的完整最佳化技巧，參考 [Browser Rendering Pipeline](/articles/web-browser-rendering)。
+所以動畫盡量只用 `transform` 和 `opacity`。Reflow、Repaint 的細節和減少它們的寫法，參考 [Browser Rendering Pipeline：瀏覽器渲染流程](/articles/web-browser-rendering)。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| - | - |
+| `npm start` 一定是開發模式。 | 腳本內容由專案決定。Angular CLI 的 start 是開發伺服器，Next.js 的 start 是正式版伺服器，要先建置才能執行。 |
+| 改程式碼不用重新整理，是因為 JIT 編譯。 | 那是開發伺服器的 HMR。JIT 和 AOT 只決定程式碼什麼時候編譯，Angular 開發時用的也是 AOT。 |
+| SSR、SSG 的頁面送到瀏覽器時，已經 Layout、Paint 好了。 | 伺服器和建置只產生 HTML。不管哪種策略，Layout、Paint、Composite 都在使用者的瀏覽器裡進行。 |
+| CSR 的 HTML 是完全空的。 | 有掛載用的元素、CSS 和 script 標籤，也可以放載入中的畫面，只是沒有頁面內容。 |
+| 看得到內容，就能操作。 | SSR、SSG 的頁面在 JavaScript 下載並完成 Hydration 之前，事件監聽器都還沒掛上。 |
+| `Cache-Control: no-cache` 是不要快取。 | 可以存，但每次使用前都要向伺服器確認。完全不存是 `no-store`。 |
+| 前端的環境變數別人看不到。 | `VITE_`、`NEXT_PUBLIC_` 開頭的變數在建置時寫進 JavaScript，任何人都看得到，機密資料只能放在伺服器端。 |
+| 開發模式沒問題，正式環境就沒問題。 | 開發伺服器和正式建置是兩套流程，壓縮、chunk 的切法和環境變數都可能不同，push 前先在本機跑一次正式版。 |
 
 ---
 
 ## 總結
 
-從原始碼到畫面，前端應用走過的四個階段：
+每一段都可以用「發生在哪裡」和「多久發生一次」來記：
 
-| 階段 | 核心工作 | 主要效能考量 |
-| - | - | - |
-| Build Time | 轉譯、打包、tree-shaking、生成資產 | Bundle 體積、Content Hash 快取 |
-| Deploy | 靜態資產推送至 CDN 或伺服器 | CDN 邊緣節點分布、快取設定 |
-| Runtime | 伺服器回應請求、Hydration 接管 | 渲染策略選擇、避免 Hydration Mismatch |
-| 瀏覽器渲染 | CRP：DOM/CSSOM → Layout → Paint → Composite | 避免 Reflow，優先使用 GPU 加速屬性 |
+| 階段 | 發生在哪裡 | 多久一次 | 出問題時看哪裡 |
+| - | - | - | - |
+| 開發 | 你的電腦 | 每次存檔 | 終端機、瀏覽器的 Console |
+| CI | CI 的虛擬機 | 每次 push | CI 的執行紀錄 |
+| 建置 | CI 或部署平台 | 每次 push | 建置紀錄 |
+| 部署 | CDN 或伺服器 | 每次建置成功 | 部署平台的紀錄 |
+| 請求 | 網路與 CDN | 每次載入頁面 | DevTools 的 Network 面板 |
+| 瀏覽器渲染 | 使用者的瀏覽器 | 每次載入頁面和每次畫面更新 | DevTools 的 Performance 面板 |
 
-每個階段都有自己的效能瓶頸。了解整個流程，出問題時才知道該從哪裡找，而不是到處亂猜。
+畫面不對時，先判斷問題出在哪一段。本機正常、線上不對，常見原因是正式建置和開發模式的差異、環境變數或快取；頁面很慢，就從 Network 和 Performance 面板開始看。

@@ -1,190 +1,423 @@
 export const metadata = {
-  title: 'From Source to Screen: The Frontend Execution Lifecycle',
-  date: '2026-06-18',
-  excerpt: 'What happens to your code on its way to the screen: the build, the CDN, rendering strategies, hydration, how Googlebot indexes the page, and the critical rendering path.',
-  tags: ['Frontend', 'Web', 'Performance'],
+  title: 'From Source to Screen: How a Frontend App Is Built, Deployed, and Rendered',
+  date: '2026-12-25',
+  excerpt: 'Every step frontend code takes from your editor to a user\'s screen: npm run dev and HMR, CI after a git push, where AOT and JIT fit in, what npm run build produces and how it\'s cached, deployment and CD, the request that happens when someone opens the URL, the CSR, SSR, and SSG rendering strategies and hydration, and the browser\'s rendering pipeline.',
+  tags: ['Frontend', 'Web', 'Software Engineering'],
 };
 
-# From Source to Screen: The Frontend Execution Lifecycle
+# From Source to Screen: How a Frontend App Is Built, Deployed, and Rendered
 
-Running `npm run build` kicks off a chain of transformations that ends with pixels on a user's screen. The full journey spans four stages: Build Time → Deploy → Runtime → Browser Rendering.
+Change a line of code, save, and the page on localhost updates instantly. Push that same line, and a few minutes later every user can see it. The first happens entirely on your machine. The second goes through CI, a build, a deployment, and the network before a user's browser turns the files it receives into pixels.
 
-Understanding this pipeline is the foundation for performance work, debugging production issues, and making sense of why different rendering strategies behave the way they do.
+Each leg of that trip has its own tools and its own common mix-ups: is `npm start` a dev command, is JIT the reason you don't have to refresh, does an SSR page arrive already painted? Knowing where each step happens tells you where to look when something breaks: your machine, the CI logs, the CDN cache, or the browser itself.
+
+This article covers the dev server and HMR, CI after a push, where AOT and JIT fit in, build output and caching, deployment and CD, the request that happens when someone opens the URL, the three rendering strategies, and the browser's rendering pipeline. The sections on rendering strategies and browser rendering build on [CSR vs. SSR vs. SSG: Frontend Rendering Strategies](/articles/web-csr-ssr-ssg) and [Browser Rendering Pipeline](/articles/web-browser-rendering).
 
 ```mermaid
 mindmap
-    root((Frontend Lifecycle))
-        Build Time
-            Transpile and Bundle
-            Tree-shaking
-            Output Structure
-        Deploy
-            Static CDN
-            Server Hosting
-        Runtime
+    root((From Source to Screen))
+        The Big Picture
+        Development
+            The Dev Server
+            HMR
+        Push and CI
+        The Build
+            AOT and JIT
+            Build Output
+            Hashed File Names and Caching
+            Environment Variables
+            Running the Production Build Locally
+        Deployment and CD
+        The Request
+        Rendering Strategies
             Hydration
-            Googlebot Indexing
         Browser Rendering
-            Critical Rendering Path
-            GPU Acceleration
+        Common Misconceptions
 ```
 
 ---
 
-## Build Time
+## The Big Picture
 
-Build Time runs in a developer's local environment or a CI/CD pipeline (like GitHub Actions). The goal is to take modular source files and transform them into optimized assets that browsers can load efficiently.
+The whole process splits in two at launch. Everything before launch happens on your side: you develop on your machine, and after each push, CI checks and builds the code before it's deployed to a CDN or server. Everything after launch is driven by users: each time someone opens the URL, the browser has to find the server, download the files, and draw them on screen.
 
-### Transpiling and Bundling
+```mermaid
+flowchart TD
+    subgraph local["Development: your machine"]
+        install["Install dependencies<br/>(npm install)"] --> devserver["Dev server (npm run dev)"]
+        devserver --> edit["Edit code and save"]
+        edit -->|"HMR"| localhost["See it on localhost"]
+        localhost -->|"Keep editing"| edit
+    end
+    subgraph pipeline["CI/CD"]
+        push["git push"] --> checks["Install, lint, test"]
+        checks --> build["Build (npm run build)<br/>AOT compilation<br/>SSG generates HTML here"]
+        build --> deploy["Deploy to a CDN or server"]
+    end
+    subgraph request["Request: a user opens the URL"]
+        url["Enter the URL"] --> dns["DNS lookup"]
+        dns --> conn["TCP and TLS connection"]
+        conn --> cdn{"Cached at the CDN?"}
+        cdn -->|"No"| origin["Origin server<br/>SSR generates HTML here"]
+    end
+    subgraph browser["Rendering: the user's browser"]
+        html["Receive HTML"] --> tree["Build the DOM and CSSOM"]
+        tree --> pixels["Layout, Paint, Composite"]
+        pixels --> screen["Page appears"]
+        html --> js["Download and run<br/>JavaScript (JIT)<br/>CSR renders content here"]
+        js -->|"Modify the DOM"| tree
+        js --> interactive["Page is interactive<br/>SSR and SSG hydrate first"]
+    end
+    localhost -->|"git commit"| push
+    deploy -->|"Live"| url
+    cdn -->|"Yes"| html
+    origin --> html
+```
 
-Tools like SWC or esbuild convert TypeScript, JSX, and TSX into JavaScript that target browsers can run. A bundler (such as Vite or Webpack) then analyzes the entire module dependency graph and merges hundreds of source files into a small set of bundles.
+Rendering strategies decide which half does the work of producing the page's HTML. SSG does it for every page at build time, once per build. SSR does it on the server for every request. CSR leaves it to each user's browser.
 
-### Tree-shaking and Code Splitting
+---
 
-Because ES Modules have a static import/export structure, bundlers can analyze the AST and strip out exports that nothing ever uses. That's tree-shaking, which can meaningfully cut bundle size without changing any code.
+## Development: npm run dev
 
-Code splitting uses dynamic `import()` to slice the application into async chunks, so the initial load only downloads what's immediately needed. The rest loads on demand.
+The first step after cloning a project is `npm install`, which installs the dependencies listed in package.json into node_modules, at the versions in the lockfile if there is one. After that, day-to-day work starts with `npm run dev`.
 
-### Output Structure
+`npm run dev` just tells npm to run whatever command `scripts.dev` in package.json says. npm adds `node_modules/.bin` to the PATH when it runs a script, so `"dev": "vite"` can call the Vite installed in the project without a global install.
+
+Script names are up to each project. npm doesn't define what dev or start means. Here are the defaults in three common setups:
+
+| Project | `npm run dev` | `npm start` |
+| - | - | - |
+| Vite | Dev server (`vite`) | No such script; use `npm run preview` to preview the production build locally |
+| Next.js | Dev server (`next dev`) | Production server (`next start`); run `npm run build` first |
+| Angular CLI | No such script | Dev server (`ng serve`) |
+
+`npm start` is short for `npm run start`. If package.json doesn't define start, npm falls back to `node server.js`, but only if there's a server.js in the project root. A Vite project has neither, so `npm start` fails with `Missing script: "start"`. When you're not sure what a command does, check the scripts in package.json.
+
+### What the Dev Server Does
+
+Take Vite. Its dev server doesn't bundle the whole project up front:
+
+- On first start, it pre-bundles the dependencies in node_modules: CommonJS packages get converted to ES modules, and packages made of many small internal modules get merged into one. The result is cached in `node_modules/.vite` and reused on later starts, which is why the first start (a cold start) is usually the slowest
+- Your own code isn't bundled at all. The browser requests each module separately over native ES modules, and Vite transforms a file (TypeScript, JSX, Vue single-file components) only when it's requested, so startup time barely depends on project size
+- For speed, Vite only transpiles TypeScript and doesn't type-check it. Type errors won't stop the page from rendering. Your editor, `tsc --noEmit`, or the `tsc -b` in the build script has to catch them
+
+Next.js's dev server compiles each route the first time you open or navigate to it, which is why the first visit to a page in development takes a while.
+
+The code you run in dev mode isn't what ships. It isn't minified, file names have no hashes, and it carries checks and warnings that only exist in development. Measure performance on a production build, not in dev mode.
+
+### HMR
+
+When you save a file and the page updates without a refresh, that's HMR (Hot Module Replacement) at work:
+
+```mermaid
+sequenceDiagram
+    participant E as Editor
+    participant S as Dev server
+    participant B as Browser
+    E->>S: Save
+    S->>S: Detect the change and re-transform the module
+    S->>B: Notify over WebSocket
+    B->>S: Request the new module
+    S-->>B: Return the transformed module
+    B->>B: Swap out the old module without reloading
+```
+
+The dev server keeps a WebSocket connection open to the browser. When a file changes, the server sends a notice, and the browser fetches the new module and swaps it in. The page doesn't reload, so state unrelated to the change stays put.
+
+In React projects, Fast Refresh handles HMR, and it's built into both Vite's React plugin and Next.js. Edit a file that only exports React components, and only the components in that file re-render, with their state intact. If the edited file is imported by code outside the React component tree, Fast Refresh can't swap it in place and falls back to a full reload.
+
+Not having to refresh comes from HMR and has nothing to do with JIT. Angular, for example, compiles templates with AOT by default in both `ng build` and `ng serve`, and the page still updates when you save during development. The build section covers where JIT and AOT each happen in the flow.
+
+---
+
+## Push and CI
+
+`git commit` records a version in your local repository. `git push` sends those commits to a remote like GitHub, which then notifies the services connected to the repository. CI and deployment both start here.
+
+CI (Continuous Integration) means merging small changes into the main branch often, with every change built and tested automatically. In practice, each push or pull request starts a clean environment that installs the dependencies and runs the checks and tests, so problems get caught before new code is merged. In GitHub Actions, you set this up in a workflow file in the repository's `.github/workflows/` folder. Assuming package.json already defines lint, test, and build scripts:
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+```
+
+A few details:
+
+- On GitHub-hosted runners, every job runs on a brand-new virtual machine with none of your code and no node_modules, so the workflow has to check out the code, install Node.js, and install the dependencies first
+- CI uses `npm ci`, not `npm install`. `npm ci` requires a lockfile, fails if the lockfile and package.json don't match, deletes any existing node_modules before installing, and never writes to package.json or the lockfile, so every run installs exactly what the lockfile says
+- `cache: npm` caches npm's download cache, not node_modules, which saves download time when the lockfile hasn't changed
+- If any step fails, the whole job fails and the pull request shows a red X. The repository can be set to block merging until the checks pass
+
+---
+
+## The Build: npm run build
+
+Whether it runs in CI or on the hosting platform, the core step is `npm run build`. The build turns source code written for people into files for browsers to download:
+
+- Type checking: only if the script includes it, as in the Vite template's `tsc -b && vite build`
+- Transpiling: TypeScript, JSX, and Vue or Angular templates become JavaScript
+- Bundling: starting from the entry file, the bundler follows every import to build a module graph, then combines hundreds of files into a handful of chunks
+- Tree shaking: the static structure of ES modules lets the bundler drop exports that nothing ever uses
+- Code splitting: modules loaded with dynamic `import()` become separate chunks that only download when needed
+- Minification: whitespace and comments are removed, and variable names get shorter
+- Hashing: a hash of each file's contents is added to its name
+- Prerendering: for pages using SSG, the build runs the components, fetches the data, and writes out each page's HTML
+
+### AOT and JIT
+
+AOT and JIT are about when code gets compiled: AOT (ahead-of-time) compiles it before it runs, JIT (just-in-time) while it runs. In this flow, they happen in different places:
+
+- AOT happens before the code reaches the browser: the transpiling step above is AOT compilation, turning TypeScript, JSX, and Angular templates into JavaScript. For production it happens during the build, and in development the dev server does it before sending each module. Either way, the browser gets plain JavaScript it can run as is
+- JIT happens in the browser: a JavaScript engine like V8 first turns the downloaded JavaScript into bytecode and starts running it, then compiles frequently run functions to machine code on the fly. That's how the browser runs JavaScript in development and production alike
+
+Angular also has a JIT of its own, which compiles templates. In JIT mode, the template compiler ships to the browser along with the app and compiles templates when the page opens, so bundles are bigger, startup is slower, and template errors don't show up until runtime. Up to Angular 8, `ng build` and `ng serve` used JIT by default. Since Angular 9, AOT has been the default, and the only JIT left in the browser is the JavaScript engine's own. See [JIT vs. AOT: How Code Gets Compiled](/articles/jit-aot) for details.
+
+### Build Output
+
+A Vite project writes to `dist/` by default:
 
 ```bash
 dist/
-├── index.html              # CSR: empty shell; SSG: fully pre-rendered HTML
+├── index.html                # The only HTML file; it references the hashed files below
+├── favicon.svg               # Copied from public/ as is, with no hash
 └── assets/
-    ├── main-9a7b2c.js      # Main bundle with content hash
-    ├── vendor-f4e2d1.js    # Third-party dependencies, split for better caching
-    ├── style-b3e8a9.css    # Minified global stylesheet
-    └── images/
-        └── hero.webp       # Image converted and compressed at build time
+    ├── index-BkX9pQ2r.js     # Entry chunk
+    ├── Settings-Dq4mT7vL.js  # Chunk split off by a dynamic import()
+    ├── index-C3fNw8aZ.css    # Bundled CSS
+    └── hero-B7sYk2hD.webp    # Image imported in code
 ```
 
-The content hash in each filename (e.g., `main-9a7b2c.js`) ties the cache lifetime directly to the content. As long as the code doesn't change, the filename stays the same and the browser cache remains valid. The moment something changes, the hash changes too, and users automatically get the new file. This only works if `index.html` itself isn't cached for long, because that's where the new filenames are listed.
+A client-rendered single-page app has just the one index.html. With SSG, every page gets its own HTML file. Next.js writes to `.next/` instead, which holds the static files for the browser, the prerendered HTML, and the code the server runs.
+
+### Hashed File Names and Caching
+
+The `BkX9pQ2r` in `index-BkX9pQ2r.js` is a hash of the file's contents. Same contents, same name. Change the contents, and the name changes too. That lets caching follow two separate rules:
+
+| File | Cache-Control | Why |
+| - | - | - |
+| JS, CSS, and images with hashed names | `max-age=31536000, immutable` | Any change produces a new name, so a given name always has the same contents and can safely be cached for a year |
+| HTML | `no-cache` | The name never changes, so the browser has to check with the server before each use. If nothing changed, the server replies with a 304 and nothing is downloaded again |
+
+After a new deployment, the next time users load the page they get the new HTML, which points to the new file names, so the browser downloads the new files. Unchanged files keep their names and stay cached. Both rules have to hold: if the HTML gets cached for a long time too, users keep getting the old HTML and, with it, the old files.
+
+### Environment Variables
+
+Environment variables in frontend code aren't read in the user's browser. They're written straight into the JavaScript at build time:
+
+```ts
+// Source
+const apiUrl = import.meta.env.VITE_API_URL;
+
+// After the build, the value is in the JavaScript itself
+const apiUrl = 'https://api.example.com';
+```
+
+Two things follow from that:
+
+- Changing an environment variable has no effect until you rebuild
+- Any value written into frontend code is visible to anyone who opens DevTools. That's why Vite and Next.js only expose environment variables prefixed with `VITE_` and `NEXT_PUBLIC_`, respectively, to browser code: it keeps secrets from going out by accident. Secrets like API keys belong on the server
+
+### Running the Production Build Locally
+
+Before pushing, you can run the production build on your own machine: `npm run build` then `npm run preview` for Vite, or `npm run build` then `npm start` for Next.js. `vite preview` is only for previewing locally. It isn't a production server.
 
 ---
 
-## Deploy
+## Deployment and CD
 
-Once the build is done, the contents of `dist/` get pushed to infrastructure.
+A build isn't live until it's somewhere users can reach. Where that is depends on whether a server has to run code when someone requests a page:
 
-Static hosting
+| Output | Where It Goes | Examples |
+| - | - | - |
+| Static files only (CSR, SSG) | Static hosting behind a CDN | Vercel, Netlify, Cloudflare Pages, Amazon S3 with CloudFront |
+| Code that runs on each request (SSR) | A Node.js server, serverless functions, or an edge runtime | Servers you manage yourself, Vercel Functions, Cloudflare Workers |
 
-For CSR and SSG, everything is a static file. These get deployed to platforms like Vercel, Netlify, Cloudflare Pages, or AWS S3 + CloudFront, which replicate files across global CDN edge nodes. User requests resolve at the nearest edge location, so latency is minimal.
+Static files need no computation per request, so CDN nodes around the world can cache and serve them directly. SSR runs code on every request. A long-running Node.js server is always ready, but scaling it is up to you. Serverless functions are started by the platform as traffic comes in, and the first request after a period of inactivity has to wait for the environment to start up. That delay is called a cold start. Edge runtimes run on nodes closer to users but offer fewer APIs than full Node.js.
 
-Server hosting
+CD can mean two things:
 
-SSR needs a server environment, usually Node.js, that renders HTML for each request. It can run on a traditional host, on a serverless platform, or on an edge platform such as Cloudflare Workers, which runs the server logic closer to the user and reduces TTFB.
+- Continuous delivery: every version that passes CI is ready to ship at any time, but going to production needs someone's approval
+- Continuous deployment: anything that passes CI goes to production automatically, with no manual step
+
+Platforms like Vercel and Netlify fold the build and CD into one. Once the Git repository is connected, every push triggers a build and a deployment:
+
+- Pushing to any branch other than the production branch, or opening a pull request, creates a preview deployment with its own URL, so you can see the result in a real environment before merging
+- Merging into the production branch (usually main) creates a production deployment
+- Every deployment is a separate version that never changes. Going live means pointing the production domain at the new deployment. To roll back, the domain is pointed back at the previous one, with no rebuild, and it takes effect immediately
+
+That's different from copying new files over the old ones on a server. With that approach, a deployment caught halfway can mix old and new files, and rolling back means deploying the old version all over again. A common setup is to have GitHub Actions run the checks and tests while the hosting platform handles the build and deployment.
 
 ---
 
-## Runtime
+## The Request: Opening the URL
 
-Runtime starts the moment a user makes an HTTP request. How the server responds depends on the rendering strategy:
+Once the site is live, here's what happens between a user typing the URL and the browser receiving the first byte of the response:
 
-- **CSR**: returns an empty HTML shell + JS bundle; the browser renders the page after executing the JavaScript
-- **SSG**: serves pre-rendered static HTML straight from the CDN, with no server computation at request time
-- **SSR**: the server receives the request, fetches data, runs `renderToString`, and sends back fully populated HTML
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant D as DNS
+    participant C as CDN node
+    participant O as Origin server
+    B->>D: What's the IP for example.com?
+    D-->>B: A CDN node's IP
+    B->>C: TCP connection and TLS handshake
+    B->>C: GET /
+    alt Cached
+        C-->>B: Respond directly
+    else Not cached
+        C->>O: Fetch from the origin
+        O-->>C: Response (SSR renders the HTML here)
+        C-->>B: Respond, and cache it if allowed
+    end
+```
 
-For a detailed breakdown of trade-offs and when to use each, see [CSR vs. SSR vs. SSG](/articles/web-csr-ssr-ssg).
+1. DNS lookup: the domain name is turned into an IP address. If the site is behind a CDN, that address routes the request to a CDN node near the user
+2. Connection: after the TCP three-way handshake, HTTPS also needs a TLS handshake. With TLS 1.3, it takes two round trips before the browser can send the request (three with TLS 1.2). HTTP/3 runs over QUIC, which combines the transport and encryption handshakes and needs fewer round trips
+3. Request: if the CDN node has the response cached (a cache hit), it answers right away. If not (a cache miss), it fetches the response from the origin, then decides whether to store it based on Cache-Control. For static files the origin is storage. For SSR, it's a server that runs code and generates the HTML at that moment
+
+The time from the start of the page load to the first byte of the response is TTFB (Time to First Byte), and it includes DNS, the connection, and server processing. An SSR server has to fetch data and generate the HTML before it can respond, so its TTFB is usually longer than serving a static file straight from a CDN.
+
+Once the HTML arrives, the browser starts parsing it and requests the CSS, JavaScript, and images it references. Those requests usually reuse the same connection, and hashed files already in the cache don't need a request at all.
+
+High-traffic sites usually also put a load balancer in front of the origin to spread requests across multiple machines, and often add a WAF at the CDN layer to filter out malicious requests. For more on DNS lookups and TLS handshakes, see [DNS: The Internet's Naming System](/articles/network-dns) and [HTTP vs. HTTPS](/articles/network-http-https).
+
+---
+
+## Rendering Strategies
+
+CSR, SSR, and SSG decide where and when the HTML with the page's content gets produced. They don't decide how much of the browser's work is already done: whichever one you use, the browser still parses the HTML and runs layout and paint itself.
+
+| Aspect | CSR | SSR | SSG |
+| - | - | - | - |
+| Where the content's HTML is produced | The user's browser | The server | The build environment |
+| When | After the JavaScript runs | On every request | At build time |
+| When data is fetched | After the JavaScript runs, from an API | Before the server generates the HTML | At build time |
+| HTML the browser receives | A mount point and script tags, with almost no content | Full content | Full content |
+| Hosting | Static hosting | A server that can run code | Static hosting |
+
+"Data" here means content the page shows that isn't hard-coded, like articles, products, or user details from an API, a database, or a CMS.
+
+Modern frameworks let you mix them. Next.js lets each route choose: pages with fixed content are generated at build time, and pages that need information from the request (like cookies) are generated on every request. ISR regenerates static pages in the background after a set amount of time, so the whole site doesn't need a rebuild.
 
 ### Hydration
 
-With SSG and SSR, the browser receives fully structured HTML, so users see content immediately. But the page isn't interactive yet. JavaScript hasn't run, so there are no event listeners attached to anything.
-
-Hydration is the process that brings a static HTML page to life. Instead of discarding the server-rendered DOM and rebuilding it, the framework walks through the existing nodes, matches them to its virtual DOM, and attaches event handlers in place:
+With SSR and SSG, the content shows up as soon as the HTML arrives, but the buttons don't work yet. The event listeners are defined in the JavaScript, so they can't be attached until it downloads and runs. The framework taking over the server-generated HTML and attaching event listeners is called hydration. React has separate APIs for rendering from scratch and for hydrating, and a given root uses only one of them:
 
 ```tsx
-// React 18+
-import { hydrateRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
 
 const container = document.getElementById('root')!;
 
-// Takes over the server-rendered DOM and attaches event listeners
+// CSR: clear whatever is in the container and let React build the DOM from scratch
+createRoot(container).render(<App />);
+
+// SSR, SSG: the container already holds HTML; React takes it over and attaches event listeners
 hydrateRoot(container, <App />);
 ```
 
-The key difference between `hydrateRoot` and `createRoot`: `createRoot` assumes the DOM is empty and builds from scratch. `hydrateRoot` assumes the DOM already exists and just takes ownership.
-
-If the server-rendered HTML doesn't match what the client expects, you get a hydration mismatch. React reports an error and re-renders the affected part on the client, and that part loses the performance benefit of SSR. For the causes and fixes, see [Hydration](/articles/web-hydration).
-
-### Googlebot and JavaScript
-
-A common misconception is that Googlebot can't run JavaScript. Google's Web Rendering Service (WRS) is Chromium-based and can execute JS. It processes a page in three phases:
-
-1. Crawling: Googlebot fetches the HTML and finds the links in it. An SSR or SSG page already has its full content at this point, while a pure CSR page is still an empty shell.
-2. Rendering: every page that returns a 200 and isn't marked `noindex` goes into a render queue, whichever rendering strategy it uses, and its JavaScript runs once resources are available. The wait may be a few seconds, or it may be longer.
-3. Indexing: Google indexes the rendered HTML, so content that doesn't show up there isn't indexed.
-
-For any page where SEO matters, SSR or SSG is still the safer choice: the first HTML a crawler fetches already has the full content, with no wait for JavaScript, and not every crawler can run JavaScript.
+`hydrateRoot` expects the client render to match the server's HTML exactly. When the two differ, say because rendering called `Date.now()` or branched on whether `window` exists, you get a hydration mismatch. React warns about mismatches in development and can recover from some of them, but its docs are clear that mismatches are bugs to fix. For details, see [Hydration: Bringing Server-Rendered HTML to Life](/articles/web-hydration).
 
 ---
 
 ## Browser Rendering
 
-Once the HTML, CSS, and JS arrive on the client, the browser's rendering engine (Blink in Chromium) runs the Critical Rendering Path (CRP) to turn bytes into pixels:
+The browser doesn't wait for the whole HTML file. It parses as the bytes arrive:
 
 ```mermaid
-flowchart LR
-    html["HTML"] --> dom["DOM Tree"]
-    css["CSS"] --> cssom["CSSOM Tree"]
-    dom --> render["Render Tree"]
-    cssom --> render
-    render --> layout["Layout"]
-    layout --> paint["Paint"]
-    paint --> composite["Composite (GPU)"]
+flowchart TD
+    html["HTML"] --> dom["DOM"]
+    css["CSS"] --> cssom["CSSOM"]
+    dom --> rt["Render Tree"]
+    cssom --> rt
+    rt --> layout["Layout: position and size"]
+    layout --> paint["Paint: drawing instructions"]
+    paint --> composite["Composite: combine layers"]
+    composite --> screen["Screen"]
+    js["JavaScript"] -->|"Modifies"| dom
 ```
 
-Six steps:
+1. Parse the HTML into the DOM. Meanwhile, the preload scanner reads ahead and requests CSS, JavaScript, and images early
+2. Download the CSS and build the CSSOM. CSS is render-blocking: the browser won't paint anything until the CSSOM is ready
+3. Combine the DOM and CSSOM into the render tree, which keeps only what's displayed, so elements with `display: none` aren't in it
+4. Layout: work out the position and size of every node, in pixels
+5. Paint: turn the layout into drawing instructions, such as which background color goes where, which text, and which borders
+6. Composite: combine the layers in the right order and send them to the screen. This happens on the compositor thread, off the main thread, and usually uses the GPU
 
-1. DOM construction: the parser converts HTML into the DOM tree. A `<script>` without `async` or `defer` pauses parsing until the script downloads and executes.
-2. CSSOM construction: CSS is parsed into the CSSOM tree. The browser won't render anything until this is complete (CSS is render-blocking).
-3. Render tree: DOM and CSSOM merge. Only visible nodes make the cut: `display: none` removes the element and its entire subtree; `visibility: hidden` keeps the node but makes it invisible.
-4. Layout: the browser traverses the render tree and computes the exact position and size of every element. Values that depend on the layout, such as `%` and `auto`, get resolved to pixels here.
-5. Paint: the browser fills in the visual content, such as text, colors, borders, and shadows.
-6. Composite: the painted layers are handed to the GPU, which stacks them in the correct z-index order and outputs the final frame.
+Paint doesn't put pixels on the screen directly. It produces a list of drawing instructions, which are then turned into pixels (rasterized), and compositing assembles the layers into the final frame.
 
-How fast this pipeline runs directly affects two loading metrics: FCP (First Contentful Paint) measures when the user first sees any content; LCP (Largest Contentful Paint), one of the Core Web Vitals, measures when the largest visible element finishes rendering. Chrome DevTools' Performance panel lets you record the full timeline and identify where the bottleneck is.
+When the parser hits a `<script>`, how it's written decides whether parsing stops:
 
-### Performance: Avoid Layout and Paint
+| How It's Written | Download | When It Runs |
+| - | - | - |
+| `<script src>` | Parsing stops while it downloads | Right after it downloads; parsing resumes once it finishes |
+| `<script defer>` | In parallel with parsing | After parsing finishes, in document order |
+| `<script async>` | In parallel with parsing | As soon as it's downloaded |
+| `<script type="module">` | In parallel with parsing | Same as defer by default |
 
-Changing properties like `top` or `left` forces the browser through the full Layout → Paint → Composite cycle on every frame. That's expensive.
+Vite's built index.html loads the entry chunk with `type="module"`, and Next.js's script tags use `async`, so neither blocks HTML parsing while downloading.
 
-`transform` and `opacity` are different. They only affect the Composite step, which the GPU handles without going through Layout or Paint:
+The first paint that shows any content is FCP (First Contentful Paint), and the paint of the largest visible element is LCP (Largest Contentful Paint), one of the Core Web Vitals. With CSR, the page's content can't be painted until the JavaScript downloads and runs. With SSR and SSG, the content is already in the HTML and can be painted as soon as the CSS is ready.
 
-```css
-/* triggers Layout → Paint → Composite on every frame */
-.box {
-  position: absolute;
-  top: 10px;
-  transition: top 0.3s ease;
-}
-.box:hover {
-  top: 100px;
-}
+After the page loads, whenever user input triggers JavaScript that changes the DOM or styles, the browser reruns only the steps that are affected:
 
-/* only triggers Composite — GPU handles it directly */
-.box {
-  position: absolute;
-  transform: translateY(10px);
-  will-change: transform; /* hints the browser to give this element its own layer in advance */
-  transition: transform 0.3s ease;
-}
-.box:hover {
-  transform: translateY(100px);
-}
-```
+| What Changes | Steps That Rerun |
+| - | - |
+| Properties that affect geometry, like `width`, `height`, and `top` | Layout → Paint → Composite |
+| Properties that only affect appearance, like `color` and `background-color` | Paint → Composite |
+| `transform` and `opacity` on an element with its own layer | Composite only |
 
-For a deeper look at Reflow, Repaint, and more optimization techniques, see [Browser Rendering Pipeline](/articles/web-browser-rendering).
+That's why animations should stick to `transform` and `opacity` where they can. For more on reflow and repaint and how to avoid them, see [Browser Rendering Pipeline](/articles/web-browser-rendering).
 
 ---
 
-## Summary
+## Common Misconceptions
 
-| Stage | What happens | Performance lever |
-| - | - | - |
-| Build Time | Transpile, bundle, tree-shake, generate assets | Bundle size, content hash caching |
-| Deploy | Push assets to CDN or server | CDN edge distribution, cache headers |
-| Runtime | Server responds, browser hydrates | Rendering strategy, avoid hydration mismatches |
-| Browser Rendering | CRP: DOM/CSSOM → Layout → Paint → Composite | Avoid reflow, prefer GPU-composited properties |
+| Common Misconception | What's Actually True |
+| - | - |
+| `npm start` always runs dev mode. | The script is whatever the project defines. In Angular CLI it starts the dev server. In Next.js it starts the production server and needs a build first. |
+| You don't have to refresh because of JIT compilation. | That's the dev server's HMR. JIT and AOT only decide when code gets compiled, and Angular uses AOT in development too. |
+| SSR and SSG pages arrive with layout and paint already done. | The server and the build only produce HTML. Whatever the strategy, layout, paint, and compositing happen in the user's browser. |
+| CSR sends a completely empty HTML file. | It has a mount point, CSS, and script tags, and can include a loading screen. What it lacks is the page's content. |
+| If you can see the content, you can use it. | On SSR and SSG pages, event listeners aren't attached until the JavaScript downloads and hydration finishes. |
+| `Cache-Control: no-cache` means don't cache. | The response can be stored but has to be checked with the server before each use. Not storing it at all is `no-store`. |
+| Frontend environment variables are private. | Variables prefixed with `VITE_` or `NEXT_PUBLIC_` are written into the JavaScript at build time, where anyone can read them. Secrets belong on the server. |
+| If it works in dev mode, it'll work in production. | The dev server and the production build are separate processes that can differ in minification, chunking, and environment variables. Run the production build locally before pushing. |
 
-Every stage has its own bottlenecks. Knowing the full pipeline makes it much easier to pinpoint where a performance problem is actually coming from.
+---
+
+## Conclusion
+
+Each stage can be summed up by where it happens and how often:
+
+| Stage | Where | How Often | Where to Look When It Breaks |
+| - | - | - | - |
+| Development | Your machine | Every save | The terminal and the browser console |
+| CI | A CI virtual machine | Every push | The CI run logs |
+| Build | CI or the hosting platform | Every push | The build logs |
+| Deployment | A CDN or server | Every successful build | The hosting platform's deployment logs |
+| Request | The network and the CDN | Every page load | The DevTools Network panel |
+| Browser rendering | The user's browser | Every page load and every update | The DevTools Performance panel |
+
+When something looks wrong, figure out which stage it's in first. If it works locally but not in production, the usual suspects are differences between dev mode and the production build, environment variables, and caching. If a page is slow, start with the Network and Performance panels.

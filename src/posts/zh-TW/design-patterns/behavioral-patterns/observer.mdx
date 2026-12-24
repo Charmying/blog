@@ -23,7 +23,7 @@ mindmap
 
 ## 意圖與用途
 
-Observer 反轉了依賴的方向：不是 Observer 主動去問 Subject 有沒有變，而是 Subject 一有改變就主動推送通知。
+有了 Observer 模式，訂閱者不必一直去問 Subject 有沒有變，Subject 一有改變就會主動推送通知。
 
 常見應用：
 
@@ -103,7 +103,7 @@ stockManager.subscribe(user2);
 stockManager.subscribe(monitor);
 
 stockManager.setStock('iPhone 16', 50); // user1、user2、monitor 全部收到通知
-stockManager.setStock('AirPods', 5);    // monitor 發出低庫存警告
+stockManager.setStock('AirPods', 5);    // 三者都收到，monitor 會發出低庫存警告
 
 // 取消訂閱
 stockManager.unsubscribe(user2);
@@ -121,11 +121,12 @@ stockManager.setStock('iPhone 16', 100); // 只有 user1 和 monitor 收到
 
 特別注意
 
-- 觀察者被通知的順序通常不保證
+- 不再需要通知時要記得取消訂閱，否則 Subject 會一直留著 Observer 的參考，造成記憶體洩漏
+- 不要依賴觀察者被通知的順序
 - 觀察者很多時，頻繁的大量通知可能變成效能瓶頸
 
 ---
 
 ## 總結
 
-Observer 是事件驅動架構的骨幹。Node.js 的 `EventEmitter`、RxJS 的 `Observable`、前端的狀態管理函式庫，全都建立在這個模式之上。理解 Observer，能幫你看懂現代前端生態裡多數反應式工具背後的心智模型。
+Observer 是事件驅動架構的骨幹。Node.js 的 `EventEmitter`、RxJS 的 `Observable`、前端的狀態管理函式庫，全都建立在這個模式之上。懂了 Observer，現代前端那些響應式工具的運作方式也就不難理解。

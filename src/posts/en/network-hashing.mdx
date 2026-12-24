@@ -86,13 +86,13 @@ Produces a 128-bit output (32 hex characters).
 MD5("Hello") = 8b1a9953c4611296a827abf8c47804d7
 ```
 
-MD5 has been broken; collisions can be found quickly. Do not use for security purposes. It's still fine for non-security use cases like file deduplication.
+MD5 has been broken; collisions can be found quickly. Do not use it for security purposes. It's still fine for non-security use cases like file deduplication.
 
 ### SHA-1
 
 Produces a 160-bit output (40 hex characters).
 
-SHA-1 has also been broken. Google demonstrated a practical collision attack in 2017. Do not use for security purposes.
+SHA-1 has also been broken. Google demonstrated a practical collision attack in 2017. Do not use it for security purposes.
 
 ### SHA-256 / SHA-512 (SHA-2 Family)
 
@@ -112,7 +112,7 @@ SHA-3 is an alternative to SHA-2 (not an improvement, a separate design), based 
 
 These are slow hash algorithms designed specifically for password storage. The computational cost is intentional; it makes brute-force attacks far more expensive:
 
-- **bcrypt**: the most widely used password hash; adjustable work factor
+- **bcrypt**: a widely used password hash; adjustable work factor
 - **Argon2**: winner of the 2015 Password Hashing Competition; the current best-practice recommendation
 - **scrypt**: memory-intensive; designed to resist GPU and ASIC-based attacks
 
@@ -159,7 +159,7 @@ In asymmetric cryptography, you don't sign the raw data directly; you hash it fi
 
 1. Hash the data: H = SHA-256(data)
 2. Sign the hash with the private key: Signature = RSA(H, privateKey)
-3. Verify: recompute the hash, decrypt the signature with the public key, compare
+3. Verify: recompute the hash, recover the signed hash with the public key, and compare the two
 
 Why hash first? Signing large amounts of data with asymmetric encryption is slow. Operating on a fixed-length hash is far more efficient.
 
@@ -191,8 +191,8 @@ JWT's HS256 signature is HMAC-SHA256.
 
 ## Summary
 
-- **Hashing is one-way**: you cannot recover the original data from a hash
+- Hashing is one-way: you cannot recover the original data from a hash
 - A good hash function is deterministic, has a strong avalanche effect, and resists collisions
-- **MD5 and SHA-1 are no longer secure**: use SHA-256 or stronger
+- MD5 and SHA-1 are no longer secure; use SHA-256 or stronger
 - For password storage, always use a slow algorithm like bcrypt or Argon2
 - Hashing is used everywhere: password storage, data integrity, digital signatures, and HMAC

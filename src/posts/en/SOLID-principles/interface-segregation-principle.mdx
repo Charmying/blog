@@ -27,7 +27,7 @@ mindmap
 
 ## What Is the Interface Segregation Principle
 
-A fat interface declares more methods than any single implementor needs. That forces implementors to provide stubs for functionality they don't actually support.
+A fat interface declares more methods than most implementors need. That forces implementors to provide stubs for functionality they don't actually support.
 
 The classic example:
 
@@ -122,7 +122,7 @@ Code that needs scanning accepts `Scannable`; it doesn't need to know or care wh
 
 ## Practical Usage
 
-ISP applies just as much to TypeScript type design as to class hierarchies:
+The same idea applies to service interfaces:
 
 ```typescript
 interface Readable {
@@ -163,7 +163,7 @@ ISP in practice: keep interfaces lean, specific, and focused on one capability.
 Benefits:
 
 - Implementors only implement what they actually support
-- No throwing from empty stubs (avoids LSP violations)
+- No stub methods that only throw (avoids LSP violations)
 - Different consumers depend only on the capabilities they use, completely isolated from the rest
 
 ISP and LSP go hand in hand; well-segregated interfaces mean subclasses are never forced to implement behavior they can't deliver.

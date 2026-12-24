@@ -1,7 +1,7 @@
 export const metadata = {
   title: '設計模式：迭代器模式 (Iterator)',
   date: '2026-06-30',
-  excerpt: '介紹行為型設計模式中的迭代器模式：遍歷邏輯與集合的內部實作分離，讓客戶端不必知道集合的內部結構就能逐一走訪。',
+  excerpt: '介紹行為型設計模式中的迭代器模式：把遍歷邏輯與集合的內部實作分離，讓客戶端不必知道集合的內部結構就能逐一走訪。',
   tags: ['軟體設計'],
 };
 
@@ -122,7 +122,7 @@ while (iterator.hasNext()) {
 
 實務補充
 
-JavaScript／TypeScript 本身就內建了迭代器協定 (`Symbol.iterator`)，而 Generator 函式能讓你很簡潔地實作自訂迭代器。自訂迭代器常用於虛擬捲動、範圍走訪，以及分頁 API 的回應。
+JavaScript / TypeScript 本身就內建了迭代器協定 (`Symbol.iterator`)，而 Generator 函式能讓你很簡潔地實作自訂迭代器。自訂迭代器常用於虛擬捲動、範圍走訪，以及分頁 API 的回應。
 
 ---
 

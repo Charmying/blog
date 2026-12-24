@@ -76,6 +76,23 @@ Access-Control-Allow-Origin: *
 
 重要：CORS 是瀏覽器的行為，不是伺服器阻擋了請求。伺服器通常已經收到並處理了請求，只是瀏覽器不讓前端程式碼讀取回應。例外是需要 Preflight 的請求 (下一節說明)：Preflight 沒通過，真正的請求就不會送出。
 
+### 帶上 Cookie 的請求
+
+跨來源的 `fetch` 預設不會帶上 Cookie。需要的話，前端和伺服器都要設定。前端加上 `credentials`：
+
+```javascript
+fetch('https://api.example.com/me', { credentials: 'include' });
+```
+
+伺服器則要多回傳一個標頭：
+
+```
+Access-Control-Allow-Origin: https://example.com
+Access-Control-Allow-Credentials: true
+```
+
+這時 `Access-Control-Allow-Origin` 必須寫明來源，不能用 `*`，否則瀏覽器還是會擋下回應。
+
 ---
 
 ## Preflight Request
@@ -147,7 +164,7 @@ has a value 'https://example.com' that is not equal to the supplied origin.
 ### 錯誤 3：Preflight 失敗
 
 ```
-Method DELETE is not allowed by Access-Control-Allow-Methods
+Method DELETE is not allowed by Access-Control-Allow-Methods in preflight response.
 ```
 
 原因：伺服器的 `Access-Control-Allow-Methods` 沒有包含該請求方法。
@@ -210,7 +227,7 @@ Angular CLI
 }
 ```
 
-Proxy 是開發環境的解決方案，不能用在正式環境，正式環境仍然需要後端設定 CORS。
+Dev Server Proxy 只在開發環境有效。正式環境要由後端設定 CORS，或用反向代理讓前端和 API 同源。
 
 ---
 

@@ -91,7 +91,7 @@ flowchart LR
 
 - TTFB (Time to First Byte) 較慢：伺服器需要先取得資料再回傳
 - 伺服器負擔較高，每次請求都要重新產生 HTML
-- 部署比 CSR 複雜，需要 Node.js 伺服器
+- 部署比 CSR 複雜，需要能執行 JavaScript 的伺服器 (例如 Node.js)
 
 ### 適合場景
 
@@ -125,9 +125,9 @@ flowchart TD
 ### 優點
 
 - 最快的載入速度：靜態檔案可以放在 CDN，全球快速分發
-- SEO 最好：完整的 HTML 在建置時就已產生
+- SEO 好：和 SSR 一樣，爬蟲直接拿到完整的 HTML
 - 伺服器成本低，靜態檔案幾乎不需要計算資源
-- 安全性高，沒有動態伺服器就沒有伺服器端漏洞
+- 安全性較高：沒有動態伺服器，可以攻擊的地方少很多
 
 ### 缺點
 
@@ -149,9 +149,9 @@ flowchart TD
 | - | - | - | - |
 | HTML 產生位置 | 瀏覽器 (執行時) | 伺服器 (每次請求) | 建置時 |
 | 首次載入速度 | 慢 | 中 | 最快 |
-| SEO | 較差 | 好 | 最好 |
+| SEO | 較差 | 好 | 好 |
 | 資料即時性 | 即時 | 即時 | 不即時 (建置時固定) |
-| 伺服器需求 | 低 (只需靜態伺服器) | 高 (需要 Node.js) | 低 (CDN 即可) |
+| 伺服器需求 | 低 (只需靜態伺服器) | 高 (需要能執行 JavaScript 的伺服器) | 低 (CDN 即可) |
 | 適合場景 | SPA、管理後台 | 電商、新聞 | 部落格、文件 |
 
 ---
@@ -185,6 +185,6 @@ flowchart TD
 
 現代框架 (Next.js、Nuxt.js) 讓你可以在同一個專案中混用三種方式，對不同頁面選擇最適合的策略。
 
-其中值得一提的是 Next.js 的 ISR (Incremental Static Regeneration) (SSG 的延伸)，透過設定 `revalidate` 讓靜態頁面可以在背景定期重新生成，不需要完整重建整個網站。對於內容會更新但不需要每次請求都即時產生的頁面，ISR 是 SSG 與 SSR 之間實用的折衷選擇。
+Next.js 還有 ISR (Incremental Static Regeneration)，它是 SSG 的延伸。設定 `revalidate` 之後，頁面一旦過期，下一次請求就會讓 Next.js 在背景重新產生那一頁，不需要重建整個網站。內容偶爾會更新、但不必每次請求都重新產生的頁面，很適合用 ISR。
 
-CSR / SSR / SSG 是 Runtime 階段的渲染策略。無論採用哪種策略，瀏覽器收到 HTML 後都要走過同樣的渲染流程，參考 [瀏覽器渲染流程](/articles/web-browser-rendering)；想了解完整執行週期，參考 [從原始碼到畫面](/articles/web-source-to-screen)。
+無論採用哪種策略，瀏覽器收到 HTML 後都要走過同樣的渲染流程，參考 [瀏覽器渲染流程](/articles/web-browser-rendering)；想了解完整執行週期，參考 [從原始碼到畫面](/articles/web-source-to-screen)。

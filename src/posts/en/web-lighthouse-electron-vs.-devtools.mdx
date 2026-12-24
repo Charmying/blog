@@ -13,7 +13,7 @@ The gap is structural. It comes from how Electron runs Chromium compared to how 
 
 ```mermaid
 mindmap
-    root((Lighthouse: Electron vs DevTools))
+    root((Lighthouse: Electron vs. DevTools))
         How Lighthouse Scores Work
         Process Contention
         CDP Serialization Overhead
@@ -27,13 +27,13 @@ mindmap
 
 ## How Lighthouse Scores Work
 
-Lighthouse doesn't linearly average your metrics. Each raw timing value passes through a log-normal cumulative distribution function (CDF):
+Lighthouse doesn't linearly average your metrics. Each raw value passes through a log-normal cumulative distribution function (CDF):
 
 $$Score = 100 \times \Phi\left( \frac{\ln(\text{median}) - \ln(p)}{\sigma} \right)$$
 
 Where $p$ is the measured value, $\text{median}$ is the reference baseline, and $\sigma$ shapes the curve. Pages faster than the median score above 50; pages slower than the median score below.
 
-The curve is steepest in the 40–60 range. A small change in raw execution time within that band produces a larger score swing than the same change at the extremes.
+The curve is steep in the middle and flat at both ends. Between roughly 50 and 92, the score moves almost in proportion to the time, so a modest slowdown costs visible points. Near 100, the same delay barely registers.
 
 TBT (30%) and LCP (25%) together account for 55% of the total Performance score. Both are directly sensitive to CPU load and thread scheduling, exactly where Electron environments create pressure.
 
@@ -41,7 +41,7 @@ TBT (30%) and LCP (25%) together account for 55% of the total Performance score.
 
 ## Process Contention
 
-Running Lighthouse through Chrome DevTools is relatively isolated: Chrome connects to itself over an internal CDP connection, and the Lighthouse runner has a dedicated sandbox that doesn't compete with the page's main thread.
+Running Lighthouse through Chrome DevTools is relatively isolated: Chrome connects to itself over an internal CDP connection, and the Lighthouse runner works in a worker inside DevTools, separate from the page's main thread.
 
 An Electron-based runner is a different environment. A typical setup has all of the following active at the same time:
 
@@ -58,7 +58,7 @@ When the CPU switches rapidly between competing processes, JavaScript Long Tasks
 
 ## CDP Serialization Overhead
 
-Puppeteer and Playwright drive Chromium over a WebSocket-based Chrome DevTools Protocol (CDP) connection. Inside native DevTools, CDP commands run as direct in-process calls (effectively zero latency).
+Puppeteer drives Chromium over the Chrome DevTools Protocol (CDP), by default through a WebSocket. Lighthouse inside DevTools speaks CDP too, but its messages stay within Chrome's own processes, with no socket or separate Node.js process in between.
 
 Over Puppeteer, every event and trace stream that Lighthouse monitors has to be:
 
@@ -66,15 +66,15 @@ Over Puppeteer, every event and trace stream that Lighthouse monitors has to be:
 2. Transmitted over a local socket
 3. Deserialized on the other side
 
-This happens hundreds of times per audit. The accumulated I/O overhead shows up as microsecond-level delays at exactly the critical rendering milestones Lighthouse is measuring.
+Each delay is tiny, but it happens hundreds of times per audit, on the same CPU the audited page is using. It matters less than process contention, but it's always there.
 
 ---
 
 ## GPU Flags and Hardware Acceleration
 
-A standard Chrome installation runs with full GPU hardware acceleration. Puppeteer frequently launches Chromium with `--disable-gpu` for stability in headless environments and CI pipelines.
+Your everyday Chrome runs with GPU acceleration. Automated runs often don't: CI machines rarely have a GPU, and many setups still launch Chromium with `--disable-gpu`, a habit from the early days of headless Chrome that hasn't been necessary since 2021.
 
-Without GPU acceleration, layer compositing falls back to the CPU. That shows up as slower Speed Index and LCP scores, not because the page itself changed, but because the rendering environment has less hardware support than your regular browser.
+Without GPU acceleration, layer compositing falls back to the CPU, and Speed Index and LCP come out slower. The page itself is the same; the environment just has less hardware behind it than your regular browser.
 
 ---
 
@@ -91,7 +91,7 @@ An Electron runner spins up a completely fresh Chromium instance for every audit
 Even on identical hardware with identical configuration, running the same audit twice won't always produce the same score. The main sources of variance:
 
 - **OS scheduling**: The macOS and Linux schedulers constantly reallocate CPU time slices for background tasks (cloud sync, search indexing). An OS interruption during a JavaScript task inflates TBT by an unpredictable amount
-- **V8 garbage collection**: As memory builds up during bulk testing, V8 periodically triggers a major GC cycle (mark-sweep-compact). If a GC cycle overlaps with an active audit, TBT can swing ±15 points based purely on timing coincidence
+- **V8 garbage collection**: As memory builds up during bulk testing, V8 periodically triggers a major GC cycle (mark-sweep-compact). If a cycle lands in the middle of an audit, TBT can jump purely because of the timing
 - **Thermal throttling**: Sustained CPU load raises chip temperatures. When the hardware reaches its thermal ceiling, clock speed drops. A page audited at run 1 (CPU at 3.2 GHz) may score lower at run 20 (CPU throttled to 2.4 GHz). The page hasn't changed; the measurement environment has
 
 These factors affect any automated Lighthouse runner, not just Electron.
@@ -100,9 +100,9 @@ These factors affect any automated Lighthouse runner, not just Electron.
 
 ## How to Interpret the Gap
 
-The solution isn't to abandon automation; use it correctly.
+That's no reason to abandon automation. Just use it for what it's good at.
 
-Track relative trends, not absolute scores. An automated runner's real value is in building a consistent baseline. If you measure under the same conditions every time, a drop from 70 to 65 across deployments is a genuine regression signal. The absolute score doesn't need to match DevTools for the trend to be meaningful and actionable.
+Track relative trends, not absolute scores. An automated runner's real value is in building a consistent baseline. Measure under the same conditions every time and take the median of several runs, and a drop from 70 to 65 between deployments is a regression worth investigating. The absolute score doesn't need to match DevTools for the trend to be useful.
 
 Use a two-stage workflow. Run automation at scale to scan hundreds of URLs and identify which pages fall below your performance threshold. Then, for those flagged pages, open Chrome DevTools and run a detailed Performance Profile to find the actual cause at the code level.
 

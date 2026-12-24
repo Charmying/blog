@@ -89,7 +89,7 @@ Code runs top to bottom:
 
 ```javascript
 console.log(a); // undefined — initialized during creation phase
-console.log(b); // ReferenceError — in TDZ during creation phase
+console.log(b); // ReferenceError — entered the TDZ during creation phase
 
 var a = 1;
 let b = 2;
@@ -154,7 +154,7 @@ Every execution context holds a reference to its outer scope. Those references c
 
 ### Closures
 
-When a function is defined, it captures a reference to the current execution context's scope. Even after that execution context is gone, the closure still holds onto it.
+When a function is defined, it captures a reference to the current execution context's scope. Even after that execution context is gone, the closure still holds onto that scope.
 
 ### this
 

@@ -7,7 +7,7 @@ export const metadata = {
 
 # 憑證授權機構 (CA) 與註冊機構 (RA)
 
-當你的瀏覽器顯示鎖頭圖示，代表它信任這個網站的憑證。但這個信任從哪裡來？
+當瀏覽器順利連上一個 HTTPS 網站，代表它信任這個網站的憑證。但這個信任從哪裡來？
 
 背後是一套叫做 PKI (Public Key Infrastructure，公開金鑰基礎建設) 的體系，而 CA 和 RA 是這個體系的核心角色。
 
@@ -36,7 +36,7 @@ PKI 的主要組成：
 - CA (Certificate Authority)：簽發和管理數位憑證的機構
 - RA (Registration Authority)：負責驗證申請者身份的機構
 - 數位憑證：綁定公鑰和身份的電子文件
-- CRL / OCSP：憑證撤銷機制
+- CRL / OCSP：用來查詢憑證是否已被撤銷的機制
 
 ---
 
@@ -129,7 +129,7 @@ RA 或 CA 驗證申請者的身份。驗證的嚴格程度依憑證類型而異�
 
 - DV (Domain Validation)：只驗證網域所有權，自動化驗證，數分鐘完成 (Let's Encrypt 使用此方式)
 - OV (Organization Validation)：驗證網域和組織身份，需要人工審核
-- EV (Extended Validation)：最嚴格，驗證組織的法律身份，以前會在瀏覽器顯示綠色地址列
+- EV (Extended Validation)：最嚴格，驗證組織的法律身份，以前會在瀏覽器顯示綠色網址列
 
 3. 簽發
 

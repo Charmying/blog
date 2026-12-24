@@ -7,9 +7,9 @@ export const metadata = {
 
 # Angular FormGroup: Reactive Forms
 
-Angular offers two approaches to handling forms: Template-driven Forms and Reactive Forms.
+Angular offers three ways to build forms: Template-driven Forms, Reactive Forms, and Signal Forms, which became stable in Angular 22.
 
-This article covers Reactive Forms, which manage form state in TypeScript using `FormGroup`, `FormControl`, and `FormArray`. The result is form logic that's easier to test, easier to control, and easier to scale.
+This article covers Reactive Forms, which manage form state in TypeScript using `FormGroup`, `FormControl`, and `FormArray`. That makes the form logic easier to test and maintain.
 
 ```mermaid
 mindmap
@@ -32,7 +32,6 @@ import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `
     <input [formControl]="name" placeholder="Name" />
@@ -74,7 +73,6 @@ import { JsonPipe } from '@angular/common';
 import { FormGroup, FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule, JsonPipe],
   template: `
     <form [formGroup]="form">
@@ -168,10 +166,14 @@ Common built-in validators:
 ```html
 <form [formGroup]="form">
   <input formControlName="name" placeholder="Name" />
-  <div *ngIf="form.get('name')?.invalid && form.get('name')?.touched">
-    <span *ngIf="form.get('name')?.errors?.['required']">Name is required</span>
-    <span *ngIf="form.get('name')?.errors?.['minlength']">At least 2 characters required</span>
-  </div>
+  @if (form.get('name')?.invalid && form.get('name')?.touched) {
+    @if (form.get('name')?.errors?.['required']) {
+      <span>Name is required</span>
+    }
+    @if (form.get('name')?.errors?.['minlength']) {
+      <span>At least 2 characters required</span>
+    }
+  }
 </form>
 ```
 
@@ -204,9 +206,9 @@ form = new FormGroup({
 Displaying the custom error:
 
 ```html
-<span *ngIf="form.get('username')?.errors?.['noSpace']">
-  Username cannot contain spaces
-</span>
+@if (form.get('username')?.errors?.['noSpace']) {
+  <span>Username cannot contain spaces</span>
+}
 ```
 
 ---
@@ -218,18 +220,16 @@ Displaying the custom error:
 ```typescript
 import { Component } from '@angular/core';
 import { FormGroup, FormControl, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
-import { NgFor } from '@angular/common';
 
 @Component({
-  standalone: true,
-  imports: [ReactiveFormsModule, NgFor],
+  imports: [ReactiveFormsModule],
   template: `
     <form [formGroup]="form">
       <div formArrayName="phones">
-        <div *ngFor="let phone of phones.controls; let i = index">
-          <input [formControlName]="i" placeholder="Phone number" />
-          <button type="button" (click)="removePhone(i)">Remove</button>
-        </div>
+        @for (phone of phones.controls; track phone) {
+          <input [formControlName]="$index" placeholder="Phone number" />
+          <button type="button" (click)="removePhone($index)">Remove</button>
+        }
       </div>
       <button type="button" (click)="addPhone()">Add phone</button>
     </form>

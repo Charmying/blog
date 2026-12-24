@@ -96,7 +96,7 @@ The main limitation is execution speed: Python is slower than most compiled lang
 
 JavaScript was created by Brendan Eich in 1995 at Netscape. It started as a small tool to add interactivity to web pages and grew into the core language of the modern web.
 
-It's the only language that runs natively in browsers, which means web frontend development simply can't avoid it. With Node.js, JavaScript also runs on the backend, making it one of the few languages that can handle both sides of a web application.
+It's the only programming language that browsers run directly, without compiling it to something else first, so web frontend development simply can't avoid it. With Node.js, JavaScript also runs on the backend, making it one of the few languages that can handle both sides of a web application.
 
 The language carries some historical design baggage from its early days, but most of the rough edges have been smoothed out through the ES6+ updates introduced after 2015.
 
@@ -106,7 +106,7 @@ TypeScript was developed by Microsoft and released in 2012. It's a superset of J
 
 Because it compiles to JavaScript, TypeScript is fully compatible with the existing JavaScript ecosystem. Static types make large codebases significantly easier to maintain and let you catch errors at compile time instead of at runtime, where they're much harder to track down.
 
-The tradeoff is an added compilation step and a slightly steeper learning curve compared to plain JavaScript.
+The trade-off is an added compilation step and a slightly steeper learning curve compared to plain JavaScript.
 
 ### Java
 
@@ -118,7 +118,7 @@ The most common criticism is verbose syntax, but that verbosity also forces clea
 
 ### C#
 
-C# was developed by Microsoft and released in 2000 as the primary language for the .NET platform. It has a modern, expressive syntax (generally considered cleaner than Java) with strong typing and extensive language features.
+C# was introduced by Microsoft in 2000 as the primary language for the .NET platform. It has a modern, expressive syntax (generally considered cleaner than Java) with strong typing and extensive language features.
 
 It's used for web backend, enterprise software, Windows desktop applications, and game development. Unity, one of the most popular game engines in the world, uses C# as its scripting language. The .NET platform now supports cross-platform development, so C# is no longer limited to Windows environments.
 
@@ -130,7 +130,7 @@ C++ was designed by Bjarne Stroustrup in the early 1980s as an extension of C. I
 
 C++ powers game engines (Unreal Engine is a prominent example), system software, high-performance computing, and embedded systems. When performance is the top priority, C++ is often the answer.
 
-The tradeoff is complexity. The language is large and intricate, memory management is manual, and the learning curve is steep. Development is slower and more error-prone than in higher-level languages.
+The trade-off is complexity. The language is large and intricate, memory management is manual, and the learning curve is steep. Development is slower and more error-prone than in higher-level languages.
 
 ### C
 
@@ -154,7 +154,7 @@ Rust was originally developed at Mozilla and reached version 1.0 in 2015. Its go
 
 Rust achieves memory safety through a unique ownership system that catches memory errors at compile time, without needing a garbage collector. This makes it attractive for system software, high-performance services, and security-sensitive systems. Google, Microsoft, Amazon, and the Linux kernel team have all started adopting Rust in recent years.
 
-The learning curve is steep, widely considered the steepest among mainstream languages. The ownership model is a genuinely new way of thinking about memory, and it takes time to internalize.
+The learning curve is steep, widely considered the steepest among mainstream languages. The ownership model is a new way of thinking about memory, and it takes time to get used to.
 
 ### PHP
 
@@ -170,13 +170,13 @@ Kotlin was developed by JetBrains. Google made it an officially supported Androi
 
 Kotlin is more concise than Java and includes null safety by design, which eliminates a whole category of common runtime errors. It's fully interoperable with Java, so existing Java code doesn't need to be rewritten; the two can coexist in the same project.
 
-Kotlin's main ecosystem is Android, though it can also compile to JavaScript or native code. Those use cases are smaller and less mature compared to Android development.
+Kotlin is mainly used for Android. It also works for backend services and can compile to JavaScript or native code, but those uses are much smaller than Android development.
 
 ### Swift
 
 Swift was introduced by Apple in 2014 to replace Objective-C as the primary language for Apple platforms.
 
-It has a clean, modern syntax and performs better than Objective-C. Apple actively maintains and evolves the language, and the official toolchain support is excellent.
+It has a clean, modern syntax and often runs faster than Objective-C. Apple actively maintains and evolves the language, and the official toolchain support is excellent.
 
 The main constraint is platform reach. Swift is designed for Apple's ecosystem (iOS and macOS development) and has limited relevance outside of it.
 
@@ -203,14 +203,14 @@ Most modern languages support multiple paradigms. Python and JavaScript, for exa
 | Compiled | Code is compiled into machine code before execution |
 | Interpreted | Code is executed by an interpreter at runtime |
 
-Compiled languages like C, C++, Go, and Rust generally run faster. Interpreted languages like Python and JavaScript are more flexible and faster to develop in. Java and C# use a hybrid approach: they compile to bytecode, which then runs on a virtual machine using JIT (Just-In-Time) compilation.
+Compiled languages like C, C++, Go, and Rust generally run faster. Interpreted languages like Python and JavaScript are more flexible and faster to develop in. Java and C# use a hybrid approach: they compile to bytecode, which then runs on a virtual machine using JIT (Just-In-Time) compilation. The line is blurry, though: modern JavaScript engines also use JIT to compile frequently run code to machine code.
 
 ---
 
 ## Technology Trends in Software Development
 
 ### Artificial Intelligence
-Python dominates the AI and machine learning ecosystem. PyTorch and TensorFlow are the two most widely used frameworks, and nearly all AI research and product development is built around them.
+Python dominates the AI and machine learning ecosystem. PyTorch is the most widely used framework, alongside TensorFlow and JAX, and most AI research and product development is built on them.
 
 ### Cloud Native
 Many foundational cloud infrastructure tools (including Kubernetes and Docker) are written in Go. As cloud adoption continues to grow, Go's presence in this space is only getting stronger.
@@ -247,4 +247,4 @@ For most beginners, the advice is the same: pick one language, go deep, and buil
 
 The world of programming languages is large, but the number of languages that actually dominate modern software development is relatively small. Each one exists because it solves certain problems better than the others.
 
-Languages are just tools. What matters more is understanding what you're trying to build, knowing where different tools shine, and developing the judgment to make good decisions when it counts.
+Languages are just tools. What matters more is knowing what you want to build and picking the one that fits.

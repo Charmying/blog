@@ -136,7 +136,7 @@ Listener 是 JMeter 的結果收集器，負責收集並展示測試執行的結
 
 ![Summary Report 加入後的左側面板](/images/test-jmeter-load-testing/014.webp)
 
-> GUI 模式下的 Listener 會在測試執行時即時渲染圖表，消耗大量記憶體與 CPU。正式壓測應使用 CLI 模式，Listener 只留用來 GUI 試跑除錯，詳見下一節。
+> GUI 模式下的 Listener 會在測試執行時不斷更新結果，消耗大量記憶體與 CPU。正式壓測應使用 CLI 模式，Listener 只在 GUI 試跑除錯時使用，詳見下一節。
 
 ---
 
@@ -195,7 +195,7 @@ jmeter -n -t "Summary Report.jmx" -l test_result.csv -e -o "Summary Report"
 | `-e` | 測試結束後自動產生 HTML 報告 |
 | `-o <dir>` | 指定 HTML 報告的輸出目錄 (目錄不能已存在，或必須是空的) |
 
-> `-o` 指定的目錄如果不存在，JMeter 會自動建立。如果目錄裡已經有檔案，JMeter 會報錯並停止執行，重新執行前需要手動清空舊目錄或換一個名稱。
+> `-o` 指定的目錄如果不存在，JMeter 會自動建立。如果目錄裡已經有檔案，或 `-l` 指定的結果檔已經有內容，JMeter 會報錯並停止執行。重新執行前先清掉舊的檔案、換一個名稱，或加上 `-f` 讓 JMeter 自動刪除。
 
 ![CLI 執行指令](/images/test-jmeter-load-testing/020.webp)
 
@@ -263,7 +263,7 @@ JMeter 預設的閾值：
 | 0.94 ~ 1.00 | Excellent | 優秀 |
 | 0.85 ~ 0.93 | Good | 良好，達標 |
 | 0.70 ~ 0.84 | Fair | 尚可，需持續觀察 |
-| 0.50 ~ 0.69 | Poor | 差，需要優化 |
+| 0.50 ~ 0.69 | Poor | 差，需要改善 |
 | < 0.50 | Unacceptable | 不可接受，需立即處理 |
 
 APDEX 區塊的欄位：
@@ -282,7 +282,7 @@ APDEX 區塊的欄位：
 - 綠色 (PASS)：HTTP 2xx / 3xx，JMeter 判定成功
 - 紅色 (FAIL)：HTTP 4xx / 5xx，或 Response Assertion 失敗
 
-注意：JMeter 預設只看 HTTP Status Code 判斷成功。如果 API 回傳的 JSON Body 中包含錯誤訊息但 HTTP Status 是 200，JMeter 仍會標記為成功。要真正驗證回應內容，需要搭配 Response Assertion 或 JSON Assertion 來斷言。
+注意：JMeter 預設只看 HTTP Status Code 判斷成功。如果 API 回傳的 JSON Body 中包含錯誤訊息但 HTTP Status 是 200，JMeter 仍會標記為成功。要真正驗證回應內容，需要搭配 Response Assertion 或 JSON Assertion。
 
 ### Statistics
 
@@ -304,7 +304,7 @@ Statistics 是整份報告最核心的資料表，每個 Sampler (API) 都會有
 | Min | 最快的一次 | 理想狀態下的最佳表現 |
 | Max | 最慢的一次 | 找出最壞情況 |
 | Median (50th pct) | 一半的請求在這個時間內完成 | 比 Average 更能代表一般使用者的感受 |
-| 90th pct | 90% 的請求在這個時間內完成 | 最常用的 SLA 指標，代表大多數使用者的體驗 |
+| 90th pct | 90% 的請求在這個時間內完成 | 常見的 SLA 指標，代表大多數使用者的體驗 |
 | 95th pct | 95% 的請求在這個時間內完成 | 適合高要求的服務使用 |
 | 99th pct | 99% 的請求在這個時間內完成 | 代表最差情況，用來找出離群值 |
 
@@ -341,8 +341,8 @@ Errors 表列出本次測試中所有錯誤的類型和數量：
 | :--- | :--- |
 | `Response code: 500` | Server 內部錯誤，程式拋出了未處理的例外 |
 | `Response code: 502 / 503` | Gateway 或 Server 暫時無法服務，通常是壓力過大或資源耗盡 |
-| `Response code: 401 / 403` | 認證或授權失敗，Token 可能過期或未正確帶入 |
-| `Connection timed out` | Server 太忙，無法在 JMeter 的逾時時間內回應 |
+| `Response code: 401 / 403` | 身份驗證或授權失敗，Token 可能過期或未正確帶入 |
+| `Connection timed out` | 連線遲遲建立不起來，通常是 Server 太忙，或連線被防火牆擋下 |
 | `Connection refused` | Server 直接拒絕連線，可能已掛掉或 Port 未開放 |
 | `java.net.SocketException` | JMeter 的網路連線被強制中斷 |
 
@@ -376,7 +376,7 @@ Throughput
 Response Times
 
 - Time Vs Threads：同時在線的使用者越多，平均回應時間是否跟著變長
-- Response Time Distribution：次數分佈直方圖，看回應時間是否集中在某個區間，還是出現長尾
+- Response Time Distribution：次數分布直方圖，看回應時間是否集中在某個區間，還是出現長尾
 
 ---
 

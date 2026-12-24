@@ -64,15 +64,15 @@ export const metadata = {
 
 ---
 
-## 程式語言、框架與程式庫
+## 程式語言、框架與函式庫
 
 | 類型 | 說明 | 範例 |
 | - | - | - |
 | 程式語言 | 撰寫程式的基礎語法與結構 | Python、Java |
 | 框架 | 提供程式架構與規範 | Angular、Spring |
-| 程式庫 | 可直接使用的功能集合 | NumPy、Lodash |
+| 函式庫 | 可直接使用的功能集合 | NumPy、Lodash |
 
-例如，在 Web 開發中，JavaScript 是程式語言，而 React、Angular、Vue 則是框架或程式庫。
+例如，在 Web 開發中，JavaScript 是程式語言，而 React、Angular、Vue 則是框架或函式庫。
 
 ---
 
@@ -92,7 +92,7 @@ Python 目前是 AI 與資料科學領域的主流語言，擁有 PyTorch、Tens
 
 由 Brendan Eich 於 1995 年在 Netscape 開發，最初只是用來讓網頁有互動功能的小工具，後來演變成現代 Web 的核心語言。
 
-JavaScript 是唯一原生在瀏覽器中執行的語言，Web Frontend 開發無法繞開它。Node.js 的出現讓 JavaScript 也能用於 Backend，使它成為少數能前後端通用的語言。
+JavaScript 是唯一不必先編譯，就能直接在瀏覽器中執行的程式語言，Web Frontend 開發無法繞開它。Node.js 的出現讓 JavaScript 也能用於 Backend，使它成為少數能前後端通用的語言。
 
 語言本身有一些早期設計留下的歷史包袱，但這些問題隨著 ES6 之後的版本更新已大幅改善。
 
@@ -150,13 +150,13 @@ Go 在雲端基礎設施領域非常活躍，Kubernetes、Docker 都是用 Go �
 
 Rust 透過獨特的所有權系統 (Ownership System)，在編譯階段就阻止記憶體相關的錯誤，不需要 Garbage Collector 也能確保安全。這讓它在系統軟體、高效能服務與安全敏感系統中越來越受重視，近年 Google、Microsoft、Linux kernel 都開始採用。
 
-學習曲線是公認最陡的主流語言之一，尤其是所有權概念對初學者挑戰較大。
+Rust 是公認學習曲線最陡的主流語言之一，尤其是所有權的概念，對初學者的挑戰較大。
 
 ### PHP
 
 1990 年代出現，早期廣泛用於 Web Backend 開發，WordPress、Facebook 早期版本都是以 PHP 撰寫。
 
-PHP 的 Web 生態非常成熟，Laravel 是其中現代化設計做得最好的框架。部署相對簡單，共享主機通常都支援 PHP，這讓它在早期 Web 開發中佔有重要地位。
+PHP 的 Web 生態非常成熟，Laravel 是其中最具代表性的現代框架。部署相對簡單，共享主機通常都支援 PHP，這讓它在早期 Web 開發中佔有重要地位。
 
 語言本身有一些早期設計留下的不一致之處，但現代 PHP (7.x 之後) 已有大幅改善。
 
@@ -166,13 +166,13 @@ PHP 的 Web 生態非常成熟，Laravel 是其中現代化設計做得最好的
 
 Kotlin 語法比 Java 更簡潔，空值安全的設計也減少了常見的 NullPointerException 問題。與 Java 完全相容，可以在同一個專案中混用，遷移成本相對低。
 
-目前主要集中於 Android 生態，也可以編譯成 JavaScript 或原生碼執行，但生態規模不如 Android 端完整。
+目前最主要的應用是 Android，也能用來寫後端，或編譯成 JavaScript 與原生碼，但這些領域的規模都不如 Android。
 
 ### Swift
 
 由 Apple 於 2014 年推出，用來取代 Objective-C，成為 iOS 和 macOS 的主要開發語言。
 
-Swift 語法現代、簡潔，效能也比 Objective-C 好。Apple 在語言設計上投入大量資源，更新速度快，官方工具鏈支援完整。
+Swift 語法現代、簡潔，效能通常也比 Objective-C 好。Apple 在語言設計上投入大量資源，更新速度快，官方工具鏈支援完整。
 
 主要限制是幾乎只用於 Apple 生態，離開了 iOS / macOS 開發，應用場景非常有限。
 
@@ -195,16 +195,16 @@ Swift 語法現代、簡潔，效能也比 Objective-C 好。Apple 在語言設�
 | 類型 | 說明 |
 | - | - |
 | Compiled | 先編譯成機器碼再執行 |
-| Interpreted | 逐行執行程式碼 |
+| Interpreted | 由直譯器在執行時讀取並執行 |
 
-編譯語言 (C、C++、Go、Rust) 通常執行速度更快，直譯語言 (Python、JavaScript) 開發上更靈活快速。Java 和 C# 採用混合模式，先編譯成 Bytecode，再透過虛擬機器或 JIT 編譯執行。
+編譯語言 (C、C++、Go、Rust) 通常執行速度更快，直譯語言 (Python、JavaScript) 開發上更靈活快速。Java 和 C# 採用混合模式，先編譯成 Bytecode，再由虛擬機器用 JIT (Just-In-Time) 編譯執行。這條界線其實很模糊，現代 JavaScript 引擎也會用 JIT 把常執行的程式碼編譯成機器碼。
 
 ---
 
 ## 軟體技術發展趨勢
 
 ### 人工智慧
-Python 主導 AI 與 ML 領域，PyTorch 和 TensorFlow 是最主流的框架，幾乎所有 AI 研究與產品開發都圍繞這個生態進行。
+Python 主導 AI 與 ML 領域。最主流的框架是 PyTorch，另外還有 TensorFlow 與 JAX，大多數 AI 研究與產品開發都建立在這些框架之上。
 
 ### Cloud Native
 許多雲端基礎設施工具，包括 Kubernetes 和 Docker，都是以 Go 撰寫。隨著雲端服務持續擴張，Go 在這個領域的地位越來越穩固。
@@ -233,7 +233,7 @@ WebAssembly 讓高效能程式碼可以在瀏覽器中執行，Edge Computing �
 | 系統開發 | C / C++ |
 | Backend / Cloud | Go / Java |
 
-初學者建議專精 1～2 種語言，打好基礎之後再根據需求擴展。語言本身的語法其實學得很快，更難的是理解語言背後的設計邏輯，以及在不同場景下做出正確的判斷。
+初學者建議先專精一種語言，打好基礎之後再根據需求擴展。語法其實學得很快，更難的是知道什麼問題該用什麼工具，而這只能靠經驗累積。
 
 ---
 
@@ -241,4 +241,4 @@ WebAssembly 讓高效能程式碼可以在瀏覽器中執行，Edge Computing �
 
 程式語言的世界看起來龐大，但真正被產業廣泛使用的主流語言其實只有十幾種，每一種都有自己擅長的領域。
 
-語言本身只是工具。更重要的是理解不同領域的需求，知道什麼情境該選什麼工具，這才是讓技術判斷力真正成熟的關鍵。
+語言只是工具。更重要的是清楚自己要做什麼，再選出適合的那一個。

@@ -149,7 +149,7 @@ This is a function expression. Here's how it compares to a declaration:
 | - | - | - |
 | Hoisting | Fully hoisted | Only the variable is hoisted |
 | Syntax | `function` keyword | Assigned to a variable |
-| Timing | Typically used to define functions | Commonly used for callbacks or assignments |
+| Typical use | Defining named functions | Callbacks and assignments |
 
 ---
 
@@ -245,13 +245,13 @@ This is why functions can be:
 
 These capabilities are what make JavaScript functions "first-class".
 
-### Assigned to a variable
+### Assigned to a Variable
 
 ```javascript
 const sayHi = function () {};
 ```
 
-### Passed as an argument
+### Passed as an Argument
 
 ```javascript
 function execute(fn) {
@@ -259,7 +259,7 @@ function execute(fn) {
 }
 ```
 
-### Returned from a function
+### Returned from a Function
 
 ```javascript
 function createAdder(x) {
@@ -334,7 +334,7 @@ function sayHello() {
 }
 ```
 
-This works fine. Function expressions, however, are not:
+This works fine. Function expressions, however, don't work this way:
 
 ```javascript
 sayHello(); // Error
@@ -425,4 +425,4 @@ Once you're comfortable with functions, the natural next topics are:
 - Closures
 - `this`
 
-These aren't separate topics; they're all part of how functions actually work.
+They're all part of how functions actually work.

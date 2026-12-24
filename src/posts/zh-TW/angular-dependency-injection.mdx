@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'Angular 開發必學：什麼是依賴注入 (Dependency Injection)',
   date: '2026-03-22',
-  excerpt: '介紹 Angular Dependency Injection 的核心概念，包含 @Injectable、建構子注入與 inject 函式、providedIn 的選項、bootstrapApplication 的全域服務，以及元件層級的服務隔離。',
+  excerpt: '介紹 Angular Dependency Injection 的核心概念，包含 @Injectable、建構函式注入與 inject 函式、providedIn 的選項、bootstrapApplication 的全域服務，以及元件層級的服務隔離。',
   tags: ['前端', 'Angular', '軟體設計'],
 };
 
@@ -76,24 +76,25 @@ export class UserService {
 
 `@Injectable` 告訴 Angular 這個類別可以被注入。`providedIn: 'root'` 表示這個服務在整個應用程式中只有一個實例 (Singleton)。
 
+Angular 22 起，CLI 預設產生的是更簡短的 `@Service()`，效果等同於 `@Injectable({ providedIn: 'root' })`。差別在於服務自己的依賴只能用下面介紹的 `inject` 函式取得，不能寫在建構函式的參數裡。
+
 ---
 
 ## 注入 Service
 
-### 建構子注入 (傳統方式)
+### 建構函式注入 (傳統方式)
 
 ```typescript
 import { Component } from '@angular/core';
-import { NgFor } from '@angular/common';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
-  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
-      <li *ngFor="let user of users">{{ user.name }}</li>
+      @for (user of users; track user.id) {
+        <li>{{ user.name }}</li>
+      }
     </ul>
   `,
 })
@@ -108,14 +109,13 @@ export class UserListComponent {
 
 ### inject 函式 (現代方式，Angular 14+)
 
-Angular 14 引入了 `inject` 函式，可以在不使用建構子的情況下注入依賴：
+Angular 14 引入了 `inject` 函式，可以在不使用建構函式的情況下注入依賴：
 
 ```typescript
 import { Component, inject } from '@angular/core';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
   selector: 'app-user-list',
   template: `...`,
 })
@@ -144,7 +144,7 @@ export class UserListComponent {
 export class UserService {}
 ```
 
-適合全域共用的服務，例如 API 呼叫、認證狀態、使用者偏好設定。
+適合全域共用的服務，例如 API 呼叫、登入狀態、使用者偏好設定。
 
 ### `providedIn: 'platform'`
 
@@ -173,36 +173,33 @@ bootstrapApplication(AppComponent, {
 });
 ```
 
-也可以提供自訂服務：
+也可以提供一個值，例如 API 的網址。服務用類別本身當識別，值沒有類別可以用，所以要先建立一個 `InjectionToken`：
 
 ```typescript
+// api-url.ts
+import { InjectionToken } from '@angular/core';
+
+export const API_URL = new InjectionToken<string>('API_URL');
+```
+
+```typescript
+// main.ts
 bootstrapApplication(AppComponent, {
   providers: [
-    { provide: UserService, useClass: UserService },
+    { provide: API_URL, useValue: 'https://api.example.com' },
   ],
 });
 ```
 
-或是直接提供一個值：
+需要用到的地方，再用同一個 token 注入：
 
 ```typescript
-bootstrapApplication(AppComponent, {
-  providers: [
-    { provide: 'API_URL', useValue: 'https://api.example.com' },
-  ],
-});
-```
-
-注入字串 token 時，需要用 `@Inject`：
-
-```typescript
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { API_URL } from './api-url';
 
 @Component({ ... })
 export class AppComponent {
-  constructor(@Inject('API_URL') private apiUrl: string) {
-    console.log(apiUrl); // "https://api.example.com"
-  }
+  private apiUrl = inject(API_URL); // 'https://api.example.com'
 }
 ```
 
@@ -217,7 +214,6 @@ import { Component } from '@angular/core';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
   selector: 'app-user-section',
   providers: [UserService], // 這個元件有自己的 UserService 實例
   template: `...`,
@@ -236,7 +232,7 @@ export class UserSectionComponent {}
 Angular 依賴注入讓服務的建立和管理從元件中分離出來：
 
 - 用 `@Injectable` 宣告可注入的服務
-- 用建構子或 `inject` 函式注入依賴
+- 用建構函式或 `inject` 函式注入依賴
 - `providedIn: 'root'` 建立全域單例服務
 - `bootstrapApplication` 的 `providers` 提供全域設定
 - 元件的 `providers` 建立元件層級的獨立實例

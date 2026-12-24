@@ -25,23 +25,28 @@ mindmap
 
 Proxy provides the same interface as the real object and performs additional operations before or after forwarding the request, without changing how clients use it.
 
-Three main use cases:
-
-- Virtual Proxy: defers creating an expensive object until it's actually needed
-- Protection Proxy: controls access and validates permissions
-- Remote Proxy: wraps the details of communicating with a remote object
-
 ---
 
 ## Types of Proxies
 
-Caching Proxy: stores results and avoids repeating expensive operations. This is the most common application in practice.
+There are four common kinds, depending on what the proxy is for:
+
+- Virtual Proxy: defers creating an expensive object until it's actually needed
+- Protection Proxy: checks permissions before allowing access
+- Remote Proxy: wraps the details of communicating with a remote object
+- Caching Proxy: stores results and avoids repeating expensive operations
 
 ---
 
 ## Practical Example: Caching Proxy
 
 ```typescript
+interface User {
+  id: string;
+  name: string;
+  email: string;
+}
+
 interface DataService {
   fetchUser(id: string): Promise<User>;
 }
@@ -106,6 +111,6 @@ Proxy controls access. Decorator adds behavior. The structures look similar, but
 
 ## Summary
 
-Proxy is everywhere in modern web development: JavaScript's built-in `Proxy` object, Vue.js reactivity, Angular's `HttpClient` interceptors. All of these are this pattern in action.
+Proxy's core idea: control access to an object without changing its interface.
 
-The core idea: control access to and behavior around an object without changing its interface.
+It turns up in frontend code too. JavaScript has a built-in `Proxy` object, and Vue 3's reactivity system is built on it.

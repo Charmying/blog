@@ -27,7 +27,7 @@ mindmap
 
 Scope defines the visibility of a variable: where in your code it can be read or modified.
 
-JavaScript has three types of scope:
+JavaScript has three main types of scope:
 
 - Global Scope
 - Function Scope
@@ -56,7 +56,7 @@ Global variables are convenient, but they come with risks:
 - Variables can be accidentally modified from anywhere
 - Hard to track where a variable comes from or how it changes
 
-In modern JavaScript, global variables should be avoided where possible.
+In modern JavaScript, global variables should be avoided where possible. In an ES module, top-level variables belong to the module, so they never become global.
 
 ---
 
@@ -134,7 +134,7 @@ console.log(result); // ReferenceError: result is not defined
 
 ```javascript
 for (let i = 0; i < 3; i++) {
-  // i only exists inside this block
+  // i only exists inside this loop
 }
 
 console.log(i); // ReferenceError: i is not defined

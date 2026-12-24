@@ -77,7 +77,7 @@ When a function has exactly one parameter, you can omit the parentheses:
 const square = x => x * x;
 ```
 
-For zero parameters or multiple parameters, parentheses are still required:
+Parentheses are still required when there are no parameters, several parameters, or a parameter that uses destructuring, a default value, or `...`:
 
 ```javascript
 const sayHi = () => "Hi";
@@ -138,7 +138,7 @@ Using an arrow function here breaks `this`:
 const user = {
   name: "Charmy",
   greet: () => {
-    console.log(this.name); // undefined
+    console.log(this.name); // not "Charmy"
   }
 };
 ```

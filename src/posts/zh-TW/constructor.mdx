@@ -187,7 +187,7 @@ function myNew(Constructor, ...args) {
 }
 ```
 
-要提醒的是，這段重現的是舊式 `function` 建構函式的 `new` 流程；它沒辦法真的套用在 ES6 `class` (`Constructor.apply` 會丟出下面陷阱一提到的「不能不用 `new` 呼叫」的錯誤)，這四個步驟仍精準描述了 `new` 一個 class 時實際發生的事。
+要提醒的是，這段重現的是舊式 `function` 建構函式的 `new` 流程；它沒辦法真的套用在 ES6 `class` (`Constructor.apply` 會丟出下面陷阱一提到的「不能不用 `new` 呼叫」的錯誤)。不過對沒有繼承的 class 來說，`new` 做的事同樣是這四步。
 
 兩個常被忽略的細節，都藏在這四步裡：
 
@@ -198,7 +198,7 @@ function myNew(Constructor, ...args) {
 
 ## 繼承與 super()
 
-當一個類別 `extends` 另一個類別時，子類別的建構函式必須先呼叫 `super(...)`，才能初始化父類別的那一層。這個「子類別呼叫父類別建構函式」的過程稱為建構鏈 (Constructor Chaining)。
+當一個類別 `extends` 另一個類別時，子類別的建構函式必須先呼叫 `super(...)`，把父類別的那一層初始化好。這個「子類別呼叫父類別建構函式」的過程稱為建構鏈 (Constructor Chaining)。
 
 ```typescript
 class Account {
@@ -210,8 +210,8 @@ class SavingsAccount extends Account {
     owner: string,
     public rate: number,
   ) {
-    super(owner);   // 必須先呼叫，父類別那層才會初始化
-    // this.rate = rate; // 若把存取 this 寫在 super() 之前 → ReferenceError
+    // 在這裡 (super() 之前) 存取 this 會拋出 ReferenceError
+    super(owner); // 必須先呼叫，父類別那層才會初始化
   }
 }
 
@@ -238,7 +238,7 @@ sequenceDiagram
 不同語言對 `super()` 的要求略有差異，但精神一致：
 
 - JavaScript / TypeScript：子類別只要自己寫了 `constructor`，就必須在存取 `this` 之前呼叫 `super()`
-- Java：如果你不寫，編譯器會自動在建構函式第一行插入無參數的 `super()`；傳統上它也規定 `super(...)` 必須是建構函式的第一個語句 (Java 25 起放寬了這項限制，但仍禁止在 `super()` 之前存取 `this`)
+- Java：如果你不寫，編譯器會自動在建構函式第一行插入無參數的 `super()`；傳統上它也規定 `super(...)` 必須是建構函式的第一個語句 (Java 25 起放寬了這項限制，`super()` 之前可以先檢查參數、為自己的欄位賦值，但除此之外仍不能使用 `this`)
 - Python：需要手動呼叫 `super().__init__(...)`，否則父類別的 `__init__` 不會被執行
 
 這裡有個關鍵但容易踩雷的細節：在 JS/TS 中，子類別的欄位初始化 (例如 `public rate: number` 或 `value = 42`) 排在 `super()` 回傳之後才執行。這個順序正是下一節某個陷阱的根源。
@@ -308,7 +308,7 @@ class Server {
   constructor(private options: ServerOptions = {}) {}
 }
 
-new Server({ port: 8080 }); // 只指定需要的，其餘交給預設值
+new Server({ port: 8080 }); // 只指定需要的，其餘可以省略
 ```
 
 呼叫端只需指定關心的欄位，也不必記參數順序，可讀性比一長串位置參數好得多。
@@ -348,11 +348,11 @@ class Widget {
 console.log(new Widget() instanceof Widget); // false
 ```
 
-回傳基本型別 (例如數字、字串) 會被忽略，但回傳物件會悄悄把整個實例換掉。除非你刻意要這個行為，否則建構函式不該有 `return` 一個值。
+回傳基本型別 (例如數字、字串) 會被忽略 (在子類別的建構函式裡則會拋出 `TypeError`)，但回傳物件會悄悄把整個實例換掉。除非你刻意要這個行為，否則不要在建構函式裡 `return` 任何值。
 
 ### 3. 在建構函式裡呼叫可覆寫的方法
 
-這是跨語言 (Java、C#、TypeScript 都中招) 的經典陷阱。當父類別的建構函式呼叫一個子類別覆寫的方法時，跑的是子類別版本，但此時子類別自己的欄位還沒初始化：
+這是跨語言的經典陷阱，Java 和 TypeScript 都會遇到。當父類別的建構函式呼叫一個子類別覆寫的方法時，跑的是子類別版本，但此時子類別自己的欄位還沒初始化：
 
 ```typescript
 class Base {
@@ -403,7 +403,7 @@ class UserRepo2 {
 
 ### 5. Python 的可變預設參數
 
-這是 Python 獨有、但極常見的陷阱。預設參數的值在函式定義時就被建立一次，之後所有沒傳該參數的呼叫都共用同一個物件：
+三種語言中只有 Python 會遇到這個陷阱，而且極為常見。預設參數的值在函式定義時就被建立一次，之後所有沒傳該參數的呼叫都共用同一個物件：
 
 ```python
 # 陷阱：預設的 [] 只建立一次，所有實例共用同一個 list

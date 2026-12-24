@@ -11,7 +11,7 @@ A binary search tree (BST) is a binary tree that keeps its values in order. Ever
 
 A hash table finds a key faster, in O(1) on average, but it has no idea which keys are close to each other. A BST does. Ask it for the smallest value, the first value after 42, or everything between 10 and 20, and it answers by walking down the tree instead of scanning everything. That's what ordered maps and sets, like Java's `TreeMap` and `TreeSet`, are built on.
 
-This article covers the BST rule, the three core operations, a complete implementation, why a BST can degrade into a linked list, how balanced trees prevent that, and how to check that a tree really is a BST. It builds on [Tree and Binary Tree Basics](./tree-and-binary-tree-basics) and [Binary Tree Traversal](./binary-tree-traversal).
+This article covers the BST rule, the three core operations, a complete implementation, why a BST can degrade into a linked list, how balanced trees prevent that, and how to check that a tree really is a BST. It builds on [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics) and [Binary Tree Traversal](/articles/binary-tree-traversal).
 
 ```mermaid
 mindmap
@@ -149,7 +149,7 @@ A range query could traverse the whole tree and filter, but a BST lets it skip m
 
 ## Implementing a BST
 
-Here's a BST of integers with search, insert, delete, and range queries. It reuses the `TreeNode` class from [Tree and Binary Tree Basics](./tree-and-binary-tree-basics). Like a set, it ignores duplicates: inserting a value that's already there returns `false`. All the methods use loops instead of recursion, so even a badly shaped tree can't overflow the call stack.
+Here's a BST of integers with search, insert, delete, and range queries. It reuses the `TreeNode` class from [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics). Like a set, it ignores duplicates: inserting a value that's already there returns `false`. All the methods use loops instead of recursion, so even a badly shaped tree can't overflow the call stack.
 
 ```typescript
 // TypeScript
@@ -476,7 +476,7 @@ Each method follows the sections above:
 - Search: the comparison loop. Each step goes down one level
 - Insert: the same loop, keeping track of the parent. When the search falls off the tree, the new leaf is attached to that parent
 - Delete: find the node and its parent. If the node has two children, copy the successor's value into it and switch to deleting the successor. Either way, what's left is a node with at most one child, which gets replaced by that child (or by nothing, if it's a leaf)
-- Range query: an iterative inorder traversal, like the one in [Binary Tree Traversal](./binary-tree-traversal), with the two shortcuts from the previous section. It skips nodes below `low` along with their left subtrees, and it stops at the first value above `high`, which makes it O(h + k)
+- Range query: an iterative inorder traversal, like the one in [Binary Tree Traversal](/articles/binary-tree-traversal), with the two shortcuts from the previous section. It skips nodes below `low` along with their left subtrees, and it stops at the first value above `high`, which makes it O(h + k)
 
 ---
 

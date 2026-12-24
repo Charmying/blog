@@ -67,11 +67,11 @@ The other major use of asymmetric encryption is digital signatures, and the dire
 Charmy wants to prove a document came from her:
 
 1. Charmy generates a hash of the document
-2. Charmy encrypts the hash with her private key: this is the signature
+2. Charmy signs the hash with her private key: this is the signature
 3. Charmy sends the document and signature together
-4. Anyone with Charmy's public key can decrypt the signature to get the hash
-5. They independently hash the received document and compare:
-   If the hashes match: the document came from Charmy (only her private key
+4. The recipient hashes the received document
+5. They check the signature against that hash using Charmy's public key:
+   If it matches, the document came from Charmy (only her private key
    could produce that signature) and hasn't been modified
 ```
 
@@ -128,7 +128,7 @@ If a private key is compromised, all data encrypted with the corresponding publi
 
 ### Key Rotation
 
-Private keys should be rotated periodically to limit the damage if one is ever compromised. Publicly trusted TLS certificates, for example, have been capped at 200 days since March 2026 and must be renewed before they expire.
+Private keys should be rotated periodically to limit the damage if one is ever compromised. Publicly trusted TLS certificates, for example, have been capped at 200 days since March 2026, and each renewal is a good time to switch to a new key pair.
 
 ### If a Key Is Compromised
 
@@ -144,7 +144,7 @@ Act immediately:
 
 HTTPS / TLS
 
-During the TLS handshake, the server proves its identity using its private key (a digital signature). The client verifies with the server's public key. A shared symmetric key is then negotiated for the rest of the session.
+During the TLS handshake, the server proves its identity using its private key (a digital signature). The client verifies with the server's public key. During the same handshake, they agree on a shared symmetric key for the rest of the session.
 
 SSH
 
@@ -164,7 +164,7 @@ PGP uses public/private key pairs to encrypt and sign emails. The sender encrypt
 
 Encrypted Messaging (Signal, WhatsApp)
 
-These apps use the Signal Protocol (a key exchange mechanism built on public/private keys) to implement end-to-end encryption.
+These apps use the Signal Protocol, which builds on public/private key exchange to provide end-to-end encryption.
 
 JWT Signing
 

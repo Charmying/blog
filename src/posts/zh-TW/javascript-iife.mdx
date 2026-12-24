@@ -69,7 +69,7 @@ IIFE 有兩種常見的寫法：
 
 ### 避免污染全域作用域
 
-在 ES6 之前，JavaScript 沒有區塊作用域，`var` 宣告的變數會洩漏到全域：
+在 ES6 之前，JavaScript 沒有區塊作用域，只要在函式之外用 `var` 宣告變數，它就會變成全域變數：
 
 ```javascript
 var count = 0;

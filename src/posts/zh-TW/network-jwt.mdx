@@ -38,7 +38,7 @@ Header.Payload.Signature
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkNoYXJteSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxNTE2MjQyNjIyfQ.Mvp41HhtgWYqcw0zSZN_oInyIbIIQhX-T92Fl6J8XSQ
 ```
 
-每個部分都是 Base64Url 編碼 (不是加密)，可以直接解碼讀取。
+每個部分都是 Base64URL 編碼 (不是加密)，可以直接解碼讀取。
 
 ### Header
 
@@ -51,7 +51,7 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkNoYXJ
 }
 ```
 
-Base64Url 編碼後：`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`
+Base64URL 編碼後：`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`
 
 ### Payload
 
@@ -78,11 +78,11 @@ Base64Url 編碼後：`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`
 | `iat` | Issued At，簽發時間 |
 | `nbf` | Not Before，在此時間之前 Token 無效 |
 
-Payload 不是加密的，任何人都可以 Base64Url 解碼後讀取。不要在 Payload 中放入密碼、信用卡號等敏感資訊。
+Payload 不是加密的，任何人都可以用 Base64URL 解碼後讀取。不要在 Payload 中放入密碼、信用卡號等敏感資訊。
 
 ### Signature
 
-Signature 確保 Token 未被篡改：
+Signature 確保 Token 未被竄改：
 
 ```
 HMACSHA256(
@@ -93,7 +93,7 @@ HMACSHA256(
 
 伺服器用金鑰 (Secret) 對 Header 和 Payload 計算簽章。驗證時，伺服器重新計算簽章，與 Token 中的簽章比對，若一致則 Token 有效。
 
-如果有人篡改了 Payload (例如把 `role: "user"` 改成 `role: "admin"`)，簽章就無法通過驗證。
+如果有人竄改了 Payload (例如把 `role: "user"` 改成 `role: "admin"`)，簽章就無法通過驗證。
 
 ---
 
@@ -152,7 +152,7 @@ JWT 支援多種簽章演算法，分為對稱和非對稱兩類：
 
 localStorage 可以被頁面上的 JavaScript 存取，如果網站有 XSS 漏洞，攻擊者可以竊取 JWT。
 
-更安全的做法是存在 HttpOnly Cookie，JavaScript 無法存取 HttpOnly Cookie，有效防止 XSS 攻擊竊取 Token。
+更安全的做法是存在 HttpOnly Cookie，JavaScript 無法存取，XSS 攻擊就偷不走 Token。這時瀏覽器會自動帶上 Cookie，不需要另外設定 `Authorization` 標頭。
 
 但使用 Cookie 儲存 JWT 需要額外處理 CSRF (跨站請求偽造) 攻擊，可以用 SameSite Cookie 屬性或 CSRF Token 防護。
 
@@ -173,11 +173,11 @@ JWT 一旦簽發，在過期之前無法被撤銷 (除非實作額外的黑名�
 2. Access Token 過期後，用 Refresh Token 換取新的 Access Token
 3. Refresh Token 過期，要求重新登入
 
-Refresh Token 通常存在伺服器端 (資料庫)，可以隨時撤銷。
+伺服器通常會在資料庫記錄簽發過的 Refresh Token，需要時可以隨時撤銷。
 
 ### 不要使用 alg: none
 
-JWT 規範允許 `alg: none`，表示不驗證簽章。這是一個危險的設定，攻擊者可以偽造任意 Token。
+JWT 規範允許 `alg: none`，表示這個 Token 沒有簽章。如果伺服器接受這種 Token，攻擊者就可以偽造任意內容。
 
 驗證 JWT 時，必須明確指定允許的演算法，拒絕 `none`。
 
@@ -198,8 +198,8 @@ JWT 規範允許 `alg: none`，表示不驗證簽章。這是一個危險的設�
 ## 總結
 
 - JWT 由 Header、Payload、Signature 三部分組成，以 `.` 分隔
-- Payload 是 Base64Url 編碼，不是加密，不要存放敏感資訊
-- Signature 確保 Token 未被篡改
+- Payload 是 Base64URL 編碼，不是加密，不要存放敏感資訊
+- Signature 確保 Token 未被竄改
 - JWT 是無狀態的，適合分散式系統，但撤銷困難
 - 不要存在 localStorage，優先考慮 HttpOnly Cookie
 - 設定短有效期，搭配 Refresh Token 機制

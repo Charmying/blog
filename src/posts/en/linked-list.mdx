@@ -114,7 +114,7 @@ append(value) {
 }
 ```
 
-The fix is to also store a `tail` pointer alongside `head`. Then appending becomes O(1) too, at the cost of keeping that second pointer correct on every insert and delete. This is the first hint of a recurring theme: extra pointers buy speed but add bookkeeping.
+The fix is to also store a `tail` pointer alongside `head`. Then appending becomes O(1) too, at the cost of keeping that second pointer correct on every insert and delete. You'll see this trade-off again: an extra pointer makes things faster, but it's one more thing to maintain.
 
 ### Deletion
 
@@ -160,7 +160,7 @@ find(value) {
 }
 ```
 
-This loop (`let current = this.head` then advance with `current = current.next` until `null`) is the backbone of nearly every linked list operation. Internalize it and the rest is variation.
+Nearly every linked list operation is built on this loop: start with `let current = this.head`, then advance with `current = current.next` until `null`. Once you know it, the rest are variations.
 
 ---
 
@@ -227,9 +227,9 @@ class DoublyLinkedList {
 }
 ```
 
-That O(1) `remove` (taking the node directly, no search) is the property that makes doubly linked lists the backbone of structures like the LRU cache later on.
+`remove` takes the node directly, with no search, so it's O(1). The LRU cache later in this article relies on exactly that.
 
-The cost is real, though. Every node now carries an extra pointer (more memory), and every insertion and deletion has to keep both `prev` and `next` consistent on both sides (more ways to introduce a bug). You're paying with space and complexity to buy backward traversal and O(1) removal.
+That convenience isn't free. Every node now carries an extra pointer (more memory), and every insertion and deletion has to keep both `prev` and `next` consistent on both sides (more ways to introduce a bug). You're paying with space and complexity to buy backward traversal and O(1) removal.
 
 ---
 
@@ -245,7 +245,7 @@ graph LR
     C -->|wraps around| A
 ```
 
-There's no `null` terminator, so traversal never naturally stops; you walk until you arrive back where you started. That's exactly the point: a circular list models things that genuinely cycle. A round-robin scheduler handing time slices to each process in turn, the players seated around a game table, a carousel of slides that loops back to the first: all of them map cleanly onto "advance to next, and after the last comes the first again."
+There's no `null` terminator, so traversal never naturally stops; you walk until you arrive back where you started. A circular list is meant for things that go around in a loop. A round-robin scheduler handing time slices to each process in turn, the players seated around a game table, a carousel of slides that loops back to the first: all of them map cleanly onto "advance to next, and after the last comes the first again."
 
 ```javascript
 // Visit every node exactly once, then stop when we loop back
@@ -291,15 +291,15 @@ Start with the asymptotic costs:
 \* Amortized. Appending is usually instant, but an occasional resize copies the whole array to a bigger block.
 † O(1) only if the list keeps a `tail` pointer; otherwise O(n) to walk to the end.
 
-The table tells a clear story: arrays own random access, linked lists own restructuring at a position you're already holding. But there's a column the table can't show, and it's the one that flips real-world results.
+The table is clear: for random access, pick an array; for inserting or removing next to a node you already hold, pick a linked list. But there's one thing the table doesn't show, and in practice it often reverses the result.
 
 ### The Cache Locality Catch
 
-Big O counts operations; it says nothing about how long a single memory access takes. On modern hardware, that omission matters enormously. A CPU doesn't read one value from RAM at a time: it pulls in a whole cache line (typically 64 bytes) and, seeing sequential access, prefetches the next lines before you ask for them.
+Big O counts operations; it says nothing about how long a single memory access takes. On modern hardware, that makes a big difference. A CPU doesn't read one value from RAM at a time: it pulls in a whole cache line (typically 64 bytes) and, seeing sequential access, prefetches the next lines before you ask for them.
 
 An array is laid out exactly for this. Iterating it streams through contiguous memory, so most reads are already sitting in cache. A linked list defeats the mechanism completely: its nodes are scattered across the heap, so following each `next` pointer is a jump to an unpredictable address, frequently a cache miss, where the CPU stalls waiting on main memory. A cache miss can cost two orders of magnitude more than a cache hit.
 
-The consequence surprises people: for many real workloads, an array beats a linked list even at tasks the linked list is supposedly built for. Inserting into the middle of an array is O(n) because of the shift, but that shift is a tight, cache-friendly `memmove` over contiguous memory. The linked list's O(1) insert first requires an O(n) *traversal* to reach the spot, and every step of that traversal risks a cache miss. For small to medium `n`, the array often wins outright.
+The result often surprises people: for many real workloads, an array beats a linked list even at tasks the linked list is supposedly built for. Inserting into the middle of an array is O(n) because of the shift, but that shift is a tight, cache-friendly `memmove` over contiguous memory. The linked list's O(1) insert first requires an O(n) *traversal* to reach the spot, and every step of that traversal risks a cache miss. For small to medium `n`, the array often wins outright.
 
 ### Choosing Between Them
 
@@ -307,7 +307,7 @@ Reach for an array (the default) when you need indexed access, when you iterate 
 
 Reach for a linked list when you're constantly inserting and removing at positions you already have a reference to (not searching for), when there's no natural index, or when you specifically need O(1) splicing and stable node identity. The examples at the end of this article are exactly these cases.
 
-It's worth noting that JavaScript's built-in `Array` is a dynamic array, not a linked list, and the language ships no native linked list at all. When you need one, you build it, which is precisely why understanding the structure matters.
+JavaScript's built-in `Array` is a dynamic array, not a linked list, and the language doesn't ship a linked list at all. When you need one, you write it yourself, which is one more reason to know how it works.
 
 ---
 
@@ -365,7 +365,7 @@ function findMiddle(head) {
 
 What if a list's tail accidentally points back into the list, creating a loop? A naive traversal would run forever. Floyd's cycle detection (the "tortoise and hare") reuses the fast-and-slow idea to settle it in O(n) time and, notably, O(1) space.
 
-The insight: if there's a cycle, the fast pointer keeps lapping the slow one inside the loop, so the two must eventually land on the same node. If there's no cycle, the fast pointer simply runs off the end into `null`.
+The reasoning is simple: if there's a cycle, the fast pointer gains one node on the slow one at every step, so the two must eventually land on the same node. If there's no cycle, the fast pointer simply runs off the end into `null`.
 
 ```mermaid
 graph LR
@@ -450,6 +450,6 @@ Moving back and forward through pages, or undoing and redoing edits, is a sequen
 
 A linked list trades the array's contiguous memory (and the instant indexing that comes with it) for a chain of independently allocated nodes joined by pointers. That trade gives up random access and cache-friendly iteration, and buys O(1) restructuring at a position you're already holding.
 
-The variants tune the deal: a singly linked list is the minimal forward chain, a doubly linked list adds backward pointers for two-way traversal and O(1) removal of a known node, and a circular list closes the loop for things that genuinely cycle. The pointer techniques (dummy heads, fast-and-slow, Floyd's cycle detection, in-place reversal) are the vocabulary for working with all of them.
+The variants tune the deal: a singly linked list is the minimal forward chain, a doubly linked list adds backward pointers for two-way traversal and O(1) removal of a known node, and a circular list joins the tail back to the head, for things that go around in a loop. The pointer techniques (dummy heads, fast-and-slow, Floyd's cycle detection, in-place reversal) are the vocabulary for working with all of them.
 
 Arrays should be your default: cache locality means they win more often than Big O alone suggests. But when the work is constant splicing at known positions, and each node has to keep its identity (an LRU cache, a reconciler, a history stack), a linked list is the right choice.

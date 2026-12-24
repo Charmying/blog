@@ -23,9 +23,9 @@ mindmap
 
 ## Intent
 
-Imagine a text editor with 100,000 characters. Each character has font, size, color, and position. Storing a full copy of font + size + color per character would consume an enormous amount of memory.
+Imagine a text editor with 100,000 characters. Each character has font, size, color, and position. Storing a full copy of font + size + color per character would waste a lot of memory.
 
-Most characters sharing the same font and style can share a single style object. Only position is unique to each character.
+Most characters have the same font and style, so they can share a single style object. Only position is unique to each character.
 
 ---
 
@@ -88,7 +88,7 @@ interface CharInstance {
 const factory = new CharacterStyleFactory();
 const characters: CharInstance[] = [];
 
-// 100 characters, mostly 'Arial 14px black'
+// 100 characters, all 'Arial 14px black'
 for (let i = 0; i < 100; i++) {
   characters.push({
     char: String.fromCharCode(65 + (i % 26)),
@@ -125,7 +125,7 @@ Good fits
 
 Trade-off
 
-Flyweight trades time complexity (factory lookup) for memory. If you don't have hundreds of thousands of objects or the duplication ratio is low, the complexity isn't worth it.
+Flyweight trades a little time (the factory lookup) for memory. If you don't have a huge number of objects, or the duplication ratio is low, the complexity isn't worth it.
 
 ---
 

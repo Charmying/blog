@@ -26,7 +26,7 @@ mindmap
 
 ## 什麼是 `this`
 
-`this` 是一個在函式內部可以使用的關鍵字，指向「目前執行環境的物件」。
+`this` 是一個主要在函式內部使用的關鍵字，指向「目前執行環境的物件」。
 
 它的值取決於函式是如何被呼叫的，而不是在哪裡被定義的。
 
@@ -49,6 +49,8 @@ console.log(this === window); // true
 console.log(this); // {}
 console.log(this === module.exports); // true
 ```
+
+在 ES Module 中，最外層的 `this` 則是 `undefined`。
 
 ---
 
@@ -101,7 +103,7 @@ user.greet();
 
 ```javascript
 const greet = user.greet;
-greet(); // undefined (非嚴格模式下是 window.name)
+greet(); // 不是 "Charmy"：非嚴格模式印出 window.name，嚴格模式拋出 TypeError
 ```
 
 ---
@@ -121,7 +123,7 @@ console.log(p.name); // "Charmy"
 
 `new` 的執行過程：
 
-1. 建立一個新的空物件
+1. 建立一個新的空物件，並把它的原型設為 `Person.prototype`
 2. 將 `this` 指向這個新物件
 3. 執行函式內的程式碼
 4. 回傳這個新物件
@@ -163,7 +165,7 @@ const boundGreet = greet.bind(user);
 boundGreet("Hello"); // "Hello, Charmy"
 ```
 
-`bind` 常用於需要保留 `this` 的場景，例如事件處理：
+`bind` 常用於需要保留 `this` 的場景，例如計時器的 callback：
 
 ```javascript
 class Timer {
@@ -192,7 +194,7 @@ class Timer {
 const user = {
   name: "Charmy",
   greet: () => {
-    console.log(this.name); // undefined
+    console.log(this.name); // 不是 "Charmy"
   }
 };
 
@@ -231,7 +233,7 @@ const timer = {
 
 | 呼叫方式 | `this` 指向 |
 | - | - |
-| 全域環境 | 瀏覽器是 `window`，CommonJS 模組是 `module.exports` |
+| 全域環境 | 瀏覽器是 `window`，CommonJS 模組是 `module.exports`，ES Module 是 `undefined` |
 | 一般函式呼叫 (非嚴格) | 全域物件 |
 | 一般函式呼叫 (嚴格模式) | `undefined` |
 | 物件方法呼叫 | 呼叫該方法的物件 |

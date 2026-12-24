@@ -81,7 +81,7 @@ JavaScript 的執行環境由幾個部分組成：
 
 - Call Stack (呼叫堆疊)：執行同步程式碼的地方，一次只能執行一個任務
 - Web APIs：瀏覽器提供的功能，例如 `setTimeout`、`fetch`、DOM 事件，這些操作在背景執行
-- Task Queue (任務佇列)：Web APIs 完成後，callback 會被放進這裡等待
+- Task Queue (任務佇列)：Web APIs 完成後，callback 會被放進這裡等待。Promise 的 callback 則會進入優先權更高的 Microtask Queue
 - 事件循環：持續監視 Call Stack，當 Call Stack 清空時，將 Task Queue 中的任務推入執行
 
 以 `setTimeout` 為例：

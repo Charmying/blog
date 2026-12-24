@@ -50,7 +50,7 @@ graph TD
     sheet --> rule3
 ```
 
-The CSSOM holds all style rules from every source:
+The CSSOM covers styles from every source:
 - External stylesheets (`<link rel="stylesheet">`)
 - Embedded styles (`<style>`)
 - Inline styles (`style` attribute)
@@ -96,8 +96,6 @@ console.log(computed.fontSize);  // '16px'
 console.log(computed.display);   // 'block'
 ```
 
-`getComputedStyle` returns the resolved value after all inheritance and cascading has been applied.
-
 ### Modifying Styles
 
 Via `element.style` (inline styles)
@@ -110,7 +108,7 @@ element.style.color = 'red';
 element.style.fontSize = '18px';
 element.style.backgroundColor = '#f0f0f0';
 
-// Set multiple at once (triggers one recalculation)
+// Set multiple at once (replaces any existing inline styles)
 element.style.cssText = 'color: red; font-size: 18px; background-color: #f0f0f0;';
 
 // Remove an inline style
@@ -150,8 +148,10 @@ console.log(stylesheets.length);
 // Iterate through rules in the first stylesheet
 const rules = document.styleSheets[0].cssRules;
 for (const rule of rules) {
-  console.log(rule.selectorText); // selector
-  console.log(rule.style.color);  // style value
+  if (rule instanceof CSSStyleRule) { // skips @media, @import, and so on
+    console.log(rule.selectorText); // selector
+    console.log(rule.style.color);  // style value
+  }
 }
 ```
 
@@ -216,7 +216,7 @@ items.forEach(item => {
 
 ### Prefer Class Changes Over Inline Style Changes
 
-Toggling a class is more efficient than setting individual `style` properties; the browser can batch the recalculation.
+Toggling a class changes several styles in one step, and it keeps them in your CSS instead of scattered through JavaScript.
 
 ### Use CSS Animations Instead of JavaScript Animations
 

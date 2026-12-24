@@ -7,7 +7,7 @@ export const metadata = {
 
 # Design Patterns: Bridge
 
-Bridge separates abstraction from implementation so both can vary independently. The shift: inheritance → composition.
+Bridge separates abstraction from implementation so both can vary independently. It does this by replacing inheritance with composition.
 
 ```mermaid
 mindmap
@@ -136,6 +136,6 @@ Good fits
 
 ## Summary
 
-Bridge is about inheritance → composition.
+Bridge comes down to using composition instead of inheritance.
 
 Once you notice a class that might grow in two independent directions, consider pulling one dimension out as a separate interface: that's the bridge. Both sides can then expand fully without touching each other.

@@ -61,8 +61,8 @@ console.log(dog.eats);  // true (found on animal via the prototype)
 The thing that trips most people up early on is three terms that look alike but mean completely different things. Pin them down once and the rest falls into place.
 
 - **`[[Prototype]]`**: the internal slot in the spec. Every object has one, pointing to its prototype. You can't touch it directly; you go through an API
-- **`__proto__`**: an accessor (a getter/setter) on `Object.prototype` that lets you read and write an object's `[[Prototype]]`. It's a legacy feature (Annex B in the spec); modern code should use `Object.getPrototypeOf` and `Object.setPrototypeOf` instead
-- **`prototype`**: an ordinary property that exists only on *functions*. It isn't the function's own prototype; it's the object that instances created with `new` will use as *their* prototype
+- **`__proto__`**: an accessor (a getter/setter) on `Object.prototype` that lets you read and write an object's `[[Prototype]]`. The spec marks it as legacy; modern code should use `Object.getPrototypeOf` and `Object.setPrototypeOf` instead
+- **`prototype`**: an ordinary property that exists only on *functions* (arrow functions don't have it). It isn't the function's own prototype; it's the object that instances created with `new` will use as *their* prototype
 
 | Term | Lives on | Purpose |
 | - | - | - |
@@ -147,7 +147,7 @@ cat.speak(); // "Cat makes a sound"
 
 So `cat` doesn't have `speak` directly, yet it finds it on `Animal.prototype` through `[[Prototype]]`.
 
-Every function's `prototype` comes with a `constructor` property pointing back to the function itself:
+A regular function's `prototype` comes with a `constructor` property pointing back to the function itself:
 
 ```javascript
 console.log(Animal.prototype.constructor === Animal); // true
@@ -175,7 +175,7 @@ console.log(dog.legs);    // 2 (dog's own)
 console.log(animal.legs); // 4 (the prototype is untouched)
 ```
 
-Because writes only ever touch the instance, putting a *mutable* object or array on a prototype is dangerous, as every instance ends up sharing the same one:
+Shadowing only happens on assignment. Calling `push` on an inherited array changes the array itself, so putting a *mutable* object or array on a prototype is dangerous, as every instance ends up sharing the same one:
 
 ```javascript
 function Team() {}
@@ -356,7 +356,7 @@ The difference between `in` and `hasOwnProperty` is worth keeping straight. The 
 
 ## Common Pitfalls
 
-### Don't modify built-in prototypes
+### Don't Modify Built-in Prototypes
 
 Adding methods to `Array.prototype` or `Object.prototype` looks convenient, but it pollutes every object of that type, risks clashing with future language features or third-party libraries, and makes `for...in` surface unexpected keys.
 
@@ -366,7 +366,7 @@ Array.prototype.last = function () {
 }; // tempting, but it touches every array in your program — avoid in practice
 ```
 
-### `__proto__` in object literals is a special case
+### `__proto__` in Object Literals Is a Special Case
 
 ```javascript
 const obj = {
@@ -374,13 +374,13 @@ const obj = {
 };
 ```
 
-Inside an object literal, `__proto__:` has special meaning: it sets that object's prototype. If you genuinely want an ordinary property called `__proto__`, use `Object.defineProperty` instead.
+Inside an object literal, `__proto__:` has special meaning: it sets that object's prototype. If you do want an ordinary property called `__proto__`, use `Object.defineProperty` instead.
 
-### Changing a prototype dynamically hurts performance
+### Changing a Prototype Dynamically Hurts Performance
 
 `Object.setPrototypeOf(obj, proto)` and `obj.__proto__ = proto` force the engine to throw away the optimized internal shape (hidden class) it built for that object, slowing down later property access. When you need a specific prototype, decide it *at creation time* with `Object.create` or `class`.
 
-### Longer chains aren't better
+### Longer Chains Aren't Better
 
 Every extra level adds a step to lookups that miss. You won't notice it most of the time, but on a very deep chain or a hot path it can become a bottleneck.
 

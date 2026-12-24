@@ -81,8 +81,8 @@ JavaScript's runtime has a few moving parts:
 
 - **Call Stack**: where synchronous code runs, one task at a time
 - **Web APIs**: browser-provided features like `setTimeout`, `fetch`, and DOM events that run in the background
-- **Task Queue**: once a Web API operation completes, its callback is placed here to wait
-- **Event Loop**: continuously watches the Call Stack; when it's empty, it pushes the next task from the Task Queue in
+- **Task Queue**: once a Web API operation completes, its callback is placed here to wait. Promise callbacks go to a separate, higher-priority Microtask Queue instead
+- **Event Loop**: continuously watches the Call Stack; when it's empty, it moves the next task from the Task Queue onto it
 
 Here's a concrete example:
 
@@ -202,7 +202,7 @@ async function getData() {
 getData();
 ```
 
-`await` pauses the function until the Promise resolves, but it doesn't block the rest of the program. It can only be used inside an `async` function or at the top level of an ES module.
+`await` pauses the function until the Promise settles, but it doesn't block the rest of the program. It can only be used inside an `async` function or at the top level of an ES module.
 
 ---
 

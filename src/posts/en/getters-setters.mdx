@@ -45,7 +45,7 @@ But accessors give you several things raw property access can't:
 
 - **Data validation**: reject invalid values before they corrupt internal state (e.g. age can't be negative)
 - **Computed properties**: derive a value on read instead of storing a redundant copy (e.g. calculate `age` from a birthdate)
-- **Read-only properties**: expose a getter without a setter and the property becomes immutable from the outside
+- **Read-only properties**: expose a getter without a setter, and outside code can't reassign the property
 - **Side effects**: automatically run logging, state sync, or UI updates when a value changes
 
 ---
@@ -56,7 +56,7 @@ The same scenario plays out in three languages below: a private age field with a
 
 ### 1. JavaScript / TypeScript
 
-ES6+ and TypeScript use the `get` and `set` keywords. Paired with native private fields (`#`), the implementation is fully encapsulated while still looking like a normal property from the outside.
+JavaScript and TypeScript use the `get` and `set` keywords. Paired with native private fields (`#`), the implementation is fully encapsulated while still looking like a normal property from the outside.
 
 ```typescript
 class User {
@@ -192,20 +192,20 @@ class Task {
 
 ## Common Pitfalls
 
-### Infinite recursion
+### Infinite Recursion
 
 In JavaScript and Python, assigning to the same name as the setter inside the setter body calls itself recursively until the stack overflows:
 
 ```typescript
 // wrong
 set age(value: number) {
-  this.age = value; // triggers set age() again — infinite loop
+  this.age = value; // triggers set age() again — infinite recursion
 }
 ```
 
 The fix is to store the value in a differently named field: `#age` or `_age`.
 
-### Expensive operations inside a getter
+### Expensive Operations Inside a Getter
 
 From the outside, `user.age` looks like a property read. Callers expect it to be fast. If your getter runs a database query or a heavy computation, those costs are invisible at the call site and easy to miss. Operations like those belong in explicit methods, not getters.
 
@@ -215,4 +215,4 @@ From the outside, `user.age` looks like a property read. Callers expect it to be
 
 Getters and setters are how you keep internal state under control without changing how external code interacts with your objects.
 
-That's also what makes them a natural fit for the Open-Closed Principle: the public interface stays the same, and you're free to change the validation logic or internal storage structure whenever you need to. Correct use of accessors makes data bugs easier to catch at the source and keeps your objects predictable as business logic evolves.
+That's the benefit of encapsulation: the public interface stays the same, and you're free to change the validation logic or internal storage whenever you need to. When business rules change, the calling code doesn't have to, and invalid values get caught the moment they're written.

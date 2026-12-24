@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'JavaScript 判斷相等：== vs. === vs. Object.is',
   date: '2026-03-21',
-  excerpt: '比較 JavaScript == 、=== 、Object.is 三種相等比較的差異，包含型別轉換規則、NaN 與 -0 的特殊行為，以及各自適合的使用時機。',
+  excerpt: '比較 JavaScript ==、===、Object.is 三種相等比較的差異，包含型別轉換規則、NaN 與 -0 的特殊行為，以及各自適合的使用時機。',
   tags: ['前端', 'JavaScript'],
 };
 
@@ -81,6 +81,8 @@ NaN === NaN // false
 
 `NaN` (Not a Number) 在 JavaScript 中不等於任何值，包括它自己。
 
+另外，物件比較的是參考，不是內容。兩個內容相同的物件並不相等，例如 `[1] === [1]` 是 `false`。當兩邊都是物件時，`==` 和 `Object.is` 也是如此。
+
 ---
 
 ## `Object.is`
@@ -114,11 +116,11 @@ Object.is(-0, -0)  // true
 
 | 比較 | `==` | `===` | `Object.is` |
 | - | - | - | - |
-| `1 == "1"` | `true` | `false` | `false` |
-| `0 == false` | `true` | `false` | `false` |
-| `null == undefined` | `true` | `false` | `false` |
-| `NaN == NaN` | `false` | `false` | `true` |
-| `-0 == 0` | `true` | `true` | `false` |
+| `1` 與 `"1"` | `true` | `false` | `false` |
+| `0` 與 `false` | `true` | `false` | `false` |
+| `null` 與 `undefined` | `true` | `false` | `false` |
+| `NaN` 與 `NaN` | `false` | `false` | `true` |
+| `-0` 與 `0` | `true` | `true` | `false` |
 | 型別轉換 | 是 | 否 | 否 |
 
 ---
@@ -136,9 +138,6 @@ Object.is(-0, -0)  // true
 // 好的寫法
 if (value === null) { ... }
 if (typeof x === "string") { ... }
-
-// 避免
-if (value == null) { ... } // 雖然能同時判斷 null 和 undefined，但不直觀
 ```
 
 ### `==` 唯一常見的合理用途
@@ -159,7 +158,7 @@ if (value === null || value === undefined) {
 }
 ```
 
-但這需要團隊成員都理解這個慣例，否則容易造成困惑，建議明確用 `=== null || === undefined`。
+但這需要團隊成員都理解這個慣例，否則容易造成困惑，建議像上面這樣明確寫出兩個條件。
 
 ### 何時使用 `Object.is`
 
@@ -172,6 +171,7 @@ function isNaNValue(value) {
 }
 
 // 比 isNaN() 更精確，因為 isNaN("hello") 也會回傳 true
+// 如果只需要判斷 NaN，也可以直接用內建的 Number.isNaN()
 ```
 
 ---

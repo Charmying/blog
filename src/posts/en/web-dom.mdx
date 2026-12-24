@@ -248,11 +248,11 @@ button.addEventListener('click', handleClick);
 button.removeEventListener('click', handleClick);
 ```
 
-Anonymous functions can't be removed; always use a named function if you need to clean up later.
+An anonymous function passed inline can't be removed, because nothing refers to it afterward. If you need to clean up later, keep the function in a variable or give it a name.
 
 ### Event Bubbling
 
-When an event fires, it propagates up from the target element through its ancestors. This is called event bubbling:
+Most events (`focus` and `blur` are exceptions) propagate up from the target element through its ancestors after they fire. This is called event bubbling:
 
 ```html
 <div id="parent">
@@ -294,8 +294,9 @@ Event delegation takes advantage of bubbling by listening for events on a parent
 const list = document.querySelector('ul');
 
 list.addEventListener('click', event => {
-  if (event.target.tagName === 'LI') {
-    console.log('clicked:', event.target.textContent);
+  const item = event.target.closest('li'); // also covers clicks on elements inside the <li>
+  if (item) {
+    console.log('clicked:', item.textContent);
   }
 });
 ```

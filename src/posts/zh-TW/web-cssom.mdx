@@ -50,7 +50,7 @@ graph TD
     sheet --> rule3
 ```
 
-CSSOM 儲存了所有樣式規則，包含：
+CSSOM 涵蓋所有來源的樣式，包含：
 - 外部樣式表 (`<link rel="stylesheet">`)
 - 內嵌樣式 (`<style>`)
 - 行內樣式 (`style` 屬性)
@@ -59,7 +59,7 @@ CSSOM 儲存了所有樣式規則，包含：
 
 ## CSSOM 的建立過程
 
-CSSOM 的建立與 DOM 的建立同步進行，但兩者是獨立的過程：
+CSSOM 和 DOM 會同時建立，但兩者是獨立的過程：
 
 ```mermaid
 flowchart TD
@@ -81,7 +81,7 @@ CSSOM 也會阻塞 JavaScript：如果 `<script>` 標籤出現在樣式表之後
 
 讀取計算後的樣式 (Computed Style)
 
-`element.style` 只能讀取行內樣式，要取得元素實際套用的樣式 (包含所有來源的最終值)，需要使用 `getComputedStyle`：
+`element.style` 只能讀取行內樣式，要取得元素實際套用的樣式 (經過繼承和層疊之後的最終值)，需要使用 `getComputedStyle`：
 
 ```javascript
 const element = document.querySelector('p');
@@ -96,8 +96,6 @@ console.log(computed.fontSize);    // '16px'
 console.log(computed.display);     // 'block'
 ```
 
-`getComputedStyle` 回傳的是最終計算值，包含繼承、層疊之後的結果。
-
 ### 修改樣式
 
 透過 `element.style` 修改行內樣式
@@ -110,7 +108,7 @@ element.style.color = 'red';
 element.style.fontSize = '18px';
 element.style.backgroundColor = '#f0f0f0';
 
-// 批次設定 (只觸發一次重新計算)
+// 一次設定多個樣式 (會蓋掉原本的行內樣式)
 element.style.cssText = 'color: red; font-size: 18px; background-color: #f0f0f0;';
 
 // 移除行內樣式
@@ -150,8 +148,10 @@ console.log(stylesheets.length); // 樣式表數量
 // 取得第一個樣式表的所有規則
 const rules = document.styleSheets[0].cssRules;
 for (const rule of rules) {
-  console.log(rule.selectorText); // 選擇器
-  console.log(rule.style.color);  // 樣式值
+  if (rule instanceof CSSStyleRule) { // 跳過 @media、@import 等規則
+    console.log(rule.selectorText); // 選擇器
+    console.log(rule.style.color);  // 樣式值
+  }
 }
 ```
 
@@ -216,7 +216,7 @@ items.forEach(item => {
 
 ### 優先使用 class 而非行內樣式
 
-修改 class 比逐一修改 `style` 屬性更有效率，瀏覽器可以批次處理。
+切換 class 一次就能改變多個樣式，樣式也集中在 CSS，不會散落在 JavaScript 各處。
 
 ### 使用 CSS 動畫取代 JavaScript 動畫
 

@@ -32,7 +32,7 @@ Cookie 是最早的瀏覽器儲存方式，主要用途是在伺服器和瀏覽�
 - 容量小：約 4KB
 - 每次 HTTP 請求都會自動帶上：瀏覽器會在請求時自動附上對應網域的 Cookie
 - 可以設定過期時間：沒設定則關閉瀏覽器後消失
-- 可以設定 HttpOnly：禁止 JavaScript 存取，防止 XSS 攻擊
+- 可以設定 HttpOnly：禁止 JavaScript 存取，XSS 攻擊就偷不到它
 - 可以設定 Secure：只在 HTTPS 連線下傳送
 - 可以設定 SameSite：控制跨站請求時是否傳送 Cookie，防止 CSRF 攻擊
 
@@ -160,7 +160,7 @@ sessionStorage.clear();
 
 - 需要讓伺服器讀取的資料 (身份驗證 Token)
 - 需要設定過期時間的資料
-- 需要 `HttpOnly` 保護的敏感資料 (防 XSS)
+- 需要 `HttpOnly` 保護的敏感資料 (避免被 XSS 竊取)
 
 ### 使用 LocalStorage
 
@@ -178,7 +178,7 @@ sessionStorage.clear();
 
 - 不要把敏感資料 (密碼、信用卡號) 存在任何客戶端儲存
 - 不要把 JWT Token 存在 LocalStorage (容易被 XSS 攻擊竊取)，建議存在 `HttpOnly` Cookie
-- LocalStorage 和 SessionStorage 沒有任何加密，任何可以執行的 JavaScript 都能存取
+- LocalStorage 和 SessionStorage 沒有任何加密，頁面上執行的任何 JavaScript 都能讀取
 
 ---
 
@@ -190,4 +190,4 @@ sessionStorage.clear();
 - LocalStorage：長期保存客戶端資料時使用
 - SessionStorage：只需要在當前分頁暫存資料時使用
 
-選擇時最重要的考量是：這份資料的敏感程度和需要存活多久。
+選擇前先想兩件事：這份資料有多敏感，需要保留多久。

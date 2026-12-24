@@ -87,7 +87,6 @@ Smart Component (頁面)
 
 ```typescript
 @Component({
-  standalone: true,
   imports: [UserListComponent],
   selector: 'app-user-page',
   template: `
@@ -120,15 +119,15 @@ Dumb Component (列表)
 
 ```typescript
 @Component({
-  standalone: true,
-  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
-      <li *ngFor="let user of users">
-        {{ user.name }}
-        <button (click)="deleteUser.emit(user.id)">刪除</button>
-      </li>
+      @for (user of users; track user.id) {
+        <li>
+          {{ user.name }}
+          <button (click)="deleteUser.emit(user.id)">刪除</button>
+        </li>
+      }
     </ul>
   `,
 })

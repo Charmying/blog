@@ -61,7 +61,7 @@ Here are the common complexity classes, from most to least efficient:
 | $O(1)$ | Constant Time | Reading an array element by index | Takes the same time no matter how big the input is |
 | $O(\log n)$ | Logarithmic Time | Binary Search | Each step cuts the problem in half |
 | $O(n)$ | Linear Time | A single loop (linear scan) | Visits each element once, so time grows with the input |
-| $O(n \log n)$ | Linearithmic Time | Quick Sort / Merge Sort | Typical of divide-and-conquer sorts (Quick Sort's average case) |
+| $O(n \log n)$ | Linearithmic Time | Quicksort / Merge Sort | Typical of divide-and-conquer sorts (Quicksort's average case) |
 | $O(n^2)$ | Quadratic Time | Nested loops | Pairs every element with every other one (Bubble Sort and many brute-force solutions) |
 | $O(2^n)$ | Exponential Time | Naive recursive Fibonacci | Each call makes two more, so the work explodes even for modest inputs |
 | $O(n!)$ | Factorial Time | Generating all permutations | Brute-force answers to problems like the Traveling Salesperson Problem (TSP) |
@@ -398,7 +398,7 @@ Big O helps you:
 
 - Compare the efficiency of different algorithms
 - Predict how code will behave on large inputs before you run it
-- Find the real bottleneck when you optimize
+- Know where to look first when you optimize
 
 ---
 
@@ -406,7 +406,7 @@ Big O helps you:
 
 | What the Code Does | Big O |
 | :--- | :--- |
-| No loops or recursion | $O(1)$ |
+| No loops or recursion, and only $O(1)$ calls | $O(1)$ |
 | One loop over the input | $O(n)$ |
 | Two nested loops over the input | $O(n^2)$ |
 | Halves the problem at each step | $O(\log n)$ |
@@ -421,7 +421,7 @@ Big O helps you:
 | Finding the largest or smallest value in an array | $O(n)$ |
 | Checking whether a string is a palindrome | $O(n)$ |
 | Bubble Sort | $O(n^2)$ |
-| Quick Sort | $O(n \log n)$ on average |
+| Quicksort | $O(n \log n)$ on average |
 | Building a hash map and looking things up | $O(n)$ to build + $O(1)$ per lookup |
 | Finding the $n$-th Fibonacci number | $O(2^n)$ with naive recursion, $O(n)$ with dynamic programming |
 
@@ -430,9 +430,8 @@ Big O helps you:
 | Task | Slower | Faster |
 | :--- | :--- | :--- |
 | Searching data | $O(n)$ linear search | $O(\log n)$ binary search (on sorted data) |
-| Sorting data | $O(n^2)$ Bubble Sort | $O(n \log n)$ Merge Sort or Quick Sort |
+| Sorting data | $O(n^2)$ Bubble Sort | $O(n \log n)$ Merge Sort or Quicksort |
 | Checking whether a word is in a dictionary | $O(n)$ scan through an array | $O(1)$ lookup in a set |
-| Fixing slow code | Rewriting at random | Using Big O to find the most expensive part first |
 
 ---
 
@@ -440,9 +439,9 @@ Big O helps you:
 
 Big O usually refers to the worst case, but the other two are worth knowing as well:
 
-- **Best case**: if the array is already sorted, Bubble Sort can stop after one pass, which is $O(n)$
-- **Average case**: on randomly ordered data, Quick Sort takes $O(n \log n)$
-- **Worst case**: with a badly chosen pivot on sorted data, Quick Sort can degrade to $O(n^2)$. Picking the pivot at random or using the median of three makes that much less likely
+- **Best case**: if the array is already sorted, a Bubble Sort with an early exit stops after one pass, which is $O(n)$
+- **Average case**: on randomly ordered data, Quicksort takes $O(n \log n)$
+- **Worst case**: with a badly chosen pivot on sorted data, Quicksort can degrade to $O(n^2)$. Picking the pivot at random or using the median of three makes that much less likely
 
 ---
 

@@ -28,11 +28,11 @@ Core Web Vitals are three metrics: LCP, INP, and CLS. They measure loading, inte
 
 | Metric | Full Name | What It Measures | Target |
 | :--- | :--- | :--- | :--- |
-| LCP | Largest Contentful Paint | Time for the largest visible content element (text block or image) to fully render in the viewport | ≤ 2.5s |
+| LCP | Largest Contentful Paint | Time for the largest visible content element (text block, image, or video) to render in the viewport | ≤ 2.5s |
 | INP | Interaction to Next Paint | Delay between a click, tap, or key press and the next visual update, represented by the slowest interactions of the visit | ≤ 200ms |
 | CLS | Cumulative Layout Shift | The largest burst of unexpected layout shifts over the page's whole lifetime | ≤ 0.1 |
-| TBT | Total Blocking Time | Total time the main thread is blocked by Long Tasks (>50ms) between FCP and TTI; used as a lab proxy for INP | ≤ 200ms |
-| FCP | First Contentful Paint | Time until the browser renders any DOM content: text, image, or canvas | ≤ 1.8s |
+| TBT | Total Blocking Time | Between FCP and TTI, the sum of the time each Long Task runs past 50ms; used as a lab proxy for INP | ≤ 200ms |
+| FCP | First Contentful Paint | Time until the browser renders any DOM content: text, an image, or a non-white canvas | ≤ 1.8s |
 | SI | Speed Index | How quickly visual content fills the viewport during load, calculated from frame-by-frame visual progression | ≤ 3.4s |
 
 For all six, lower is better.
@@ -47,11 +47,11 @@ These settings determine whether search engines can find, access, and correctly 
 - **robots.txt**: A file at the root path that tells crawlers which pages they can and can't access. Must be syntactically valid and must not accidentally block critical CSS or JS assets
 - **Sitemap**: An XML file listing your canonical URLs. Should be submitted to search consoles and must not include URLs returning 4xx/5xx errors or tagged with `noindex`
 - **Canonical tag**: `<link rel="canonical" href="..." />` points crawlers to the authoritative version of a page when duplicate or near-duplicate URLs exist. Prevents PageRank from being split across duplicates
-- **Robots meta tag**: `<meta name="robots">` controls indexing and link following per page. Public pages should use `index, follow`; admin or private pages should use `noindex, nofollow`
-- **Viewport meta**: Required for mobile-first indexing. Standard: `<meta name="viewport" content="width=device-width, initial-scale=1">`
+- **Robots meta tag**: `<meta name="robots">` controls indexing and link following per page. Public pages don't need it, because `index, follow` is the default; admin or private pages should use `noindex, nofollow`
+- **Viewport meta**: Fits the page to the screen on mobile devices, and the mobile version is the one Google indexes. Standard: `<meta name="viewport" content="width=device-width, initial-scale=1">`
 - **Lang attribute**: `<html lang="...">` declares the primary language of the page. Must match the actual content language, because screen readers and browser translation rely on it. Google works out the language from the page content instead
 - **hreflang**: For multi-language or multi-region sites, maps each locale variant to the correct URL. Requires bidirectional linking: every paired page must reference the other
-- **Schema markup**: JSON-LD structured data helps search engines understand what a page is about (Article, Product, FAQ, etc.). Valid markup can trigger rich snippets in search results
+- **Schema markup**: JSON-LD structured data helps search engines understand what a page is about (Article, Product, Event, etc.). Valid markup can trigger rich snippets in search results
 
 ---
 
@@ -59,18 +59,18 @@ These settings determine whether search engines can find, access, and correctly 
 
 Content and structural signals that influence how search engines rank and display your page.
 
-- **Title tag**: The strongest on-page ranking signal. Should include the target keyword and be written to earn clicks
+- **Title tag**: A ranking signal, and the headline people see in search results. Should include the target keyword and be written to earn clicks
     - English/Western characters: 50–60 characters
     - CJK characters: 25–30 characters
-    - Exceeding these limits causes "..." truncation in search results
+    - Longer titles may be cut off with "..." in search results
 - **Meta description**: The summary shown below the title in search results. Not a direct ranking factor, but has a strong impact on click-through rate
     - English/Western characters: 150–160 characters
     - CJK characters: 75–80 characters
 - **H1**: The top-level heading. One per page, closely aligned with the title tag and the target keyword
 - **H2s**: Section-level headings. Use as many as the content needs to create clear structure and improve readability
-- **Image alt text**: Every meaningful image needs a descriptive `alt` attribute. It's how crawlers read images, and it's a hard accessibility requirement. Missing alt text on meaningful images should be treated as a bug; the target count is zero
-- **Internal links**: Links to other pages on the same domain. They pass PageRank, help users navigate, and help crawlers discover content. Keep density natural; over-packing links is treated as spam
-- **Word count**: Content pages should aim for at least 500 words of substantive text. Broader coverage generally helps with long-tail keyword ranking, but quality matters more than raw length
+- **Image alt text**: Every meaningful image needs a descriptive `alt` attribute. It helps search engines understand the image, and it's a hard accessibility requirement. Missing alt text on meaningful images should be treated as a bug; the target count is zero
+- **Internal links**: Links to other pages on the same domain. They pass PageRank, help users navigate, and help crawlers discover content. Link where it helps the reader; when every page links to every other, the links stop showing which pages matter
+- **Word count**: Google sets no minimum, so write as much as the topic needs. Pages with very little content rarely rank well, but padding doesn't help either
 
 ---
 
@@ -79,5 +79,5 @@ Content and structural signals that influence how search engines rank and displa
 Open Graph tags control how a page looks when shared on social platforms: Slack, iMessage, LINE, Facebook, and others.
 
 - **og:title**: The bold headline on the preview card. Can match the page title or be adjusted for the social sharing context
-- **og:description**: The summary text below the title. Keep it between 65–200 characters for full visibility across platforms
+- **og:description**: The summary text below the title. There's no official limit, but platforms cut off long text, so keep it to a sentence or two and put the main point first
 - **og:image**: The preview image. Target size: 1200 × 630 pixels (1.91:1 aspect ratio). Keep essential content away from the edges to avoid cropping

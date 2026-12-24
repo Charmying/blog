@@ -9,7 +9,7 @@ export const metadata = {
 
 Prototype creates new objects by cloning an existing one. Instead of going through the full initialization process again, you start from an existing instance and adjust from there.
 
-It fits best when: object initialization is expensive, and new objects are mostly slight variations of existing ones.
+It fits best when object initialization is expensive and new objects are mostly slight variations of existing ones.
 
 ```mermaid
 mindmap
@@ -123,4 +123,4 @@ Watch out for
 
 Prototype lets you create a new object without knowing its exact class: just clone an existing instance. It's commonly used for preset configurations, object templates, state snapshots, and object pool initialization.
 
-Shallow copy is always the default. If an object has reference-type properties, implement `clone()` explicitly.
+Watch out for shallow copies: if an object has reference-type properties, implement `clone()` yourself.

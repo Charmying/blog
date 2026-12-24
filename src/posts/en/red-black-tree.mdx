@@ -11,7 +11,7 @@ An AVL tree keeps a tight grip on its shape: at every node, the two subtrees can
 
 That trade-off has made red-black trees the default balanced tree in practice. Java's `TreeMap` and `TreeSet` are red-black trees, as are `std::map` and `std::set` in the major C++ standard libraries, and the Linux kernel uses them all over the place.
 
-This article covers the rules, why they keep the tree short, how insertion repairs the tree (with a complete implementation), what deletion has to deal with, how red-black trees relate to 2-3-4 trees, and how they compare with AVL trees. It builds on [Binary Search Tree](./binary-search-tree) and [AVL Tree](./avl-tree).
+This article covers the rules, why they keep the tree short, how insertion repairs the tree (with a complete implementation), what deletion has to deal with, how red-black trees relate to 2-3-4 trees, and how they compare with AVL trees. It builds on [Binary Search Tree](/articles/binary-search-tree) and [AVL Tree](/articles/avl-tree).
 
 ```mermaid
 mindmap
@@ -27,7 +27,7 @@ mindmap
         Deletion
         2-3-4 Trees
         In Practice
-        Red-Black vs AVL
+        Red-Black vs. AVL Trees
         Common Misconceptions
 ```
 
@@ -540,7 +540,7 @@ How it fits together:
 
 - `insert` is the plain BST insert, plus setting the new node's parent pointer, followed by the fix-up
 - The fix-up loops while x's parent is red. A red uncle means recoloring and moving x up to the grandparent. A black uncle means one or two rotations, after which x's parent is black and the loop ends. Finally, the root is colored black, in case the new node is the root or recoloring turned it red
-- The rotations work as in [AVL Tree](./avl-tree), except that they also update parent pointers, and `replace` attaches the rotated subtree to the node above it
+- The rotations work as in [AVL Tree](/articles/avl-tree), except that they also update parent pointers, and `replace` attaches the rotated subtree to the node above it
 - The demo inserts 1 to 1,000 in sorted order, and the tree ends up with a height of 16, compared with 9 for an AVL tree and 999 for a plain BST
 
 ---
@@ -564,7 +564,7 @@ Only the second case can repeat, and it never rotates. The first case leads to o
 
 ## Red-Black Trees and 2-3-4 Trees
 
-A 2-3-4 tree is a search tree whose nodes hold one, two, or three keys, with two, three, or four children, and whose leaves are all at the same depth. It stays perfectly balanced by growing at the top: when a node fills up, it splits, and its middle key moves up into the parent. It's a B-tree whose nodes have at most four children, the same structure that [Binary Search Tree](./binary-search-tree) describes as the standard database index.
+A 2-3-4 tree is a search tree whose nodes hold one, two, or three keys, with two, three, or four children, and whose leaves are all at the same depth. It stays perfectly balanced by growing at the top: when a node fills up, it splits, and its middle key moves up into the parent. It's a B-tree whose nodes have at most four children, the same structure that [Binary Search Tree](/articles/binary-search-tree) describes as the standard database index.
 
 A red-black tree is a 2-3-4 tree drawn with binary nodes. Take each black node together with its red children, and treat them as one 2-3-4 node:
 
@@ -590,11 +590,11 @@ That's no coincidence. Rudolf Bayer invented the structure in 1972 as the "symme
 
 You'll rarely write a red-black tree yourself, but you've almost certainly used one:
 
-- Java: `TreeMap` and `TreeSet` are red-black trees, and `HashMap` turns a bucket into one when it holds too many entries, as described in [Hash Functions and Collision Handling](./hash-functions-and-collision-handling)
+- Java: `TreeMap` and `TreeSet` are red-black trees, and `HashMap` turns a bucket into one when it holds too many entries, as described in [Hash Functions and Collision Handling](/articles/hash-functions-and-collision-handling)
 - C++: `std::map`, `std::set`, `std::multimap`, and `std::multiset` are red-black trees in all three major standard libraries: libstdc++, libc++, and Microsoft's STL
 - Linux: the kernel has its own red-black tree implementation, used by the CPU scheduler, high-resolution timers, epoll, and more
 
-Python and JavaScript have nothing like it built in. As covered in [Binary Search Tree](./binary-search-tree), you'd reach for a library there.
+Python and JavaScript have nothing like it built in. As covered in [Binary Search Tree](/articles/binary-search-tree), you'd reach for a library there.
 
 ---
 
@@ -605,7 +605,7 @@ Python and JavaScript have nothing like it built in. As covered in [Binary Searc
 | Balance rule | At every node, subtree heights differ by at most 1 | No red node has a red child, and every path has the same number of black nodes |
 | Maximum height | About 1.44 log₂ n | 2 log₂(n + 1) |
 | Rotations per insert | At most 2 | At most 2 |
-| Rotations per delete | Up to one per level, O(log n) | At most 3 |
+| Rotations per delete | Up to O(log n) | At most 3 |
 | Extra data per node | A height, or a 2-bit balance factor | One bit for the color |
 | Best fit | Lookups far outnumber changes | A general-purpose default |
 

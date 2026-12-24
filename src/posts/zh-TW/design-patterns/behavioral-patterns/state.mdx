@@ -1,7 +1,7 @@
 export const metadata = {
   title: '設計模式：狀態模式 (State)',
   date: '2026-06-30',
-  excerpt: '介紹行為型設計模式中的狀態模式：每個狀態封裝成一個類別，讓物件的行為隨著狀態轉換自然地改變，不必再用一堆 if-else 判斷。',
+  excerpt: '介紹行為型設計模式中的狀態模式：把每個狀態封裝成一個類別，讓物件的行為隨著狀態轉換自然地改變，不必再用一堆 if-else 判斷。',
   tags: ['軟體設計'],
 };
 
@@ -29,9 +29,9 @@ mindmap
 
 ```typescript
 cancel() {
-  if (this.status === 'pending') { /* ... */ }
-  else if (this.status === 'processing') { /* ... */ }
-  else if (this.status === 'shipped') { /* ... */ }
+  if (this.status === 'pending') { /* 直接取消 */ }
+  else if (this.status === 'processing') { /* 取消並退款 */ }
+  else if (this.status === 'shipped') { throw new Error('已出貨，無法取消'); }
   else throw new Error('無法取消');
 }
 ```
@@ -157,4 +157,4 @@ order.deliver();
 
 State 模式的精髓：把 if-else 改寫成多型。
 
-每個狀態都是一個類別，負責它自己狀態下的行為與轉換邏輯。如此一來，新增狀態或修改轉換邏輯時，只需要動到對應的那個狀態類別。
+每個狀態都是一個類別，負責它自己狀態下的行為與轉換邏輯。如此一來，要修改某個狀態的行為或轉換邏輯，只需要動到那一個類別。

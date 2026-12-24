@@ -99,7 +99,7 @@ When the input length isn't a multiple of 3, `=` is used as padding:
 
 Standard Base64 uses `+` and `/`, which have special meaning in URLs. Placing them in a URL directly causes problems.
 
-Base64URL is a URL-safe variant that swaps:
+Base64URL is a URL-safe variant with a few differences:
 - `+` → `-`
 - `/` → `_`
 - Trailing `=` padding is typically omitted
@@ -126,10 +126,13 @@ console.log(encoded); // SGVsbG8gV29ybGQ=
 const decoded = atob('SGVsbG8gV29ybGQ=');
 console.log(decoded); // Hello World
 
-// For non-ASCII characters, encode first
-const text = 'こんにちは';
-const encodedText = btoa(encodeURIComponent(text));
-const decodedText = decodeURIComponent(atob(encodedText));
+// Non-ASCII characters need to become UTF-8 bytes first
+const bytes = new TextEncoder().encode('café');
+const encodedText = btoa(String.fromCharCode(...bytes));
+console.log(encodedText); // Y2Fmw6k=
+
+const decodedBytes = Uint8Array.from(atob(encodedText), char => char.charCodeAt(0));
+console.log(new TextDecoder().decode(decodedBytes)); // café
 ```
 
 In Node.js, use Buffer:
@@ -229,13 +232,13 @@ Anywhere you need to pass binary data through a text-only channel:
 
 - Images or files in a JSON API
 - Binary data embedded in XML
-- Credentials stored in environment variables (e.g. SSL certificates)
+- Certificates stored in environment variables
 
 ---
 
 ## Conclusion
 
-- **Base64 is encoding, not encryption**: anyone can decode it
+- Base64 is encoding, not encryption: anyone can decode it
 - Every 3 bytes of input become 4 characters of output, increasing size by ~33%
-- **Base64URL is the URL-safe variant**: replaces `+` with `-` and `/` with `_`
+- Base64URL is the URL-safe variant: it replaces `+` with `-` and `/` with `_`
 - Common uses: email attachments, HTML image embedding, JWT, HTTP Basic Auth

@@ -231,7 +231,7 @@ Many applications keep per-user state in server memory: a login session, a shopp
 The traditional fix is session persistence, also called sticky sessions: tie a user to one backend for the duration of their session. There are two common ways to do it:
 
 - **Cookie-based**: the load balancer injects a cookie identifying the chosen backend, and routes subsequent requests with that cookie back to the same server. This is a Layer 7 feature
-- **IP-based**: use IP hash so a client's address always maps to the same server. Works at Layer 4, but breaks for clients behind shared NAT or roaming between networks
+- **IP-based**: use IP hash so a client's address always maps to the same server. Works at Layer 4, but clients behind the same NAT all land on one server, and a client that switches networks gets a new address and loses its mapping
 
 Stickiness works, but it fights against the load balancer's whole purpose:
 
@@ -255,11 +255,11 @@ With state in a shared store like Redis (or carried entirely in the request as a
 
 ## High Availability
 
-There's an awkward question lurking in every diagram so far: if all traffic flows through the load balancer, isn't the load balancer itself a single point of failure? It is, unless you design around it. A load balancer that can take down your whole site is worse than no load balancer at all.
+There's an awkward question lurking in every diagram so far: if all traffic flows through the load balancer, isn't the load balancer itself a single point of failure? It is, unless you design around it. With just one, you've only moved the single point of failure from the server to the load balancer.
 
 The standard pattern is to run more than one. The two arrangements:
 
-- **Active-passive**: one load balancer serves traffic while a standby waits. They share a virtual IP (VIP), a floating address that normally points at the active node. The two exchange heartbeats (via a protocol like VRRP, as `keepalived` implements); if the active one stops responding, the VIP moves to the standby, which takes over. Clients never see the address change
+- **Active-passive**: one load balancer serves traffic while a standby waits. They share a virtual IP (VIP), a floating address that normally points at the active node. The two exchange heartbeats (via a protocol like VRRP, as `keepalived` implements); if the active one stops responding, the VIP moves to the standby, which takes over. From the client's side, the address never changes
 - **Active-active**: multiple load balancers all serve traffic at once, fronted by DNS round robin or anycast. You get failover and extra capacity, at the cost of more coordination
 
 ```mermaid

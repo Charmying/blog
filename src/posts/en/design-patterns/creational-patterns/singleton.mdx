@@ -30,13 +30,13 @@ Singleton applies when:
 - A database connection pool is expensive to set up and should be shared
 - A cache holds data that needs to be shared across modules
 
-The common thread: the resource is expensive to create, or shared state is genuinely necessary, not just convenient.
+The common thread: the resource is expensive to create, or its state really does have to be shared.
 
 ---
 
 ## Implementation
 
-The TypeScript approach is clean and direct:
+The most direct implementation in TypeScript:
 
 ```typescript
 class Singleton {
@@ -63,6 +63,8 @@ console.log(a === b); // true
 ```
 
 The private constructor is the key. External code can't call `new Singleton()`: the only way in is through `getInstance()`, which lazily creates and then caches the instance.
+
+In JavaScript and TypeScript, a module normally runs only once, so exporting an object you've already created gives you the same result.
 
 ---
 
@@ -114,7 +116,7 @@ Every module in the application gets the same Logger instance. All log entries a
 Good fits
 
 - The resource is expensive to create and building it once is sufficient
-- Shared state is genuinely required, not just convenient
+- Shared state is required, not just convenient
 - The global nature of the instance is a feature, not a side effect
 
 Common pitfalls
@@ -123,7 +125,7 @@ Common pitfalls
 - Hidden global state: modules silently depend on a shared instance; the dependency is invisible and hard to trace
 - Overuse: many cases that seem to call for a Singleton are better served by dependency injection, which keeps dependencies explicit
 
-Practical rule: try dependency injection first. Reach for Singleton only when shared instance semantics are genuinely necessary.
+Practical rule: try dependency injection first. Reach for Singleton only when you really need a single shared instance.
 
 ---
 

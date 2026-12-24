@@ -7,7 +7,7 @@ export const metadata = {
 
 # 設計模式：享元模式 (Flyweight)
 
-Flyweight 透過在大量細小物件之間共享相同的內部狀態，避免為每個實體都複製一份，藉此降低記憶體用量。
+Flyweight 透過在大量細小物件之間共享相同的內部狀態，避免為每個實例都複製一份，藉此降低記憶體用量。
 
 ```mermaid
 mindmap
@@ -23,9 +23,9 @@ mindmap
 
 ## 意圖與用途
 
-假設一個文字編輯器裡有 100,000 個字元，每個字元都有字型、大小、顏色、位置。如果每個字元都各存一份「字型 + 大小 + 顏色」，記憶體用量會非常可觀。
+假設一個文字編輯器裡有 100,000 個字元，每個字元都有字型、大小、顏色、位置。如果每個字元都各存一份「字型 + 大小 + 顏色」，就會浪費很多記憶體。
 
-其實大多數使用相同字型與樣式的字元，可以共享同一個樣式物件，只有位置才是每個字元各自獨有的。
+其實大多數字元的字型與樣式都相同，可以共享同一個樣式物件，只有位置才是每個字元各自獨有的。
 
 ---
 
@@ -34,7 +34,7 @@ mindmap
 Flyweight 的關鍵，是把物件的狀態分成兩類：
 
 - 內在狀態 (Intrinsic State)：共享且不會改變的資料 → 存在 Flyweight 物件裡
-- 外在狀態 (Extrinsic State)：每個實體獨有、各不相同的資料 → 由客戶端在呼叫時傳入
+- 外在狀態 (Extrinsic State)：每個實例獨有、各不相同的資料 → 由客戶端在呼叫時傳入
 
 ---
 
@@ -88,7 +88,7 @@ interface CharInstance {
 const factory = new CharacterStyleFactory();
 const characters: CharInstance[] = [];
 
-// 100 個字元，大多數都是 'Arial 14px black'
+// 100 個字元，都是 'Arial 14px black'
 for (let i = 0; i < 100; i++) {
   characters.push({
     char: String.fromCharCode(65 + (i % 26)),
@@ -125,7 +125,7 @@ characters.slice(0, 3).forEach(c => c.style.render(c.char, c.x, c.y));
 
 取捨
 
-Flyweight 是以一點時間成本 (工廠查找) 來換取記憶體。如果物件數量沒到幾十萬，或重複率不高，那這份複雜度就不划算。
+Flyweight 是以一點時間成本 (工廠查找) 來換取記憶體。如果物件數量不夠多，或重複率不高，那這份複雜度就不划算。
 
 ---
 

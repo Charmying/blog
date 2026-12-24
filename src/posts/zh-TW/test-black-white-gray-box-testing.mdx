@@ -15,7 +15,7 @@ export const metadata = {
 
 ```mermaid
 mindmap
-  	root((黑箱測試與白箱測試))
+  	root((黑箱、白箱與灰箱測試))
     	黑箱測試
       		概念與特性
       		常見技術
@@ -54,7 +54,7 @@ flowchart LR
 ```
 無效類別 (負數)：-1
 有效類別 (0–120)：60
-無效類別 (超過120)：121
+無效類別 (超過 120)：121
 ```
 
 只測試代表值，而不是每個可能的輸入。
@@ -72,6 +72,7 @@ flowchart LR
 決策表測試 (Decision Table Testing)
 
 適合有多個條件組合的邏輯：
+
 | 條件 A | 條件 B | 預期結果 |
 | - | - | - |
 | T | T | 結果 1 |
@@ -105,7 +106,7 @@ flowchart LR
 
 語句覆蓋 (Statement Coverage)
 
-確保每一行程式碼至少被執行一次：
+確保每個語句至少被執行一次：
 
 ```javascript
 function divide(a, b) {
@@ -132,7 +133,7 @@ function classify(score) {
 
 路徑覆蓋 (Path Coverage)
 
-測試程式碼中所有可能的執行路徑 (包含多個條件的組合)。路徑覆蓋是最全面的，但也最難達到 100%。
+測試程式碼中所有可能的執行路徑 (包含各個分支的所有組合)。路徑覆蓋是最全面的，但也最難達到 100%。
 
 單元測試 (Unit Testing)
 

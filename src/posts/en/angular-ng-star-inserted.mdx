@@ -9,7 +9,7 @@ export const metadata = {
 
 Open DevTools, inspect the DOM of any Angular app, and sooner or later you'll spot a class you never wrote: `ng-star-inserted`.
 
-It has no styles, no behavior, and the official docs barely mention it. But where it comes from (and why it shows up on some elements but not others) is more interesting than most people assume. It has nothing directly to do with structural directives.
+It has no styles, no behavior, and the official docs barely mention it. So where does it come from, and why does it show up on some elements but not others? Structural directives, the usual suspect, have nothing directly to do with it.
 
 ```mermaid
 mindmap
@@ -63,7 +63,7 @@ It renders as:
 <div class="content">hello</div>
 ```
 
-No `ng-star-inserted`. The element was genuinely inserted by `*ngIf`, the structural directive worked exactly as expected, and yet the class simply isn't there.
+No `ng-star-inserted`. The element was inserted by `*ngIf`, the structural directive worked as expected, and yet the class isn't there.
 
 In other words, structural directives don't add `ng-star-inserted`. Something else does, something you may not even realize is running.
 
@@ -71,7 +71,7 @@ In other words, structural directives don't add `ng-star-inserted`. Something el
 
 ## The Real Source Is the Animation Engine
 
-Search the entire Angular source for the string `ng-star-inserted` and it shows up in exactly one package: `@angular/animations`. Not `@angular/core`, not `@angular/common`, not `@angular/platform-browser`. And that's been true the whole way from View Engine in v8 to Ivy in v20.
+Search the entire Angular source for the string `ng-star-inserted` and it shows up in exactly one package: `@angular/animations`. Not `@angular/core`, not `@angular/common`, not `@angular/platform-browser`. And that's been true the whole way from View Engine in v8 to Ivy in v22.
 
 Here's the mechanism. When you enable animations (`provideAnimations()` or `BrowserAnimationsModule`), Angular wraps the underlying DOM renderer in an `AnimationRenderer`. From then on, every DOM insertion passes through the animation engine first. Structural directives insert their element *before* an anchor comment; that "insert before" is the signature of the `*` syntax. The engine intercepts those insertions and collects the elements; then, once change detection finishes and the engine runs `flush()`, it tags each one with `ng-star-inserted`.
 
@@ -109,7 +109,7 @@ The name is buried in the source too. Right next to the logic that collects ente
 
 So why does the engine bother marking them? So it can find them again. When a parent element later leaves, the engine needs to `query('.ng-star-inserted')` to round up the children that originally entered and run their leave animations correctly. The class is purely the engine's own bookkeeping.
 
-One detail that's easy to misread: the condition is `totalAnimations` (the app needs at least one animation registered with `trigger()`). Just calling `provideAnimations()` without any element actually using an animation leaves `totalAnimations` at 0, and `ng-star-inserted` never appears.
+One detail that's easy to misread: the condition is `totalAnimations` (the app needs at least one animation registered with `trigger()`). If you call `provideAnimations()` but no component on the page registers a trigger in its `animations`, `totalAnimations` stays at 0 and `ng-star-inserted` never appears. The reverse holds too: once one component registers a trigger, elements inserted by other components get the class even if they aren't animated.
 
 ---
 
@@ -117,7 +117,7 @@ One detail that's easy to misread: the condition is `totalAnimations` (the app n
 
 When Angular 17's new control flow landed, a common question followed: once you switch to `@if` and `@for`, does `ng-star-inserted` go away?
 
-It doesn't. After compilation, `@if` and `@for` take the same "create an embedded view, then insert it" path as `*ngIf` and `*ngFor`. The animation engine intercepts, collects, and tags them through the exact same flow, so as long as the app has animations, control-flow elements get `ng-star-inserted` too.
+It doesn't. After compilation, `@if` and `@for` take the same "create an embedded view, then insert it" path as `*ngIf` and `*ngFor`. The animation engine intercepts, collects, and tags them through the exact same flow, so as long as the app has a registered animation, control-flow elements get `ng-star-inserted` too.
 
 ```html
 <!-- element has an animation, and the app enables animations -->
@@ -130,15 +130,15 @@ It doesn't. After compilation, `@if` and `@for` take the same "create an embedde
 <div class="content ng-trigger ng-trigger-fade ng-star-inserted">hello</div>
 ```
 
-For what it's worth, the `ng-trigger` and `ng-trigger-fade` classes on that same line come from the animation engine too, siblings of `ng-star-inserted` that mark "this element has an animation" and "which trigger applies." A whole row of `ng-`-prefixed classes in the DOM is almost always the animation engine's handiwork.
+For what it's worth, the `ng-trigger` and `ng-trigger-fade` classes on that same line come from the animation engine too, siblings of `ng-star-inserted` that mark "this element has an animation" and "which trigger applies." Not every `ng-` class is its work, though: `ng-valid` and `ng-pristine`, for example, come from Angular's forms.
 
 The key point is that this class was never tied to the `*` symbol itself. It's tied to "an element entering the DOM through a view the animation engine tracks." `star` is just a historical name from the asterisk era; the behavior is identical for old and new syntax.
 
 | Scenario | Has `ng-star-inserted`? |
 | - | - |
-| `*ngIf` / `*ngFor`, app has no animations | No |
-| `*ngIf` / `*ngFor`, element uses a `@trigger` animation | Yes |
-| `@if` / `@for`, element uses a `@trigger` animation | Yes |
+| `*ngIf` / `*ngFor` or `@if` / `@for`, no animation registered in the app | No |
+| `*ngIf` / `*ngFor`, an animation registered in the app | Yes |
+| `@if` / `@for`, an animation registered in the app | Yes |
 | Static element (not inside a structural directive or control flow) | No |
 
 ---

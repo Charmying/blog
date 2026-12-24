@@ -352,7 +352,7 @@ Once a problem is described as a graph, a whole toolbox applies. Finding the fas
 | An adjacency matrix is always faster. | It checks a single edge in O(1), but listing neighbors takes O(V) and the matrix always takes O(V²) space. On sparse graphs, an adjacency list is faster for almost everything else. |
 | An undirected edge is stored once. | In an adjacency list it's stored twice, once in each endpoint's list, and in a matrix it fills two cells. Forgetting the second direction is a classic bug. |
 | Directed and undirected graphs need different algorithms. | An undirected edge works like a pair of directed edges going opposite ways, so traversals and shortest-path algorithms handle both unchanged. A few problems belong to one kind: topological order only makes sense for directed graphs, and minimum spanning trees for undirected ones. |
-| Trees and graphs are different things. | A tree is a graph: connected, undirected, and acyclic. Everything in this series applies to trees too. |
+| Trees and graphs are different things. | A tree is a graph: connected, undirected, and acyclic. The traversals and shortest-path algorithms in this series work on trees too. |
 
 ---
 

@@ -68,7 +68,7 @@ Generics move this risk from runtime to compile time: the wrong type gets caught
 
 ## Cross-Language Comparison: TypeScript vs. Java
 
-The underlying implementations differ, but the core syntax and mental model are consistent across languages.
+The two type systems differ, but the core syntax and mental model are the same.
 
 ### 1. Generic Functions and Methods
 
@@ -98,7 +98,7 @@ String output = Utility.<String>identity("Spring Boot");
 
 A common real-world use case is a typed API response wrapper: the same structure reused across every endpoint, with the payload type changing each time.
 
-TypeScript (front-end API response):
+TypeScript (frontend API response):
 
 ```typescript
 interface ApiResponse<T> {
@@ -119,7 +119,7 @@ const userResponse: ApiResponse<UserProfile> = {
 };
 ```
 
-Java (back-end unified response wrapper):
+Java (backend response wrapper):
 
 ```java
 public class Result<T> {

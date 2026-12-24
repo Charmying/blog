@@ -23,7 +23,7 @@ mindmap
 
 ## Intent
 
-Observer inverts the dependency direction: instead of observers polling the subject for changes, the subject pushes notifications when something changes.
+With Observer, subscribers don't have to keep polling the subject for changes. The subject pushes a notification whenever something changes.
 
 Common applications:
 
@@ -102,7 +102,7 @@ stockManager.subscribe(user2);
 stockManager.subscribe(monitor);
 
 stockManager.setStock('iPhone 16', 50); // all three observers notified
-stockManager.setStock('AirPods', 5);    // monitor fires low-stock alert
+stockManager.setStock('AirPods', 5);    // all three again, and monitor warns about low stock
 
 stockManager.unsubscribe(user2);
 stockManager.setStock('iPhone 16', 100); // only user1 and monitor notified
@@ -119,7 +119,8 @@ Good fits
 
 Watch out for
 
-- Notification order is usually not guaranteed
+- Unsubscribe when notifications are no longer needed. Otherwise the subject keeps a reference to the observer, which leaks memory
+- Don't rely on the order in which observers are notified
 - Many observers receiving frequent updates can become a performance bottleneck
 
 ---
@@ -128,4 +129,4 @@ Watch out for
 
 Observer is the backbone of event-driven architecture. Node.js's `EventEmitter`, RxJS `Observable`, and frontend state management libraries all build on this pattern.
 
-Understanding Observer unlocks the mental model behind most of the reactive tools in the modern frontend ecosystem.
+Once you know Observer, most of the reactive tools in modern frontend development are much easier to understand.

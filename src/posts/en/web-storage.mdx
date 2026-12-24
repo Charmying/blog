@@ -1,13 +1,13 @@
 export const metadata = {
   title: 'Cookie vs. LocalStorage vs. SessionStorage',
   date: '2026-04-02',
-  excerpt: 'Cookies, localStorage, and sessionStorage compared: how much they hold, how long they last, how safe they are, and which one to use.',
+  excerpt: 'Cookies, LocalStorage, and SessionStorage compared: how much they hold, how long they last, how safe they are, and which one to use.',
   tags: ['Frontend', 'Web', 'Security'],
 };
 
 # Cookie vs. LocalStorage vs. SessionStorage
 
-There are three common ways to store data in the browser: Cookie, LocalStorage, and SessionStorage.
+There are three common ways to store data in the browser: cookies, LocalStorage, and SessionStorage.
 
 They all live in the browser, but they differ significantly in lifetime, capacity, how they're accessed, and their security properties.
 
@@ -32,7 +32,7 @@ Cookies are the oldest client-side storage mechanism. Their primary purpose is p
 - **Small capacity**: around 4KB
 - **Automatically sent with every HTTP request**: the browser attaches matching cookies to every request for that domain
 - **Configurable expiry**: without an expiry date, the cookie is deleted when the browser closes
-- **HttpOnly flag**: prevents JavaScript from accessing the cookie, protecting against XSS
+- **HttpOnly flag**: prevents JavaScript from accessing the cookie, so an XSS attack can't steal it
 - **Secure flag**: only sent over HTTPS
 - **SameSite flag**: controls whether cookies are sent with cross-site requests, protecting against CSRF
 
@@ -156,7 +156,7 @@ sessionStorage.clear();
 
 ## When to Use Each
 
-### Use Cookie when:
+### Use Cookies when:
 
 - The server needs to read the data (authentication tokens)
 - You need to set an expiry time
@@ -177,7 +177,7 @@ sessionStorage.clear();
 ### What Not to Do
 
 - Never store sensitive data (passwords, credit card numbers) in any client-side storage
-- Don't store JWT tokens in LocalStorage; they're vulnerable to XSS attacks, use an `HttpOnly` cookie instead
+- Don't store JWTs in LocalStorage, where an XSS attack can steal them; use an `HttpOnly` cookie instead
 - LocalStorage and SessionStorage have no encryption; any JavaScript running on the page can read them
 
 ---
@@ -190,4 +190,4 @@ Each storage mechanism has its place:
 - **LocalStorage**: for long-term client-side persistence of non-sensitive data
 - **SessionStorage**: for temporary data scoped to the current tab
 
-The most important question when choosing: how sensitive is this data, and how long does it need to live?
+Before you choose, ask two things: how sensitive is this data, and how long does it need to live?

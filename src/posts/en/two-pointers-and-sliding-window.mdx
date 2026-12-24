@@ -552,6 +552,6 @@ A window's inner loop can run several times for a single step of `hi`, which mak
 
 ## Conclusion
 
-Two pointers and sliding windows replace a pair of nested loops with a single pass. Pointers at both ends work on sorted data, where every step rules out one number for good. Pointers moving the same way rewrite an array in place. And a sliding window finds the shortest or longest subarray that meets a condition, as long as growing the window can only push it one way, which for sums means no negative numbers. Each pointer only moves forward, which is why the whole pass takes O(n).
+Two pointers and sliding windows replace a pair of nested loops with a single pass. Pointers at both ends work on sorted data, where every step rules out one number for good. Pointers moving the same way rewrite an array in place. And a sliding window finds the shortest or longest subarray that meets a condition, as long as growing the window can only push it one way, which for sums means no negative numbers. Each pointer only ever moves in one direction, which is why the whole pass takes O(n).
 
 The last article in this series keeps a stack whose items stay in sorted order, and uses it to find the next greater element of every item in one pass. See [Monotonic Stack](/articles/monotonic-stack).

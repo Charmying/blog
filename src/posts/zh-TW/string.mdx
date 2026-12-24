@@ -376,7 +376,7 @@ O(n) 時間，O(1) 空間 (陣列大小永遠是 26，對應小寫 ASCII)。
 
 ### 字母異位詞分組
 
-給定一個字串列表，把字母異位詞分在一組。關鍵在於，字母異位詞排序後的結果都一樣。
+給定一個字串列表，把字母異位詞分在一組。字母異位詞排序後的結果都一樣，可以直接拿來當鍵。
 
 ```javascript
 function groupAnagrams(strs) {
@@ -424,7 +424,7 @@ function longestPalindrome(s) {
   return s.slice(start, start + maxLen);
 }
 
-longestPalindrome('babad'); // 'bab' 或 'aba'
+longestPalindrome('babad'); // 'bab' ('aba' 也是正確答案)
 longestPalindrome('cbbd');  // 'bb'
 ```
 

@@ -29,7 +29,7 @@ mindmap
 
 一個肥介面 (fat interface) 是指一個宣告了大量方法的介面，導致實作者被迫實作它們其實不需要的方法。
 
-常見的症狀：
+經典的例子：
 
 ```typescript
 interface Printer {
@@ -69,9 +69,9 @@ class SimplePrinter implements Printer {
 }
 ```
 
-`SimplePrinter` 被迫實作兩個它完全不支援的方法。這就是 ISP 的違反：類別被迫依賴它不需要的功能。
+`SimplePrinter` 被迫實作兩個它完全不支援的方法。這就違反了 ISP：類別被迫依賴它不需要的功能。
 
-這還會導致 LSP 違反：第三方程式碼呼叫 `printer.scan()` 會突然得到一個例外。
+這也會連帶違反 LSP：呼叫 `printer.scan()` 的程式碼，會突然得到一個例外。
 
 ---
 
@@ -122,7 +122,7 @@ class AllInOnePrinter implements Printable, Scannable, Faxable, Copyable {
 
 ## 實務應用
 
-ISP 在前端開發中常見於 TypeScript 的型別設計：
+同樣的做法也適用於服務的介面設計：
 
 ```typescript
 // 職責分離清楚的小介面
@@ -164,7 +164,7 @@ ISP 的實踐重點是：介面要小、要精、要專一。
 遵守 ISP 有幾個好處：
 
 - 實作者只需實作它真正需要的方法
-- 不會有拋出例外的空實作 (避免 LSP 違反)
+- 不會有只負責拋出例外的實作 (避免違反 LSP)
 - 不同角色的程式碼只依賴它需要的功能，跟其他功能完全隔離
 
 ISP 跟 LSP 密切相關：介面設計得夠精細，子類別就不會被迫實作不該有的方法。

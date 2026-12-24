@@ -11,7 +11,7 @@ A regular queue serves items in the order they arrive. Plenty of programs need s
 
 A priority queue describes what you can do with it (add an item, look at the most urgent one, remove it), not how it's stored. The usual way to build one is a binary heap, a complete binary tree with one ordering rule: every parent comes before its children. That's a much weaker promise than a binary search tree makes, and it's exactly enough. The most urgent item is always at the root, adding or removing an item takes O(log n), and because the tree is complete, it fits in a plain array with no pointers at all.
 
-This article covers the heap rule, how a heap lives in an array, how push and pop restore the rule, how to build a heap from n items in O(n), a complete implementation, the priority queues in standard libraries, and the problems heaps are best at. It builds on [Tree and Binary Tree Basics](./tree-and-binary-tree-basics), which showed how to store a complete tree in an array, and on [Stacks and Queues](./stack-and-queue).
+This article covers the heap rule, how a heap lives in an array, how push and pop restore the rule, how to build a heap from n items in O(n), a complete implementation, the priority queues in standard libraries, and the problems heaps are best at. It builds on [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics), which showed how to store a complete tree in an array, and on [Stacks and Queues](/articles/stack-and-queue).
 
 ```mermaid
 mindmap
@@ -87,7 +87,7 @@ Notice what the rule doesn't say. 5 sits above 4 even though 4 is smaller, becau
 
 ## Storing a Heap in an Array
 
-Because a heap is a complete tree, it can be stored in an array in level order, with no gaps, just as in [Tree and Binary Tree Basics](./tree-and-binary-tree-basics). The example heap becomes:
+Because a heap is a complete tree, it can be stored in an array in level order, with no gaps, just as in [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics). The example heap becomes:
 
 | Index | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -391,7 +391,7 @@ The methods map directly onto the sections above:
 - The constructor is the O(n) build: it sifts down every node that has children, from the last one back to the root
 - `push` appends and sifts up. `pop` saves the root, moves the last item into its place, and sifts it down
 - `siftUp` compares an item with its parent. `siftDown` finds the smallest of a node and its children, and stops when that's the node itself
-- The Java version manages its own array and doubles it when it fills up, as described in [Arrays](./array). The TypeScript and Python versions let the built-in dynamic array do that
+- The Java version manages its own array and doubles it when it fills up, as described in [Arrays](/articles/array). The TypeScript and Python versions let the built-in dynamic array do that
 
 ---
 

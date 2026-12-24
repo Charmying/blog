@@ -73,7 +73,7 @@ If you've read [Stacks and Queues](/articles/stack-and-queue), you already know 
 
 ### Why a Plain Array Isn't Enough
 
-A JavaScript array already has methods for both ends: `push` and `pop` at the back, `unshift` and `shift` at the front. The back is fine. The front isn't: `unshift` and `shift` move all the other elements one slot over, so each call is O(n). [Arrays: Sequences Laid Out in Contiguous Memory](/articles/array) explains why. On a large array, the cost is hard to miss: in Node.js 22, emptying a million-element array with `shift` took minutes.
+A JavaScript array already has methods for both ends: `push` and `pop` at the back, `unshift` and `shift` at the front. The back is fine. The front isn't: `unshift` and `shift` move all the other elements one slot over, so each call is O(n). [Arrays: Sequences Laid Out in Contiguous Memory](/articles/array) explains why. On a large array, the cost is hard to miss: in Node.js 22, emptying a million-element array with `shift` took nearly two minutes.
 
 The fix is to stop moving the elements and move the front instead.
 

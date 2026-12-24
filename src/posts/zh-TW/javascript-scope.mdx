@@ -29,7 +29,7 @@ Scope 定義了變數的「可見範圍」。
 
 簡單來說：在某個位置宣告的變數，只能在特定範圍內被存取。
 
-JavaScript 有三種作用域：
+JavaScript 主要有三種作用域：
 
 - 全域作用域 (Global Scope)
 - 函式作用域 (Function Scope)
@@ -58,7 +58,7 @@ console.log(name); // "Charmy"
 - 變數可能被意外修改
 - 難以追蹤變數的來源與變化
 
-現代 JavaScript 開發中，應盡量避免宣告全域變數。
+現代 JavaScript 開發中，應盡量避免宣告全域變數。使用 ES Module 時，最外層的變數只屬於該模組，不會變成全域變數。
 
 ---
 
@@ -136,7 +136,7 @@ console.log(result); // ReferenceError: result is not defined
 
 ```javascript
 for (let i = 0; i < 3; i++) {
-  // i 只存在於這個區塊
+  // i 只存在於這個迴圈
 }
 
 console.log(i); // ReferenceError: i is not defined

@@ -36,10 +36,10 @@ interface Logger {
 Now you want to use a third-party logging library, but its API looks different:
 
 ```typescript
-class WinstonLogger {
+class PinoLogger {
   info(msg: string): void { /* ... */ }
   warn(msg: string): void { /* ... */ }
-  error(msg: string, err?: Error): void { /* ... */ }
+  error(msg: string): void { /* ... */ }
 }
 ```
 
@@ -50,8 +50,8 @@ You can't modify the third-party library. An Adapter bridges the gap.
 ## Structure
 
 - Target: the interface clients expect (`Logger`)
-- Adaptee: the existing, incompatible class (`WinstonLogger`)
-- Adapter: implements Target and delegates to Adaptee (`WinstonAdapter`)
+- Adaptee: the existing, incompatible class (`PinoLogger`)
+- Adapter: implements Target and delegates to Adaptee (`PinoAdapter`)
 
 ---
 
@@ -62,20 +62,20 @@ interface Logger {
   log(level: 'info' | 'warn' | 'error', message: string): void;
 }
 
-class WinstonLogger {
+class PinoLogger {
   info(msg: string): void { console.log(`[INFO] ${msg}`); }
   warn(msg: string): void { console.warn(`[WARN] ${msg}`); }
-  error(msg: string, err?: Error): void { console.error(`[ERROR] ${msg}`, err); }
+  error(msg: string): void { console.error(`[ERROR] ${msg}`); }
 }
 
-// Adapter: implements Logger, uses WinstonLogger internally
-class WinstonAdapter implements Logger {
-  constructor(private winston: WinstonLogger) {}
+// Adapter: implements Logger, uses PinoLogger internally
+class PinoAdapter implements Logger {
+  constructor(private pino: PinoLogger) {}
 
   log(level: 'info' | 'warn' | 'error', message: string): void {
-    if (level === 'info') this.winston.info(message);
-    else if (level === 'warn') this.winston.warn(message);
-    else this.winston.error(message);
+    if (level === 'info') this.pino.info(message);
+    else if (level === 'warn') this.pino.warn(message);
+    else this.pino.error(message);
   }
 }
 
@@ -85,12 +85,11 @@ function writeLog(logger: Logger): void {
   logger.log('error', 'Something went wrong');
 }
 
-const winston = new WinstonLogger();
-const adapter = new WinstonAdapter(winston);
-writeLog(adapter); // seamless, fully compatible
+const adapter = new PinoAdapter(new PinoLogger());
+writeLog(adapter); // writeLog doesn't know which library is behind it
 ```
 
-Swapping to `PinoLogger` later? Write a `PinoAdapter`. `writeLog` and all other callers stay untouched.
+Switching to another logging library later? Write one more adapter. `writeLog` and all other callers stay untouched.
 
 ---
 

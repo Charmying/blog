@@ -99,7 +99,7 @@ n: 01101110
 
 標準 Base64 使用 `+` 和 `/` 兩個字元，這些字元在 URL 中有特殊意義，直接放在 URL 裡會造成問題。
 
-Base64URL 是 Base64 的變體，把：
+Base64URL 是 Base64 的變體，和標準 Base64 有三點不同：
 - `+` 換成 `-`
 - `/` 換成 `_`
 - 通常省略末尾的 `=` 填充
@@ -126,10 +126,13 @@ console.log(encoded); // SGVsbG8gV29ybGQ=
 const decoded = atob('SGVsbG8gV29ybGQ=');
 console.log(decoded); // Hello World
 
-// 處理非 ASCII 字元 (例如中文)，需要先編碼
-const text = '你好';
-const encodedText = btoa(encodeURIComponent(text));
-const decodedText = decodeURIComponent(atob(encodedText));
+// 處理非 ASCII 字元 (例如中文)，需要先轉成 UTF-8 位元組
+const bytes = new TextEncoder().encode('你好');
+const encodedText = btoa(String.fromCharCode(...bytes));
+console.log(encodedText); // 5L2g5aW9
+
+const decodedBytes = Uint8Array.from(atob(encodedText), char => char.charCodeAt(0));
+console.log(new TextDecoder().decode(decodedBytes)); // 你好
 ```
 
 Node.js 使用 Buffer：
@@ -211,7 +214,7 @@ const payload = atob('eyJ1c2VySWQiOiIxMjMifQ==');
 // {"userId":"123"}
 ```
 
-### API 認證 (HTTP Basic Auth)
+### API 身份驗證 (HTTP Basic Auth)
 
 HTTP Basic Authentication 將使用者名稱和密碼用 Base64 編碼後放在請求標頭中：
 
@@ -229,7 +232,7 @@ Authorization: Basic dXNlcjpwYXNzd29yZA==
 
 - 在 JSON API 中傳輸圖片或檔案
 - 在 XML 中嵌入二進位資料
-- 在環境變數中儲存憑證 (例如 SSL 憑證)
+- 在環境變數中存放憑證
 
 ---
 

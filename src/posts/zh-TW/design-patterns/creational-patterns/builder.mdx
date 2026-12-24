@@ -1,13 +1,13 @@
 export const metadata = {
   title: '設計模式：建造者模式 (Builder)',
   date: '2026-06-30',
-  excerpt: '介紹創建型設計模式中的建造者模式：如何一步一步建立複雜物件，避開多參數建構子的惡夢，並讓建立過程清晰可讀。',
+  excerpt: '介紹創建型設計模式中的建造者模式：如何一步一步建立複雜物件，避開多參數建構函式的惡夢，並讓建立過程清晰可讀。',
   tags: ['軟體設計'],
 };
 
 # 設計模式：建造者模式 (Builder)
 
-Builder 模式把複雜物件的「建立過程」與「最終表示」分開，改用一步一步的方式組裝，而不是擠進一個龐大的建構子。
+Builder 模式把複雜物件的「建立過程」與「最終表示」分開，改用一步一步的方式組裝，而不是擠進一個龐大的建構函式。
 
 它最適合這種情況：物件有很多選擇性屬性，而不同情境需要的組合都不一樣。
 
@@ -17,7 +17,7 @@ mindmap
         意圖與用途
         結構與角色
         實作範例
-        連鎖呼叫
+        鏈式呼叫
         總結
 ```
 
@@ -36,7 +36,7 @@ const req2 = new HttpRequest('POST', '/api/users', { 'Content-Type': 'applicatio
   null, 30000, 3, 'Bearer token123', false, true);
 ```
 
-當建構子要吃這麼多參數時，呼叫端很難記住順序，而且光看呼叫的那一行，幾乎看不出每個參數代表什麼意思。
+當建構函式要吃這麼多參數時，呼叫端很難記住順序，而且光看呼叫的那一行，幾乎看不出每個參數代表什麼意思。
 
 Builder 把這整個過程，變成清楚標示、一步一步的建立。
 
@@ -104,7 +104,7 @@ class HttpRequestBuilder {
 
   build(): RequestOptions {
     if (!this.options.url) throw new Error('URL is required');
-    return { ...this.options };
+    return { ...this.options, headers: { ...this.options.headers } };
   }
 }
 
@@ -119,15 +119,15 @@ const request = new HttpRequestBuilder()
   .build();
 ```
 
-每個步驟都有語義化的方法名稱，整段呼叫讀起來就像在描述「正在組裝的這個請求」。
+每個步驟都有清楚的方法名稱，整段呼叫讀起來就像在描述「正在組裝的這個請求」。
 
 ---
 
-## 連鎖呼叫 (Method Chaining)
+## 鏈式呼叫 (Method Chaining)
 
-注意每個方法最後的 `return this`，是刻意的，它回傳 Builder 本身，所以呼叫可以一路串接下去。這正是 Builder 模式的標誌性寫法。
+每個方法最後的 `return this` 是刻意的：它回傳 Builder 本身，所以呼叫可以一路串接下去。這正是 Builder 模式的標誌性寫法。
 
-你會在很多地方看到它：Java 的 `StringBuilder`、ORM 的 query builder、測試框架的 assertion chain。每當一個 API 用起來很自然就能一步步組合時，背後通常都是 Builder。
+你會在很多地方看到它：Java 的 `StringBuilder` 和 `HttpRequest.newBuilder()`、ORM 的 query builder。如果一個 API 讓你一步步設定，最後才產出結果，背後通常就是 Builder。
 
 ---
 
@@ -136,6 +136,6 @@ const request = new HttpRequestBuilder()
 Builder 最適合兩種情境：
 
 1. 物件有很多選擇性參數，而不同呼叫端需要的組合很不一樣
-2. 建立過程有明確的步驟順序，每一步都有自己的語義
+2. 建立過程有明確的步驟順序，每一步都有自己的意義
 
-當你的建構子參數越積越多，呼叫端甚至得傳一堆 `null` 或 `undefined`，只為了帶到真正想設定的那一個時，Builder 就是對症下藥的解法。
+當你的建構函式參數越積越多，呼叫端甚至得傳一堆 `null` 或 `undefined`，只為了帶到真正想設定的那一個時，Builder 就是對症下藥的解法。不過在 JavaScript 和 TypeScript 裡，如果只是選項多，傳一個選項物件通常就夠了。

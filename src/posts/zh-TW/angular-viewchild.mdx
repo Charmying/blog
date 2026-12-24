@@ -25,13 +25,12 @@ mindmap
 
 ## 取得 DOM 元素
 
-在模板中用 `#` 宣告一個範本變數，再用 `@ViewChild` 在 TypeScript 中取得它的參考。
+在模板中用 `#` 宣告一個模板變數，再用 `@ViewChild` 在 TypeScript 中取得它的參考。
 
 ```typescript
 import { Component, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `
     <input #nameInput placeholder="輸入姓名" />
@@ -51,7 +50,7 @@ export class DemoComponent implements AfterViewInit {
 }
 ```
 
-`@ViewChild('nameInput')` 接收範本變數名稱作為參數，回傳對應元素的 `ElementRef`。
+`@ViewChild('nameInput')` 接收模板變數名稱作為參數，回傳對應元素的 `ElementRef`。
 
 透過 `ElementRef.nativeElement` 可以存取原生 DOM 元素。
 
@@ -67,21 +66,18 @@ export class DemoComponent implements AfterViewInit {
 import { Component, signal } from '@angular/core';
 
 @Component({
-  standalone: true,
-  selector: 'app-timer',
-  template: `<p>{{ seconds() }} 秒</p>`,
+  selector: 'app-counter',
+  template: `<p>{{ count() }}</p>`,
 })
-export class TimerComponent {
-  seconds = signal(0);
+export class CounterComponent {
+  count = signal(0);
 
-  start() {
-    setInterval(() => {
-      this.seconds.update(seconds => seconds + 1);
-    }, 1000);
+  increment() {
+    this.count.update(count => count + 1);
   }
 
   reset() {
-    this.seconds.set(0);
+    this.count.set(0);
   }
 }
 ```
@@ -90,36 +86,35 @@ export class TimerComponent {
 
 ```typescript
 import { Component, ViewChild, AfterViewInit } from '@angular/core';
-import { TimerComponent } from './timer.component';
+import { CounterComponent } from './counter.component';
 
 @Component({
-  standalone: true,
-  imports: [TimerComponent],
+  imports: [CounterComponent],
   selector: 'app-parent',
   template: `
-    <app-timer />
-    <button (click)="startTimer()">開始</button>
-    <button (click)="resetTimer()">重置</button>
+    <app-counter />
+    <button (click)="increment()">+1</button>
+    <button (click)="reset()">重置</button>
   `,
 })
 export class ParentComponent implements AfterViewInit {
-  @ViewChild(TimerComponent) timer!: TimerComponent;
+  @ViewChild(CounterComponent) counter!: CounterComponent;
 
   ngAfterViewInit() {
-    console.log(this.timer); // TimerComponent 的實例
+    console.log(this.counter); // CounterComponent 的實例
   }
 
-  startTimer() {
-    this.timer.start();
+  increment() {
+    this.counter.increment();
   }
 
-  resetTimer() {
-    this.timer.reset();
+  reset() {
+    this.counter.reset();
   }
 }
 ```
 
-用類別名稱 (`TimerComponent`) 而非字串作為參數，取得的就是子元件的實例，可以直接呼叫它的方法。
+用類別名稱 (`CounterComponent`) 而非字串作為參數，取得的就是子元件的實例，可以直接呼叫它的方法。
 
 ---
 
@@ -131,7 +126,6 @@ export class ParentComponent implements AfterViewInit {
 import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `
     <input #item placeholder="項目 1" />
@@ -167,9 +161,9 @@ ngAfterViewInit() {
 
 ## 注意事項
 
-### 只能在 ngAfterViewInit 之後使用
+### 最早在 ngAfterViewInit 才能使用
 
-`@ViewChild` 的值在 `ngAfterViewInit` 生命週期之後才會被填入，在此之前值是 `undefined`：
+`@ViewChild` 的值要等視圖初始化完成才會填入，最早可以在 `ngAfterViewInit` 讀取，在此之前是 `undefined`：
 
 ```typescript
 ngOnInit() {
@@ -186,7 +180,7 @@ ngAfterViewInit() {
 `@ViewChild` 有一個 `static` 選項，預設是 `false`：
 
 - `static: false` (預設)：在變更偵測後解析，可以在 `ngAfterViewInit` 中使用
-- `static: true`：在變更偵測前解析，可以在 `ngOnInit` 中使用，但只適用於靜態的元素 (不在 `*ngIf` 或 `*ngFor` 內的元素)
+- `static: true`：在變更偵測前解析，可以在 `ngOnInit` 中使用，但只適用於靜態的元素 (不在 `@if` 或 `@for` 內的元素)
 
 ```typescript
 @ViewChild('nameInput', { static: true }) nameInput!: ElementRef;
@@ -198,9 +192,9 @@ ngOnInit() {
 
 ### 避免過度使用
 
-直接操作 DOM 繞過了 Angular 的變更偵測機制，可能導致難以追蹤的問題。
+直接操作 DOM 會繞過 Angular 的資料綁定，畫面和元件的狀態可能對不起來，出了問題也不好追。
 
-優先考慮用資料綁定解決問題，只在真正需要直接操作 DOM 時才使用 `@ViewChild`。
+能用資料綁定解決，就用資料綁定。真的需要直接操作 DOM 時，才使用 `@ViewChild`。
 
 ---
 
@@ -212,7 +206,6 @@ Angular 17 引入了 Signal-based 的 `viewChild()` 函式，作為 `@ViewChild`
 import { Component, viewChild, ElementRef } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `<input #nameInput placeholder="姓名" />`,
 })
@@ -248,5 +241,5 @@ ngAfterViewInit() {
 
 - `@ViewChild`：取得單一 DOM 元素或子元件的參考
 - `@ViewChildren`：取得多個相同元素或元件的 `QueryList`
-- 值在 `ngAfterViewInit` 之後才可用
+- 值最早在 `ngAfterViewInit` 才能讀取
 - Angular 17+ 提供 Signal-based 的 `viewChild()`，是更現代的寫法

@@ -7,11 +7,11 @@ export const metadata = {
 
 # Constructors: How an Object Gets Initialized
 
-A constructor is the special method that runs the moment an object is created. Its one job is to take a freshly allocated, empty object and hand it back ready to use: arguments captured, fields set, invariants established.
+A constructor is the special method that runs the moment an object is created. Its one job is to take a freshly allocated, empty object and hand it back ready to use.
 
-Every time you write `new`, the constructor is the initialization code that runs once, and exactly once, per object. It pulls in the arguments, sets the fields, wires up whatever the object needs, and makes sure it's in a valid, usable state from the start.
+It runs exactly once per object. Every time you write `new`, it takes in the arguments, sets the fields, wires up whatever the object needs, and makes sure it's in a valid, usable state from the start.
 
-Most frontend developers meet constructors through the ES6 `class`, but they're a concept shared by every object-oriented language. The syntax differs; the problem they solve doesn't: how do you guarantee that an object is whole from its very first line of life?
+Most frontend developers meet constructors through the ES6 `class`, but they're a concept shared by every object-oriented language. The syntax differs; the problem they solve doesn't: how do you guarantee that an object is complete from the moment it exists?
 
 ```mermaid
 mindmap
@@ -31,7 +31,7 @@ mindmap
 
 ## The Role of a Constructor
 
-To understand constructors, separate two ideas first: defining a class and creating an object. A class is a blueprint (it describes what an object looks like and what it can do), but the blueprint itself isn't an object. The thing that actually produces an object is `new`, and the constructor is the slice of `new` that gets the object ready.
+To understand constructors, separate two ideas first: defining a class and creating an object. A class is a blueprint (it describes what an object looks like and what it can do), but the blueprint itself isn't an object. The thing that actually produces an object is `new`, and the constructor is the part of `new` that gets the object ready.
 
 Without a constructor, an object is born as an empty shell and filled in afterward, one field at a time. Until it's fully populated, it's a half-built thing:
 
@@ -187,7 +187,7 @@ function myNew(Constructor, ...args) {
 }
 ```
 
-One caveat: this reproduces `new` for old-style `function` constructors only. You can't actually run it on an ES6 `class` (`Constructor.apply` throws the same "cannot be invoked without `new`" error you'll meet in pitfall 1 below), but the four steps still describe exactly what `new` does when you instantiate a class.
+One caveat: this reproduces `new` for old-style `function` constructors only. You can't actually run it on an ES6 `class` (`Constructor.apply` throws the same "cannot be invoked without `new`" error you'll meet in pitfall 1 below), but for a class without `extends`, `new` still goes through the same four steps.
 
 Two often-overlooked details are hiding in these four steps:
 
@@ -198,7 +198,7 @@ Two often-overlooked details are hiding in these four steps:
 
 ## Inheritance and super()
 
-When a class `extends` another, the subclass constructor must call `super(...)` before it can initialize the parent's layer. This process (a subclass invoking its parent's constructor) is called constructor chaining.
+When a class `extends` another, the subclass constructor must first call `super(...)` to initialize the parent's layer. This process (a subclass invoking its parent's constructor) is called constructor chaining.
 
 ```typescript
 class Account {
@@ -210,8 +210,8 @@ class SavingsAccount extends Account {
     owner: string,
     public rate: number,
   ) {
-    super(owner);   // must come first, or the parent layer is never initialized
-    // this.rate = rate; // accessing this before super() → ReferenceError
+    // accessing this up here, before super(), throws a ReferenceError
+    super(owner); // must come first, or the parent layer is never initialized
   }
 }
 
@@ -220,7 +220,7 @@ const acc = new SavingsAccount('Charmy', 0.02);
 
 In JavaScript, `this` sits in the temporal dead zone until `super()` finishes; touching it early throws a `ReferenceError`. The reasoning is intuitive: if the parent hasn't set up the fields it's responsible for, then reaching into `this` from the subclass means operating on an object that isn't fully formed yet.
 
-The actual order of construction runs from the inside out: parent first, then child:
+Construction actually runs from the inside out, parent first and then child:
 
 ```mermaid
 sequenceDiagram
@@ -238,7 +238,7 @@ sequenceDiagram
 Languages differ slightly on how they treat `super()`, but the spirit is the same:
 
 - JavaScript / TypeScript: if a subclass writes its own `constructor`, it must call `super()` before accessing `this`
-- Java: if you don't write it, the compiler inserts a no-argument `super()` as the first line for you, and traditionally it required `super(...)` to be the constructor's first statement (Java 25 relaxed this, while still forbidding access to `this` before `super()`)
+- Java: if you don't write it, the compiler inserts a no-argument `super()` as the first line for you, and traditionally it required `super(...)` to be the constructor's first statement (Java 25 relaxed this: code before `super()` can now check arguments and assign the class's own fields, but still can't use `this` for anything else)
 - Python: you call `super().__init__(...)` manually, otherwise the parent's `__init__` simply doesn't run
 
 Here's a subtle detail that's easy to trip over: in JS/TS, subclass field initializers (like `public rate: number` or `value = 42`) run *after* `super()` returns. That ordering is exactly the source of one of the pitfalls in the next section.
@@ -270,7 +270,7 @@ public class BankAccount {
 
 JavaScript and Python have no signature-based dispatch, so they don't support overloading; a class can only have one `constructor` or `__init__`. To express "multiple ways to create this object," there are two common routes.
 
-### Option 1: Static factory methods
+### Option 1: Static Factory Methods
 
 Rather than piling up overloaded constructors, give each way of creating the object a clear name with a static factory method:
 
@@ -293,7 +293,7 @@ const b = Temperature.fromFahrenheit(77); // also 25°C
 
 Compared with two identically-named constructors, `fromCelsius` and `fromFahrenheit` make the intent obvious at a glance. Making the constructor `private` forces everyone through these meaningful entry points. Static factories also have two powers a constructor doesn't: they can return a cached existing instance instead of always allocating a new one, and they can return a subclass.
 
-### Option 2: An options object
+### Option 2: An Options Object
 
 When optional parameters pile up, instead of enumerating every combination as an overload, gather them into a single options object:
 
@@ -308,7 +308,7 @@ class Server {
   constructor(private options: ServerOptions = {}) {}
 }
 
-new Server({ port: 8080 }); // specify only what you need; the rest fall back to defaults
+new Server({ port: 8080 }); // specify only what you need and leave out the rest
 ```
 
 The caller only sets the fields they care about and doesn't have to remember parameter order, which is far more readable than a long list of positional arguments.
@@ -332,9 +332,9 @@ const account = BankAccount('Charmy');
 // TypeError: Class constructor BankAccount cannot be invoked without 'new'
 ```
 
-For a `class`, that error is a good thing: it forces you to fix the call on the spot. The genuinely dangerous case is the old-style "function constructor": in non-strict mode, calling it without `new` makes `this` point at the global object, so the assignment quietly pollutes the global scope with no error at all. (In strict mode `this` is `undefined`, so the assignment throws, ironically the safer outcome.) That's one reason modern code favors `class`.
+For a `class`, that error is a good thing: it forces you to fix the call on the spot. The dangerous case is the old-style "function constructor": in non-strict mode, calling it without `new` makes `this` point at the global object, so the assignment quietly pollutes the global scope with no error at all. (In strict mode `this` is `undefined`, so the assignment throws, ironically the safer outcome.) That's one reason modern code favors `class`.
 
-### 2. Returning an object from a constructor
+### 2. Returning an Object from a Constructor
 
 Recall step 4 of `new`: if the constructor returns an object, that object is what `new` gives you, not the freshly built instance.
 
@@ -348,11 +348,11 @@ class Widget {
 console.log(new Widget() instanceof Widget); // false
 ```
 
-Returning a primitive (a number, a string) is ignored, but returning an object silently swaps out the entire instance. Unless you deliberately want that behavior, a constructor shouldn't `return` a value at all.
+Returning a primitive (a number, a string) is ignored (in a subclass constructor, it throws a `TypeError`), but returning an object silently swaps out the entire instance. Unless you deliberately want that behavior, a constructor shouldn't `return` a value at all.
 
-### 3. Calling overridable methods in a constructor
+### 3. Calling Overridable Methods in a Constructor
 
-This is a classic cross-language trap: Java, C#, and TypeScript all fall for it. When a parent constructor calls a method that a subclass overrides, the subclass version runs, but at that point the subclass's own fields aren't initialized yet:
+This is a classic cross-language trap, and both Java and TypeScript have it. When a parent constructor calls a method that a subclass overrides, the subclass version runs, but at that point the subclass's own fields aren't initialized yet:
 
 ```typescript
 class Base {
@@ -376,7 +376,7 @@ The cause is the initialization order from earlier: the subclass field `value = 
 
 The rule is simple: don't call methods that a subclass might override from inside a constructor. When you need overridable initialization logic, move it into a method called after construction completes.
 
-### 4. Doing too much in a constructor
+### 4. Doing Too Much in a Constructor
 
 A constructor's job is to set fields. It shouldn't fire off API requests, read or write files, or kick off background work. Once `new` becomes an operation with side effects, it's hard to test, hard to control, and has no good way to handle failure.
 
@@ -401,9 +401,9 @@ class UserRepo2 {
 
 A constructor can't be `async`, so whenever initialization needs to wait or might fail, a static factory (like `static async create()`) is almost always the cleaner choice.
 
-### 5. Mutable default arguments in Python
+### 5. Mutable Default Arguments in Python
 
-This trap is unique to Python but extremely common. A default argument's value is created once, when the function is defined, and every later call that omits the argument shares that same object:
+Of the three languages, only Python has this trap, and it's extremely common. A default argument's value is created once, when the function is defined, and every later call that omits the argument shares that same object:
 
 ```python
 # Trap: the default [] is created once; all instances share the same list

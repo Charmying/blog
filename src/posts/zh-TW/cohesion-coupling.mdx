@@ -39,7 +39,7 @@ mindmap
 高耦合的例子：
 
 ```javascript
-// UserComponent 直接依賴 UserService 的實作細節
+// UserComponent 自己連資料庫、自己寫查詢
 class UserComponent {
   getUser() {
     const db = new Database('mysql://localhost/users');
@@ -99,22 +99,28 @@ class OrderService {
 }
 ```
 
-程式碼對介面，不對實作
+依賴介面，而不是實作
 
-依賴抽象而不是具體實作，讓實作可以自由替換。
+程式碼只認得抽象的介面，實作就可以自由替換。
 
 事件驅動
 
 模組透過事件通訊，不直接呼叫彼此的方法：
 
 ```javascript
-// 高耦合：直接呼叫
-orderService.complete(order);
-emailService.sendConfirmation(order); // OrderService 需要知道 EmailService
+// 高耦合：OrderService 需要知道 EmailService
+class OrderService {
+  complete(order) {
+    emailService.sendConfirmation(order);
+  }
+}
 
-// 低耦合：透過事件
-orderService.complete(order);
-eventBus.emit('order.completed', order); // EmailService 自己訂閱這個事件
+// 低耦合：OrderService 只發出事件，EmailService 自己訂閱
+class OrderService {
+  complete(order) {
+    eventBus.emit('order.completed', order);
+  }
+}
 ```
 
 ---
@@ -224,9 +230,9 @@ function calculateTotal(price, taxRate) {
 
 幾個問題幫助判斷：
 
-- 耦合：如果 A 模組改動，B 模組也需要改嗎？→ 可能耦合太高
-- 內聚：這個模組的職責可以用一句話說清楚嗎？→ 不能 → 可能內聚太低
-- 測試難度：測試這個模組需要準備很多環境嗎？→ 可能耦合太高
+- 耦合：改動 A 模組，B 模組也要跟著改嗎？如果要，耦合可能太高
+- 內聚：這個模組的職責可以用一句話說清楚嗎？如果不能，內聚可能太低
+- 測試難度：測試這個模組需要準備很多環境嗎？如果要，耦合可能太高
 
 ---
 
@@ -239,4 +245,4 @@ function calculateTotal(price, taxRate) {
 
 目標：高內聚、低耦合。
 
-這兩個概念是許多設計原則 (SOLID、Clean Architecture) 的基礎，理解它們能幫助你在日常開發中做出更好的設計決策。
+這兩個概念也是許多設計原則 (SOLID、Clean Architecture) 的基礎。

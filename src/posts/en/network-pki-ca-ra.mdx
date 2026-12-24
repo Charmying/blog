@@ -7,7 +7,7 @@ export const metadata = {
 
 # Certificate Authority (CA) and Registration Authority (RA)
 
-When your browser shows the padlock icon, it trusts the website's certificate. But where does that trust come from?
+When your browser opens an HTTPS site without a warning, it trusts the website's certificate. But where does that trust come from?
 
 The answer is a system called PKI (Public Key Infrastructure), and CA and RA are its two core roles.
 
@@ -27,7 +27,7 @@ mindmap
 
 ## What Is PKI
 
-PKI is a framework for managing digital certificates and public-key encryption. It solves a fundamental problem: how do you verify that a public key actually belongs to who it claims to belong to?
+PKI is a framework for managing digital certificates and public-key encryption. It solves a fundamental problem: how do you verify that a public key really belongs to its claimed owner?
 
 When you connect to `https://bank.com`, your browser needs to confirm that the public key it receives really is bank.com's, not a forgery from a man-in-the-middle. PKI solves this by introducing a trusted third party: the CA.
 
@@ -36,7 +36,7 @@ The main components of PKI:
 - **CA (Certificate Authority)**: issues and manages digital certificates
 - **RA (Registration Authority)**: verifies the identity of certificate applicants
 - **Digital certificates**: electronic documents that bind a public key to an identity
-- **CRL / OCSP**: mechanisms for revoking certificates
+- **CRL / OCSP**: mechanisms for checking whether a certificate has been revoked
 
 ---
 
@@ -149,6 +149,6 @@ Certificates have a validity period and must be renewed before it ends. Publicly
 
 - PKI is the framework for managing public-key trust; CA and RA are its two core institutions
 - CA issues digital certificates and is the source of the trust chain
-- RA verifies applicant identity and acts as the CA's front-end review body
+- RA verifies applicant identity and handles reviews on the CA's behalf
 - CAs follow a hierarchy: Root CA → Intermediate CA → end-entity certificate
-- A certificate's trustworthiness depends entirely on the trustworthiness of the CA that signed it; browsers come pre-loaded with a set of trusted Root CAs
+- A certificate's trustworthiness depends entirely on the trustworthiness of the CA that signed it; browsers come preloaded with a set of trusted Root CAs

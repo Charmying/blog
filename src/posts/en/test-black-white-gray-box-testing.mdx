@@ -15,7 +15,7 @@ Software testing methods are classified by how much the tester knows about the i
 
 ```mermaid
 mindmap
-    root((Black-Box and White-Box Testing))
+    root((Black-Box, White-Box, and Gray-Box Testing))
         Black-Box Testing
             Concept and Characteristics
             Common Techniques
@@ -47,7 +47,7 @@ Testers are typically QA engineers or end users who don't need to read source co
 
 Equivalence Partitioning
 
-Divide inputs into equivalent classes and test one representative value from each.
+Divide inputs into equivalence classes and test one representative value from each.
 
 For example, an age validation field (valid range 0–120):
 
@@ -106,7 +106,7 @@ Testers are typically the developers themselves. The goal is to ensure every bra
 
 Statement Coverage
 
-Every line of code is executed at least once:
+Every statement is executed at least once:
 
 ```javascript
 function divide(a, b) {
@@ -133,11 +133,11 @@ function classify(score) {
 
 Path Coverage
 
-Every possible execution path through the code is tested, including all combinations of conditions. Path coverage is the most thorough, and the hardest to achieve at 100%.
+Every possible execution path through the code is tested, including every combination of branches. Path coverage is the most thorough, and the hardest to achieve at 100%.
 
 Unit Testing
 
-The most common form of white-box testing: testing individual functions or modules in isolation:
+The most common form of white-box testing. It checks individual functions or modules in isolation:
 
 ```javascript
 // The function under test

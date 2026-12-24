@@ -59,7 +59,7 @@ Two rules make a structure a tree:
 
 Those rules have two useful consequences. There's only one path from the root to any given node, so every node has a well-defined position. And a tree with n nodes has n − 1 edges: one for each node other than the root, linking it to its parent.
 
-Trees are also recursive. Take any node together with everything below it, and you get another tree, called a subtree. So a tree can be defined in terms of itself: a root node, plus zero or more subtrees, one for each child. That's why code that works on trees is usually recursive (see [Recursion](./recursion)): handle the current node and let the same function handle each subtree.
+Trees are also recursive. Take any node together with everything below it, and you get another tree, called a subtree. So a tree can be defined in terms of itself: a root node, plus zero or more subtrees, one for each child. That's why code that works on trees is usually recursive (see [Recursion](/articles/recursion)): handle the current node and let the same function handle each subtree.
 
 ---
 
@@ -313,7 +313,7 @@ A complete binary tree can be stored without any references at all. Lay the node
 
 The five-node tree from the code above becomes `[1, 2, 3, 4, 5]`. Node 2 is at index 1, so its children are at indexes 3 and 4 (values 4 and 5), and its parent is at index $\lfloor (1 - 1) / 2 \rfloor = 0$, the root.
 
-A complete tree has no gaps, so every slot in the array is used. Moving between parent and child is plain arithmetic, and the nodes sit next to each other in memory, which the CPU cache likes (see [Arrays](./array)). This is how binary heaps are stored.
+A complete tree has no gaps, so every slot in the array is used. Moving between parent and child is plain arithmetic, and the nodes sit next to each other in memory, which the CPU cache likes (see [Arrays](/articles/array)). This is how binary heaps are stored.
 
 The layout falls apart for sparse trees, because a missing node still takes up its slot. A degenerate tree shows how bad it gets: a chain of 20 nodes running down the right side needs an array of $2^{20} - 1$ = 1,048,575 slots to hold 20 values. Use the array layout for complete trees and linked nodes for everything else.
 
@@ -331,7 +331,7 @@ You work with trees all the time, often without calling them that:
 
 | Where | What the Tree Represents |
 | :--- | :--- |
-| The DOM | An HTML document. Each element is a node, and the elements directly inside it are its children (see [DOM](./web-dom)) |
+| The DOM | An HTML document. Each element is a node, and the elements directly inside it are its children (see [DOM](/articles/web-dom)) |
 | File systems | Directories, and the files and directories inside them |
 | Compilers and tooling | Source code parsed into an abstract syntax tree (AST). TypeScript, Babel, ESLint, and Prettier all work on ASTs |
 | UI frameworks | Components that render other components, such as React's component tree |

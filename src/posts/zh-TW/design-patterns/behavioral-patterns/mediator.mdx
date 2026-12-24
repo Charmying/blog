@@ -110,9 +110,10 @@ publicRoom.addUser(alice);
 publicRoom.addUser(bob);
 publicRoom.addUser(charlie);
 
-alice.send('大家好!');
-// Bob 收到來自 Alice 的訊息：大家好!
-// Charlie 收到來自 Alice 的訊息：大家好!
+alice.send('大家好！');
+// Alice 發送：大家好！
+// Bob 收到來自 Alice 的訊息：大家好！
+// Charlie 收到來自 Alice 的訊息：大家好！
 ```
 
 ---
@@ -130,7 +131,7 @@ Mediator vs. Observer
 |---|---|---|
 | 通訊方式 | 集中到中介者 | Subject 廣播給所有 Observer |
 | 耦合程度 | 低 (元件只認識中介者) | 低 (Observer 彼此互不知情) |
-| 典型應用 | 介面對話框管理 | 事件／狀態通知 |
+| 典型應用 | 介面對話框管理 | 事件 / 狀態通知 |
 
 ---
 

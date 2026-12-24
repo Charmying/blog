@@ -46,7 +46,7 @@ flowchart TD
 
 ### MVC's Problem
 
-In frontend applications, Controllers tend to grow bloated, taking on too much logic over time, a problem sometimes called "Massive View Controller." As applications scale, this becomes increasingly painful to manage.
+In frontend applications, Controllers tend to grow bloated, taking on too much logic over time, a problem iOS developers jokingly call "Massive View Controller." As applications scale, this becomes increasingly painful to manage.
 
 ---
 
@@ -101,7 +101,7 @@ export class CounterComponent {
 
 ### Vue and MVVM
 
-Vue is also an MVVM framework:
+Vue's design was partly inspired by MVVM, and the roles line up the same way:
 
 - **Model**: reactive data in `data()` or `ref()` / `reactive()`
 - **ViewModel**: logic in `setup()` or the Options API
@@ -123,13 +123,13 @@ const count = ref(0);
 
 ## MVW
 
-MVW (Model-View-Whatever) was a term coined by the Angular team. The point: don't worry too much about what the middle layer is called; what matters is that you separate concerns properly.
+MVW (Model-View-Whatever) was a term coined by the AngularJS team. The point: don't worry too much about what the middle layer is called; what matters is that you separate concerns properly.
 
 It reflects a real-world truth: modern frameworks don't map cleanly onto traditional MVC or MVVM definitions, and forcing them into those boxes creates more confusion than clarity.
 
 ### Where React Fits
 
-React has never claimed to be MVC or MVVM. Officially, it's a View library; it handles rendering and nothing else.
+React has never claimed to be MVC or MVVM. Strictly speaking, it's a UI library, focused on rendering.
 
 How you organize state, data flow, and business logic is up to you (or delegated to tools like Redux or Zustand).
 

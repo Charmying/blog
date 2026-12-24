@@ -67,7 +67,7 @@ Responsible for end-to-end data delivery: how data reliably gets from source to 
 
 - Responsibility: Segmentation and reassembly, error control, flow control
 - Common protocols: TCP, UDP
-- Example: TCP's three-way handshake for reliable connections; UDP's connectionless delivery for streaming
+- Example: TCP's three-way handshake for reliable connections; UDP's connectionless delivery for video calls
 
 ### Layer 3: Network Layer
 
@@ -155,7 +155,7 @@ TCP/IP merges OSI's Application, Presentation, and Session layers into one Appli
 | - | - | - |
 | Layers | 7 | 4 |
 | Purpose | Conceptual reference for understanding | Practical standard for the internet |
-| Flexibility | Higher (each layer independently defined) | Optimized for real-world deployment |
+| Origin | The model came first, then the protocols | The protocols came first, then the model |
 
 ---
 
@@ -167,4 +167,4 @@ The OSI model is a useful mental framework for understanding network communicati
 - Data is encapsulated layer by layer going down, transmitted at the Physical layer, then decapsulated layer by layer going back up
 - The actual internet uses the TCP/IP four-layer model; OSI is the reference model used for understanding and discussion
 
-The real value of learning OSI is building a clear mental model of how networks work. When something goes wrong, knowing which layer to look at makes troubleshooting much faster.
+The practical payoff of learning OSI is troubleshooting: when something goes wrong, knowing which layer to look at gets you to the cause much faster.

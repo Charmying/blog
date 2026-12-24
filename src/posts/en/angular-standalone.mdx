@@ -9,7 +9,7 @@ export const metadata = {
 
 Starting with Angular 17, standalone components are the default way to build Angular applications.
 
-They let components manage their own dependencies directly, without needing to be declared in a NgModule. The result is a simpler, flatter project structure that's easier to understand and maintain.
+They let components manage their own dependencies directly, without needing to be declared in an NgModule. The result is a simpler, flatter project structure that's easier to understand and maintain.
 
 ```mermaid
 mindmap
@@ -67,28 +67,30 @@ export class HelloComponent {}
 
 Standalone components use the `imports` array to declare what they need: other components, directives, pipes, and Angular's built-in modules.
 
-### Using Built-in Directives
+### Using Built-in Directives and Pipes
 
-To use `NgIf`, `NgFor`, and similar directives, import them individually or via `CommonModule`:
+To use built-in directives and pipes such as `NgClass` and `DatePipe`, import them individually or via `CommonModule`. `@if` and `@for` are template syntax and need no import:
 
 ```typescript
 import { Component } from '@angular/core';
-import { NgIf, NgFor } from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 @Component({
-  standalone: true,
   selector: 'app-user-list',
-  imports: [NgIf, NgFor],
+  imports: [DatePipe],
   template: `
-    <div *ngIf="users.length > 0">
-      <ul>
-        <li *ngFor="let user of users">{{ user.name }}</li>
-      </ul>
-    </div>
+    <ul>
+      @for (user of users; track user.id) {
+        <li>{{ user.name }} {{ user.joinedAt | date:'yyyy/MM/dd' }}</li>
+      }
+    </ul>
   `,
 })
 export class UserListComponent {
-  users = [{ name: 'Charmy' }, { name: 'Alice' }];
+  users = [
+    { id: 1, name: 'Charmy', joinedAt: new Date(2026, 0, 15) },
+    { id: 2, name: 'Alice', joinedAt: new Date(2026, 2, 22) },
+  ];
 }
 ```
 
@@ -101,7 +103,6 @@ import { Component } from '@angular/core';
 import { HeaderComponent } from './header.component';
 
 @Component({
-  standalone: true,
   selector: 'app-home',
   imports: [HeaderComponent],
   template: `
@@ -119,7 +120,6 @@ import { Component } from '@angular/core';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `<input [formControl]="name" />`,
 })
@@ -165,19 +165,19 @@ bootstrapApplication(AppComponent, {
 
 | | NgModule | Standalone |
 | - | - | - |
-| Component declaration | In NgModule `declarations` | In the component's own `imports` |
+| Component declaration | In NgModule `declarations` | Not needed; import it where you use it |
 | Dependency management | Centralized in NgModule | Each component manages its own |
-| Bootstrap | `platformBrowserDynamic().bootstrapModule()` | `bootstrapApplication()` |
+| Bootstrap | `platformBrowser().bootstrapModule()` | `bootstrapApplication()` |
 | Complexity | Higher, requires extra NgModules | Lower, flatter structure |
 | Angular version | All versions | v14+ (default in v19+) |
 
-Standalone doesn't replace NgModule; it's a simpler alternative. Existing NgModule-based code still works, and you can migrate gradually.
+Existing NgModule-based code still works, and you can migrate it gradually. For new projects, go with standalone from the start.
 
 ---
 
 ## Routing and Lazy Loading
 
-Standalone components work directly with Angular's router. Use `loadComponent` to lazy load individual page components without wrapping them in a NgModule:
+Standalone components work directly with Angular's router. Use `loadComponent` to lazy load individual page components without wrapping them in an NgModule:
 
 ```typescript
 // app.routes.ts
@@ -228,7 +228,7 @@ export const adminRoutes: Routes = [
 
 Standalone components simplify Angular development:
 
-- **Components manage their own dependencies**: no NgModule required
+- Components manage their own dependencies, with no NgModule required
 - `bootstrapApplication` replaces the traditional module-based bootstrap
 - `loadComponent` makes lazy loading straightforward, without extra NgModule wrappers
 - The CLI default since Angular 17, implied without `standalone: true` since Angular 19, and the standard approach for modern Angular projects

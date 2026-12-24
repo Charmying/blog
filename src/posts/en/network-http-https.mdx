@@ -98,11 +98,11 @@ Modern browsers display a "Not Secure" warning on HTTP sites, which damages user
 
 ### SEO
 
-Google explicitly uses HTTPS as a ranking signal. HTTP sites are at a disadvantage in search results.
+Google uses HTTPS as a ranking signal, though it describes it as a lightweight one.
 
 ### Browser API Restrictions
 
-Some browser APIs are only available over HTTPS:
+Some browser APIs are only available over HTTPS (`localhost` is exempt, for development):
 
 - Service Workers
 - Geolocation API
@@ -118,6 +118,6 @@ SSL certificates used to cost money. Let's Encrypt now provides free certificate
 ## Conclusion
 
 - **HTTP**: plain text, no encryption, vulnerable to interception and tampering
-- **HTTPS**: HTTP + TLS encryption, protecting confidentiality, integrity, and identity
-- **The TLS Handshake negotiates encryption before any data flows**: on modern hardware, the overhead is negligible
+- **HTTPS**: HTTP + TLS encryption, providing confidentiality, integrity, and authentication
+- **TLS Handshake**: negotiates encryption before any data flows, with negligible overhead on modern hardware
 - Every site should use HTTPS today; free certificates are available through Let's Encrypt

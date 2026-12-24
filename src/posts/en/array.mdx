@@ -305,7 +305,7 @@ for (let c = 0; c < cols; c++) {
 }
 ```
 
-Both versions are O(rows × cols) and read the same elements, but they don't run at the same speed. Measured in Node.js 22 on a 2048 × 2048 `Float64Array`, the row-by-row loop ran about 6× faster than the column-by-column one (exact numbers depend on the hardware). Same Big O, very different running time.
+Both versions are O(rows × cols) and read the same elements, but they don't run at the same speed. Measured in Node.js 22 on a 2048 × 2048 `Float64Array`, the row-by-row loop ran about 4× faster than the column-by-column one (exact numbers depend on the hardware). Same Big O, very different running time.
 
 ---
 

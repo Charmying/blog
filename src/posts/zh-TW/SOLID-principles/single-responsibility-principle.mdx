@@ -37,7 +37,7 @@ Robert C. Martin 的原話是：
 - 技術部門要求換資料庫 → 另一個改變的理由
 - 行銷部門要求改通知內容 → 又是一個
 
-如果同一個類別需要因為以上任何一個需求而修改，它就違反了 SRP。
+如果這些需求都要改到同一個類別，它就違反了 SRP。
 
 ---
 
@@ -53,7 +53,7 @@ class UserService {
     const user = { id: Date.now(), name, email };
 
     // 直接操作資料庫
-    db.query(`INSERT INTO users VALUES (${user.id}, '${name}', '${email}')`);
+    db.query('INSERT INTO users VALUES (?, ?, ?)', [user.id, name, email]);
 
     // 直接發送 email
     const smtp = new SMTPClient('smtp.example.com', 587);
@@ -78,7 +78,7 @@ class UserService {
 3. Email 通知
 4. 日誌記錄
 
-每一個職責都可能因為不同的原因改變：換資料庫、換 email 服務商、改 log 格式……每次改動都需要動到這個類別，風險累積越來越大。
+每一個職責都可能因為不同的原因改變：換資料庫、換 email 服務商、改 log 格式……每次改動都需要動到這個類別，風險也越積越高。
 
 ---
 
@@ -115,7 +115,7 @@ class UserService {
 // 資料庫操作獨立
 class UserRepository {
   save(user: User): void {
-    db.query(`INSERT INTO users VALUES (${user.id}, '${user.name}', '${user.email}')`);
+    db.query('INSERT INTO users VALUES (?, ?, ?)', [user.id, user.name, user.email]);
   }
 }
 
@@ -174,4 +174,4 @@ SRP 不是「每個類別只能有一個方法」，而是「每個類別只服�
 - 問自己：這個模組會因為哪些不同的需求而改變？
 - 測試這個模組需要 mock 多少東西？
 
-SRP 是其他 SOLID 原則的基礎。職責清晰的模組，才容易對外封閉修改 (OCP)、容易替換 (LSP)、容易組合介面 (ISP)、容易注入依賴 (DIP)。
+SRP 是其他 SOLID 原則的基礎。職責清晰的模組，才容易對修改封閉 (OCP)、容易替換 (LSP)、容易拆出精簡的介面 (ISP)、容易注入依賴 (DIP)。

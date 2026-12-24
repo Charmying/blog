@@ -80,12 +80,14 @@ today = new Date();
 
 ```html
 {{ price | currency }}
+<!-- 輸出：$1,200.00 -->
+
 {{ price | currency:'TWD':'symbol':'1.0-0' }}
+<!-- 輸出：NT$1,200 -->
 ```
 
 ```typescript
 price = 1200;
-// 輸出：NT$1,200
 ```
 
 ### DecimalPipe
@@ -139,11 +141,13 @@ price = 1200;
 訂閱 Observable 或 Promise，自動更新顯示值，並在元件銷毀時自動取消訂閱：
 
 ```html
-{{ data$ | async }}
+@for (user of users$ | async; track user.id) {
+  <p>{{ user.name }}</p>
+}
 ```
 
 ```typescript
-data$ = this.userService.getUsers();
+users$ = inject(UserService).getUsers();
 ```
 
 AsyncPipe 是處理非同步資料最常見的方式，可以避免手動管理訂閱。
@@ -154,7 +158,7 @@ AsyncPipe 是處理非同步資料最常見的方式，可以避免手動管理�
 
 ```html
 {{ [1, 2, 3, 4, 5] | slice:1:3 }}
-<!-- 輸出：[2, 3] -->
+<!-- 輸出：2,3 -->
 
 {{ 'Hello World' | slice:0:5 }}
 <!-- 輸出：Hello -->
@@ -175,7 +179,6 @@ import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
   name: 'truncate',
-  standalone: true,
 })
 export class TruncatePipe implements PipeTransform {
   transform(value: string, limit: number = 50): string {
@@ -196,7 +199,6 @@ import { Component } from '@angular/core';
 import { TruncatePipe } from './truncate.pipe';
 
 @Component({
-  standalone: true,
   imports: [TruncatePipe],
   template: `
     <p>{{ longText | truncate:20 }}</p>
@@ -220,7 +222,6 @@ This is a very long...
 ```typescript
 @Pipe({
   name: 'highlight',
-  standalone: true,
 })
 export class HighlightPipe implements PipeTransform {
   transform(value: string, keyword: string, className: string = 'highlight'): string {
@@ -245,7 +246,7 @@ export class HighlightPipe implements PipeTransform {
 
 ### Pure Pipe (預設)
 
-Pure Pipe 只在輸入值的「參考」改變時才重新計算。
+Pure Pipe 只在輸入值或參數改變時才重新計算。
 
 對於原始型別 (`string`、`number`、`boolean`)，只要值改變就會重新計算。
 
@@ -268,11 +269,10 @@ Pure Pipe 效能較好，因為不需要在每次變更偵測時都重新計算�
 ```typescript
 @Pipe({
   name: 'filter',
-  standalone: true,
   pure: false,
 })
 export class FilterPipe implements PipeTransform {
-  transform(items: any[], keyword: string): any[] {
+  transform(items: { name: string }[], keyword: string) {
     if (!keyword) return items;
     return items.filter(item =>
       item.name.toLowerCase().includes(keyword.toLowerCase())
@@ -291,7 +291,7 @@ Impure Pipe 在每次變更偵測時都會重新計算，可以偵測到陣列�
 
 Angular 19 之後，Pipe 預設就是 Standalone。
 
-使用內建 Pipe 時，需要在元件的 `imports` 中加入對應的模組或 Pipe：
+使用內建 Pipe 時，在元件的 `imports` 中個別加入：
 
 ```typescript
 import { Component } from '@angular/core';
@@ -299,7 +299,6 @@ import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
 import { of } from 'rxjs';
 
 @Component({
-  standalone: true,
   imports: [DatePipe, CurrencyPipe, AsyncPipe],
   template: `
     <p>{{ today | date:'yyyy/MM/dd' }}</p>
@@ -321,14 +320,13 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  standalone: true,
   imports: [CommonModule],
   template: `...`,
 })
 export class DemoComponent {}
 ```
 
-自訂 Pipe 加上 `standalone: true` 之後，就可以直接在元件的 `imports` 中使用，不需要額外的 NgModule。
+自訂 Pipe 也一樣，直接加入元件的 `imports` 就能使用，不需要額外的 NgModule。
 
 ---
 
@@ -338,5 +336,5 @@ Pipe 讓模板中的資料轉換更簡潔：
 
 - 內建 Pipe 涵蓋日期、貨幣、數字、字串、非同步資料等常見需求
 - 自訂 Pipe 透過 `@Pipe` 和 `PipeTransform` 建立
-- Pure Pipe 效能好，只在參考改變時重新計算；Impure Pipe 每次變更偵測都重新計算
+- Pure Pipe 效能好，只在輸入值或參數改變時重新計算；Impure Pipe 每次變更偵測都重新計算
 - Standalone 架構下，Pipe 直接在元件的 `imports` 中使用

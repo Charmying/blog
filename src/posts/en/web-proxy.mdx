@@ -44,7 +44,7 @@ Some services are blocked in certain regions. A forward proxy located elsewhere 
 
 Hiding the client's identity
 
-The target server can't identify who the real client is, providing a degree of anonymity.
+The target server can't tell who the real client is, which gives the client a degree of anonymity.
 
 Corporate network access control
 
@@ -65,7 +65,7 @@ flowchart LR
     client["Client"] --> proxy["Reverse Proxy"] --> server["Backend Server"]
 ```
 
-The client only knows the reverse proxy exists; it has no visibility into what's behind it.
+The client only ever talks to the reverse proxy and can't see which servers are behind it.
 
 ### Common Uses
 
@@ -124,7 +124,7 @@ This routes `/api/` requests to a backend on port 3000, and serves the frontend'
 | | Forward Proxy | Reverse Proxy |
 | - | - | - |
 | Represents | The client | The server |
-| Who knows it exists | The client | The client doesn't know |
+| Visible to the client | Yes | No |
 | Hides | The client's identity | The server infrastructure |
 | Common uses | Bypassing restrictions, anonymity, access control | Load balancing, SSL termination, security |
 
@@ -134,7 +134,7 @@ This routes `/api/` requests to a backend on port 3000, and serves the frontend'
 
 In frontend development, the dev server proxy is a reverse proxy running on your own machine, used to work around CORS during local development.
 
-When your frontend on `localhost:4200` needs to call an API at `https://api.example.com`, the browser blocks the request due to cross-origin restrictions. The dev server proxy intercepts the request and forwards it on your behalf; the browser only sees `localhost:4200`, so no CORS error is triggered.
+When your frontend on `localhost:4200` needs to call an API at `https://api.example.com`, it runs into the browser's cross-origin restrictions. With a dev server proxy, the frontend calls its own dev server instead, and the dev server forwards the request to the API. The browser only sees `localhost:4200`, so no CORS error is triggered.
 
 ```mermaid
 flowchart LR

@@ -9,7 +9,7 @@ export const metadata = {
 
 Traversing a tree means visiting every node exactly once. In an array the order is obvious: start at index 0 and keep going. A tree branches, so at every node you have to decide what comes next: the node itself, its left subtree, or its right subtree. Different choices give different orders, and each order is the natural fit for a different kind of problem.
 
-The orders fall into two families. Depth-first traversal goes as deep as it can along one branch before backing up to try the next. Breadth-first traversal visits the tree level by level, from the top down. This article covers the four standard orders, how to implement each one, what they cost, and when to use which. It uses the `TreeNode` class from [Tree and Binary Tree Basics](./tree-and-binary-tree-basics).
+The orders fall into two families. Depth-first traversal goes as deep as it can along one branch before backing up to try the next. Breadth-first traversal visits the tree level by level, from the top down. This article covers the four standard orders, how to implement each one, what they cost, and when to use which. It uses the `TreeNode` class from [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics).
 
 ```mermaid
 mindmap
@@ -48,7 +48,7 @@ Starting at 1, depth-first traversal (DFS) goes to 2 and then to 4. Node 4 has n
 
 Breadth-first traversal (BFS) visits the nodes level by level, left to right: first 1, then 2 and 3, then 4, 5, and 6.
 
-The two need different helpers. Depth-first has to remember the nodes it will back up to, and it always goes back to the most recent one first. That's a stack, and recursion gives you one for free: the call stack. Breadth-first visits nodes in the order it discovers them, first in, first out, which makes it a job for a queue. Both structures are covered in [Stacks and Queues](./stack-and-queue).
+The two need different helpers. Depth-first has to remember the nodes it will back up to, and it always goes back to the most recent one first. That's a stack, and recursion gives you one for free: the call stack. Breadth-first visits nodes in the order it discovers them, first in, first out, which makes it a job for a queue. Both structures are covered in [Stacks and Queues](/articles/stack-and-queue).
 
 ---
 
@@ -199,7 +199,7 @@ Every node is visited once, so each traversal takes O(n) time. The memory cost i
 
 ## Iterative Traversal with a Stack
 
-Recursion has one practical limit: every nested call takes a frame on the call stack, and the call stack isn't big. In Node.js and on a default Java thread, a recursive traversal like the one above fails somewhere around ten thousand levels deep, with `RangeError: Maximum call stack size exceeded` or `StackOverflowError`. Python stops much sooner, at its default recursion limit of 1,000, with a `RecursionError`.
+Recursion has one practical limit: every nested call takes a frame on the call stack, and the call stack isn't big. In Node.js, a recursive traversal like the one above fails somewhere around ten thousand levels deep, with `RangeError: Maximum call stack size exceeded`. A default Java thread usually gets further before it throws a `StackOverflowError`. Python stops much sooner, at its default recursion limit of 1,000, with a `RecursionError`.
 
 A balanced tree never gets close: a million nodes fit in 20 levels. A degenerate tree has one node per level, though, so ten thousand nodes means ten thousand levels. When a tree might be that deep, manage the stack yourself. An explicit stack lives on the heap, where the only limit is available memory.
 
@@ -398,7 +398,7 @@ public class LevelOrder {
 
 For the example tree, all three return `[[1], [2, 3], [4, 5, 6]]`.
 
-JavaScript has no built-in queue, and `shift()` is O(n) because it moves every remaining element forward (see [Deques](./deque)). So the TypeScript version skips the queue: it keeps the current level in one array and collects the next level in another. Reading `level` front to back while appending to `next` is still first in, first out, just handled one level at a time.
+JavaScript has no built-in queue, and `shift()` is O(n) because it moves every remaining element forward (see [Deques](/articles/deque)). So the TypeScript version skips the queue: it keeps the current level in one array and collects the next level in another. Reading `level` front to back while appending to `next` is still first in, first out, just handled one level at a time.
 
 ---
 
@@ -432,7 +432,7 @@ A few of these are worth a closer look.
 
 Serialization works because preorder writes each parent before its children. Record every node in preorder, with a marker such as `#` for each empty child, and the result can be read back into the same tree. The example tree becomes `1 2 4 # # 5 # # 3 # 6 # #`.
 
-The `height` function from [Tree and Binary Tree Basics](./tree-and-binary-tree-basics) is a postorder traversal: it can't compute a node's height until it knows the heights of both subtrees. Directory sizes work the same way, since a folder's size is the total of everything inside it. So does freeing a tree in a language without garbage collection: free a parent first and you lose the references to its children.
+The `height` function from [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics) is a postorder traversal: it can't compute a node's height until it knows the heights of both subtrees. Directory sizes work the same way, since a folder's size is the total of everything inside it. So does freeing a tree in a language without garbage collection: free a parent first and you lose the references to its children.
 
 Level order is the right tool when distance from the root matters. To find the leaf closest to the root, a depth-first search may dig through long branches before reaching it. Breadth-first can stop at the first leaf it sees, because every node it hasn't visited yet is at least as far from the root.
 

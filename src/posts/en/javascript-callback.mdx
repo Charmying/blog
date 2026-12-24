@@ -144,7 +144,7 @@ xhr.send();
 
 Callbacks show up everywhere in JavaScript.
 
-### Array methods
+### Array Methods
 
 ```javascript
 const names = ["Charmy", "Alice", "Bob"];
@@ -166,7 +166,7 @@ setInterval(() => {
 }, 1000);
 ```
 
-### Event handling
+### Event Handling
 
 ```javascript
 document.addEventListener("DOMContentLoaded", function () {
@@ -254,7 +254,7 @@ async function getData() {
 
 Callbacks have no built-in error handling standard, but Node.js popularized a convention called Error-First Callbacks.
 
-The first argument is always an error object, and the second is the result:
+The first argument is reserved for the error, and the second is the result:
 
 ```javascript
 function fetchData(callback) {

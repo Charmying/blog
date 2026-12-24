@@ -118,8 +118,8 @@ Step by step:
 1. `console.log("A")` runs → outputs `"A"`
 2. `setTimeout` runs → callback handed to Web APIs, `setTimeout` removed from stack
 3. `console.log("C")` runs → outputs `"C"`
-4. Call Stack is empty → Web APIs have completed → callback moves to Task Queue
-5. Event Loop pushes callback onto the Call Stack → outputs `"B"`
+4. The timer is up → Web APIs put the callback in the Task Queue
+5. Call Stack is empty → Event Loop pushes the callback onto it → outputs `"B"`
 
 Output:
 
@@ -236,7 +236,7 @@ The Event Loop is what lets JavaScript handle asynchronous work despite being si
 
 - **Call Stack**: runs synchronous code, one task at a time
 - **Web APIs**: handle timers, network requests, and events in the background
-- **Microtask Queue**: Promise callbacks, drained completely after each Call Stack clear
+- **Microtask Queue**: Promise callbacks, drained completely every time the Call Stack empties
 - **Task Queue**: `setTimeout`, `setInterval`, DOM events; runs after microtasks
 
 Execution priority: synchronous code → microtasks → macrotasks

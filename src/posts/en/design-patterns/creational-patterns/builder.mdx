@@ -9,7 +9,7 @@ export const metadata = {
 
 Builder separates the construction of a complex object from its representation, building it step by step rather than through a massive constructor.
 
-It fits best when: an object has many optional properties, and different contexts need different combinations of them.
+It fits best when an object has many optional properties and different contexts need different combinations of them.
 
 ```mermaid
 mindmap
@@ -104,7 +104,7 @@ class HttpRequestBuilder {
 
   build(): RequestOptions {
     if (!this.options.url) throw new Error('URL is required');
-    return { ...this.options };
+    return { ...this.options, headers: { ...this.options.headers } };
   }
 }
 
@@ -127,7 +127,7 @@ Each step is named. The call site reads like a description of the request being 
 
 The `return this` on each method is intentional: it returns the builder itself so calls can be chained. This is the Builder pattern's signature style.
 
-You see it everywhere: Java's `StringBuilder`, ORM query builders, test assertion libraries. When an API feels natural to compose step by step, Builder is usually behind it.
+You see it everywhere: Java's `StringBuilder` and `HttpRequest.newBuilder()`, ORM query builders. When an API has you set things up step by step and only produces the result at the end, Builder is usually behind it.
 
 ---
 
@@ -138,4 +138,4 @@ Builder works best in two situations:
 1. The object has many optional parameters, and different callers need different combinations
 2. Construction has a clear step sequence, and each step has its own semantic meaning
 
-If your constructor is accumulating parameters and callers are passing `null` or `undefined` just to get to the one they actually want, Builder is the right fix.
+If your constructor is accumulating parameters and callers are passing `null` or `undefined` just to get to the one they actually want, Builder is the right fix. In JavaScript and TypeScript, though, a plain options object is often enough when all you have is a lot of options.

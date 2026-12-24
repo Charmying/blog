@@ -74,6 +74,8 @@ A and B each generate a public/private key pair. The public key can be shared wi
 
 A and B share their public keys with each other (typically via the server). The server can see the public keys, but without the private key, it can't decrypt anything.
 
+The risk at this step is someone swapping in a different public key. That's why Signal and WhatsApp give each chat a security code: the two people can compare it in person or over another channel to confirm they have each other's real keys.
+
 3. Encrypt the message
 
 A wants to send a message to B, so A encrypts it using B's public key. The resulting ciphertext can only be decrypted by whoever holds B's private key.
@@ -89,19 +91,21 @@ flowchart LR
 
 Throughout this entire process, the server only ever sees ciphertext. It has no way to read the content.
 
+Real messaging apps add one more layer. Asymmetric encryption is slow, so it's only used to agree on a shared symmetric key, and the messages themselves are encrypted with a symmetric algorithm such as AES.
+
 ---
 
 ## Advantages
 
-### Strong privacy
+### Strong Privacy
 
-Only the two parties in the conversation can read the messages. The service provider, the network operator, and even governments cannot access the content, not without obtaining someone's private key.
+Only the two parties in the conversation can read the messages. The service provider, the network operator, and even governments cannot access the content without someone's private key. What E2EE protects is the content, though: the provider may still know who messaged whom, and when.
 
-### Protection against interception
+### Protection Against Interception
 
-Even if a message is intercepted in transit, it's useless without the corresponding private key. It can't be read or tampered with.
+Even if a message is intercepted in transit, it's useless without the corresponding private key. And if someone alters it, the recipient's app can tell.
 
-### Trust that doesn't rely on the provider
+### Trust That Doesn't Rely on the Provider
 
 Users don't have to trust the service provider's intentions. The security comes from the cryptography itself, not from a promise.
 
@@ -109,23 +113,23 @@ Users don't have to trust the service provider's intentions. The security comes 
 
 ## Disadvantages
 
-### Key management
+### Key Management
 
 If a private key is lost, any encrypted messages are gone forever. At organizational scale, managing keys requires significant infrastructure.
 
-### Multi-device sync is complex
+### Multi-Device Sync Is Complex
 
-Using the same private key across multiple devices requires a secure sync mechanism, which is non-trivial to implement well.
+Reading the same message on several devices means either managing separate keys for each one or syncing the private key between them securely. Neither is easy to implement well.
 
-### Legal and regulatory challenges
+### Legal and Regulatory Challenges
 
-E2EE makes lawful interception difficult. Even if a court orders a service provider to hand over communications, the provider genuinely cannot; the content is inaccessible to them too.
+E2EE makes lawful interception difficult. Even if a court orders a service provider to hand over communications, the provider can't, because it can't read them either.
 
-### Performance overhead
+### Performance Overhead
 
 Encryption and decryption require computation. On resource-constrained devices, this overhead can be noticeable.
 
-### Feature limitations
+### Feature Limitations
 
 Because the provider can't read content, features that depend on content access (keyword search, content moderation, targeted advertising) either don't work or need workarounds.
 
@@ -133,7 +137,7 @@ Because the provider can't read content, features that depend on content access 
 
 ## Summary
 
-E2EE keeps encryption and decryption at the endpoints only. No server, no intermediary, no service provider can read the contents; only the sender and recipient.
+E2EE keeps encryption and decryption at the endpoints only. No server, intermediary, or service provider can read the contents; only the sender and recipient can.
 
 The mechanism is asymmetric encryption: a public key encrypts, a private key decrypts, and the private key never leaves the user's device.
 

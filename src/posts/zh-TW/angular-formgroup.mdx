@@ -7,7 +7,7 @@ export const metadata = {
 
 # Angular FormGroup：響應式表單
 
-Angular 提供兩種表單處理方式：Template-driven Forms 和 Reactive Forms。
+Angular 有三種表單寫法：Template-driven Forms、Reactive Forms，以及 Angular 22 起穩定的 Signal Forms。
 
 本篇介紹 Reactive Forms (響應式表單)，它透過 `FormGroup`、`FormControl`、`FormArray` 在 TypeScript 中管理表單狀態，讓表單邏輯更容易測試和維護。
 
@@ -32,7 +32,6 @@ import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `
     <input [formControl]="name" placeholder="姓名" />
@@ -52,9 +51,6 @@ console.log(this.name.value);
 
 // 設定值
 this.name.setValue('Charmy');
-
-// 部分更新 (FormControl 只有一個值，通常用 setValue)
-this.name.patchValue('Charmy');
 ```
 
 ### 監聽值的變化
@@ -77,7 +73,6 @@ import { JsonPipe } from '@angular/common';
 import { FormGroup, FormControl, ReactiveFormsModule } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule, JsonPipe],
   template: `
     <form [formGroup]="form">
@@ -171,10 +166,14 @@ form = new FormGroup({
 ```html
 <form [formGroup]="form">
   <input formControlName="name" placeholder="姓名" />
-  <div *ngIf="form.get('name')?.invalid && form.get('name')?.touched">
-    <span *ngIf="form.get('name')?.errors?.['required']">姓名為必填</span>
-    <span *ngIf="form.get('name')?.errors?.['minlength']">至少需要 2 個字元</span>
-  </div>
+  @if (form.get('name')?.invalid && form.get('name')?.touched) {
+    @if (form.get('name')?.errors?.['required']) {
+      <span>姓名為必填</span>
+    }
+    @if (form.get('name')?.errors?.['minlength']) {
+      <span>至少需要 2 個字元</span>
+    }
+  }
 </form>
 ```
 
@@ -207,9 +206,9 @@ form = new FormGroup({
 顯示自訂錯誤：
 
 ```html
-<span *ngIf="form.get('username')?.errors?.['noSpace']">
-  使用者名稱不能包含空格
-</span>
+@if (form.get('username')?.errors?.['noSpace']) {
+  <span>使用者名稱不能包含空格</span>
+}
 ```
 
 ---
@@ -221,18 +220,16 @@ form = new FormGroup({
 ```typescript
 import { Component } from '@angular/core';
 import { FormGroup, FormControl, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
-import { NgFor } from '@angular/common';
 
 @Component({
-  standalone: true,
-  imports: [ReactiveFormsModule, NgFor],
+  imports: [ReactiveFormsModule],
   template: `
     <form [formGroup]="form">
       <div formArrayName="phones">
-        <div *ngFor="let phone of phones.controls; let i = index">
-          <input [formControlName]="i" placeholder="電話號碼" />
-          <button type="button" (click)="removePhone(i)">移除</button>
-        </div>
+        @for (phone of phones.controls; track phone) {
+          <input [formControlName]="$index" placeholder="電話號碼" />
+          <button type="button" (click)="removePhone($index)">移除</button>
+        }
       </div>
       <button type="button" (click)="addPhone()">新增電話</button>
     </form>

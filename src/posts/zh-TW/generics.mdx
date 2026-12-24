@@ -46,19 +46,19 @@ const userName = copyValue("Charmy");
 // userName 的型別被推斷為 any，後續若誤用數字方法，編譯器無法提前預警
 ```
 
-### 後端 (Java) 的傳統作法
+### 後端 (Java) 的傳統做法
 
 Java 5 之前，通用容器只能依賴頂層的 `Object` 類別，取出資料時必須強制轉型 (Downcasting)：
 
 ```java
-// 傳統 Java 作法
+// 傳統 Java 做法
 public class Box {
     private Object object;
     public void set(Object object) { this.object = object; }
     public Object get() { return object; }
 }
 
-// 使用時必須強轉，容易在執行期引發 ClassCastException
+// 使用時必須強制轉型，容易在執行期引發 ClassCastException
 Box box = new Box();
 box.set("Hello");
 String str = (String) box.get(); 
@@ -70,7 +70,7 @@ String str = (String) box.get();
 
 ## 跨語言對比：TypeScript 與 Java 的泛型實踐
 
-各語言對泛型的底層實作不同，但核心語法與思維高度一致。
+兩種語言的型別系統不同，但泛型的語法與思維高度一致。
 
 ### 1. 泛型函式 / 方法
 
@@ -122,7 +122,7 @@ const userResponse: ApiResponse<UserProfile> = {
 };
 ```
 
-Java (後端統一傳回物件)：
+Java (後端統一回傳物件)：
 
 ```java
 public class Result<T> {
@@ -133,7 +133,7 @@ public class Result<T> {
     // Getters and Setters
 }
 
-// 在 Controller 層複用該結構
+// 在 Controller 層重用該結構
 Result<UserEntity> result = new Result<>();
 ```
 
@@ -190,9 +190,9 @@ TypeScript 的泛型完全存在於編譯期。程式碼被編譯成 JavaScript 
 
 ### Java
 
-Java 的泛型同樣主要存在於編譯期 (主要是為了向下相容舊版 Java)。編譯成位元碼 (Bytecode) 後，JVM 會將泛型參數替換為它們的上限 (例如 `Object` 或約束的基底類別)，並在適當的地方自動插入強制型別轉換。
+Java 的泛型同樣主要存在於編譯期 (主要是為了向下相容舊版 Java)。編譯器會把型別參數替換成它的上限 (沒有約束就是 `Object`，有約束就是約束的型別)，並在產生的位元碼 (Bytecode) 裡自動插入需要的強制轉型。
 
-這說明泛型本質上是給開發者用的工具，幫助你寫出低出錯率的程式碼，不是改變執行期行為的魔法。
+換句話說，泛型是開發階段的工具：它幫你提早抓到型別錯誤，不會改變程式執行時的行為。
 
 ---
 

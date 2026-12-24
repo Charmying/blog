@@ -12,7 +12,7 @@ The Dependency Inversion Principle (DIP) is the D in SOLID:
 > 1. High-level modules should not depend on low-level modules. Both should depend on abstractions.
 > 2. Abstractions should not depend on details. Details should depend on abstractions.
 
-The word "inversion" doesn't mean flipping the dependency. It means abstractions control the direction: high-level modules define what they need, and low-level implementations conform to those needs.
+The "inversion" is about who sets the rules. Instead of high-level code adapting to low-level code, high-level modules define what they need, and low-level implementations conform to it.
 
 ```mermaid
 mindmap
@@ -57,10 +57,10 @@ class OrderService {
   private repo = new MySQLOrderRepository(); // tightly coupled
   private notifier = new SMTPNotifier();      // tightly coupled
 
-  placeOrder(userId: string, items: Item[]): void {
-    const order = buildOrder(userId, items);
+  placeOrder(user: User, items: Item[]): void {
+    const order = buildOrder(user, items);
     this.repo.save(order);
-    this.notifier.send(userId, 'Order placed successfully');
+    this.notifier.send(user.email, 'Order placed successfully');
   }
 }
 ```
@@ -107,10 +107,10 @@ class OrderService {
     private notifier: Notifier,     // interface, not concrete class
   ) {}
 
-  placeOrder(userId: string, items: Item[]): void {
-    const order = buildOrder(userId, items);
+  placeOrder(user: User, items: Item[]): void {
+    const order = buildOrder(user, items);
     this.repo.save(order);
-    this.notifier.send(userId, 'Order placed successfully');
+    this.notifier.send(user.email, 'Order placed successfully');
   }
 }
 ```
@@ -159,4 +159,4 @@ DIP in practice:
 - Abstractions act as a firewall between high-level logic and low-level details
 - Both layers can evolve and be tested independently
 
-DIP is the foundation for dependency injection containers, service locators, and other advanced inversion-of-control patterns. All five SOLID principles are now complete, independent but each one reinforcing the others.
+DIP is the foundation for tools like dependency injection (IoC) containers. That completes the five SOLID principles: each one stands on its own, and each makes the others easier to follow.

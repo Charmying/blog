@@ -36,7 +36,7 @@ HTTPS (HTTP Secure) 是 HTTP 加上 TLS (Transport Layer Security) 加密層的�
 TLS 在 HTTP 之下運作，確保：
 
 - 加密：傳輸的資料被加密，第三方無法讀取內容
-- 完整性：資料在傳輸過程中沒有被篡改
+- 完整性：資料在傳輸過程中沒有被竄改
 - 身份驗證：確認你連接的是真正的伺服器，而不是冒充者
 
 HTTPS 使用 SSL 憑證 (TLS 憑證) 來驗證伺服器的身份。憑證由受信任的第三方機構 (Certificate Authority，CA) 簽發。
@@ -87,7 +87,7 @@ HTTP 是明文傳輸，在公共 Wi-Fi 等不安全的網路環境下，任何�
 
 常見的攻擊：
 
-- 中間人攻擊 (Man-in-the-Middle Attack)：攻擊者在客戶端和伺服器之間攔截通訊，讀取或篡改資料
+- 中間人攻擊 (Man-in-the-Middle Attack)：攻擊者在客戶端和伺服器之間攔截通訊，讀取或竄改資料
 - 竊聽 (Eavesdropping)：被動監聽網路流量，取得帳號密碼等敏感資訊
 
 HTTPS 的加密讓這些攻擊無效，即使封包被攔截，攻擊者也無法解讀內容。
@@ -98,18 +98,18 @@ HTTPS 的加密讓這些攻擊無效，即使封包被攔截，攻擊者也無�
 
 ### SEO
 
-Google 明確表示 HTTPS 是搜尋排名的因素之一，HTTP 網站在搜尋結果中會處於劣勢。
+Google 明確表示 HTTPS 是搜尋排名的因素之一，不過影響不大。
 
 ### 功能限制
 
-某些瀏覽器 API 只在 HTTPS 下才能使用：
+某些瀏覽器 API 只在 HTTPS 下才能使用 (開發時的 `localhost` 除外)：
 
 - Service Worker
 - Geolocation API
 - Push Notifications
 - Camera / Microphone API
 
-### 憑證取得
+### 免費憑證
 
 過去 SSL 憑證需要付費，現在 Let's Encrypt 提供免費的憑證，大多數的主機服務也提供一鍵申請憑證的功能，已經沒有理由不使用 HTTPS。
 
@@ -118,6 +118,6 @@ Google 明確表示 HTTPS 是搜尋排名的因素之一，HTTP 網站在搜尋�
 ## 總結
 
 - HTTP：明文傳輸，無加密，有安全風險
-- HTTPS：HTTP + TLS 加密，保護資料的機密性、完整性和身份驗證
+- HTTPS：HTTP + TLS 加密，提供機密性、完整性和身份驗證
 - TLS Handshake 在連線建立時協商加密方式，現代硬體下幾乎沒有額外的效能開銷
 - 現代網站應該全面使用 HTTPS，憑證可以透過 Let's Encrypt 免費取得

@@ -9,7 +9,7 @@ export const metadata = {
 
 Factory Method is a creational pattern that solves a specific problem: a parent class knows it needs to create objects, but doesn't know which concrete type to create.
 
-It defines a factory method as an interface, then lets subclasses decide which class to instantiate.
+It defines an interface for creating the object, the factory method, and lets subclasses decide which class to instantiate.
 
 ```mermaid
 mindmap
@@ -151,7 +151,7 @@ function createNotification(type: 'email' | 'sms', target: string): Notification
 }
 ```
 
-Factory Method earns its complexity when the creator has shared logic that leverages the factory method, when inheritance and the template method structure are already in play.
+Factory Method earns its complexity when the creator has shared logic that uses the factory method, and when the inheritance and template method structure is already in place.
 
 ---
 

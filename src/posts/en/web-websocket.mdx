@@ -25,7 +25,7 @@ mindmap
 
 ## What Is WebSocket
 
-WebSocket is an application-layer protocol built on top of TCP. It provides a full-duplex communication channel: both sides can send and receive messages simultaneously, like a phone call rather than a letter exchange.
+WebSocket is an application-layer protocol built on top of TCP. It provides a full-duplex communication channel: both sides can send and receive messages simultaneously, like a phone call rather than an exchange of letters.
 
 WebSocket URLs use `ws://` or `wss://` (the encrypted version):
 
@@ -82,7 +82,7 @@ sequenceDiagram
 | | HTTP | WebSocket |
 | - | - | - |
 | Connection | One response per request | Persistent |
-| Direction | One-way (client initiates) | Full-duplex (either side) |
+| Who can send first | Only the client | Either side |
 | Latency | Overhead on every request | Low |
 | Server push | Requires polling or SSE | Native |
 | Best for | Standard API requests | Real-time communication |
@@ -177,19 +177,23 @@ ws.addEventListener('close', () => {
 });
 ```
 
+A WebSocket doesn't reconnect on its own. In production, open a new connection in the `close` handler, and wait longer after each failed attempt so that all the clients don't rush back to the server at once.
+
 ---
 
 ## When to Use (and When Not to)
 
-### Use WebSocket when you need low-latency, bidirectional real-time communication:
+### Good Fits
+
+When you need low-latency communication in both directions:
 
 - **Chat applications**: messages need to reach all participants immediately
-- **Collaborative tools**: simultaneous document editing, live cursor sync (Figma, Google Docs)
+- **Collaborative tools**: simultaneous document editing, live cursor sync (Figma, for example)
 - **Multiplayer games**: player positions and game state need continuous synchronization
-- **Live feeds**: stock prices, sports scores, system alerts
-- **IoT data streams**: continuous sensor data pushed from devices
+- **Trading platforms**: prices keep streaming in while users place orders
+- **IoT devices**: sensor data streams out while control commands come in
 
-### Don't use WebSocket for:
+### Poor Fits
 
 Standard API requests
 
@@ -197,7 +201,7 @@ If you're just fetching data or submitting a form, HTTP is the right tool. A per
 
 One-way server push
 
-If the server only needs to push updates to the client (no messages going the other direction), Server-Sent Events (SSE) is a simpler choice. It runs over HTTP, requires no special server setup, and handles the use case cleanly.
+If the server only needs to push updates to the client, as with sports scores or system alerts, Server-Sent Events (SSE) is a simpler choice. It runs over plain HTTP, and the browser reconnects on its own if the connection drops.
 
 ---
 

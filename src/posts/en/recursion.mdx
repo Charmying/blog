@@ -83,7 +83,7 @@ graph TD
 
 `factorial(4)` is waiting on `factorial(3)`, which is waiting on `factorial(2)`, which is waiting on `factorial(1)`. Only when `factorial(1)` hits the base case and returns 1 does the stack start to unwind: `factorial(2)` returns 2, `factorial(3)` returns 6, `factorial(4)` returns 24. Nothing gets multiplied until the recursion bottoms out and the frames resolve on the way back up.
 
-This is exactly where the danger lives. Every pending call holds a frame, and the stack isn't infinite. Recurse too deep and you overflow it:
+This is also where things go wrong. Every pending call holds a frame, and the stack isn't infinite. Recurse too deep and you overflow it:
 
 ```javascript
 function countDown(n) {
@@ -123,17 +123,17 @@ Same answer, but the cost profile is completely different. The loop runs in cons
 | Failure mode | Stack overflow on deep input | None from depth |
 | Performance | Function-call overhead per step | Generally faster |
 
-The practical rule: reach for a loop when the work is a flat, linear sequence: counting, summing an array, walking a list. Reach for recursion when the structure branches or nests: a tree, a deeply nested object, a problem that splits into smaller versions of itself. For factorial specifically, the loop is the better choice, since it's really just a linear sequence of multiplications.
+In practice, reach for a loop when the work is a flat, linear sequence: counting, summing an array, walking a list. Reach for recursion when the structure branches or nests: a tree, a deeply nested object, a problem that splits into smaller versions of itself. For factorial specifically, the loop is the better choice, since it's really just a linear sequence of multiplications.
 
 ---
 
 ## Common Pitfalls
 
-### Missing or unreachable base case
+### Missing or Unreachable Base Case
 
-The most common bug is the one that produces infinite recursion: no base case, or a base case the recursion never reaches. The result is always the same: `Maximum call stack size exceeded`. When you see that error, the first question is whether every recursive call genuinely moves toward the base case.
+The most common bug is the one that produces infinite recursion: no base case, or a base case the recursion never reaches. The result is always the same: `Maximum call stack size exceeded`. When you see that error, the first question is whether every recursive call actually moves toward the base case.
 
-### Redundant work
+### Redundant Work
 
 This one is subtler because the code looks correct and returns the right answer, but it's catastrophically slow. The naive Fibonacci is the classic offender:
 
@@ -175,7 +175,7 @@ function fib(n, memo = new Map()) {
 }
 ```
 
-Now `fib(5)` computes each of `fib(1)` through `fib(5)` a single time and reads the rest from the cache. That collapses the runtime from O(2ⁿ) to O(n): `fib(50)` returns instantly. This technique, caching the results of recursive subproblems, is the foundation that dynamic programming is built on.
+Now `fib(5)` computes each of `fib(2)` through `fib(5)` a single time and reads any repeats from the cache. That collapses the runtime from O(2ⁿ) to O(n): `fib(50)` returns instantly. This technique, caching the results of recursive subproblems, is the foundation that dynamic programming is built on.
 
 ---
 
@@ -206,7 +206,7 @@ So it's worth knowing what a tail call is, but don't rely on tail-call optimizat
 
 Recursion is the right tool when the data itself is defined recursively: a structure that contains smaller versions of itself. When the code has the same structure as the data, it's easy to write.
 
-### Trees and nested structures
+### Trees and Nested Structures
 
 Trees are everywhere in frontend work: the DOM is a tree, a file system is a tree, JSON nests to arbitrary depth. Counting every node in a tree takes only a few lines:
 
@@ -222,7 +222,7 @@ function countNodes(node) {
 
 The loop handles the siblings at one level; the recursion handles the descent into depth. You never have to know how deep the tree goes, because the recursion follows it all the way down. Doing the same thing with a loop means maintaining your own explicit stack of nodes-to-visit, which is really just recursion done by hand.
 
-### Divide and conquer
+### Divide and Conquer
 
 The other natural fit is the divide-and-conquer pattern: split a problem into smaller subproblems, solve each one recursively, then combine the results. Merge sort, quicksort, and binary search are all built this way. Binary search reads cleanly as a recursion: each step throws away half the remaining range:
 

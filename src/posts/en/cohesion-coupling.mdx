@@ -102,13 +102,19 @@ Event-driven communication
 Modules communicate through events instead of calling each other's methods directly:
 
 ```javascript
-// high coupling: direct call
-orderService.complete(order);
-emailService.sendConfirmation(order); // OrderService has to know about EmailService
+// high coupling: OrderService has to know about EmailService
+class OrderService {
+  complete(order) {
+    emailService.sendConfirmation(order);
+  }
+}
 
-// low coupling: event-driven
-orderService.complete(order);
-eventBus.emit('order.completed', order); // EmailService subscribes and handles it
+// low coupling: OrderService only emits an event, and EmailService subscribes to it
+class OrderService {
+  complete(order) {
+    eventBus.emit('order.completed', order);
+  }
+}
 ```
 
 ---
@@ -214,9 +220,9 @@ function calculateTotal(price, taxRate) {
 
 ### Questions to Ask Yourself
 
-- Coupling: If module A changes, does module B need to change too? → possibly too coupled
-- Cohesion: Can you describe this module's purpose in one sentence? → no → possibly too low cohesion
-- Testability: Does testing this module require a lot of setup? → probably too coupled
+- Coupling: when module A changes, does module B have to change too? If so, coupling may be too high
+- Cohesion: can you describe this module's purpose in one sentence? If not, cohesion may be too low
+- Testability: does testing this module take a lot of setup? If so, coupling may be too high
 
 ---
 
@@ -229,4 +235,4 @@ function calculateTotal(price, taxRate) {
 
 The goal: high cohesion, low coupling.
 
-These two concepts are the foundation of many design principles: SOLID, Clean Architecture, and others. Internalizing them will help you make better design decisions in everyday development.
+These two concepts are also the foundation of many design principles, including SOLID and Clean Architecture.

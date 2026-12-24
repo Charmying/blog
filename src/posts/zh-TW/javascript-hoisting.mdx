@@ -39,16 +39,16 @@ Hoisting 不是真的把程式碼移動到上面，而是 JavaScript 引擎在�
 `var` 宣告的變數會被提升，並自動初始化為 `undefined`。
 
 ```javascript
-console.log(name); // undefined
-var name = "Charmy";
+console.log(user); // undefined
+var user = "Charmy";
 ```
 
 上面的程式碼，JavaScript 實際執行時等同於：
 
 ```javascript
-var name;
-console.log(name); // undefined
-name = "Charmy";
+var user;
+console.log(user); // undefined
+user = "Charmy";
 ```
 
 宣告被提升了，但賦值沒有，所以在賦值之前存取變數會得到 `undefined`，而不是報錯。
@@ -62,8 +62,8 @@ name = "Charmy";
 在宣告之前，它們處於暫時死區 (Temporal Dead Zone，TDZ)，這時候存取會直接拋出 `ReferenceError`：
 
 ```javascript
-console.log(name); // ReferenceError: Cannot access 'name' before initialization
-let name = "Charmy";
+console.log(user); // ReferenceError: Cannot access 'user' before initialization
+let user = "Charmy";
 ```
 
 ```javascript

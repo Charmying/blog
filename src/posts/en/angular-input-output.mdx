@@ -36,7 +36,6 @@ Declare the properties you want to receive with `@Input`:
 import { Component, Input } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-user-card',
   template: `
     <div>
@@ -60,7 +59,6 @@ import { Component } from '@angular/core';
 import { UserCardComponent } from './user-card.component';
 
 @Component({
-  standalone: true,
   imports: [UserCardComponent],
   template: `
     <app-user-card
@@ -121,7 +119,6 @@ Declare an `EventEmitter` property and call `emit` when something happens:
 import { Component, Output, EventEmitter } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-counter',
   template: `
     <button (click)="increment()">+1</button>
@@ -149,7 +146,6 @@ import { Component } from '@angular/core';
 import { CounterComponent } from './counter.component';
 
 @Component({
-  standalone: true,
   imports: [CounterComponent],
   template: `
     <app-counter (countChange)="onCountChange($event)" />
@@ -179,7 +175,6 @@ Child: text input component
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-name-input',
   template: `
     <input
@@ -207,7 +202,6 @@ import { Component } from '@angular/core';
 import { NameInputComponent } from './name-input.component';
 
 @Component({
-  standalone: true,
   imports: [NameInputComponent],
   template: `
     <app-name-input
@@ -222,11 +216,17 @@ export class AppComponent {
 }
 ```
 
+When the input is named `value` and the output `valueChange`, as here, the parent can use the two-way binding shorthand:
+
+```html
+<app-name-input [(value)]="name" />
+```
+
 ---
 
 ## input() and output() (Angular 17+)
 
-Angular 17 introduced a Signal-based API (`input()` and `output()`) as a modern alternative to `@Input` and `@Output`.
+Angular 17 introduced two functions, `input()` and `output()`, as a modern alternative to `@Input` and `@Output`.
 
 ### input()
 
@@ -234,7 +234,6 @@ Angular 17 introduced a Signal-based API (`input()` and `output()`) as a modern 
 import { Component, input } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-user-card',
   template: `
     <h2>{{ name() }}</h2>
@@ -251,11 +250,12 @@ export class UserCardComponent {
 
 ### output()
 
+`output()` isn't a Signal. It works like `EventEmitter`: call `emit` to send an event:
+
 ```typescript
 import { Component, output } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-counter',
   template: `<button (click)="increment()">+1</button>`,
 })
@@ -276,9 +276,9 @@ export class CounterComponent {
 | | `@Input` / `@Output` | `input()` / `output()` |
 | - | - | - |
 | Style | Decorators | Functions |
-| Reading values | Direct property access | Call with `()` |
+| Reading an input | Direct property access | Call with `()` |
 | Required inputs | `@Input({ required: true })` | `input.required()` |
-| Signal integration | No | Yes |
+| Signal integration | No | `input()` returns a Signal |
 | Angular version | All versions | v17+ |
 
 Both approaches work today. For new projects, `input()` and `output()` are the recommended direction. Existing code can migrate gradually.
@@ -289,4 +289,4 @@ Both approaches work today. For new projects, `input()` and `output()` are the r
 
 - **`@Input`**: parent passes data down to a child via property binding
 - **`@Output`**: child sends events up to a parent via `EventEmitter`
-- **Angular 17+ offers `input()` and `output()` as Signal-integrated alternatives**: cleaner syntax and better integration with the modern Angular reactivity model
+- Angular 17+ offers `input()` and `output()`, the better choice for new projects

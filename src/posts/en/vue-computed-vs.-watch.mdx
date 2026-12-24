@@ -104,7 +104,7 @@ A few details:
 - Only reactive data counts as a dependency. `computed(() => Date.now())` never changes after the first calculation, because `Date.now()` isn't reactive
 - Dependencies are collected again on every calculation. `showPrice.value ? price.value : '—'` doesn't read `price` while `showPrice` is `false`, so changing `price` then doesn't trigger a recalculation
 
-### Writable computed
+### Writable Computed
 
 Assign a new value to a `computed` and all you get is a warning. The value doesn't change. When a value has to be calculated but also set, provide both `get` and `set`. A "Select all" checkbox in the cart is a good example:
 

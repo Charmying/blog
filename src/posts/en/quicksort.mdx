@@ -196,7 +196,7 @@ Each level of partitioning costs O(n) in total, so the running time depends on h
 
 The split doesn't have to be perfect. Even if every pivot split its range 1 to 9, there would still be only O(log n) levels, and the sort would still be O(n log n). Only consistently lopsided splits are a problem.
 
-With a fixed rule such as "the last item is the pivot", the worst case happens on input that's already sorted, where the last item is always the largest. That's an unlucky input to fail on, since sorted and nearly sorted data is common. A random pivot fixes it. The order of the input no longer matters: as long as the keys are distinct, the expected running time is O(n log n). Many duplicate keys are a separate problem, covered below. The average number of comparisons grows like 2n ln n, which is about 1.39 n log₂ n. That's more comparisons than merge sort needs, but quicksort moves far less data, which is why it usually wins.
+With a fixed rule such as "the last item is the pivot", the worst case happens on input that's already sorted, where the last item is always the largest. That's an unlucky input to fail on, since sorted and nearly sorted data is common. A random pivot fixes it. The order of the input no longer matters: as long as the keys are distinct, the expected running time is O(n log n). Many duplicate keys are a separate problem, covered below. The average number of comparisons grows like 2n ln n, which is about 1.39 n log₂ n. That's more comparisons than merge sort needs, but quicksort moves less data, which is why it usually wins.
 
 A random pivot makes the worst case extremely unlikely, not impossible. The recursion depth follows the same rule: O(log n) in expectation, but O(n) in the worst case. The usual fix is to recurse into the smaller side and loop on the larger one. The smaller side is at most half the range, so the stack never gets deeper than log₂ n.
 
@@ -408,7 +408,7 @@ Why is quicksort so fast in the first place? Partitioning scans the array sequen
 | Sorted input is always the easiest case. | With the first or last item as the pivot, sorted input is the worst case, since every pivot is the smallest or largest item. |
 | Quicksort is stable. | Partitioning moves items across long distances, past others with equal keys, so their order isn't preserved. |
 | Quicksort needs no extra memory. | It needs a recursion stack: O(log n) if it always recurses into the smaller side, and up to O(n) otherwise. |
-| Duplicates don't affect quicksort. | With two-way partitioning, many equal keys push it toward O(n²). Three-way partitioning sets every copy of the pivot aside in one pass, so duplicates end up making it faster. |
+| Duplicates don't affect quicksort. | With the Lomuto scheme, many equal keys push it toward O(n²). Three-way partitioning sets every copy of the pivot aside in one pass, so duplicates end up making it faster. |
 
 ---
 

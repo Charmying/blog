@@ -25,7 +25,7 @@ mindmap
             Explicit Stack
         Connected Components
         Complexity
-        BFS vs DFS
+        BFS vs. DFS
         Common Misconceptions
 ```
 
@@ -308,7 +308,7 @@ From 0, trying neighbors in the order they're listed:
 
 The order is 0, 1, 2, 5, 4, 3. The search went three edges deep before it got to 4, even though 4 is a neighbor of 1, and it reached 3 last, even though 3 is a neighbor of the start.
 
-The recursion goes as deep as the current path is long, and on a graph shaped like one long chain, that's V levels. As [Binary Tree Traversal](/articles/binary-tree-traversal) explains, that's a problem past roughly 10,000 levels in JavaScript and Java, and past 1,000 in Python. The fix is the same as for trees: manage the stack yourself.
+The recursion goes as deep as the current path is long, and on a graph shaped like one long chain, that's V levels. As [Binary Tree Traversal](/articles/binary-tree-traversal) explains, that's a problem past 1,000 levels in Python, roughly 10,000 in JavaScript, and somewhat more in Java. The fix is the same as for trees: manage the stack yourself.
 
 ---
 
@@ -522,7 +522,7 @@ public class Components {
 }
 ```
 
-Two vertices are connected exactly when they got the same number, so "is there a path from u to v?" becomes a constant-time check. The total is still O(V + E), because every vertex and every edge is handled once across all the searches put together.
+Two vertices are connected exactly when they got the same number, so "is there a path from u to v?" becomes a constant-time check. The total is still O(V + E), because every vertex and every edge is handled a constant number of times across all the searches put together.
 
 This works for undirected graphs. In a directed graph, being able to get from u to v doesn't mean you can get back, so grouping vertices that can all reach each other, called strongly connected components, takes a more involved algorithm, such as Tarjan's or Kosaraju's. And for an undirected graph whose edges keep arriving over time, [Union-Find](/articles/union-find) tracks the components without rerunning a search.
 

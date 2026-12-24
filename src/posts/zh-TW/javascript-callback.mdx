@@ -260,7 +260,7 @@ async function getData() {
 
 Callback 的錯誤處理沒有統一的標準，但 Node.js 流行了一個慣例：Error-First Callback。
 
-第一個參數是錯誤物件，第二個參數才是結果：
+第一個參數留給錯誤，第二個參數才是結果：
 
 ```javascript
 function fetchData(callback) {

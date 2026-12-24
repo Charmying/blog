@@ -38,7 +38,7 @@ A real JWT looks like this:
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkNoYXJteSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTUxNjIzOTAyMiwiZXhwIjoxNTE2MjQyNjIyfQ.Mvp41HhtgWYqcw0zSZN_oInyIbIIQhX-T92Fl6J8XSQ
 ```
 
-Each part is Base64Url encoded, not encrypted. Anyone can decode and read it.
+Each part is Base64URL encoded, not encrypted. Anyone can decode and read it.
 
 ### Header
 
@@ -76,7 +76,7 @@ Common standard claims:
 | `iat` | Issued at time |
 | `nbf` | Not before: token is invalid before this time |
 
-The Payload is not encrypted. Anyone can Base64Url decode it and read the contents. Never put passwords, credit card numbers, or other sensitive data in a JWT payload.
+The Payload is not encrypted. Anyone can decode the Base64URL and read the contents. Never put passwords, credit card numbers, or other sensitive data in a JWT payload.
 
 ### Signature
 
@@ -148,7 +148,7 @@ Best for: signing and verification in different services, for example, an Auth S
 
 localStorage is accessible to any JavaScript on the page. If the site has an XSS vulnerability, an attacker can steal the JWT.
 
-The safer option is an HttpOnly Cookie; JavaScript can't access HttpOnly cookies, which prevents XSS from stealing tokens.
+The safer option is an HttpOnly cookie. JavaScript can't read it, so XSS can't steal the token. The browser then sends the cookie on its own, and you don't need to set the `Authorization` header.
 
 Using cookies requires handling CSRF (Cross-Site Request Forgery) separately. Use the `SameSite` cookie attribute or a CSRF token.
 
@@ -169,11 +169,11 @@ To balance security (short-lived tokens) with user experience (not constantly re
 2. When the Access Token expires, use the Refresh Token to get a new one
 3. When the Refresh Token expires, require re-login
 
-Refresh Tokens are typically stored server-side (in a database) so they can be revoked at any time.
+The server typically keeps a record of issued Refresh Tokens in a database, so they can be revoked at any time.
 
 ### Never Allow alg: none
 
-The JWT spec permits `alg: none`, which means no signature verification. This is dangerous; an attacker can forge any token.
+The JWT spec permits `alg: none`, which means the token is unsigned. If your server accepts one, an attacker can forge any token.
 
 When validating JWTs, always explicitly specify which algorithms are allowed and reject `none`.
 
@@ -194,7 +194,7 @@ When validating JWTs, always explicitly specify which algorithms are allowed and
 ## Summary
 
 - A JWT has three parts: Header, Payload, Signature, separated by dots
-- The Payload is Base64Url encoded, not encrypted; never put sensitive data in it
+- The Payload is Base64URL encoded, not encrypted; never put sensitive data in it
 - The Signature ensures the token hasn't been modified
 - JWT is stateless, great for distributed systems, but hard to revoke
 - Store in HttpOnly cookies, not localStorage

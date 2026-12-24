@@ -72,8 +72,8 @@ console.log(copy); // [1, 2, 3, 4]
 Other shallow copy methods for arrays:
 
 ```javascript
-const copy = arr.slice();
-const copy = Array.from(arr);
+const copy1 = arr.slice();
+const copy2 = Array.from(arr);
 ```
 
 ### The Limitation
@@ -127,7 +127,7 @@ console.log(original.scores);       // [90, 85, 92] — unchanged
 
 `structuredClone` handles: `Object`, `Array`, `Date`, `Map`, `Set`, `RegExp`, `ArrayBuffer`, and more.
 
-It does not support: functions, DOM nodes, or class instance methods.
+Functions and DOM nodes aren't supported and throw an error. Class instances come back as plain objects, without their methods.
 
 ### JSON.parse / JSON.stringify
 

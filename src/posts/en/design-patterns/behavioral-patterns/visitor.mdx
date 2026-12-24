@@ -27,7 +27,7 @@ Imagine a file system with `Folder`, `TextFile`, and `ImageFile` nodes. You need
 
 If you add each export method directly to the element classes, every new format requires modifying every element class. From an OCP standpoint, that's a problem.
 
-Visitor extracts operations out: each export format is a visitor that knows how to handle each node type.
+Visitor pulls the operations out: each export format is a visitor that knows how to handle each node type.
 
 ---
 
@@ -134,6 +134,8 @@ Good fits
 
 - Object structure is stable, but you need to add many new operations over it
 - You don't want to keep adding methods to element classes for each new operation
+
+The reverse also holds: if you often add new element types, Visitor is a poor fit, because every visitor has to change each time.
 
 Double Dispatch
 

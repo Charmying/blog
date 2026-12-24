@@ -103,8 +103,7 @@ observable.pipe(
 **map**：對每個值進行轉換：
 
 ```typescript
-import { of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, of } from 'rxjs';
 
 of(1, 2, 3).pipe(
   map(x => x * 2)
@@ -117,11 +116,11 @@ of(1, 2, 3).pipe(
 ```typescript
 fromEvent(input, 'input').pipe(
   debounceTime(300),
-  switchMap(event => searchApi(event.target.value))
+  switchMap(() => searchApi(input.value))
 ).subscribe(results => console.log(results));
 ```
 
-**mergeMap**：映射成新的 Observable，所有同時執行，不取消前一個：
+**mergeMap**：映射成新的 Observable，全部同時執行，不會取消前一個：
 
 ```typescript
 of(1, 2, 3).pipe(
@@ -153,7 +152,7 @@ of(1, 2, 3, 4, 5).pipe(
 ```typescript
 fromEvent(input, 'input').pipe(
   debounceTime(300)
-).subscribe(event => console.log(event.target.value));
+).subscribe(() => console.log(input.value));
 ```
 
 **distinctUntilChanged**：只有在值與前一個不同時才讓值通過：
@@ -196,7 +195,7 @@ forkJoin([fetchUser(1), fetchPosts(1)]).subscribe(
 
 ## Subject
 
-Subject 既是 Observable 也是 Observer，可以同時訂閱和主動發出值：
+Subject 既是 Observable 也是 Observer，既能被訂閱，也能主動發出值：
 
 ```typescript
 import { Subject } from 'rxjs';
@@ -250,7 +249,7 @@ BehaviorSubject 常用於在元件之間共享狀態。
 
 ### Angular
 
-RxJS 是 Angular 的核心依賴，深度整合在框架各處。
+RxJS 是 Angular 的核心依賴，`HttpClient`、Router 和 Reactive Forms 都用 Observable 提供資料。
 
 HttpClient 回傳 Observable
 
@@ -271,17 +270,19 @@ AsyncPipe
 
 ```typescript
 export class UserComponent {
-  users$ = this.userService.getUsers();
+  users$ = inject(UserService).getUsers();
 }
 ```
 
 ```html
-<li *ngFor="let user of users$ | async">{{ user.name }}</li>
+@for (user of users$ | async; track user.id) {
+  <li>{{ user.name }}</li>
+}
 ```
 
 取消訂閱
 
-手動訂閱時，必須在元件銷毀時取消訂閱，否則會造成 memory leak。
+手動訂閱時，只要資料流不會自己結束，就要在元件銷毀時取消訂閱，否則會造成 memory leak。
 
 使用 `takeUntilDestroyed` (Angular 16+) 是最簡潔的方式：
 
@@ -354,7 +355,7 @@ function UserList() {
 }
 ```
 
-實務上，React 社群較少使用 RxJS，多數場景用 `Promise` + `async/await` 或 `React Query` 處理非同步資料就已足夠。RxJS 在 React 中的優勢主要體現在複雜的資料流處理，例如需要 `debounce`、`switchMap` 等 Operator 的場景。
+實務上，React 社群較少使用 RxJS，多數場景用 `Promise` + `async/await` 或 React Query 處理非同步資料就已足夠。需要 `debounceTime`、`switchMap` 這類 Operator 處理複雜資料流時，RxJS 才會明顯派上用場。
 
 ---
 
@@ -397,7 +398,7 @@ import { fetchUsers } from './userService';
 const users = useObservable(fetchUsers());
 ```
 
-與 React 類似，Vue 社群也較少使用 RxJS，多數場景用 `Pinia` + `async/await` 處理狀態和非同步資料。
+與 React 類似，Vue 社群也較少使用 RxJS，多數場景用 Pinia + `async/await` 處理狀態和非同步資料。
 
 ---
 

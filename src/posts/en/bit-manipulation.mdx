@@ -51,7 +51,7 @@ Bit value:     0  0  0  0  1  1  0  1
 Value = 1×2³ + 1×2² + 0×2¹ + 1×2⁰ = 8 + 4 + 0 + 1 = 13
 ```
 
-**Negative numbers** use two's complement. To negate a number: flip all the bits, then add 1. So −1 in 32 bits is all 1s (`0xFFFFFFFF`), and −13 is the bit-flip of 13 plus 1. The MSB acts as a sign bit: 0 means positive, 1 means negative.
+**Negative numbers** use two's complement. To negate a number: flip all the bits, then add 1. So −1 in 32 bits is all 1s (`0xFFFFFFFF`), and −13 is the bit-flip of 13 plus 1. The MSB acts as a sign bit: 0 means zero or positive, 1 means negative.
 
 ```text
 13  = 00000000 00000000 00000000 00001101
@@ -140,7 +140,7 @@ Shifts all bits to the right by `k` positions. There are two variants:
 
 These are the patterns that come up over and over. Each one is worth memorizing.
 
-### Check if bit `k` is set
+### Check If Bit `k` Is Set
 
 ```javascript
 const isSet = (n, k) => (n >> k & 1) === 1;
@@ -151,7 +151,7 @@ isSet(13, 1); // 13 = ...1101, bit 1 is 0 → false
 
 Shift `n` right by `k` to bring bit `k` down to position 0, then AND with 1 to isolate it.
 
-### Set bit `k`
+### Set Bit `k`
 
 ```javascript
 const setBit = (n, k) => n | (1 << k);
@@ -159,7 +159,7 @@ const setBit = (n, k) => n | (1 << k);
 setBit(13, 1); // 1101 | 0010 = 1111 = 15
 ```
 
-### Clear bit `k`
+### Clear Bit `k`
 
 ```javascript
 const clearBit = (n, k) => n & ~(1 << k);
@@ -167,7 +167,7 @@ const clearBit = (n, k) => n & ~(1 << k);
 clearBit(13, 2); // 1101 & ~0100 = 1101 & 1011 = 1001 = 9
 ```
 
-### Toggle bit `k`
+### Toggle Bit `k`
 
 ```javascript
 const toggleBit = (n, k) => n ^ (1 << k);
@@ -176,7 +176,7 @@ toggleBit(13, 1); // 1101 ^ 0010 = 1111 = 15
 toggleBit(15, 1); // 1111 ^ 0010 = 1101 = 13
 ```
 
-### Check if `n` is a power of two
+### Check If `n` Is a Power of Two
 
 A power of two has exactly one bit set: 1, 2, 4, 8, 16, ... in binary are 1, 10, 100, 1000, 10000.
 
@@ -189,7 +189,7 @@ isPowerOfTwo(16); // 10000 & 01111 = 0 → true
 isPowerOfTwo(12); // 01100 & 01011 = 01000 ≠ 0 → false
 ```
 
-### Isolate the lowest set bit
+### Isolate the Lowest Set Bit
 
 ```javascript
 const lowestSetBit = (n) => n & (-n);
@@ -199,7 +199,7 @@ lowestSetBit(12); // 01100 & 10100 = 00100 = 4
 
 `-n` in two's complement is `~n + 1`. In the result, every bit above the lowest set bit is flipped, the lowest set bit is still 1, and the bits below it are still 0. ANDing with `n` keeps only that one bit.
 
-### Count set bits (popcount)
+### Count Set Bits (popcount)
 
 Brian Kernighan's algorithm: repeatedly clear the lowest set bit until `n` is 0. The number of iterations equals the number of set bits.
 
@@ -216,13 +216,13 @@ function countBits(n) {
 countBits(13); // 1101 → 1100 → 1000 → 0000, 3 iterations → 3
 ```
 
-This runs in O(k) where k is the number of set bits, which is faster than checking all 32 bits when the number is sparse.
+This runs in O(k) where k is the number of set bits, which is faster than checking all 32 bits when only a few are set.
 
 ---
 
 ## XOR Properties
 
-XOR has three algebraic properties that make it uniquely useful:
+XOR has three algebraic properties that make it so useful:
 
 1. `a ^ a = 0`: a number XORed with itself is 0.
 2. `a ^ 0 = a`: a number XORed with 0 is unchanged.
@@ -279,7 +279,7 @@ perms |= EXECUTE; // 111 = 7
 perms &= ~WRITE; // 101 = 5
 ```
 
-### Enumerating all subsets
+### Enumerating All Subsets
 
 To iterate over all 2^n subsets of an n-element set:
 
@@ -303,21 +303,21 @@ allSubsets(['a', 'b', 'c']);
 // [], ['a'], ['b'], ['a','b'], ['c'], ['a','c'], ['b','c'], ['a','b','c']
 ```
 
-This is O(2^n · n), which is unavoidable since there are 2^n subsets. The bitmask approach is clean and cache-friendly compared to recursive backtracking for the same task.
+This is O(2^n · n). There are 2^n subsets with up to n items each, so listing them all can't cost less. Compared with backtracking, the bitmask version needs no recursion and is shorter.
 
 ---
 
 ## Practical Applications
 
-### Unix file permissions
+### Unix File Permissions
 
 The classic example. Each file has permissions for three classes (owner, group, others), each with three bits (read, write, execute). The permission `755` in octal is `111 101 101` in binary: owner has all three, group and others have read and execute.
 
-### Bloom filters
+### Bloom Filters
 
 A Bloom filter uses multiple hash functions to set bits in a large bit array. Checking membership means checking whether all the corresponding bits are set. False positives are possible; false negatives are not. The entire structure is just bitwise OR (to add) and AND (to check).
 
-### Finding the missing number
+### Finding the Missing Number
 
 Given an array of n distinct integers from 0 to n, find the missing one.
 
@@ -365,9 +365,9 @@ const big = 1n << 40n; // BigInt supports arbitrary-width bit operations
 
 ## Conclusion
 
-Bit manipulation is a specialized tool with a surprisingly long reach. The operators themselves are simple; the skill is in recognizing when a problem has bitwise structure.
+The bitwise operators themselves are simple. The skill is in recognizing when a problem has bitwise structure.
 
-The patterns worth internalizing:
+The patterns worth remembering:
 - `n & (n-1)` clears the lowest set bit (and checks powers of two)
 - `n & (-n)` isolates the lowest set bit
 - XOR cancels pairs, which solves a whole class of "find the odd one out" problems

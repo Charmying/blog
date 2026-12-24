@@ -9,7 +9,7 @@ export const metadata = {
 
 Divide and conquer is one of the most powerful ideas in algorithm design. The strategy is simple: if a problem is too big to solve directly, split it into smaller independent subproblems, solve each one recursively, and combine the results. The recursion bottoms out when the subproblems are small enough to solve trivially.
 
-What makes the technique worth studying isn't just that it works. It's that the same three-step pattern (divide, recurse, combine) keeps producing algorithms that are both elegant and fast, and the Master Theorem gives you a mechanical way to read off the time complexity without doing the full recurrence by hand.
+The same three steps (divide, recurse, combine) are behind many fast, compact algorithms, and the Master Theorem lets you read off their time complexity without expanding the recurrence by hand.
 
 ```mermaid
 mindmap
@@ -20,7 +20,7 @@ mindmap
             Combine
         Classic Algorithms
             Merge Sort
-            Quick Sort
+            Quicksort
             Binary Search
         Master Theorem
             Three Cases
@@ -93,15 +93,15 @@ function merge(left, right) {
 }
 ```
 
-**Complexity:** T(n) = 2T(n/2) + O(n). The Master Theorem (Case 2, covered below) gives O(n log n). This is guaranteed regardless of input, which is merge sort's main advantage over quick sort.
+**Complexity:** T(n) = 2T(n/2) + O(n). The Master Theorem (Case 2, covered below) gives O(n log n). This is guaranteed regardless of input, which is merge sort's main advantage over quicksort.
 
 **Space:** O(n) for the temporary arrays used during merging. In-place merge sort exists but is significantly more complex.
 
 ---
 
-## Quick Sort
+## Quicksort
 
-Quick sort also splits the array, but differently. Instead of splitting by position, it splits by value around a chosen **pivot**:
+Quicksort also splits the array, but differently. Instead of splitting by position, it splits by value around a chosen **pivot**:
 
 1. **Divide**: pick a pivot, then partition the array so everything smaller than the pivot is on the left and everything larger is on the right. The pivot lands in its final sorted position.
 2. **Recurse**: sort the left and right partitions.
@@ -134,9 +134,9 @@ function partition(arr, lo, hi) {
 
 **Average complexity:** O(n log n). When the pivot consistently lands near the middle, the recurrence is T(n) = 2T(n/2) + O(n), same as merge sort.
 
-**Worst case:** O(n²). This happens when the pivot is always the smallest or largest element, producing one partition of size n−1 and one of size 0. Picking the array's last element as the pivot on an already-sorted array is the classic trigger. Randomizing the pivot selection reduces this to a negligible probability.
+**Worst case:** O(n²). This happens when the pivot is always the smallest or largest element, producing one partition of size n−1 and one of size 0. Picking the array's last element as the pivot on an already-sorted array is the classic trigger. Unless the array is full of duplicates, picking the pivot at random makes this extremely unlikely.
 
-**Space:** O(log n) average for the call stack (the recursion depth). No extra array is needed, which is why quick sort is often faster in practice despite the same asymptotic average as merge sort: it has better cache behavior and lower constant factors.
+**Space:** O(log n) average for the call stack (the recursion depth). No extra array is needed, which is why quicksort is often faster in practice despite the same asymptotic average as merge sort: it has better cache behavior and lower constant factors.
 
 ### Pivot Selection
 
@@ -204,7 +204,7 @@ where:
 - `b > 1`: factor by which the input shrinks
 - `f(n)`: cost of the divide and combine steps
 
-The Master Theorem compares `f(n)` against `n^(log_b a)` (written n^log_b(a)), which is the total work done at the leaves of the recursion tree.
+The Master Theorem compares `f(n)` against `n^log_b(a)` (n raised to the power log_b(a)), which is the total work done at the leaves of the recursion tree.
 
 ### The Three Cases
 
@@ -214,9 +214,9 @@ The Master Theorem compares `f(n)` against `n^(log_b a)` (written n^log_b(a)), w
 T(n) = Θ(n^log_b(a))
 ```
 
-The work at the leaves overwhelms the work at each level, so the total is just the leaf work.
+The work at the leaves dominates everything above it, so the total is just the leaf work.
 
-**Case 2 (Work is equal at every level):** If `f(n) = Θ(n^log_b(a) · log^k(n))` for some k ≥ 0, then:
+**Case 2 (Work is about the same at every level):** If `f(n) = Θ(n^log_b(a) · log^k(n))` for some k ≥ 0, then:
 
 ```text
 T(n) = Θ(n^log_b(a) · log^(k+1)(n))
@@ -224,7 +224,7 @@ T(n) = Θ(n^log_b(a) · log^(k+1)(n))
 
 The most common subcase is k = 0: if `f(n) = Θ(n^log_b(a))`, then T(n) = Θ(n^log_b(a) · log n).
 
-**Case 3 (Root dominates):** If `f(n) = Ω(n^(log_b(a) + ε))` for some ε > 0, and `a · f(n/b) ≤ c · f(n)` for some c < 1 (the regularity condition), then:
+**Case 3 (Root dominates):** If `f(n) = Ω(n^(log_b(a) + ε))` for some ε > 0, and `a · f(n/b) ≤ c · f(n)` for some c < 1 and all sufficiently large n (the regularity condition), then:
 
 ```text
 T(n) = Θ(f(n))
@@ -293,7 +293,7 @@ Some less obvious applications:
 
 ## Conclusion
 
-Divide and conquer works because splitting a problem in half and solving each piece recursively often turns an O(n²) brute-force into an O(n log n) algorithm. The three-step pattern (divide, recurse, combine) is the same in every case; what changes is how you split and how you merge.
+Divide and conquer works because splitting a problem in half and solving each piece recursively often turns an O(n²) brute-force solution into an O(n log n) one. The three-step pattern (divide, recurse, combine) is the same in every case; what changes is how you split and how you merge.
 
 The Master Theorem makes the complexity analysis mechanical: write down the recurrence T(n) = aT(n/b) + f(n), compare f(n) to n^log_b(a), and read off the answer from whichever case applies. When the theorem doesn't fit, the recursion tree gives you the same intuition in picture form.
 

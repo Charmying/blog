@@ -131,7 +131,7 @@ type Admin = User & { role: 'admin' };
 
 ### 工具型別
 
-`type` 可以搭配 TypeScript 的內建工具型別：
+`type` 可以搭配 TypeScript 的內建工具型別和 `keyof` 運算子：
 
 ```typescript
 type PartialUser = Partial<User>;   // 所有屬性變可選
@@ -176,7 +176,7 @@ const status = Status.Active; // 'ACTIVE'
 
 ### Const Enum
 
-加上 `const` 關鍵字，Enum 在編譯時會被內聯替換，不會產生額外的 JavaScript 物件：
+加上 `const` 關鍵字，Enum 在編譯時會直接換成對應的值，不會產生額外的 JavaScript 物件：
 
 ```typescript
 const enum Direction {
@@ -219,7 +219,6 @@ var Status;
 | - | - | - |
 | 物件結構 | ✓ | ✓ |
 | 聯合型別 | ✗ | ✓ |
-| 交叉型別 | 透過 `extends` | 透過 `&` |
 | 宣告合併 | ✓ (同名自動合併) | ✗ (同名會報錯) |
 | 繼承語法 | `extends` | `&` (交叉型別) |
 | 工具型別 | 可以作為泛型參數 | 可以作為泛型參數 |
@@ -255,7 +254,7 @@ interface Printable {
   print(): void;
 }
 
-class Document implements Printable {
+class Report implements Printable {
   print() {
     console.log('Printing...');
   }
@@ -293,7 +292,7 @@ function handleResponse(status: HttpStatus) {
 }
 ```
 
-不適合用 `enum` 的情況：如果只是需要一組字串常數，且不需要執行時的物件，用 `as const` 的字面型別通常是更輕量的選擇：
+不適合用 `enum` 的情況：如果不需要執行時的物件，用聯合型別就夠了。如果需要，用一般物件加上 `as const`，通常是比 `enum` 更輕量的選擇：
 
 ```typescript
 // 取代 enum 的方式

@@ -81,12 +81,11 @@ JavaScript 會自動回傳該表達式的結果。
 const square = x => x * x;
 ```
 
-但如果：
+但以下情況仍然需要括號：
 
 - 沒有參數
 - 有多個參數
-
-仍然需要括號：
+- 參數用到解構、預設值或 `...`
 
 ```javascript
 const sayHi = () => "Hi";
@@ -164,15 +163,15 @@ const user = {
 
 ### 建構函式
 
-箭頭函式不能作為建構函式 (Constructor Function)，因為箭頭函式沒有 `prototype`，也不能使用 `new`。
+箭頭函式不能作為建構函式 (Constructor Function)。它沒有 `prototype`，用 `new` 呼叫會拋出 `TypeError`。
 
 ```javascript
 const Person = (name) => {
   this.name = name;
 };
-```
 
-這樣會出現錯誤。
+new Person("Charmy"); // TypeError
+```
 
 建構函式必須使用一般函式：
 

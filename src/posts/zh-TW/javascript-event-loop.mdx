@@ -120,8 +120,8 @@ console.log("C");
 1. `console.log("A")` 推入 Call Stack，執行，輸出 `"A"`，移除
 2. `setTimeout` 推入 Call Stack，執行，callback 交給 Web APIs，`setTimeout` 移除
 3. `console.log("C")` 推入 Call Stack，執行，輸出 `"C"`，移除
-4. Call Stack 清空，Web APIs 完成，callback 進入 Task Queue
-5. Event Loop 將 callback 推入 Call Stack，執行，輸出 `"B"`
+4. 計時時間到，Web APIs 把 callback 放進 Task Queue 排隊
+5. Call Stack 清空後，Event Loop 將 callback 推入 Call Stack，執行，輸出 `"B"`
 
 輸出：
 
@@ -130,6 +130,8 @@ A
 C
 B
 ```
+
+即使延遲設為 `0`，`"B"` 仍然最後輸出，因為 `setTimeout` 的 callback 一定要先經過 Task Queue。
 
 ---
 

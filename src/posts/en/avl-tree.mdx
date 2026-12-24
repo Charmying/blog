@@ -11,7 +11,7 @@ A binary search tree is only as fast as it is short. Every operation walks one p
 
 An AVL tree is a binary search tree that doesn't let that happen. After every insert and delete, it checks each node on the path that just changed, and wherever one subtree is now two levels taller than the other, it fixes the shape with one or two rotations. Whatever order the data arrives in, the height stays O(log n).
 
-It was the first self-balancing BST, published in 1962 by Georgy Adelson-Velsky and Evgenii Landis, whose initials give it its name. This article covers the balance rule, why it keeps the tree short, the four ways a node can fall out of balance and the rotations that fix each one, a complete implementation with insert and delete, and how AVL trees compare with red-black trees. It builds on [Binary Search Tree](./binary-search-tree), especially its section on rotations.
+It was the first self-balancing BST, published in 1962 by Georgy Adelson-Velsky and Evgenii Landis, whose initials give it its name. This article covers the balance rule, why it keeps the tree short, the four ways a node can fall out of balance and the rotations that fix each one, a complete implementation with insert and delete, and how AVL trees compare with red-black trees. It builds on [Binary Search Tree](/articles/binary-search-tree), especially its section on rotations.
 
 ```mermaid
 mindmap
@@ -29,7 +29,7 @@ mindmap
         Deletion
         Implementation
         Complexity
-        AVL vs Red-Black Trees
+        AVL vs. Red-Black Trees
         Common Misconceptions
 ```
 
@@ -37,7 +37,7 @@ mindmap
 
 ## The Balance Rule
 
-The AVL rule is about heights. A node's height is the number of edges on the longest path from it down to a leaf, and as in [Tree and Binary Tree Basics](./tree-and-binary-tree-basics), a leaf has height 0 and an empty subtree has height −1.
+The AVL rule is about heights. A node's height is the number of edges on the longest path from it down to a leaf, and as in [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics), a leaf has height 0 and an empty subtree has height −1.
 
 A node's balance factor is the height of its left subtree minus the height of its right subtree. The AVL rule says every node's balance factor must be −1, 0, or +1. In other words, at every node, the two subtrees differ in height by at most one. (Some sources subtract the other way around. The sign doesn't matter, as long as it's used consistently.)
 
@@ -91,7 +91,7 @@ Call that number N(h). A tree of height h needs one subtree of height h − 1. T
 
 That's the Fibonacci recurrence with an extra 1, and in fact each N(h) is exactly one less than a Fibonacci number. Fibonacci numbers grow by a factor of about 1.618 (the golden ratio) at each step, so the fewest nodes a tree of height h can have grows exponentially with h. Turn that around and the height can only grow logarithmically with the number of nodes: an AVL tree with n nodes is never taller than about 1.44 log₂ n. The example tree in the previous section is one of these sparsest trees, with 7 nodes and height 3.
 
-Here's what that means for 1,000 values, next to the plain BST from [Binary Search Tree](./binary-search-tree):
+Here's what that means for 1,000 values, next to the plain BST from [Binary Search Tree](/articles/binary-search-tree):
 
 | Insertion Order | Plain BST Height | AVL Tree Height |
 | :--- | :--- | :--- |
@@ -116,7 +116,7 @@ An insert or delete changes heights only along one path, so only nodes on that p
 
 The taller child can only be balanced after a delete. After an insert, it always leans one way or the other.
 
-A right rotation lifts a node's left child into the node's place, as described in [Binary Search Tree](./binary-search-tree), and a left rotation is its mirror image. Each one changes only a few links, so even a double rotation takes O(1) time.
+A right rotation lifts a node's left child into the node's place, as described in [Binary Search Tree](/articles/binary-search-tree), and a left rotation is its mirror image. Each one changes only a few links, so even a double rotation takes O(1) time.
 
 ### Single Rotation
 
@@ -196,7 +196,7 @@ Take the tree on the left and delete 6:
 
 Without 6, node 4 has a left subtree of height 1 and an empty right subtree, a balance factor of +2. Its taller child, 2, is perfectly balanced, which can't happen after an insert. It still counts as Left-Left, and one right rotation at 4 fixes it: 2 becomes the root, and 3 moves across to become 4's left child.
 
-What happens next is where deletion differs from insertion. In this example, the subtree has height 2 after the rotation, the same as before the delete, so nothing above it is affected. But a rotation after a delete can also leave its subtree one level shorter than it was before, and a shorter subtree can unbalance a node further up. So the walk has to continue all the way to the root, and in the worst case a single delete rotates at every level. That's still only O(log n) rotations, each one O(1).
+What happens next is where deletion differs from insertion. In this example, the subtree has height 2 after the rotation, the same as before the delete, so nothing above it is affected. But a rotation after a delete can also leave its subtree one level shorter than it was before, and a shorter subtree can unbalance a node further up. So the walk may have to continue all the way to the root, and in the worst case a single delete rotates at every level. That's still only O(log n) rotations, each one O(1).
 
 ---
 

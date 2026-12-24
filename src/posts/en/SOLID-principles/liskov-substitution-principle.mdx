@@ -9,7 +9,7 @@ export const metadata = {
 
 The Liskov Substitution Principle (LSP) is the L in SOLID, introduced by Barbara Liskov in 1987.
 
-The core idea: wherever your code accepts a base class, swapping in any subclass should work correctly, not just compile, but actually behave as expected.
+The core idea: wherever your code accepts a base class, swapping in any subclass should not just compile but also behave as expected.
 
 That distinction ("compiles" vs. "behaves correctly") matters more than it might seem.
 
@@ -28,7 +28,7 @@ mindmap
 
 ## What Is the Liskov Substitution Principle
 
-The formal definition:
+It's usually stated like this:
 
 > If S is a subtype of T, then objects of type T may be replaced with objects of type S without altering any desirable properties of the program.
 
@@ -146,7 +146,7 @@ makeBirdFly(new Bird());    // "Flying..."
 makeBirdFly(new Penguin()); // Error: Penguins can't fly ✗
 ```
 
-Biologically, a penguin is a bird. But in this design, `Penguin` violates the `fly()` contract and can't genuinely substitute for `Bird`.
+Biologically, a penguin is a bird. But in this design, `Penguin` violates the `fly()` contract and can't stand in for `Bird`.
 
 ### The Fix
 

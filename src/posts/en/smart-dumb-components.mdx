@@ -66,7 +66,7 @@ Dumb components aren't coupled to any specific service or business logic. You ca
 
 ### Easier Testing
 
-Dumb components have no external dependencies: testing them means passing in data and verifying what renders. No mocking, no complex setup.
+Dumb components have no external dependencies, so testing one just means passing in data and checking what renders.
 
 Smart component tests can focus entirely on business logic without worrying about UI details.
 
@@ -87,7 +87,6 @@ Smart Component (page)
 
 ```typescript
 @Component({
-  standalone: true,
   imports: [UserListComponent],
   selector: 'app-user-page',
   template: `
@@ -120,15 +119,15 @@ Dumb Component (list)
 
 ```typescript
 @Component({
-  standalone: true,
-  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
-      <li *ngFor="let user of users">
-        {{ user.name }}
-        <button (click)="deleteUser.emit(user.id)">Delete</button>
-      </li>
+      @for (user of users; track user.id) {
+        <li>
+          {{ user.name }}
+          <button (click)="deleteUser.emit(user.id)">Delete</button>
+        </li>
+      }
     </ul>
   `,
 })
@@ -181,7 +180,7 @@ function UserList({ users, onDelete }) {
 }
 ```
 
-`UserList` receives data through props and passes events up through the `onDelete` callback. No logic, no state, no side effects.
+`UserList` receives data through props and passes events up through the `onDelete` callback. It has no business logic of its own.
 
 ---
 
@@ -241,7 +240,7 @@ A few questions that help:
 - Does it need to call an API or service? → Smart Component
 - Does it need to know where its data comes from? → Smart Component
 - Could it be reused on multiple pages? → likely a Dumb Component
-- Does it work with just an input? → Dumb Component
+- Can it work from its inputs alone? → Dumb Component
 
 In practice, the line isn't always sharp. Some components sit somewhere in between. The principle is: keep dumb components as pure as possible, and keep logic centralized in smart components.
 

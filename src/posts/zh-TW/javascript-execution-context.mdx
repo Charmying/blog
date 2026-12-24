@@ -69,7 +69,7 @@ greet("Charmying"); // 再建立一個新的 Execution Context
 
 ## Execution Context 的兩個階段
 
-每個 Execution Context 的建立分為兩個階段：
+每個 Execution Context 都會經歷兩個階段：
 
 ### 1. 建立階段 (Creation Phase)
 
@@ -148,19 +148,19 @@ flowchart TD
 
 Execution Context 是許多 JavaScript 概念的底層機制。
 
-Hoisting
+### Hoisting
 
 Hoisting 發生在 Execution Context 的建立階段。JavaScript 在執行程式碼前，就已經處理了所有變數和函式宣告。
 
-Scope Chain
+### Scope Chain
 
 每個 Execution Context 都持有一個對外層作用域的參考，這些參考串連起來就形成了 Scope Chain。JavaScript 沿著這條鏈查找變數。
 
-Closure
+### Closure
 
 函式在被定義時，會記住當下 Execution Context 的作用域環境。即使 Execution Context 執行完畢被移除，Closure 仍然保有對那個環境的參考。
 
-`this`
+### this
 
 `this` 的值在 Execution Context 的建立階段就被決定，取決於函式的呼叫方式。
 

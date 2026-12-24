@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'SOLID 原則：開放封閉原則 (OCP)',
   date: '2026-05-30',
-  excerpt: '介紹 SOLID 五大原則中的開放封閉原則，透過形狀面積計算的經典範例，說明如何用多型和抽象設計取代 if-else 演化。',
+  excerpt: '介紹 SOLID 五大原則中的開放封閉原則，透過形狀面積計算的經典範例，說明如何用多型和抽象設計取代越寫越長的 if-else。',
   tags: ['軟體設計'],
 };
 
@@ -128,7 +128,7 @@ class CreditCard implements PaymentMethod {
 
 class LinePay implements PaymentMethod {
   pay(amount: number): void {
-    console.log(`Line Pay 付款 $${amount}`);
+    console.log(`LINE Pay 付款 $${amount}`);
   }
 }
 
@@ -160,8 +160,8 @@ checkout.complete(1200);
 
 OCP 的實踐方式是：
 
-- 介面 / 抽象類別：定義封閉的行為合約，具體實作程式碼對它開放
+- 介面 / 抽象類別：定義固定的行為契約，具體實作可以不斷新增
 - 策略模式：將可替換的演算法或行為封裝成獨立的類別
-- 多型：透過繼承或實作介面，讓新的行為透過新增類別而不是修改現有程式碼
+- 多型：透過繼承或實作介面，用新增類別的方式加入新行為，而不是修改現有程式碼
 
-實務上的判斷標準：如果新增功能需要修改現有且已測試的程式碼，就應該思考是否可以改成「新增程式碼」就讓新功能運作。
+實務上的判斷標準：如果新增功能需要修改現有且已測試的程式碼，就該想想有沒有一種設計，只靠「新增程式碼」就能做到。

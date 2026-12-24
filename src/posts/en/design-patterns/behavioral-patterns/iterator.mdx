@@ -23,7 +23,7 @@ mindmap
 
 ## Intent
 
-When a collection has a complex internal structure (tree, graph, sorted result, paginated data), clients want to iterate it uniformly without knowing whether to walk a tree, traverse an array, or call an API.
+When a collection has a complex internal structure (tree, graph, sorted result, paginated data), clients want to iterate over it uniformly without knowing whether to walk a tree, traverse an array, or call an API.
 
 Iterator provides a consistent traversal interface; the collection hides its implementation details.
 
@@ -114,7 +114,7 @@ Good fits
 
 Practical note
 
-JavaScript/TypeScript has the iterator protocol built in (`Symbol.iterator`) and generator functions make implementing custom iterators concise. Custom iterators are often useful for virtual scrolling, range traversal, and paginated API responses.
+JavaScript and TypeScript have the iterator protocol built in (`Symbol.iterator`), and generator functions keep custom iterators short. Custom iterators are often useful for virtual scrolling, range traversal, and paginated API responses.
 
 ---
 
@@ -122,4 +122,4 @@ JavaScript/TypeScript has the iterator protocol built in (`Symbol.iterator`) and
 
 Iterator separates storage logic from traversal logic. Clients just consume an Iterator; they don't need to understand the underlying data structure.
 
-The pattern is so foundational that it's built into every modern language's standard library.
+The pattern is so basic that nearly every modern language builds it into its standard library.

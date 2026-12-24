@@ -31,7 +31,6 @@ Declare a template variable with `#` in the template, then use `@ViewChild` to g
 import { Component, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `
     <input #nameInput placeholder="Enter name" />
@@ -65,21 +64,18 @@ Child component
 import { Component, signal } from '@angular/core';
 
 @Component({
-  standalone: true,
-  selector: 'app-timer',
-  template: `<p>{{ seconds() }}s</p>`,
+  selector: 'app-counter',
+  template: `<p>{{ count() }}</p>`,
 })
-export class TimerComponent {
-  seconds = signal(0);
+export class CounterComponent {
+  count = signal(0);
 
-  start() {
-    setInterval(() => {
-      this.seconds.update(seconds => seconds + 1);
-    }, 1000);
+  increment() {
+    this.count.update(count => count + 1);
   }
 
   reset() {
-    this.seconds.set(0);
+    this.count.set(0);
   }
 }
 ```
@@ -88,31 +84,30 @@ Parent component
 
 ```typescript
 import { Component, ViewChild, AfterViewInit } from '@angular/core';
-import { TimerComponent } from './timer.component';
+import { CounterComponent } from './counter.component';
 
 @Component({
-  standalone: true,
-  imports: [TimerComponent],
+  imports: [CounterComponent],
   selector: 'app-parent',
   template: `
-    <app-timer />
-    <button (click)="startTimer()">Start</button>
-    <button (click)="resetTimer()">Reset</button>
+    <app-counter />
+    <button (click)="increment()">+1</button>
+    <button (click)="reset()">Reset</button>
   `,
 })
 export class ParentComponent implements AfterViewInit {
-  @ViewChild(TimerComponent) timer!: TimerComponent;
+  @ViewChild(CounterComponent) counter!: CounterComponent;
 
   ngAfterViewInit() {
-    console.log(this.timer); // TimerComponent instance
+    console.log(this.counter); // CounterComponent instance
   }
 
-  startTimer() {
-    this.timer.start();
+  increment() {
+    this.counter.increment();
   }
 
-  resetTimer() {
-    this.timer.reset();
+  reset() {
+    this.counter.reset();
   }
 }
 ```
@@ -129,7 +124,6 @@ When the template has multiple elements or components of the same type, use `@Vi
 import { Component, ViewChildren, QueryList, ElementRef, AfterViewInit } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `
     <input #item placeholder="Item 1" />
@@ -165,7 +159,7 @@ ngAfterViewInit() {
 
 ## Things to Know
 
-### Only available after ngAfterViewInit
+### Not Available Until ngAfterViewInit
 
 `@ViewChild` references aren't populated until after the view has been initialized. Accessing them in `ngOnInit` returns `undefined`:
 
@@ -184,7 +178,7 @@ ngAfterViewInit() {
 `@ViewChild` has a `static` option that defaults to `false`:
 
 - `static: false` (default): resolved after change detection; available in `ngAfterViewInit`
-- `static: true`: resolved before change detection; available in `ngOnInit`, but only works for elements that aren't inside `*ngIf` or `*ngFor`
+- `static: true`: resolved before change detection; available in `ngOnInit`, but only works for elements that aren't inside `@if` or `@for`
 
 ```typescript
 @ViewChild('nameInput', { static: true }) nameInput!: ElementRef;
@@ -196,7 +190,7 @@ ngOnInit() {
 
 ### Don't Overuse It
 
-Direct DOM manipulation bypasses Angular's change detection and can lead to hard-to-track bugs. Reach for data binding first; use `@ViewChild` only when you genuinely need direct DOM access.
+Direct DOM manipulation goes around Angular's data binding, so the page and the component's state can drift apart, and those bugs are hard to track down. Reach for data binding first; use `@ViewChild` only when you really need the DOM.
 
 ---
 
@@ -208,7 +202,6 @@ Angular 17 introduced `viewChild()`, a Signal-based alternative to `@ViewChild`:
 import { Component, viewChild, ElementRef } from '@angular/core';
 
 @Component({
-  standalone: true,
   selector: 'app-demo',
   template: `<input #nameInput placeholder="Name" />`,
 })

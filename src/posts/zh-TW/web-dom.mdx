@@ -256,11 +256,11 @@ button.addEventListener('click', handleClick);
 button.removeEventListener('click', handleClick);
 ```
 
-匿名函式無法被移除，需要先宣告具名函式再使用。
+直接傳入的匿名函式沒有留下參考，所以無法移除。需要移除的話，先把函式存成變數，或宣告成具名函式。
 
 ### 事件冒泡
 
-事件觸發後，會從目標元素向上傳遞到祖先元素，這稱為事件冒泡 (Event Bubbling)：
+大多數事件觸發後 (`focus` 和 `blur` 是例外)，會從目標元素向上傳遞到祖先元素，這稱為事件冒泡 (Event Bubbling)：
 
 ```html
 <div id="parent">
@@ -302,8 +302,9 @@ document.getElementById('child').addEventListener('click', event => {
 const list = document.querySelector('ul');
 
 list.addEventListener('click', event => {
-  if (event.target.tagName === 'LI') {
-    console.log('點擊了:', event.target.textContent);
+  const item = event.target.closest('li'); // 點到 <li> 裡面的元素也算
+  if (item) {
+    console.log('點擊了:', item.textContent);
   }
 });
 ```

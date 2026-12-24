@@ -10,7 +10,7 @@ export const metadata = {
 
 Every programming language eventually needs to be translated into something a processor can run. The question is when that translation happens.
 
-AOT does it before execution. JIT does it during. That difference shapes startup time, peak performance, and what kinds of optimizations are even possible; for frontend engineers, both show up in ways that directly affect day-to-day work.
+AOT does it before execution. JIT does it during. That difference shapes startup time, peak performance, and what kinds of optimizations are even possible. Frontend engineers run into both every day.
 
 ```mermaid
 mindmap
@@ -61,7 +61,7 @@ Two direct consequences: template errors are caught at build time rather than su
 
 JIT (Just-In-Time) compilation takes the opposite approach: compile during execution, as the code runs.
 
-The key insight is that waiting gives you information. A JIT compiler can observe what the program actually does (which functions are called most often, what types the arguments actually have, which branches are taken) and generate optimized machine code for the paths that matter most.
+Compiling later means knowing more. A JIT compiler can observe what the program actually does (which functions are called most often, what types the arguments actually have, which branches are taken) and generate optimized machine code for the paths that matter most.
 
 ### Java and the JVM
 
@@ -92,7 +92,7 @@ flowchart LR
     turbofan -->|deoptimize| ignition
 ```
 
-Ignition is V8's interpreter. It compiles JavaScript source to bytecode and starts executing immediately. Bytecode is compact and fast to generate, which keeps JavaScript's cold start low.
+Ignition is V8's interpreter. It compiles JavaScript source to bytecode and starts executing immediately. Bytecode is compact and fast to generate, which keeps JavaScript's cold starts fast.
 
 Sparkplug is a lightweight JIT layer that converts Ignition bytecode to machine code quickly, with minimal optimization, just enough to outperform pure interpretation.
 
@@ -137,7 +137,7 @@ The table compares the two approaches for the same language. C and Rust are comp
 
 Neither is strictly better. The right choice depends on what the workload looks like.
 
-AOT suits cases where fast startup and predictable behavior matter more than peak throughput, particularly serverless functions, CLI tools, and static assets where cold start adds directly to the user experience.
+AOT suits cases where fast startup and predictable behavior matter more than peak throughput, such as serverless functions and CLI tools, where users feel every bit of the cold start.
 
 JIT suits long-running processes that can absorb the warmup cost in exchange for sustained, highly optimized performance. A Node.js server under steady traffic, or a browser tab open for an extended session, eventually reaches a state where TurboFan has deeply optimized the hot paths.
 
@@ -149,7 +149,7 @@ For a detailed breakdown of each strategy, see [CSR vs. SSR vs. SSG](/articles/w
 
 ## Practical Impact
 
-- **Benchmarks need a warmup phase**: JavaScript in V8 starts interpreted and gradually heats up. A benchmark that records the first few runs is measuring cold performance, not steady-state performance. Proper benchmarks run warmup iterations before recording; tools like `benchmark.js` and Vitest's benchmark mode handle this automatically
+- **Benchmarks need a warmup phase**: JavaScript in V8 starts interpreted and gradually heats up. A benchmark that records the first few runs is measuring cold performance, not steady-state performance. Proper benchmarks run warmup iterations before recording, and Vitest's benchmark mode handles this automatically
 - **Type consistency matters at runtime**: TypeScript types are erased at build time and are invisible to V8. For V8, type stability means calling functions with consistent argument types at runtime, so TurboFan's type-specialized optimizations stay valid. Mixing types across calls to the same hot function triggers deoptimization
-- **TypeScript and V8 are two independent compilation stages**: TypeScript's AOT runs at build time and produces plain JavaScript. V8's JIT runs in the browser and compiles that JavaScript to machine code. They're independent steps in the same pipeline. Understanding both clarifies why TypeScript type safety is a developer-time guarantee: it has no effect on runtime behavior or performance
+- **TypeScript and V8 are two independent compilation stages**: TypeScript's AOT runs at build time and produces plain JavaScript. V8's JIT runs in the browser and compiles that JavaScript to machine code. They're independent steps in the same pipeline, so TypeScript's type safety is a development-time guarantee: it has no effect on runtime behavior or performance
 - For the full lifecycle from source code to screen, see [From Source to Screen: The Frontend Execution Lifecycle](/articles/web-source-to-screen)

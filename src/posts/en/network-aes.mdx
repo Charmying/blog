@@ -33,7 +33,7 @@ mindmap
 
 AES is a symmetric encryption algorithm: the same key encrypts and decrypts.
 
-Designed by Belgian cryptographers Joan Daemen and Vincent Rijmen under the name Rijndael, it was selected by NIST as the US federal encryption standard in 2001.
+Designed by Belgian cryptographers Joan Daemen and Vincent Rijmen under the name Rijndael, it was adopted by NIST as the US federal encryption standard in 2001.
 
 AES is a block cipher: it processes data in fixed 128-bit chunks.
 
@@ -48,7 +48,7 @@ AES is a block cipher: it processes data in fixed 128-bit chunks.
 | Best for | Encrypting large amounts of data | Key exchange, digital signatures |
 | Examples | AES, ChaCha20 | RSA, ECC |
 
-In practice, HTTPS uses asymmetric encryption to securely exchange a symmetric key, then switches to AES for the actual data transfer.
+In practice, HTTPS uses an asymmetric key exchange to agree on a symmetric key, then switches to AES for the actual data transfer.
 
 ---
 
@@ -97,7 +97,7 @@ Input State                    Output State
 └────┴────┴────┴────┘         └────┴────┴────┴────┘
 ```
 
-This introduces non-linearity, making it mathematically infeasible to reverse-engineer the key from the output.
+This introduces non-linearity. Without it, the whole cipher could be undone with simple linear algebra.
 
 ### ShiftRows
 
@@ -123,7 +123,7 @@ Each column of the State is multiplied by a fixed matrix using GF(2⁸) (Galois 
 [3 1 1 2]   [d]   [d']
 ```
 
-This mixes each column's four bytes into four new bytes, creating a strong avalanche effect: changing a single input bit causes roughly half the output bits to flip.
+This mixes each column's four bytes into four new bytes. Combined with ShiftRows and repeated over several rounds, it creates a strong avalanche effect: changing a single input bit flips roughly half the output bits.
 
 ### AddRoundKey
 
@@ -174,11 +174,13 @@ A random IV ensures the same plaintext always produces different ciphertext. Mor
 
 The recommended choice. GCM provides AEAD (encryption and authentication together). Encryption is parallelizable (fast), and it produces an Authentication Tag that the receiver uses to verify the data hasn't been tampered with. TLS 1.3 uses AES-GCM as a primary cipher suite.
 
+With GCM, never reuse a nonce with the same key. Doing so breaks both the encryption and the authentication.
+
 ---
 
 ## Where AES Is Used
 
-**Network transmission**: HTTPS (TLS) uses AES-GCM to encrypt all data in transit.
+**Network transmission**: HTTPS (TLS) usually uses AES-GCM to encrypt data in transit.
 
 **Full-disk encryption**: macOS FileVault, Windows BitLocker, and Linux LUKS all use AES.
 
@@ -192,8 +194,8 @@ The recommended choice. GCM provides AEAD (encryption and authentication togethe
 
 ## Conclusion
 
-- **AES is symmetric**: the same key encrypts and decrypts
+- AES is symmetric: the same key encrypts and decrypts
 - Four steps per round: SubBytes (non-linear substitution), ShiftRows (row rotation), MixColumns (column mixing via GF(2⁸)), AddRoundKey (XOR with round key)
 - Three key lengths: 128, 192, 256 bits; more bits means more rounds
-- Modes: ECB is insecure and should never be used; CBC is secure but sequential; GCM is the recommended choice
+- Modes: ECB is insecure and should never be used; CBC encrypts sequentially and has no integrity check; GCM is the recommended choice
 - Used everywhere: HTTPS, disk encryption, messaging apps, password managers

@@ -98,7 +98,7 @@ Here k is the size of the key range, d is the number of digits, and b is the bas
 
 In short:
 
-- The three basic sorts are O(n²) and only worth using on small or nearly sorted inputs, where insertion sort is genuinely fast
+- The three basic sorts are O(n²) and only worth using on small or nearly sorted inputs, where insertion sort is fast
 - Merge sort guarantees O(n log n) and is stable, at the cost of O(n) extra memory
 - Quicksort is usually the fastest in practice, thanks to its tight inner loop and good cache behavior, but its worst case is O(n²)
 - Heapsort guarantees O(n log n) in place, but it isn't stable and is usually slower than quicksort

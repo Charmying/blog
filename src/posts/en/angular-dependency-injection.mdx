@@ -39,8 +39,8 @@ export class UserListComponent {
 This works, but it has problems:
 
 - The component is tightly coupled to `UserService`
-- You can't swap it out for a mock in tests
-- **Each component creates its own instance**: no shared state
+- It's hard to swap it out for a mock in tests
+- Each component creates its own instance, so no state is shared
 
 With DI, Angular handles the creation and provides the instance:
 
@@ -78,6 +78,8 @@ export class UserService {
 
 `@Injectable` tells Angular this class can be injected. `providedIn: 'root'` means the service is a singleton: one instance shared across the entire application.
 
+Since Angular 22, the CLI generates the shorter `@Service()` by default, which does the same thing as `@Injectable({ providedIn: 'root' })`. The one difference is that the service has to get its own dependencies from the `inject` function covered below, not from constructor parameters.
+
 ---
 
 ## Injecting a Service
@@ -86,16 +88,15 @@ export class UserService {
 
 ```typescript
 import { Component } from '@angular/core';
-import { NgFor } from '@angular/common';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
-  imports: [NgFor],
   selector: 'app-user-list',
   template: `
     <ul>
-      <li *ngFor="let user of users">{{ user.name }}</li>
+      @for (user of users; track user.id) {
+        <li>{{ user.name }}</li>
+      }
     </ul>
   `,
 })
@@ -117,7 +118,6 @@ import { Component, inject } from '@angular/core';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
   selector: 'app-user-list',
   template: `...`,
 })
@@ -175,27 +175,33 @@ bootstrapApplication(AppComponent, {
 });
 ```
 
-You can also provide custom services or values:
+You can also provide a plain value, such as an API URL. A service is identified by its class, but a value has no class, so create an `InjectionToken` for it first:
 
 ```typescript
+// api-url.ts
+import { InjectionToken } from '@angular/core';
+
+export const API_URL = new InjectionToken<string>('API_URL');
+```
+
+```typescript
+// main.ts
 bootstrapApplication(AppComponent, {
   providers: [
-    { provide: UserService, useClass: UserService },
-    { provide: 'API_URL', useValue: 'https://api.example.com' },
+    { provide: API_URL, useValue: 'https://api.example.com' },
   ],
 });
 ```
 
-To inject a string token, use `@Inject`:
+Then inject it with the same token wherever you need it:
 
 ```typescript
-import { Component, Inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { API_URL } from './api-url';
 
 @Component({ ... })
 export class AppComponent {
-  constructor(@Inject('API_URL') private apiUrl: string) {
-    console.log(apiUrl); // "https://api.example.com"
-  }
+  private apiUrl = inject(API_URL); // 'https://api.example.com'
 }
 ```
 
@@ -210,7 +216,6 @@ import { Component } from '@angular/core';
 import { UserService } from './user.service';
 
 @Component({
-  standalone: true,
   selector: 'app-user-section',
   providers: [UserService], // separate instance, scoped to this component
   template: `...`,
@@ -231,11 +236,11 @@ Angular DI separates the creation and management of services from the components
 - `@Injectable` marks a class as injectable
 - Use constructor injection or the `inject` function to consume services
 - `providedIn: 'root'` creates a global singleton
-- `bootstrapApplication providers` handles app-wide configuration
+- `providers` in `bootstrapApplication` handles app-wide configuration
 - Component-level `providers` create isolated instances scoped to that component tree
 
 Once you're comfortable with DI, the natural next topics are:
 
-- Angular service design pattern
+- Angular service design patterns
 - HttpClient and API requests
 - Mocking services in tests

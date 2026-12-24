@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'Browser Rendering Pipeline：瀏覽器渲染流程',
   date: '2026-03-27',
-  excerpt: '介紹瀏覽器渲染流程的各個階段，包含 DOM Tree、CSSOM Tree、Render Tree、Layout、Paint、Compositing，以及 Reflow 與 Repaint 的效能影響與優化建議。',
+  excerpt: '介紹瀏覽器渲染流程的各個階段，包含 DOM Tree、CSSOM Tree、Render Tree、Layout、Paint、Compositing，以及 Reflow 與 Repaint 的效能影響與最佳化建議。',
   tags: ['前端', 'Web', '效能'],
 };
 
@@ -9,7 +9,7 @@ export const metadata = {
 
 當瀏覽器載入一個網頁時，從收到 HTML 到畫面顯示，中間經歷了一連串的處理步驟，這個過程稱為 Rendering Pipeline (渲染流程)。
 
-理解渲染流程，能幫助你寫出更高效能的前端程式碼，避免不必要的效能瓶頸。
+知道每個步驟在做什麼，才看得出哪些寫法會拖慢畫面，以及該怎麼避開。
 
 無論採用 CSR、SSR 還是 SSG，瀏覽器最終都要走過這套流程，差別只在於初始 HTML 帶不帶有完整內容。
 
@@ -53,7 +53,7 @@ flowchart LR
 
 ## 2. 解析 CSS → CSSOM Tree
 
-瀏覽器同步解析 CSS，建立 CSSOM Tree (CSS 物件模型樹)。
+解析 HTML 的同時，瀏覽器也會解析 CSS，建立 CSSOM Tree (CSS 物件模型樹)。
 
 CSSOM 建立完成之前，瀏覽器不會進行渲染，因此 CSS 是渲染阻塞資源 (Render-Blocking Resource)。
 
@@ -102,7 +102,7 @@ Paint (也稱為 Repaint) 階段，瀏覽器將每個元素繪製成像素，包
 - 邊框
 - 陰影
 
-Paint 分為多個層 (Layers)，瀏覽器可能會為某些元素 (例如有 `will-change`、3D `transform`，或正在執行 `opacity` 動畫的元素) 建立獨立的層。
+瀏覽器會把頁面分成多個層 (Layers)，某些元素 (例如有 `will-change`、3D `transform`，或正在執行 `opacity` 動畫的元素) 可能會有自己的層。
 
 ---
 
@@ -110,7 +110,7 @@ Paint 分為多個層 (Layers)，瀏覽器可能會為某些元素 (例如有 `w
 
 Compositing (合成) 階段，瀏覽器將各個層按照正確的順序合併，輸出最終的畫面。
 
-擁有獨立合成層的元素 (例如使用 `transform: translateZ(0)` 或 `will-change: transform`) 可以在 GPU 上獨立處理，不需要觸發 Layout 和 Paint，效能最好。
+元素有了獨立的合成層 (例如使用 `transform: translateZ(0)` 或 `will-change: transform`) 之後，改變 `transform` 或 `opacity` 時就能直接在 GPU 上處理，不需要觸發 Layout 和 Paint，效能最好。
 
 ```mermaid
 flowchart LR
@@ -130,7 +130,7 @@ flowchart LR
 - 修改字型大小
 - 讀取某些屬性 (`offsetWidth`、`offsetHeight`、`getBoundingClientRect()`)
 
-讀取這些屬性會強制瀏覽器立即計算 Layout，即使還沒有渲染。
+如果還有樣式或版面的變動沒有套用，讀取這些屬性會強制瀏覽器立刻計算 Layout，這稱為強制同步佈局 (Forced Synchronous Layout)。
 
 ### Repaint (重新繪製)
 
@@ -153,15 +153,13 @@ flowchart LR
 批次修改樣式
 
 ```javascript
-// 不好：每次修改都可能觸發 Reflow
+// 不好：分成多次修改，中間只要讀取版面資訊，就會多觸發一次 Reflow
 element.style.width = '100px';
 element.style.height = '200px';
 element.style.margin = '10px';
 
-// 好：一次修改，只觸發一次 Reflow
-element.className = 'new-style';
-// 或
-element.style.cssText = 'width: 100px; height: 200px; margin: 10px;';
+// 好：一次改完，樣式也集中在 CSS 裡
+element.classList.add('expanded');
 ```
 
 避免在迴圈中讀取和修改
@@ -179,7 +177,7 @@ for (let i = 0; i < items.length; i++) {
 }
 ```
 
-使用 transform 代替改變位置
+移動元素時，用 transform 取代 left、top
 
 ```javascript
 // 會觸發 Reflow

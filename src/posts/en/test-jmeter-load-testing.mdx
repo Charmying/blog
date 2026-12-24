@@ -126,7 +126,7 @@ To test multiple endpoints, add more HTTP Request samplers under the same Thread
 Listeners collect and display test results. Add at least these two:
 
 - View Results Tree: shows per-request detail (request headers, response body). Use this for debugging
-- Summary Report: shows aggregate statistics, including average response time, error rate, and throughput.
+- Summary Report: shows aggregate statistics, including average response time, error rate, and throughput
 
 ### Setup
 
@@ -139,7 +139,7 @@ Listeners collect and display test results. Add at least these two:
 
 ![Left panel after adding Summary Report](/images/test-jmeter-load-testing/014.webp)
 
-> Listeners render live charts while the GUI test runs, which burns significant CPU and memory. They're only for script verification; actual load tests should use CLI mode, covered below.
+> Listeners keep updating their results while a GUI test runs, which burns significant CPU and memory. They're only for script verification; actual load tests should use CLI mode, covered below.
 
 ---
 
@@ -153,7 +153,7 @@ Before running a full load test, do a quick sanity check with a small number of 
 2. Click the green play button (Start) in the toolbar.
 3. Click `View Results Tree` in the left panel to inspect the results.
 
-### What to look for
+### What to Look For
 
 - **Green (shield icon or label)**: HTTP 2xx / 3xx, success
 - **Red**: HTTP 4xx / 5xx or an exception, something needs fixing
@@ -198,7 +198,7 @@ Flags explained
 | `-e` | Generate an HTML report after the test completes |
 | `-o <dir>` | Output directory for the HTML report (must not exist yet, or must be empty) |
 
-> If the `-o` directory doesn't exist, JMeter creates it automatically. If it already contains files, JMeter throws an error and stops. Either clear the old directory or use a different name before running it again.
+> If the `-o` directory doesn't exist, JMeter creates it automatically. If it already contains files, or the `-l` results file already has data in it, JMeter reports an error and stops. Before running it again, clear out the old files, use different names, or add `-f` to have JMeter delete them for you.
 
 ![Running the CLI command](/images/test-jmeter-load-testing/020.webp)
 
@@ -307,7 +307,7 @@ Response times (in ms)
 | Min | Fastest response | Best-case performance |
 | Max | Slowest response | Worst-case performance |
 | Median (50th pct) | Half of requests complete in this time | Better than Average for representing a typical user |
-| 90th pct | 90% of requests complete in this time | The standard SLA metric; what most users experience |
+| 90th pct | 90% of requests complete in this time | A common SLA metric; what most users experience |
 | 95th pct | 95% of requests complete in this time | For stricter service standards |
 | 99th pct | 99% of requests complete in this time | Represents the worst outliers |
 
@@ -345,7 +345,7 @@ Common error types
 | `Response code: 500` | Server-side error: an unhandled exception was thrown |
 | `Response code: 502 / 503` | Gateway or server temporarily unavailable, usually from overload or resource exhaustion |
 | `Response code: 401 / 403` | Auth failure: token expired or not included in the request |
-| `Connection timed out` | Server too busy to respond within JMeter's timeout window |
+| `Connection timed out` | The connection couldn't be established in time, usually because the server is overloaded or a firewall is blocking it |
 | `Connection refused` | Server rejected the connection; may be down or the port is closed |
 | `java.net.SocketException` | The network connection was forcibly closed mid-request |
 
@@ -408,7 +408,7 @@ Quick reference thresholds (general web services)
 | 90th pct | < 2000ms | Reflects the experience of the majority of users |
 | APDEX | ≥ 0.85 | Below this, users are noticeably affected |
 | Throughput | Depends on your target | Verify the server can sustain the required req/s |
-| Max vs 99th pct | Monitor the gap | A large gap means there are intermittent extreme outliers |
+| Max | Watch the gap to the 99th pct | A large gap means a few requests are extremely slow |
 
 ---
 

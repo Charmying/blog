@@ -9,7 +9,7 @@ export const metadata = {
 
 Counting sort is fast when the key range is small, but a number with up to nine digits has a billion possible values. Radix sort gets around that by sorting one digit at a time. Each digit has only ten possible values, so each pass is a quick counting sort, and after one pass per digit, the whole array is sorted.
 
-The surprising part is the order. The most common version starts with the least significant digit, the ones place, and works up to the most significant. That only works because every pass is stable. Radix sort is older than computers: it goes back to Herman Hollerith's punched-card machines of the late 1880s, which sorted a deck of cards by one column at a time.
+The surprising part is the order. The most common version starts with the least significant digit, the ones place, and works up to the most significant. That only works because every pass is stable. Radix sort is older than computers: it goes back to Herman Hollerith's punched-card machines of the late 1880s, and later card sorters used it to sort a whole deck, one column at a time.
 
 This article covers sorting digit by digit, why each pass must be stable, a complete implementation, its running time and how the choice of base affects it, negative numbers and strings, and how radix sort compares with comparison sorts. It builds on [Counting Sort](/articles/counting-sort).
 
@@ -228,7 +228,7 @@ The point about comparators is why standard libraries use comparison sorts: a li
 | Radix sort is always O(n). | It's O(d(n + b)). That's linear only when the number of digits d is a fixed constant, as it is for 32-bit or 64-bit integers. |
 | LSD radix sort can start from either end. | Starting from the most significant digit doesn't work this way, because later passes would scramble the order the earlier ones set. That needs the recursive MSD approach. |
 | Any sort will do for each pass. | Each pass must be stable. An unstable pass throws away the order the earlier passes set up. |
-| Radix sort only works on integers. | It works on any key that splits into digits: fixed-length strings, and floating-point numbers with a little bit manipulation. |
+| Radix sort only works on integers. | It works on any key that splits into digits: fixed-length strings, and floating-point numbers with some bit manipulation. |
 | Base 10 is the natural choice. | It's the easiest to follow by hand. Fast implementations use base 256 or larger, with shifts and masks instead of division. |
 | Radix sort beats quicksort everywhere. | It wins on large arrays of short fixed-width keys. On small arrays, on long keys, or when memory is tight, a comparison sort is usually better. |
 

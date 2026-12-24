@@ -7,9 +7,9 @@ export const metadata = {
 
 # RSA Encryption
 
-RSA is the most widely used asymmetric encryption algorithm. It was invented in 1977 by Ron Rivest, Adi Shamir, and Leonard Adleman; the name is their initials.
+RSA was the first asymmetric encryption algorithm to be widely adopted, and it's still in wide use today. It was invented in 1977 by Ron Rivest, Adi Shamir, and Leonard Adleman, and the name comes from the first letters of their last names.
 
-RSA's security rests on a mathematical hard problem: integer factorization. Multiplying two large prime numbers together is easy. Factoring the product back into its original primes is computationally infeasible at the key sizes used in practice.
+RSA's security rests on a hard math problem: integer factorization. Multiplying two large prime numbers together is easy. Factoring the product back into its original primes is computationally infeasible at the key sizes used in practice.
 
 ```mermaid
 mindmap
@@ -152,10 +152,10 @@ RSA's security depends on how difficult it is to factor `n`. That difficulty sca
 | - | - | - |
 | 1024-bit | Not secure | Never use |
 | 2048-bit | 112-bit security | Current minimum |
-| 3072-bit | 128-bit security | Recommended for long-term protection |
-| 4096-bit | 140-bit security | Highest security, but slower |
+| 3072-bit | 128-bit security | Recommended minimum for new systems |
+| 4096-bit | 152-bit security | Stronger, but slower |
 
-NIST recommends at least 3072-bit RSA keys beyond 2030, or switching to ECC.
+These figures assume classical computers. A powerful enough quantum computer could break RSA however long the key is, and ECC too. That's why NIST plans to deprecate both after 2030 and disallow them after 2035, with post-quantum algorithms such as ML-KEM and ML-DSA taking over.
 
 ### Padding Schemes
 
@@ -192,4 +192,4 @@ For new systems, ECC (especially Ed25519 or P-256) is generally the better choic
 - Public key `(e, n)` encrypts; private key `(d, n)` decrypts
 - The private key also signs; the public key verifies
 - Always use padding: OAEP for encryption, PSS for signatures; Textbook RSA is not secure
-- Minimum 2048-bit keys; 3072-bit or higher is recommended for new systems, or use ECC instead
+- Minimum 2048-bit keys; for new systems, use 3072-bit or higher, or ECC, and plan to move to post-quantum algorithms

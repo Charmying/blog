@@ -11,7 +11,7 @@ Before ES2015, JavaScript had no native module system. Browser scripts shared th
 
 CommonJS solved the problem for server-side JavaScript by giving each file its own module scope and a synchronous `require()` function. ES Modules later became the standard module system of the language itself. Both still matter: CommonJS is everywhere in older Node.js code, while ESM is the default shape of modern JavaScript.
 
-The important part is not the syntax. It is the loading model: when code runs, what gets cached, whether imports are statically known, and how exported values stay connected.
+More important than the syntax is the loading model: when code runs, what gets cached, whether imports are statically known, and how exported values stay connected.
 
 ```mermaid
 mindmap
@@ -479,7 +479,7 @@ Node.js may also expose named exports for CommonJS through static analysis:
 import legacy, { connect } from './legacy.cjs';
 ```
 
-Treat that as a convenience, not a contract. The detection is heuristic, and named exports from CommonJS do not receive live updates when `module.exports` changes later. If the module is CJS, default import is the robust choice.
+Treat that as a convenience, not a contract. The detection is heuristic, and named exports from CommonJS do not receive live updates when `module.exports` changes later. If the module is CJS, a default import is the safer choice.
 
 ### Loading ESM from CommonJS
 

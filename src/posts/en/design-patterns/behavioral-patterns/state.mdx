@@ -29,14 +29,14 @@ Without State:
 
 ```typescript
 cancel() {
-  if (this.status === 'pending') { /* refund immediately */ }
-  else if (this.status === 'processing') { /* trigger refund workflow */ }
-  else if (this.status === 'shipped') { throw new Error('Cannot cancel'); }
+  if (this.status === 'pending') { /* cancel right away */ }
+  else if (this.status === 'processing') { /* cancel and start a refund */ }
+  else if (this.status === 'shipped') { throw new Error('Cannot cancel a shipped order'); }
   else throw new Error('Cannot cancel');
 }
 ```
 
-More states = more branches = harder to maintain. State replaces these with polymorphism.
+The more states there are, the harder these branches are to maintain. State moves each one into its own class.
 
 ---
 
@@ -150,4 +150,4 @@ Good fits
 
 State's core idea: replace if-else with polymorphism.
 
-Each state is a class that owns its behavior and its transition logic. Adding a new state or changing a transition means touching only the relevant state class.
+Each state is a class that owns its behavior and its transition logic. Changing how one state behaves, or where it can go next, means touching only that class.

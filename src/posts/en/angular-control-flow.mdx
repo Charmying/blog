@@ -38,7 +38,7 @@ mindmap
 
 To see what the new syntax improves, you first have to understand what the old syntax actually is. A structural directive is one that changes the structure of the DOM: adding, removing, or rearranging elements. `*ngIf`, `*ngFor`, and `*ngSwitch` all belong to this family, and the mark they share is that asterisk.
 
-Here's the part most people never quite internalize, even after years of writing it: the `*` is pure syntactic sugar. This line:
+Here's something many people miss, even after years of writing it: the `*` is just syntactic sugar. This line:
 
 ```html
 <div *ngIf="isLoggedIn" class="card">Welcome back</div>
@@ -82,7 +82,7 @@ This design carried Angular's entire early template system, but it comes with a 
 - The microsyntax is a bespoke mini-language. `let item of items; let i = index; trackBy: fn` looks like JavaScript but isn't; it's a string DSL the compiler parses with its own rules. The keywords (`of`, `let`, `trackBy`), the semicolons between clauses, the `as` aliasing: all of it has to be learned separately
 - One structural directive per element. You can't put `*ngIf` and `*ngFor` on the same element, because both want to claim the same host template. The standard workaround is to wrap one in an `<ng-container>`
 - else is awkward. To say "otherwise show this other thing," you write `*ngIf="cond; else other"` and then declare a separate `<ng-template #other>` somewhere else. The condition and its two branches end up scattered across the template
-- They're still directives. Every usage is a class instance, with the dependency injection, lifecycle, and change-detection bookkeeping that implies, and `NgIf`, `NgForOf`, `NgSwitch` have to be imported from `CommonModule` (especially visible in standalone components) before they land in your bundle
+- They're still directives. Every usage is a class instance, with the dependency injection, lifecycle, and change-detection bookkeeping that implies, and `NgIf`, `NgForOf`, `NgSwitch` have to be imported, one by one or through `CommonModule` (especially visible in standalone components), and add to your bundle
 
 None of these is fatal on its own, and Angular went a long way on this design. But added together, they form the case for a rethink.
 
@@ -100,10 +100,10 @@ Angular 17 (November 2023) introduced built-in control flow, which became stable
 }
 ```
 
-The crucial difference isn't that it reads more like JavaScript. It's that these are not directives. The Angular compiler understands `@if`, `@for`, and `@switch` natively and compiles them straight into template instructions baked into the component itself. That has a few direct consequences:
+The biggest difference isn't the JavaScript-like syntax: these are not directives. The Angular compiler understands `@if`, `@for`, and `@switch` natively and compiles them straight into template instructions baked into the component itself. That has a few direct consequences:
 
 - Nothing to import. You don't import `CommonModule`, and you don't import `NgIf`; control flow is part of the language, available the moment you open a template. (Note: pipes like `async` and `date`, or attribute directives like `ngClass` and `ngStyle`, still come from `CommonModule`, so those imports stay.)
-- It's the language, not a library. Because the syntax belongs to the compiler, the compiler can optimize it more deeply, type-check it more precisely, and emit less runtime code.
+- It's the language, not a library. Because the syntax belongs to the compiler, the compiler can optimize it more deeply, type-check it more precisely, and emit less runtime code
 
 The three pairs line up roughly like this:
 
@@ -112,7 +112,7 @@ The three pairs line up roughly like this:
 | Condition | `*ngIf` + an `else` template | `@if` / `@else if` / `@else` |
 | Loop | `*ngFor` + optional `trackBy` | `@for` + mandatory `track` + `@empty` |
 | Branch | `[ngSwitch]` + `*ngSwitchCase` | `@switch` / `@case` / `@default` |
-| Imports | needs `CommonModule` | none |
+| Imports | the directives, or `CommonModule` | none |
 | Nature | directive class instance | compiled template instruction |
 
 The next three sections take these pairs apart one at a time.
@@ -160,7 +160,7 @@ Aliasing carries over too, and more intuitively. You can bind a computed value (
 }
 ```
 
-Here `user` is scoped to this block alone, a clean, contained scope. There's also a quieter but very real benefit: type narrowing. Because the syntax belongs to the compiler, type inference inside an `@if` block is more reliable; within the block the compiler genuinely knows `user` is not `null`, and template type-checking sharpens accordingly.
+Here `user` is scoped to this block alone. There's another benefit too: type narrowing. Because the syntax belongs to the compiler, type inference inside an `@if` block is more reliable; within the block the compiler knows `user` is not `null`, and template type-checking sharpens accordingly.
 
 ---
 
@@ -203,9 +203,9 @@ Third, `@empty` is a first-class citizen. The content to show when the collectio
 
 ### track and That 90%
 
-`@for`'s heaviest selling point is runtime performance. According to community framework benchmarks (the js-framework-benchmark), the new `@for` can be up to roughly 90% faster at runtime than `*ngFor`. The mechanism behind that number is exactly what makes `track` mandatory.
+`@for`'s biggest selling point is runtime performance. According to community framework benchmarks (the js-framework-benchmark), the new `@for` can be up to roughly 90% faster at runtime than `*ngFor`. The mechanism behind that number is exactly what makes `track` mandatory.
 
-`*ngFor` tracks collection changes through Angular's `IterableDiffer`. `@for` replaces that with a new, leaner diffing algorithm. And for any diffing to be fast, it has to be able to answer one question: "for each item after the update, which item before the update is it the same as?" `track` is the answer you hand the compiler: it computes a stable identity for every item.
+`*ngFor` tracks collection changes through Angular's `IterableDiffer`. `@for` replaces that with a new, leaner diffing algorithm. And for any diffing to be fast, it has to be able to answer one question: "for each item after the update, which item before the update is it the same as?" `track` is your answer: Angular uses it to compute a stable identity for every item.
 
 ```mermaid
 graph TD
@@ -222,7 +222,7 @@ This is also why what you pick for `track` matters:
 
 - When items move, reorder, get inserted or deleted, use a unique, stable identity, e.g. `track item.id`
 - For append-only or never-changing lists, `track $index` is enough
-- Never track by a value that's recomputed each time (such as a changing object). That forces Angular to treat every item as brand new, which is slower than not tracking at all
+- Never track by a value that's recomputed each time (such as a changing object). That forces Angular to treat every item as brand new and rebuild the whole list each time
 
 In other words, making `track` mandatory isn't Angular being difficult. It takes the one decision that used to be easiest to skip yet mattered most for performance, and moves it somewhere you can't avoid facing it.
 
@@ -259,14 +259,14 @@ The old form needs a container element carrying `[ngSwitch]`, with the children 
 A few differences stand out:
 
 - No wrapper element required. `[ngSwitch]` always needs a host element to live on (often adding an extra `<div>` or `<ng-container>` just for that); `@switch` needs none, since it is the block
-- `[ngSwitch]` is an attribute, `*ngSwitchCase` is structural. The old form actually mixes two kinds of directive: the `[ngSwitch]` on the container is *not* a structural directive; the asterisk directives on the children are what control display. `@switch` removes that bit of mental overhead entirely
-- Same comparison rule: strict equality. A `@case` value is compared against the `@switch` value with `===`, just like JavaScript's `switch`, which matches the old `ngSwitch` behavior. There's no fall-through; matching stops at the first `@case` that fits
+- `[ngSwitch]` is an attribute directive, `*ngSwitchCase` a structural one. The old form actually mixes two kinds of directive: the `[ngSwitch]` on the container is *not* a structural directive; the asterisk directives on the children are what control display. `@switch` removes that bit of mental overhead entirely
+- Same comparison rule: strict equality. A `@case` value is compared against the `@switch` value with `===`, just like JavaScript's `switch`, and `ngSwitch` has worked the same way since Angular 17 (before that, it used `==`). There's no fall-through; matching stops at the first `@case` that fits
 
 ---
 
 ## Under the Hood and Performance
 
-Everything in the three pairs above collapses into one sentence: structural directives are runtime directive objects; built-in control flow is a compile-time template instruction. Almost the entire difference grows out of that.
+Everything in the three pairs above collapses into one sentence: structural directives are runtime directive objects; built-in control flow is a compile-time template instruction. Almost every other difference follows from that.
 
 ```mermaid
 graph TD
@@ -283,13 +283,13 @@ graph TD
 Three concrete benefits fall out of this:
 
 - Smaller bundles. `NgIf`, `NgForOf`, and `NgSwitch` are no longer needed, and the whole `CommonModule` import can often go with them, so there's less runtime code to ship
-- Faster runtime. Partly from `@for`'s new diffing algorithm (up to ~90% faster), and partly from dropping the DI and change-detection overhead of "a directive instance per node."
+- Faster runtime. Partly from `@for`'s new diffing algorithm (up to ~90% faster), and partly from dropping the DI and change-detection overhead of "a directive instance per node"
 - More precise type checking. With the syntax owned by the compiler, template type-checking and narrowing can go deeper and be more reliable
 
 | Aspect | Structural Directive | Built-in Control Flow |
 | - | - | - |
 | Nature | a directive class instance per usage | a compiled template instruction |
-| Imports | needs `CommonModule` | none |
+| Imports | the directives, or `CommonModule` | none |
 | `@for` diffing | `IterableDiffer` | new algorithm, up to ~90% faster |
 | `track` / `trackBy` | optional | mandatory |
 | Type narrowing | limited | fuller |
@@ -301,7 +301,7 @@ It's worth stressing that none of these come from "swapping in a prettier syntax
 
 ## How to Migrate
 
-The good news is that this migration carries almost no risk.
+The good news is that migrating is low-risk.
 
 The two systems coexist. You can use `*ngIf` and `@if` in the same project, even in the same template. There's no need to convert everything at once; you can move over gradually.
 
@@ -311,7 +311,7 @@ There's an official automated migration. Run one command and the schematic rewri
 ng generate @angular/core:control-flow
 ```
 
-It's careful about imports, too: it only drops the `CommonModule` import when nothing else (`ngClass`, `ngStyle`, or pipes like `async` and `date`) still needs it, so the bundle savings land safely.
+It's careful about imports, too: it only drops the `CommonModule` import when nothing else (`ngClass`, `ngStyle`, or pipes like `async` and `date`) still needs it.
 
 The structural directives are deprecated. Angular 20 marked `*ngIf`, `*ngFor`, and `*ngSwitch` as deprecated, and the team intends to remove them in a later version. They still work, so old code won't break right away, but new code should use built-in control flow, and older projects should plan their migration sooner rather than later.
 
@@ -319,7 +319,7 @@ The structural directives are deprecated. Angular 20 marked `*ngIf`, `*ngFor`, a
 
 ## Summary
 
-From `*ngIf` to `@if`, what changes isn't just the syntax but the mechanism underneath:
+Going from `*ngIf` to `@if` changes the mechanism underneath, not only the syntax:
 
 - `*ngIf`, `*ngFor`, `*ngSwitch` and `@if`, `@for`, `@switch` do the same three jobs, but the former are runtime directive instances and the latter compile-time template instructions
 - The `*` is syntactic sugar that desugars into an `<ng-template>` plus a directive; the microsyntax, the one-structural-directive-per-element limit, and the awkward else are the costs of that design

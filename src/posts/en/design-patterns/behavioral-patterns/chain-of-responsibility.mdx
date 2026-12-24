@@ -129,13 +129,13 @@ console.log(response); // { status: 200, message: 'Handled /api/orders' }
 Good fits
 
 - Multiple objects can handle a request, and you don't know which one at compile time
-- Processing steps need to be composed flexibly or request order matters
+- Processing steps need to be composed flexibly, or the order they run in matters
 - HTTP middleware, event bubbling, approval workflows
 
 ---
 
 ## Summary
 
-Chain of Responsibility hides the decision of who handles a request. The sender just passes the request to the chain head, and it flows naturally to the right handler.
+Chain of Responsibility hides the decision of who handles a request. The sender just passes the request to the head of the chain, and it flows naturally to the right handler.
 
 Express.js middleware and NestJS Guards/Interceptors are both direct applications of this pattern.

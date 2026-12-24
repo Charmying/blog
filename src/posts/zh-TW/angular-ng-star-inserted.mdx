@@ -10,7 +10,7 @@ export const metadata = {
 
 打開 DevTools 檢查 Angular 應用的 DOM，遲早會看到一個你從沒寫過的 class：`ng-star-inserted`。
 
-它沒有樣式、沒有行為，官方文件也幾乎沒提到它。但它到底從哪裡來、為什麼只出現在某些元素上，答案比大多數人以為的更有意思，跟結構型指令 (structural directive) 其實沒有直接關係。
+它沒有樣式、沒有行為，官方文件也幾乎沒提到它。它到底從哪裡來、為什麼只出現在某些元素上？答案跟結構型指令 (structural directive) 其實沒有直接關係。
 
 ```mermaid
 mindmap
@@ -35,7 +35,7 @@ mindmap
 <div *ngIf="isLoggedIn" class="card">歡迎回來</div>
 ```
 
-在某些應用裡，這段樣板渲染出來會變成：
+在某些應用裡，這段模板渲染出來會變成：
 
 ```html
 <div class="card ng-star-inserted">歡迎回來</div>
@@ -72,7 +72,7 @@ mindmap
 
 ## 真正的來源是動畫引擎
 
-把 `ng-star-inserted` 這個字串拿去整個 Angular 原始碼裡搜尋，會發現它只存在於一個套件：`@angular/animations`。`@angular/core`、`@angular/common`、`@angular/platform-browser` 全都沒有它。從 View Engine 時代的 v8 到 Ivy 的 v20，都是如此。
+把 `ng-star-inserted` 這個字串拿去整個 Angular 原始碼裡搜尋，會發現它只存在於一個套件：`@angular/animations`。`@angular/core`、`@angular/common`、`@angular/platform-browser` 全都沒有它。從 View Engine 時代的 v8 到 Ivy 的 v22，都是如此。
 
 機制是這樣的。當你啟用動畫 (`provideAnimations()` 或 `BrowserAnimationsModule`)，Angular 會用一個 `AnimationRenderer` 包住底層的 DOM Renderer。從此每一次 DOM 插入都會先經過動畫引擎 (animation engine)。結構型指令插入元素時，是把元素插在錨點「前面」 (正是 `*` 語法的特徵)，動畫引擎攔截到這類插入，就把元素收集起來；等到變更偵測 (change detection) 結束、引擎 `flush()` 時，再替它們補上 `ng-star-inserted`。
 
@@ -110,7 +110,7 @@ flowchart TD
 
 那引擎為什麼要做這個標記？為了之後找得回來。當某個父元素要離場 (leave) 時，引擎需要 `query('.ng-star-inserted')` 把當初進場 (enter) 的子元素一併找出來，正確地跑離場動畫。這個 class 純粹是動畫引擎自己的記帳工具。
 
-這裡有一個容易誤判的細節：條件是 `totalAnimations`，也就是應用裡至少要有一個用 `trigger()` 註冊的動畫。光是呼叫 `provideAnimations()`，但沒有任何元素真的套上動畫，`totalAnimations` 還是 0，`ng-star-inserted` 一樣不會出現。
+這裡有一個容易誤判的細節：條件是 `totalAnimations`，也就是應用裡至少要有一個用 `trigger()` 註冊的動畫。光是呼叫 `provideAnimations()`，但畫面上沒有任何元件在 `animations` 裡註冊 trigger，`totalAnimations` 還是 0，`ng-star-inserted` 一樣不會出現。反過來說，只要有一個元件註冊了，其他元件插入的元素就算沒套動畫，也會被標上這個 class。
 
 ---
 
@@ -118,7 +118,7 @@ flowchart TD
 
 Angular 17 的新控制流上線後，常有人問：換成 `@if`、`@for` 之後，`ng-star-inserted` 會不會消失？
 
-不會。`@if` 和 `@for` 在編譯後，走的是跟 `*ngIf`、`*ngFor` 同一條「建立內嵌視圖 (embedded view) 再插入」的路徑。動畫引擎攔截、收集、標記的流程完全相同，所以只要應用有動畫，控制流插入的元素照樣會帶上 `ng-star-inserted`。
+不會。`@if` 和 `@for` 在編譯後，走的是跟 `*ngIf`、`*ngFor` 同一條「建立內嵌視圖 (embedded view) 再插入」的路徑。動畫引擎攔截、收集、標記的流程完全相同，所以只要應用有註冊動畫，控制流插入的元素照樣會帶上 `ng-star-inserted`。
 
 ```html
 <!-- 元素套了動畫，且應用啟用動畫 -->
@@ -131,15 +131,15 @@ Angular 17 的新控制流上線後，常有人問：換成 `@if`、`@for` 之�
 <div class="content ng-trigger ng-trigger-fade ng-star-inserted">hello</div>
 ```
 
-順帶一提，同一行的 `ng-trigger`、`ng-trigger-fade` 也是動畫引擎加的，跟 `ng-star-inserted` 同源，分別標記「這個元素掛了動畫」和「套用的是哪一個 trigger」。在 DOM 裡看到一整排 `ng-` 開頭的 class，幾乎都是動畫引擎的手筆。
+順帶一提，同一行的 `ng-trigger`、`ng-trigger-fade` 也是動畫引擎加的，跟 `ng-star-inserted` 同源，分別標記「這個元素掛了動畫」和「套用的是哪一個 trigger」。不過，`ng-` 開頭的 class 不全是動畫引擎加的，像 `ng-valid`、`ng-pristine` 就來自 Angular 的表單。
 
 關鍵在於，這個 class 從來就不是綁在 `*` 這個語法符號上，而是綁在「一個元素，透過動畫引擎追蹤的視圖，進入了 DOM」這件事上。`star` 只是來自星號時代的歷史命名，行為對新舊語法一視同仁。
 
 | 情境 | 有 `ng-star-inserted`？ |
 | - | - |
-| `*ngIf` / `*ngFor`，應用沒有任何動畫 | 否 |
-| `*ngIf` / `*ngFor`，元素套了 `@trigger` 動畫 | 是 |
-| `@if` / `@for`，元素套了 `@trigger` 動畫 | 是 |
+| `*ngIf` / `*ngFor` 或 `@if` / `@for`，應用沒有註冊動畫 | 否 |
+| `*ngIf` / `*ngFor`，應用有註冊動畫 | 是 |
+| `@if` / `@for`，應用有註冊動畫 | 是 |
 | 靜態元素 (不在結構型指令或控制流內) | 否 |
 
 ---

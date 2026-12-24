@@ -74,7 +74,7 @@ const obj = {
 
 obj.show();
 ```
-`this` 不會指向 `obj`，而是指向外層的作用域。
+`this` 不會指向 `obj`，而是外層作用域的 `this`。
 
 ### 實際案例：`setTimeout`
 `this` 的差異在非同步情境中特別明顯。
@@ -112,7 +112,7 @@ const timer = {
 
 ```javascript
 function test() {
-  console.log(arguments); // [1, 2, 3]
+  console.log(arguments); // [1, 2, 3] (類陣列物件，不是真正的陣列)
 }
 
 test(1, 2, 3);
@@ -149,7 +149,7 @@ const p = new Person("Charmy");
 console.log(p.name); // "Charmy"
 ```
 
-箭頭函式不能作為建構函式，因為它沒有 `prototype`，也不支援 `new`：
+箭頭函式不能作為建構函式。它沒有 `prototype`，也不支援 `new`：
 
 ```javascript
 const Person = (name) => {
@@ -173,7 +173,7 @@ function greet() {
 }
 ```
 
-箭頭函式是函式表達式，不會被提升：
+箭頭函式是函式表達式，不會像函式宣告那樣被完整提升，在定義之前呼叫會出錯：
 
 ```javascript
 greet(); // ReferenceError
@@ -193,7 +193,7 @@ const greet = () => {
 | `this` | 動態，取決於呼叫者 | 繼承外層作用域 |
 | `arguments` | 有 | 無 (用 rest parameter 代替) |
 | 建構函式 | 可以 | 不行 |
-| Hoisting | 會提升 | 不會提升 |
+| 在定義之前呼叫 | 可以 (函式宣告) | 不行 |
 
 ---
 

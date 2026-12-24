@@ -151,7 +151,7 @@ public class CoinsTopDown {
 A few details:
 
 - With coins worth 4 and 3, greedy got stuck on 6. Dynamic programming tries both coins at every step, so it finds 3 + 3, and it reports −1 only when no combination exists, as for 5
-- Each amount from 1 to `amount` is solved once, with one step per coin, so the running time is O(amount × k) for k coins
+- Each amount from 1 to `amount` is solved at most once, with one step per coin, so the running time is O(amount × k) for k coins
 - The cache stores the impossible amounts too. Otherwise, every path that reached one would search it again
 - Adding 1 to `Integer.MAX_VALUE` would overflow in Java, so the Java version checks first
 - Python's `functools.cache` decorator can replace the hand-written cache

@@ -39,7 +39,7 @@ This is why an NFC sticker can work without a battery: it harvests energy from t
 
 - Data rates: 106 kbps, 212 kbps, 424 kbps
 - Effective range: typically within 4 cm
-- The very short range is an intentional security design
+- The very short range also makes it harder to eavesdrop on
 
 ---
 
@@ -77,7 +77,7 @@ flowchart LR
     PhoneA["Phone A"] <--> PhoneB["Phone B"]
 ```
 
-Uses: sharing contacts between phones, pairing Bluetooth devices by tapping.
+Older Android phones used this mode to share contacts and links by touching phones together (Android Beam). It's rare today: phones now share through AirDrop or Quick Share, which move the data over Wi-Fi and Bluetooth.
 
 ---
 
@@ -85,7 +85,7 @@ Uses: sharing contacts between phones, pairing Bluetooth devices by tapping.
 
 ### Mobile Payments
 
-Apple Pay, Google Pay, and Samsung Pay all use NFC card emulation. When you tap to pay, the phone transmits an encrypted payment token, not your actual card number.
+Apple Pay, Google Pay, and Samsung Pay all use NFC card emulation. When you tap to pay, the phone sends a payment token that stands in for your card number, not the number itself.
 
 ### Public Transit
 
@@ -93,7 +93,7 @@ Transit cards like EasyCard, Octopus, and Suica use NFC for fast gate entry and 
 
 ### Access Control
 
-Office keycards, hotel room keys, and building access badges are almost all NFC or RFID.
+Office keycards, hotel room keys, and building access badges mostly run on NFC or RFID.
 
 ### NFC Tag Automation
 
@@ -105,13 +105,13 @@ Place NFC tags on physical objects and trigger actions when your phone taps them
 
 ### Data Exchange
 
-Tap two devices together to quickly exchange contacts, Wi-Fi credentials, or files.
+Tap a card or tag to get contact details or Wi-Fi settings, or hold your phone near headphones or a speaker to pair them over Bluetooth.
 
 ---
 
 ## Security
 
-### Short Range Is the Primary Defense
+### Short Range Is the First Line of Defense
 
 NFC's 4 cm range means an attacker has to be extremely close to intercept a transmission. While specialized equipment can extend that range somewhat, doing so in a public space without being noticed is difficult.
 
@@ -136,6 +136,6 @@ Contactless credit cards can technically be read without physical contact, which
 ## Conclusion
 
 - NFC is a short-range (~4 cm) wireless technology operating at 13.56 MHz
-- Three modes: Reader/Writer (reading NFC tags), Card Emulation (mobile payments), Peer-to-Peer (device-to-device exchange)
+- Three modes: Reader/Writer (reading NFC tags), Card Emulation (mobile payments), Peer-to-Peer (device-to-device exchange, now rare)
 - Key uses: mobile payments, transit cards, access control, tag-based automation
-- Short range is the core security mechanism; mobile payments add token-based transactions and biometric verification on top
+- Short range is the first line of defense; mobile payments add tokens and biometric verification on top

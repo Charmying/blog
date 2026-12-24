@@ -11,7 +11,7 @@ Type "ca" into a search box and suggestions appear: car, card, care, cat. To off
 
 The name comes from "retrieval". Edward Fredkin coined it in 1960 and pronounced it like "tree", but many people say "try" to keep the two apart.
 
-This article covers how a trie stores words, how insert, search, and delete work, prefix queries and autocomplete, a complete implementation, the memory trade-offs, compressed tries, and when a trie beats a hash set. It builds on [Tree and Binary Tree Basics](./tree-and-binary-tree-basics), since a trie is a general tree rather than a binary one, and on [Hash Table](./hash-table).
+This article covers how a trie stores words, how insert, search, and delete work, prefix queries and autocomplete, a complete implementation, the memory trade-offs, compressed tries, and when a trie beats a hash set. It builds on [Tree and Binary Tree Basics](/articles/tree-and-binary-tree-basics), since a trie is a general tree rather than a binary one, and on [Hash Table](/articles/hash-table).
 
 ```mermaid
 mindmap
@@ -28,9 +28,9 @@ mindmap
         Implementation
         Complexity
         Memory
-            Arrays vs Hash Maps
+            Arrays vs. Hash Maps
             Compressed Tries
-        Trie vs Hash Set
+        Trie vs. Hash Set
         Applications
         Common Misconceptions
 ```
@@ -79,7 +79,7 @@ Both take one step per character, so they're O(L) for a word of length L. The nu
 
 A trie answers questions about prefixes as easily as questions about whole words. To check whether any stored word starts with a prefix, follow the prefix's path. If the path exists, some word starts with it, whether or not its last node is marked.
 
-Listing those words, which is what autocomplete needs, means finding the prefix's node and collecting every marked node below it with a preorder traversal, like the one in [Binary Tree Traversal](./binary-tree-traversal). For the prefix ca, the traversal starts at the a node and finds car, card, care, and cat. If it visits each node's children in alphabetical order, the words come out in alphabetical order too, with no sorting step.
+Listing those words, which is what autocomplete needs, means finding the prefix's node and collecting every marked node below it with a preorder traversal, like the one in [Binary Tree Traversal](/articles/binary-tree-traversal). For the prefix ca, the traversal starts at the a node and finds car, card, care, and cat. If it visits each node's children in alphabetical order, the words come out in alphabetical order too, with no sorting step.
 
 Finding the prefix's node takes O(p) for a prefix of length p, and collecting the words only visits the part of the trie below that node. Nothing outside it is touched, however many other words the trie holds.
 
@@ -145,7 +145,7 @@ class Trie {
   // returns false if the word wasn't in the trie
   delete(word: string): boolean {
     const chars = [...word];
-    // the nodes along the path, so empty ones can be removed afterwards
+    // the nodes along the path, so empty ones can be removed afterward
     const path: TrieNode[] = [this.root];
     for (const ch of chars) {
       const child = path[path.length - 1].children.get(ch);
@@ -235,7 +235,7 @@ class Trie:
 
     # returns False if the word wasn't in the trie
     def delete(self, word: str) -> bool:
-        # the nodes along the path, so empty ones can be removed afterwards
+        # the nodes along the path, so empty ones can be removed afterward
         path = [self._root]
         for ch in word:
             child = path[-1].children.get(ch)
@@ -326,7 +326,7 @@ public class Trie {
 
     // returns false if the word wasn't in the trie
     public boolean delete(String word) {
-        // the nodes along the path, so empty ones can be removed afterwards
+        // the nodes along the path, so empty ones can be removed afterward
         List<Node> path = new ArrayList<>(List.of(root));
         for (char ch : word.toCharArray()) {
             Node child = path.get(path.size() - 1).children.get(ch);

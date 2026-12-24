@@ -124,6 +124,8 @@ console.log(person.name); // "Charmy" — unchanged
 
 `user = { name: 'Someone Else' }` only changes what the local `user` variable points to. The original `person` is untouched.
 
+So strictly speaking, JavaScript always passes arguments by value. With an object, the value being copied just happens to be a reference.
+
 ---
 
 ## Copying Objects
@@ -185,7 +187,7 @@ copy.address.city = 'Taichung';
 console.log(original.address.city); // "Taipei" — unchanged
 ```
 
-`structuredClone` is the recommended approach. It handles nested objects correctly and supports more types than the JSON workaround.
+`structuredClone` is the recommended approach. It handles nested objects, `Date`, `Map`, and circular references correctly. It doesn't support functions, though, and throws an error if it finds one.
 
 JSON.parse / JSON.stringify
 

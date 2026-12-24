@@ -7,7 +7,7 @@ export const metadata = {
 
 # Design Patterns: Mediator
 
-Mediator centralizes communication between objects. Components no longer talk directly to each other; they route messages through the mediator, turning many-to-many coupling into star-topology.
+Mediator centralizes communication between objects. Components no longer talk directly to each other; they route messages through the mediator, turning many-to-many coupling into a star topology.
 
 ```mermaid
 mindmap
@@ -109,6 +109,7 @@ publicRoom.addUser(bob);
 publicRoom.addUser(charlie);
 
 alice.send('Hello everyone!');
+// Alice sends: Hello everyone!
 // Bob received from Alice: Hello everyone!
 // Charlie received from Alice: Hello everyone!
 ```

@@ -81,6 +81,8 @@ NaN === NaN // false
 
 `NaN` is the only value in JavaScript that isn't equal to itself.
 
+Objects are compared by reference, not by content. Two objects with the same contents aren't equal, so `[1] === [1]` is `false`. When both sides are objects, `==` and `Object.is` work the same way.
+
 ---
 
 ## `Object.is`
@@ -169,6 +171,7 @@ function isNaNValue(value) {
 }
 
 // more precise than isNaN(), which returns true for isNaN("hello")
+// if NaN is all you need to check for, the built-in Number.isNaN() works too
 ```
 
 ---

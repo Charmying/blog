@@ -7,7 +7,7 @@ export const metadata = {
 
 # JavaScript IIFE
 
-An IIFE (Immediately Invoked Function Expression) is a function that defines and calls itself in the same breath. Write it, run it, done. Nothing gets added to the outer scope, no name left behind.
+An IIFE (Immediately Invoked Function Expression) is a function that runs as soon as it's defined. It adds nothing to the outer scope and leaves no name behind.
 
 The main reason to reach for one is scope isolation: keeping variables contained and out of the global environment.
 
@@ -67,7 +67,7 @@ Arrow functions work too:
 
 ### Keeping Variables Out of the Global Scope
 
-Before ES6, JavaScript had no block scope. Variables declared with `var` leaked into the global environment:
+Before ES6, JavaScript had no block scope. Any variable declared with `var` outside a function became global:
 
 ```javascript
 var count = 0;

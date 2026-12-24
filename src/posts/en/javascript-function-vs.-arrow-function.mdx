@@ -110,7 +110,7 @@ Regular functions have a built-in `arguments` object that holds all passed-in va
 
 ```javascript
 function test() {
-  console.log(arguments); // [1, 2, 3]
+  console.log(arguments); // [1, 2, 3] (array-like, not a real array)
 }
 
 test(1, 2, 3);
@@ -171,7 +171,7 @@ function greet() {
 }
 ```
 
-Arrow functions are expressions and are not hoisted:
+Arrow functions are expressions, so they aren't hoisted the way declarations are. Calling one before it's defined throws an error:
 
 ```javascript
 greet(); // ReferenceError
@@ -191,7 +191,7 @@ const greet = () => {
 | `this` | Dynamic, depends on the caller | Inherited from outer scope |
 | `arguments` | Available | Not available (use rest params) |
 | Constructor | Supported | Not supported |
-| Hoisting | Hoisted | Not hoisted |
+| Call before definition | Works (declarations) | Throws an error |
 
 ---
 

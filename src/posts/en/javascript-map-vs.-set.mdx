@@ -29,7 +29,7 @@ mindmap
 
 ## What Map and Set Are
 
-A `Map` is a collection of key–value pairs. Each entry maps one `key` to one `value`, and keys can't repeat.
+A `Map` is a collection of key-value pairs. Each entry maps one `key` to one `value`, and keys can't repeat.
 
 A `Set` is a collection of values. It stores values, not mappings, and values can't repeat.
 
@@ -82,7 +82,7 @@ const map = new Map()
   .set('c', 3);
 ```
 
-You can also initialize a `Map` directly from an array of key–value pairs:
+You can also initialize a `Map` directly from an array of key-value pairs:
 
 ```javascript
 const map = new Map([
@@ -122,7 +122,7 @@ set.size; // 3 — duplicates are dropped automatically
 
 This is where `Map` and `Set` differ most from plain objects and arrays.
 
-### Any type can be a key or value
+### Any Type Can Be a Key or Value
 
 A `Map` key can be any type: an object, a function, `NaN`, even `undefined`. An `Object` key, by contrast, can only be a string or a symbol; even numbers get quietly coerced to strings.
 
@@ -140,7 +140,7 @@ map.get(NaN);    // 'so can NaN'
 
 `Set` is the same: it accepts values of any type.
 
-### Object keys compare by reference
+### Object Keys Compare by Reference
 
 This is the easiest trap to fall into. Objects compare by reference, not by content:
 
@@ -161,19 +161,16 @@ map.set(key, 'A');
 map.get(key); // 'A'
 ```
 
-### How uniqueness is decided: SameValueZero
+### How Uniqueness Is Decided: SameValueZero
 
-To decide whether two keys are the same (in `Map`) or a value is a duplicate (in `Set`), both use an algorithm called SameValueZero. It behaves just like `===`, with two exceptions:
-
-- `NaN` is considered equal to `NaN`
-- `+0` and `-0` are treated as the same value
+To decide whether two keys are the same (in `Map`) or a value is a duplicate (in `Set`), both use an algorithm called SameValueZero. It behaves just like `===`, with one exception: `NaN` is considered equal to `NaN`. As with `===`, `+0` and `-0` count as the same value.
 
 ```javascript
 const set = new Set([NaN, NaN, 0, -0]);
 set.size; // 2 — the two NaNs collapse, and +0/-0 collapse
 ```
 
-That `NaN` handling is genuinely useful: dedupe with a `Set` and `NaN` is handled correctly, whereas `[NaN].indexOf(NaN)` returns `-1` even though `[NaN].includes(NaN)` is `true`.
+That `NaN` handling is useful: dedupe with a `Set` and `NaN` is handled correctly, whereas `[NaN].indexOf(NaN)` returns `-1` even though `[NaN].includes(NaN)` is `true`.
 
 Objects still compare by reference:
 
@@ -236,7 +233,7 @@ set.forEach((value) => {
 
 To mirror the `Map` interface, `Set` also keeps `keys()`, `values()`, and `entries()`, where `entries()` returns `[value, value]` pairs.
 
-### Converting to and from arrays
+### Converting to and from Arrays
 
 Both `Map` and `Set` convert to arrays with the spread operator or `Array.from`, and arrays convert back:
 
@@ -254,7 +251,7 @@ new Map(Object.entries({ a: 1 })); // Map { 'a' => 1 }
 
 ## Performance and Size
 
-### size is a property, not a method
+### size Is a Property, Not a Method
 
 To get the element count, both `Map` and `Set` read `size` directly:
 
@@ -265,7 +262,7 @@ set.size;
 
 A plain object, by contrast, makes you compute `Object.keys(obj).length`, which builds an array first, an O(n) operation.
 
-### Lookup speed
+### Lookup Speed
 
 `Map.has`, `Map.get`, and `Set.has` are required by the spec to be, on average, sublinear (roughly O(1)), so they don't slow down as the collection grows. Array `includes` and `indexOf` are O(n): they scan from the front.
 
@@ -347,7 +344,7 @@ set.has(2);      // ~O(1) on average
 
 Reach for `Array` when:
 
-- You need order and indexed access (`arr[0]`)
+- You need indexed access (`arr[0]`)
 - Duplicate values are allowed
 - You want the rich `map`, `filter`, and `reduce` methods
 - You need `JSON` serialization
@@ -393,7 +390,7 @@ With a regular `Map`, `obj` would stay alive purely because the `Map` holds it a
 
 | | Map | Set |
 | - | - | - |
-| Stores | Key–value pairs | Single values |
+| Stores | Key-value pairs | Single values |
 | Uniqueness | Keys are unique | Values are unique |
 | Add | `set(key, value)` | `add(value)` |
 | Read | `get(key)` | check with `has` |

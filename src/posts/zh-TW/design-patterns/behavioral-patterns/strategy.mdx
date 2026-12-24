@@ -1,7 +1,7 @@
 export const metadata = {
   title: '設計模式：策略模式 (Strategy)',
   date: '2026-06-30',
-  excerpt: '介紹行為型設計模式中的策略模式：一系列演算法封裝成可互換的物件，讓客戶端可以在執行時自由切換行為，而不必改動自己的程式碼。',
+  excerpt: '介紹行為型設計模式中的策略模式：把一系列演算法封裝成可互換的物件，讓客戶端可以在執行時自由切換行為，而不必改動自己的程式碼。',
   tags: ['軟體設計'],
 };
 
@@ -40,6 +40,12 @@ Strategy 把每一種變體搬進各自的類別，藏在同一個介面後面�
 ## 實作範例：購物車排序
 
 ```typescript
+interface Product {
+  name: string;
+  price: number;
+  rating: number;
+}
+
 interface SortStrategy<T> {
   sort(items: T[]): T[];
 }
@@ -88,12 +94,18 @@ class ShoppingCart {
   }
 }
 
-// 執行期切換策略
-const cart = new ShoppingCart(products, new SortByPriceAsc());
-console.log(cart.getSortedItems());
+const products: Product[] = [
+  { name: '鍵盤', price: 2400, rating: 4.8 },
+  { name: '滑鼠', price: 900, rating: 4.2 },
+  { name: '螢幕', price: 7800, rating: 4.5 },
+];
 
+const cart = new ShoppingCart(products, new SortByPriceAsc());
+console.log(cart.getSortedItems().map(item => item.name)); // ['滑鼠', '鍵盤', '螢幕']
+
+// 執行期切換策略
 cart.setStrategy(new SortByRating());
-console.log(cart.getSortedItems());
+console.log(cart.getSortedItems().map(item => item.name)); // ['鍵盤', '螢幕', '滑鼠']
 ```
 
 新增一種排序方式，只需要實作一個新的 `SortStrategy`，`ShoppingCart` 完全不必動。
@@ -116,6 +128,6 @@ console.log(cart.getSortedItems());
 
 ## 總結
 
-Strategy 是實務上最常用到的模式之一。每當你把一個函式當成參數傳進去、藉此客製內部行為時，其實你已經在用 Strategy 的函式版等價形式了。
+Strategy 是實務上最常用到的模式之一。每當你把一個函式當成參數傳進去、藉此客製內部行為時，用的其實就是函式版的 Strategy。
 
-而當邏輯複雜到單純一個函式不夠用時，搭配完整類別階層的 Strategy，能給你同樣的彈性，又多了一份結構。
+而當邏輯複雜到單純一個函式不夠用時，再改用類別來實作 Strategy，彈性不變，結構更清楚。

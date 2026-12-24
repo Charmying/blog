@@ -1,7 +1,7 @@
 export const metadata = {
   title: 'Session and Session Attributes',
   date: '2026-05-14',
-  excerpt: 'How a server remembers who you are between requests: how sessions work, setting and reading attributes in Java, Node.js, Python, and PHP, and how sessions differ from cookies and sessionStorage.',
+  excerpt: 'How a server remembers who you are between requests: how sessions work, setting and reading attributes in Java, Node.js, Python, and PHP, and how sessions differ from cookies and SessionStorage.',
   tags: ['Web', 'Security'],
 };
 
@@ -18,8 +18,8 @@ mindmap
         How Sessions Work
         Session Attributes
         Implementation Examples
-            Session vs. Cookie
-            Session vs. SessionStorage
+        Session vs. Cookie
+        Session vs. SessionStorage
 ```
 
 ---
@@ -48,7 +48,7 @@ Common uses: login state, shopping carts, user preferences.
    Session Data: {}
 
 2. Server sends the Session ID via cookie
-   Set-Cookie: sessionId=abc123; HttpOnly; Secure
+   Set-Cookie: sessionId=abc123; HttpOnly; Secure; SameSite=Lax
 
 3. Every subsequent request includes the cookie automatically
    Cookie: sessionId=abc123
@@ -78,6 +78,8 @@ Through session attributes, the server can remember anything relevant about the 
 
 ## Implementation Examples
 
+In Java, Node.js, and Python, code that uses the session belongs inside a request handler, such as a servlet's `doPost` or an Express or Flask route.
+
 ### Java (Servlet)
 
 ```java
@@ -103,7 +105,7 @@ session.invalidate();
 const session = require('express-session');
 
 app.use(session({
-  secret: 'mySecret',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   cookie: { secure: true, httpOnly: true }
@@ -122,10 +124,11 @@ req.session.destroy();
 ### Python (Flask)
 
 ```python
+import os
 from flask import Flask, session
 
 app = Flask(__name__)
-app.secret_key = 'mySecret'
+app.secret_key = os.environ['SECRET_KEY']
 
 # Set a session attribute
 session['username'] = 'Charmy'
@@ -169,7 +172,7 @@ session_destroy();
 | Lifetime | Expires or ends on logout | Configurable expiry |
 | Best for | Sensitive data (login state, permissions) | Non-sensitive preferences |
 
-The Session ID itself is typically stored in a cookie, but the session data lives on the server. This combination is how they're most commonly used together.
+The Session ID itself is typically stored in a cookie, but the session data lives on the server. That's how the two usually work together.
 
 ---
 

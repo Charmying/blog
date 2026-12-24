@@ -37,16 +37,16 @@ It doesn't rearrange your code; it's just the engine registering declarations be
 Variables declared with `var` are hoisted and automatically initialized to `undefined`.
 
 ```javascript
-console.log(name); // undefined
-var name = "Charmy";
+console.log(user); // undefined
+var user = "Charmy";
 ```
 
 JavaScript effectively treats this as:
 
 ```javascript
-var name;
-console.log(name); // undefined
-name = "Charmy";
+var user;
+console.log(user); // undefined
+user = "Charmy";
 ```
 
 The declaration is hoisted, but the assignment is not. So accessing the variable before the assignment returns `undefined` instead of throwing an error.
@@ -60,8 +60,8 @@ The declaration is hoisted, but the assignment is not. So accessing the variable
 Accessing them before their declaration throws a `ReferenceError`:
 
 ```javascript
-console.log(name); // ReferenceError: Cannot access 'name' before initialization
-let name = "Charmy";
+console.log(user); // ReferenceError: Cannot access 'user' before initialization
+let user = "Charmy";
 ```
 
 ```javascript

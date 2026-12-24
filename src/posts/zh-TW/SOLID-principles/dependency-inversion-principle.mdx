@@ -9,10 +9,10 @@ export const metadata = {
 
 依賴反轉原則 (Dependency Inversion Principle，DIP) 是 SOLID 的第五條：
 
-> 1. 高層模組不應該依賴低層模組，兩者都應該依賴抽象之物。
+> 1. 高層模組不應該依賴低層模組，兩者都應該依賴抽象。
 > 2. 抽象不應該依賴細節，細節應該依賴抽象。
 
-「反轉」不是把依賴方向硬倒過來，而是「由抽象決定依賴方向」：高層模組定義它需要的能力，低層實作去符合這些能力。
+「反轉」指的是由誰決定規則：不是高層去配合低層，而是高層模組定義它需要的能力，低層實作去符合。
 
 ```mermaid
 mindmap
@@ -59,10 +59,10 @@ class OrderService {
   private repo = new MySQLOrderRepository(); // 直接 new
   private notifier = new SMTPNotifier();      // 直接 new
 
-  placeOrder(userId: string, items: Item[]): void {
-    const order = buildOrder(userId, items);
+  placeOrder(user: User, items: Item[]): void {
+    const order = buildOrder(user, items);
     this.repo.save(order);
-    this.notifier.send(userId, '訂單建立成功');
+    this.notifier.send(user.email, '訂單建立成功');
   }
 }
 ```
@@ -109,10 +109,10 @@ class OrderService {
     private notifier: Notifier,      // 介面，不是具體類別
   ) {}
 
-  placeOrder(userId: string, items: Item[]): void {
-    const order = buildOrder(userId, items);
+  placeOrder(user: User, items: Item[]): void {
+    const order = buildOrder(user, items);
     this.repo.save(order);
-    this.notifier.send(userId, '訂單建立成功');
+    this.notifier.send(user.email, '訂單建立成功');
   }
 }
 ```
@@ -159,7 +159,7 @@ const orderService = new OrderService(mockRepo, mockNotifier);
 DIP 的核心：
 
 - 高層模組定義抽象，低層實作去符合抽象
-- 抽象成為了高層模組和低層實作之間的「防火牆」
-- 打破高層與低層之間的固定相依關係，讓兩者都能獨立演進與測試
+- 抽象就像高層模組和低層實作之間的防火牆
+- 高層與低層不再綁死，兩者都能獨立演進與測試
 
-DIP 是依賴注入容器 (IoC Container)、服務定位 (Service Locator) 等更進階模式的基礎。SOLID 五條原則至此完整，彼此獨立卻又相互強化。
+DIP 是依賴注入容器 (IoC Container) 這類工具的基礎。SOLID 的五條原則到這裡就介紹完了，它們各自獨立，又相輔相成。

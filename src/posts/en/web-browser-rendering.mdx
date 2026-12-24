@@ -7,9 +7,9 @@ export const metadata = {
 
 # Browser Rendering Pipeline
 
-When a browser loads a webpage, a lot happens between receiving the HTML and putting pixels on screen. That sequence of steps is the rendering pipeline.
+When a browser loads a web page, a lot happens between receiving the HTML and putting pixels on screen. That sequence of steps is the rendering pipeline.
 
-Understanding it helps you write more performant frontend code and avoid common bottlenecks.
+Once you know what each step does, it's easier to see which code slows a page down and how to avoid it.
 
 This pipeline runs the same way regardless of how the HTML was generated (CSR, SSR, or SSG). The rendering strategy determines what the browser receives; the steps from there are identical.
 
@@ -110,7 +110,7 @@ The browser divides the page into layers. Some elements (those with `will-change
 
 In the Compositing phase, the browser takes all the layers and combines them in the correct order to produce the final frame on screen.
 
-Elements on their own compositor layer (achieved with `transform: translateZ(0)` or `will-change: transform`) can be processed on the GPU without going through Layout or Paint, which makes them the cheapest to animate.
+When an element has its own compositor layer (via `transform: translateZ(0)` or `will-change: transform`), changes to its `transform` or `opacity` can be handled on the GPU without going through Layout or Paint, which makes them the cheapest properties to animate.
 
 ```mermaid
 flowchart LR
@@ -130,7 +130,7 @@ These operations trigger a full Layout recalculation:
 - Changing font size
 - Reading certain properties (`offsetWidth`, `offsetHeight`, `getBoundingClientRect()`)
 
-Reading layout properties forces the browser to calculate Layout immediately, even if it hasn't rendered yet. This is called forced synchronous layout.
+If any style or layout changes are still pending, reading these properties forces the browser to calculate Layout right away. This is called forced synchronous layout.
 
 ### Repaint (moderate cost)
 
@@ -153,15 +153,13 @@ These only affect the GPU compositing step, with no Layout or Paint:
 Batch style changes
 
 ```javascript
-// bad: each change may trigger a Reflow
+// bad: several separate changes, and reading layout anywhere in between adds a Reflow
 element.style.width = '100px';
 element.style.height = '200px';
 element.style.margin = '10px';
 
-// good: one change, one Reflow
-element.className = 'new-style';
-// or
-element.style.cssText = 'width: 100px; height: 200px; margin: 10px;';
+// good: one change, and the styles stay in your CSS
+element.classList.add('expanded');
 ```
 
 Don't mix reads and writes in a loop
@@ -208,6 +206,6 @@ flowchart TD
 
 Performance cost from highest to lowest: Reflow > Repaint > Compositing
 
-The core principle for performant frontend code: avoid triggering Reflow wherever possible, and prefer properties that only trigger Compositing: `transform` and `opacity`.
+The core principle for performant frontend code: avoid triggering Reflow wherever possible, and prefer the properties that only trigger Compositing (`transform` and `opacity`).
 
 Browser rendering is the final stage of a broader frontend pipeline. The rendering strategy (CSR, SSR, or SSG) determines what HTML the browser starts with. See [CSR vs. SSR vs. SSG](/articles/web-csr-ssr-ssg) for a comparison, or [From Source to Screen](/articles/web-source-to-screen) for the full lifecycle.

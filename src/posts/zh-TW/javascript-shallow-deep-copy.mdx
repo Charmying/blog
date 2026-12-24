@@ -9,7 +9,7 @@ export const metadata = {
 
 複製物件在 JavaScript 中並不像看起來那麼簡單。
 
-由於物件是 By Reference 傳遞的，直接賦值只會複製參考，不會建立新物件。要真正複製一個物件，需要明確地建立新物件，而複製的深度決定了結果的行為。
+由於變數存的是物件的參考，直接賦值只會複製參考，不會建立新物件。要真正複製一個物件，需要明確地建立新物件，而複製的深度決定了結果的行為。
 
 - Shallow Copy (淺拷貝)：只複製第一層，巢狀物件仍然共享參考
 - Deep Copy (深拷貝)：完整複製所有層級，不共享任何參考
@@ -72,13 +72,13 @@ console.log(copy); // [1, 2, 3, 4]
 其他陣列的淺拷貝方法：
 
 ```javascript
-const copy = arr.slice();
-const copy = Array.from(arr);
+const copy1 = arr.slice();
+const copy2 = Array.from(arr);
 ```
 
 ### 淺拷貝的限制
 
-當物件有巢狀結構時，Shallow Copy 只複製第一層，巢狀物件仍然指向同一個參考：
+當物件有巢狀結構時，淺拷貝只複製第一層，巢狀物件仍然指向同一個參考：
 
 ```javascript
 const original = {
@@ -127,7 +127,7 @@ console.log(original.scores);       // [90, 85, 92] (未受影響)
 
 `structuredClone` 支援的型別包括：`Object`、`Array`、`Date`、`Map`、`Set`、`RegExp`、`ArrayBuffer` 等。
 
-不支援的型別：`Function`、`DOM 節點`、`class 實例的方法`。
+函式與 DOM 節點不支援，遇到會拋出錯誤。class 的實例則會變成一般物件，失去原本的方法。
 
 ### JSON.parse / JSON.stringify
 

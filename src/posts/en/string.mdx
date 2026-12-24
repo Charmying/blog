@@ -41,7 +41,7 @@ mindmap
 
 Under the hood, a string is an array of characters. In C, it's literally a `char[]` terminated by a null byte (`\0`). Java wraps the array in an immutable object. In JavaScript, a string is a primitive value, and it's immutable too.
 
-**Immutability** is the most important property to internalize. In Java, Python, and JavaScript, strings cannot be modified in place. Every operation that appears to change a string actually creates a new one.
+**Immutability** is the most important property of a string. In Java, Python, and JavaScript, strings cannot be modified in place. Every operation that appears to change a string actually creates a new one.
 
 ```javascript
 let s = 'hello';
@@ -99,7 +99,7 @@ The comparison cost surprises people. `s1 === s2` is O(n) in the worst case beca
 
 The two-pointer technique places one pointer at each end of the string and moves them toward each other. It's the natural tool for problems that ask about pairs of characters at symmetric positions.
 
-### Palindrome check
+### Palindrome Check
 
 A palindrome reads the same forward and backward. Check it by comparing characters from both ends, moving inward until the pointers meet.
 
@@ -122,7 +122,7 @@ isPalindrome('hello');   // false
 
 O(n) time, O(1) space. No need to reverse the string and compare.
 
-### Valid palindrome with non-alphanumeric characters
+### Valid Palindrome with Non-Alphanumeric Characters
 
 A common variant: ignore non-alphanumeric characters and treat uppercase and lowercase as equal.
 
@@ -141,7 +141,7 @@ function isPalindrome(s) {
 }
 ```
 
-### Reverse a string
+### Reverse a String
 
 ```javascript
 function reverse(s) {
@@ -166,7 +166,7 @@ Since strings are immutable, you convert to an array, swap in place, and join ba
 
 The sliding window technique maintains a contiguous subarray (or substring) that satisfies some condition, expanding or contracting it as you scan from left to right. It turns what would be an O(n²) nested loop into a single O(n) pass.
 
-### Fixed-size window
+### Fixed-Size Window
 
 Find the maximum sum of any subarray of length `k`:
 
@@ -187,7 +187,7 @@ function maxSumSubarray(arr, k) {
 
 Each step adds one element and removes one, so the window sum updates in O(1).
 
-### Variable-size window
+### Variable-Size Window
 
 The more interesting case: find the length of the longest substring without repeating characters.
 
@@ -218,7 +218,7 @@ lengthOfLongestSubstring('pwwkew');   // 3 ('wke')
 
 `hi` always moves forward. `lo` only moves forward (never backward). Each character is added to the window at most once and removed at most once, so the total work is O(n).
 
-### Minimum window substring
+### Minimum Window Substring
 
 Find the smallest window in `s` that contains all characters of `t`:
 
@@ -263,7 +263,7 @@ The outer loop expands the window; the inner `while` shrinks it from the left wh
 
 Given a text `t` and a pattern `p`, find all positions where `p` occurs in `t`.
 
-### Naive approach
+### Naive Approach
 
 Check every possible starting position:
 
@@ -285,9 +285,9 @@ O(n·m) in the worst case. For a pattern like `'aaab'` in a text like `'aaaa...a
 
 ### KMP (Knuth-Morris-Pratt)
 
-KMP avoids redundant comparisons by precomputing a **failure function** (also called the prefix function or partial match table) for the pattern. The failure function tells you: if a mismatch occurs at position `j` in the pattern, how far back can you shift the pattern without missing a match?
+KMP avoids redundant comparisons by precomputing a **failure function** (also called the prefix function or partial match table) for the pattern. The failure function tells you: if a mismatch occurs at position `j` in the pattern, how far can you shift the pattern without missing a match?
 
-The key insight: if the pattern has a prefix that is also a suffix of the part matched so far, you don't need to restart from the beginning of the pattern. You can jump to the end of that prefix.
+Here's why that works: if the pattern has a prefix that is also a suffix of the part matched so far, you don't need to restart from the beginning of the pattern. You can jump to the end of that prefix.
 
 **Step 1: Build the failure function**
 
@@ -351,7 +351,7 @@ kmpSearch('ababcababc', 'ababc'); // [0, 5]
 
 ## Common Problem Patterns
 
-### Anagram check
+### Anagram Check
 
 Two strings are anagrams if they contain the same characters with the same frequencies. Sort both and compare, or use a frequency map.
 
@@ -374,9 +374,9 @@ isAnagram('rat', 'car');         // false
 
 O(n) time, O(1) space (the array is always size 26 for lowercase ASCII).
 
-### Group anagrams
+### Group Anagrams
 
-Given a list of strings, group the anagrams together. The key insight: anagrams have the same sorted form.
+Given a list of strings, group the anagrams together. Anagrams all sort to the same string, so that string can be the key.
 
 ```javascript
 function groupAnagrams(strs) {
@@ -397,7 +397,7 @@ groupAnagrams(['eat', 'tea', 'tan', 'ate', 'nat', 'bat']);
 
 O(n · k log k) where n is the number of strings and k is the maximum string length.
 
-### Longest palindromic substring
+### Longest Palindromic Substring
 
 Expand around each possible center. A palindrome has either one center character (odd length) or two center characters (even length).
 
@@ -424,7 +424,7 @@ function longestPalindrome(s) {
   return s.slice(start, start + maxLen);
 }
 
-longestPalindrome('babad'); // 'bab' or 'aba'
+longestPalindrome('babad'); // 'bab' ('aba' is also valid)
 longestPalindrome('cbbd');  // 'bb'
 ```
 

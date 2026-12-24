@@ -25,9 +25,9 @@ mindmap
 
 ## What Is the TDZ
 
-When a `let` or `const` variable enters a scope, it's hoisted but not initialized.
+When execution enters a scope, its `let` and `const` variables are hoisted but not initialized.
 
-From the moment the scope begins to the point where the declaration is executed, the variable is in the TDZ. Accessing it during this window throws a `ReferenceError`:
+From that moment until its declaration runs, each variable is in the TDZ. Accessing it during this window throws a `ReferenceError`:
 
 ```javascript
 console.log(name); // ReferenceError: Cannot access 'name' before initialization
@@ -91,7 +91,7 @@ let b = 2;
 The difference comes down to initialization timing:
 
 - **`var`**: hoisted and immediately initialized to `undefined`
-- **`let` / `const`**: hoisted but not initialized; enters the TDZ until the declaration runs
+- **`let` / `const`**: hoisted but not initialized; stays in the TDZ until the declaration runs
 
 ---
 

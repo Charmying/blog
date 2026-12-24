@@ -126,6 +126,8 @@ console.log(person.name); // "Charmy" (沒有被影響)
 
 因為 `user = { name: 'Someone Else' }` 只是讓函式內部的 `user` 指向一個新物件，不會改變 `person` 原本指向的物件。
 
+所以嚴格來說，JavaScript 傳遞參數一律是 By Value，只是傳入物件時，被複製的那個值剛好是一個參考。
+
 ---
 
 ## 如何複製物件
@@ -187,7 +189,7 @@ copy.address.city = 'Taichung';
 console.log(original.address.city); // "Taipei" (沒有被影響)
 ```
 
-注意：這個方法無法處理 `undefined`、`function`、`Date`、`RegExp` 等特殊型別。
+注意：這個方法無法處理 `undefined`、函式、`Date`、`RegExp` 等特殊型別，遇到循環參考還會拋出錯誤。
 
 structuredClone (現代瀏覽器和 Node.js 17+)
 
@@ -200,7 +202,7 @@ copy.address.city = 'Taichung';
 console.log(original.address.city); // "Taipei" (沒有被影響)
 ```
 
-`structuredClone` 是目前最推薦的深拷貝方式，支援更多型別，也不需要 JSON 轉換的開銷。
+`structuredClone` 是目前最推薦的深拷貝方式，能正確處理巢狀物件、`Date`、`Map` 和循環參考，但不支援函式，遇到會拋出錯誤。
 
 ---
 

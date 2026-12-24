@@ -102,8 +102,7 @@ observable.pipe(
 **map**: transforms each value:
 
 ```typescript
-import { of } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, of } from 'rxjs';
 
 of(1, 2, 3).pipe(
   map(x => x * 2)
@@ -116,7 +115,7 @@ of(1, 2, 3).pipe(
 ```typescript
 fromEvent(input, 'input').pipe(
   debounceTime(300),
-  switchMap(event => searchApi(event.target.value))
+  switchMap(() => searchApi(input.value))
 ).subscribe(results => console.log(results));
 ```
 
@@ -152,7 +151,7 @@ of(1, 2, 3, 4, 5).pipe(
 ```typescript
 fromEvent(input, 'input').pipe(
   debounceTime(300)
-).subscribe(event => console.log(event.target.value));
+).subscribe(() => console.log(input.value));
 ```
 
 **distinctUntilChanged**: only emits when the value differs from the previous one:
@@ -249,7 +248,7 @@ BehaviorSubject is commonly used for sharing state between components.
 
 ### Angular
 
-RxJS is a core Angular dependency: it's built into the framework at every level.
+RxJS is a core Angular dependency: `HttpClient`, the router, and reactive forms all expose Observables.
 
 HttpClient returns Observables
 
@@ -270,17 +269,19 @@ Use the `async` pipe in templates to subscribe to Observables. Angular handles u
 
 ```typescript
 export class UserComponent {
-  users$ = this.userService.getUsers();
+  users$ = inject(UserService).getUsers();
 }
 ```
 
 ```html
-<li *ngFor="let user of users$ | async">{{ user.name }}</li>
+@for (user of users$ | async; track user.id) {
+  <li>{{ user.name }}</li>
+}
 ```
 
 Unsubscribing
 
-When subscribing manually, you must unsubscribe on destroy to avoid memory leaks. `takeUntilDestroyed` (Angular 16+) is the cleanest approach:
+When you subscribe manually to a stream that doesn't complete on its own, unsubscribe on destroy to avoid a memory leak. `takeUntilDestroyed` (Angular 16+) is the cleanest approach:
 
 ```typescript
 import { signal } from '@angular/core';
@@ -351,7 +352,7 @@ function UserList() {
 }
 ```
 
-In practice, RxJS sees relatively little use in the React ecosystem. Most async data needs are handled with `Promise` + `async/await` or libraries like React Query. RxJS shines in React when you need complex stream handling (debouncing, `switchMap`, composing multiple data sources) where its operators genuinely simplify the code.
+In practice, RxJS sees relatively little use in the React ecosystem. Most async data needs are handled with `Promise` + `async/await` or libraries like React Query. RxJS shines in React when you need complex stream handling (debouncing, `switchMap`, composing multiple data sources) and its operators simplify the code.
 
 ---
 
@@ -394,7 +395,7 @@ import { fetchUsers } from './userService';
 const users = useObservable(fetchUsers());
 ```
 
-Similar to React, RxJS isn't common in Vue projects. Most state and async data handling is done with Pinia + `async/await`. RxJS is worth reaching for in Vue when the problem genuinely calls for reactive streams.
+Similar to React, RxJS isn't common in Vue projects. Most state and async data handling is done with Pinia + `async/await`. RxJS earns its place in Vue when the data really is a stream of events.
 
 ---
 

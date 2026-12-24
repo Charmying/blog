@@ -176,7 +176,7 @@ Promise 鏈中，任何一個 `.then` 拋出錯誤或回傳 Rejected Promise，�
 
 ### Promise.all
 
-同時執行多個 Promise，全部成功才 resolve，回傳所有結果組成的陣列；任一失敗就 reject：
+同時等待多個 Promise，全部成功才 resolve，回傳所有結果組成的陣列；任一失敗就 reject：
 
 ```javascript
 const p1 = Promise.resolve(1);
@@ -223,7 +223,7 @@ Promise.allSettled([p1, p2, p3]).then(function (results) {
 
 ### Promise.race
 
-多個 Promise 同時執行，最快完成的那個 (無論成功或失敗) 決定結果：
+同時等待多個 Promise，由最快完成的那個 (無論成功或失敗) 決定結果：
 
 ```javascript
 const p1 = new Promise(resolve => setTimeout(() => resolve("慢"), 1000));
@@ -234,11 +234,11 @@ Promise.race([p1, p2]).then(function (result) {
 });
 ```
 
-適合用於設定超時限制的情境。
+適合用於設定逾時限制的情境。
 
 ### Promise.any
 
-多個 Promise 同時執行，任一成功就 resolve；全部失敗才 reject：
+同時等待多個 Promise，任一成功就 resolve；全部失敗才 reject：
 
 ```javascript
 const p1 = Promise.reject("失敗 1");

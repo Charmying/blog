@@ -178,7 +178,7 @@ If any `.then` throws an error or returns a rejected Promise, the chain skips al
 
 ### Promise.all
 
-Runs multiple Promises in parallel. Resolves when all succeed, with an array of results. Rejects immediately if any one fails.
+Waits for multiple Promises at once. Resolves when all succeed, with an array of results. Rejects immediately if any one fails.
 
 ```javascript
 const p1 = Promise.resolve(1);
@@ -225,7 +225,7 @@ Use this when you want every result, and one failure shouldn't stop the rest.
 
 ### Promise.race
 
-Runs multiple Promises in parallel. The first one to settle (success or failure) determines the outcome:
+Waits for multiple Promises at once. The first one to settle (success or failure) determines the outcome:
 
 ```javascript
 const p1 = new Promise(resolve => setTimeout(() => resolve("slow"), 1000));
@@ -240,7 +240,7 @@ Useful for setting a timeout on an operation.
 
 ### Promise.any
 
-Runs multiple Promises in parallel. Resolves as soon as any one succeeds. Only rejects if all of them fail:
+Waits for multiple Promises at once. Resolves as soon as any one succeeds. Only rejects if all of them fail:
 
 ```javascript
 const p1 = Promise.reject("fail 1");

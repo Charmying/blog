@@ -1,5 +1,5 @@
 export const metadata = {
-  title: 'Understanding Angular Pipe',
+  title: 'Understanding Angular Pipes',
   date: '2026-03-22',
   excerpt: 'Using Angular\'s built-in pipes, writing your own, the difference between pure and impure pipes, and importing pipes in standalone components.',
   tags: ['Frontend', 'Angular'],
@@ -80,12 +80,14 @@ Formats currency values:
 
 ```html
 {{ price | currency }}
+<!-- output: $1,200.00 -->
+
 {{ price | currency:'TWD':'symbol':'1.0-0' }}
+<!-- output: NT$1,200 -->
 ```
 
 ```typescript
 price = 1200;
-// output: NT$1,200
 ```
 
 ### DecimalPipe
@@ -137,11 +139,13 @@ Serializes an object to JSON (handy for debugging):
 Subscribes to an Observable or Promise and automatically updates the displayed value. It also unsubscribes when the component is destroyed, so you don't have to manage it manually:
 
 ```html
-{{ data$ | async }}
+@for (user of users$ | async; track user.id) {
+  <p>{{ user.name }}</p>
+}
 ```
 
 ```typescript
-data$ = this.userService.getUsers();
+users$ = inject(UserService).getUsers();
 ```
 
 `AsyncPipe` is the standard way to handle async data in templates.
@@ -152,7 +156,7 @@ Returns a subset of an array or string:
 
 ```html
 {{ [1, 2, 3, 4, 5] | slice:1:3 }}
-<!-- output: [2, 3] -->
+<!-- output: 2,3 -->
 
 {{ 'Hello World' | slice:0:5 }}
 <!-- output: Hello -->
@@ -173,7 +177,6 @@ import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({
   name: 'truncate',
-  standalone: true,
 })
 export class TruncatePipe implements PipeTransform {
   transform(value: string, limit: number = 50): string {
@@ -194,7 +197,6 @@ import { Component } from '@angular/core';
 import { TruncatePipe } from './truncate.pipe';
 
 @Component({
-  standalone: true,
   imports: [TruncatePipe],
   template: `
     <p>{{ longText | truncate:20 }}</p>
@@ -218,7 +220,6 @@ This is a very long...
 ```typescript
 @Pipe({
   name: 'highlight',
-  standalone: true,
 })
 export class HighlightPipe implements PipeTransform {
   transform(value: string, keyword: string, className: string = 'highlight'): string {
@@ -243,7 +244,7 @@ Angular sanitizes whatever goes through `[innerHTML]` and strips inline `style`,
 
 ### Pure Pipes (default)
 
-A pure pipe only re-runs when its input reference changes.
+A pure pipe only re-runs when its input or one of its arguments changes.
 
 For primitives (`string`, `number`, `boolean`), any change in value triggers a recalculation.
 
@@ -266,11 +267,10 @@ Set `pure: false` in the `@Pipe` decorator to create an impure pipe:
 ```typescript
 @Pipe({
   name: 'filter',
-  standalone: true,
   pure: false,
 })
 export class FilterPipe implements PipeTransform {
-  transform(items: any[], keyword: string): any[] {
+  transform(items: { name: string }[], keyword: string) {
     if (!keyword) return items;
     return items.filter(item =>
       item.name.toLowerCase().includes(keyword.toLowerCase())
@@ -297,7 +297,6 @@ import { DatePipe, CurrencyPipe, AsyncPipe } from '@angular/common';
 import { of } from 'rxjs';
 
 @Component({
-  standalone: true,
   imports: [DatePipe, CurrencyPipe, AsyncPipe],
   template: `
     <p>{{ today | date:'yyyy/MM/dd' }}</p>
@@ -319,14 +318,13 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
-  standalone: true,
   imports: [CommonModule],
   template: `...`,
 })
 export class DemoComponent {}
 ```
 
-Custom pipes with `standalone: true` can be added directly to a component's `imports` (no NgModule needed).
+Custom pipes work the same way: add them directly to a component's `imports`, with no NgModule needed.
 
 ---
 
@@ -336,6 +334,6 @@ Pipes keep formatting logic out of components and make templates more readable:
 
 - Built-in pipes handle dates, currency, numbers, strings, and async data
 - Custom pipes are built with `@Pipe` and `PipeTransform`
-- **Pure pipes (the default) only recalculate on reference changes**: better for performance
-- **Impure pipes recalculate on every change detection cycle**: use sparingly
+- Pure pipes (the default) only re-run when the input or an argument changes, which is better for performance
+- Impure pipes recalculate on every change detection cycle, so use them sparingly
 - In standalone components, pipes go in the `imports` array

@@ -131,7 +131,7 @@ Combines all properties from multiple types into one.
 
 ### Utility Types
 
-`type` works naturally with TypeScript's built-in utility types:
+`type` works naturally with TypeScript's built-in utility types and the `keyof` operator:
 
 ```typescript
 type PartialUser = Partial<User>;    // all properties become optional
@@ -218,7 +218,6 @@ This means the enum exists at runtime; you can iterate over it. Numeric enums al
 | - | - | - |
 | Object shapes | ✓ | ✓ |
 | Union types | ✗ | ✓ |
-| Intersection | via `extends` | via `&` |
 | Declaration merging | ✓ (same name merges) | ✗ (duplicate name errors) |
 | Extension syntax | `extends` | `&` |
 | Utility types | works as generic parameter | works as generic parameter |
@@ -253,7 +252,7 @@ interface Printable {
   print(): void;
 }
 
-class Document implements Printable {
+class Report implements Printable {
   print() {
     console.log('Printing...');
   }
@@ -291,7 +290,7 @@ function handleResponse(status: HttpStatus) {
 }
 ```
 
-When not to use `enum`: if you only need a set of string constants and don't need a runtime object, `as const` is a lighter alternative:
+When not to use `enum`: if you don't need an object at runtime, a union type is enough. If you do, a plain object with `as const` is usually a lighter alternative:
 
 ```typescript
 const Status = {

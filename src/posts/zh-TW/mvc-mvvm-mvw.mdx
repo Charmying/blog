@@ -46,7 +46,7 @@ flowchart TD
 
 ### MVC 的問題
 
-在前端應用中，Controller 很容易變得過於龐大，承載了太多邏輯 (俗稱 Massive View Controller)。隨著應用程式變複雜，這個問題更加明顯。
+在前端應用中，Controller 很容易變得過於龐大，承載了太多邏輯 (iOS 開發圈戲稱為 Massive View Controller)。隨著應用程式變複雜，這個問題更加明顯。
 
 ---
 
@@ -102,7 +102,7 @@ export class CounterComponent {
 
 ### Vue 的 MVVM
 
-Vue 也是 MVVM 框架：
+Vue 的設計也受到 MVVM 啟發，角色的對應如下：
 
 - Model：`data()` 或 `ref()` / `reactive()` 中的響應式資料
 - ViewModel：`setup()` 或 Options API 中的邏輯
@@ -124,13 +124,13 @@ const count = ref(0);
 
 ## MVW
 
-MVW (Model-View-Whatever) 是 Angular 團隊提出的說法，意思是「不管中間那層叫什麼，只要做好分離就好」。
+MVW (Model-View-Whatever) 是 AngularJS 團隊提出的說法，意思是「不管中間那層叫什麼，只要做好分離就好」。
 
 這個說法反映了一個現實：現代框架的架構很難嚴格對應到 MVC 或 MVVM，不同的框架和用法可能更接近不同的模式。
 
 ### React 的情況
 
-React 官方從不聲稱自己是 MVC 或 MVVM。嚴格來說，React 只是一個 View 函式庫，只處理 UI 的渲染部分。
+React 官方從不聲稱自己是 MVC 或 MVVM。嚴格來說，React 是一個 UI 函式庫，專注在畫面的渲染。
 
 狀態管理、資料流、業務邏輯的組織方式由開發者自己決定 (或透過 Redux、Zustand 等工具)。
 

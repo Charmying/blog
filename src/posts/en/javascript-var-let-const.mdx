@@ -50,9 +50,9 @@ console.log(b); // ReferenceError: b is not defined
 
 ```javascript
 function greet() {
-  var name = "Charmy";
+  var message = "Hello";
 }
-console.log(name); // ReferenceError: name is not defined
+console.log(message); // ReferenceError: message is not defined
 ```
 
 Block scope helps you:
@@ -80,7 +80,7 @@ i = 5;
 ```
 
 ### `let` and `const`
-`let` and `const` are also hoisted, but they're not initialized. Instead, they enter the Temporal Dead Zone (TDZ) until the declaration is reached.
+`let` and `const` are also hoisted, but they're not initialized. Instead, they stay in the Temporal Dead Zone (TDZ) until the declaration is reached.
 Accessing them before the declaration throws an error:
 ```javascript
 console.log(i); // ReferenceError: Cannot access 'i' before initialization

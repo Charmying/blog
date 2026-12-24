@@ -9,7 +9,7 @@ export const metadata = {
 
 A hash table is only as good as two things: the function that turns keys into indexes, and what the table does when two keys end up at the same index. Get the first one wrong and the keys pile into a handful of buckets. Get the second one wrong and lookups quietly miss entries that are sitting right there. Either way, the O(1) you were counting on is gone.
 
-This article covers both halves. The first half is about hash functions: what they have to guarantee, why adding up characters is a bad idea, and how real tables turn a hash code into a bucket index. The second half is about collisions: separate chaining, the open addressing family (linear probing, quadratic probing, double hashing), and the surprisingly tricky problem of deleting entries. It assumes you've read [Hash Table](./hash-table) or know the basics.
+This article covers both halves. The first half is about hash functions: what they have to guarantee, why adding up characters is a bad idea, and how real tables turn a hash code into a bucket index. The second half is about collisions: separate chaining, the open addressing family (linear probing, quadratic probing, double hashing), and the surprisingly tricky problem of deleting entries. It assumes you've read [Hash Table](/articles/hash-table) or know the basics.
 
 ```mermaid
 mindmap
@@ -536,7 +536,7 @@ A few notes on the code:
 | Where entries live | In per-bucket lists or trees, outside the array | Directly in the array |
 | Load factor | Can exceed 1, and degrades gradually | Must stay below 1, and degrades sharply near full |
 | Deletion | Remove from the list | Needs tombstones (or shifting entries back) |
-| Memory | An extra pointer, often an extra object, per entry | Compact, with no per-entry overhead |
+| Memory | An extra pointer, often an extra object, per entry | Compact, with no extra pointers |
 | Cache behavior | Chases pointers | Mostly sequential slots, usually faster |
 | Sensitivity to the hash function | Moderate | High, especially with linear probing |
 | Used by | Java's `HashMap` | Python's `dict`, Rust's `HashMap` |

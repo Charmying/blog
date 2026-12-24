@@ -67,28 +67,30 @@ export class HelloComponent {}
 
 Standalone Component 透過 `imports` 陣列直接宣告需要的依賴，包括其他元件、指令、Pipe，以及 Angular 的內建模組。
 
-### 使用 Angular 內建指令
+### 使用 Angular 內建指令與 Pipe
 
-使用 `NgIf`、`NgFor` 等指令，需要匯入 `CommonModule` 或個別的獨立指令：
+使用 `NgClass`、`DatePipe` 等內建指令與 Pipe，需要個別匯入，或是匯入 `CommonModule`。`@if` 和 `@for` 是模板語法，不需要匯入：
 
 ```typescript
 import { Component } from '@angular/core';
-import { NgIf, NgFor } from '@angular/common';
+import { DatePipe } from '@angular/common';
 
 @Component({
-  standalone: true,
   selector: 'app-user-list',
-  imports: [NgIf, NgFor],
+  imports: [DatePipe],
   template: `
-    <div *ngIf="users.length > 0">
-      <ul>
-        <li *ngFor="let user of users">{{ user.name }}</li>
-      </ul>
-    </div>
+    <ul>
+      @for (user of users; track user.id) {
+        <li>{{ user.name }} {{ user.joinedAt | date:'yyyy/MM/dd' }}</li>
+      }
+    </ul>
   `,
 })
 export class UserListComponent {
-  users = [{ name: 'Charmy' }, { name: 'Alice' }];
+  users = [
+    { id: 1, name: 'Charmy', joinedAt: new Date(2026, 0, 15) },
+    { id: 2, name: 'Alice', joinedAt: new Date(2026, 2, 22) },
+  ];
 }
 ```
 
@@ -101,7 +103,6 @@ import { Component } from '@angular/core';
 import { HeaderComponent } from './header.component';
 
 @Component({
-  standalone: true,
   selector: 'app-home',
   imports: [HeaderComponent],
   template: `
@@ -119,7 +120,6 @@ import { Component } from '@angular/core';
 import { ReactiveFormsModule, FormControl } from '@angular/forms';
 
 @Component({
-  standalone: true,
   imports: [ReactiveFormsModule],
   template: `<input [formControl]="name" />`,
 })
@@ -165,19 +165,19 @@ bootstrapApplication(AppComponent, {
 
 | | NgModule | Standalone |
 | - | - | - |
-| 元件宣告 | 在 NgModule 的 `declarations` | 元件本身的 `imports` |
+| 元件宣告 | 在 NgModule 的 `declarations` | 不需要，用到的元件直接 `imports` |
 | 依賴管理 | 由 NgModule 統一管理 | 元件自己管理 |
-| 啟動方式 | `platformBrowserDynamic().bootstrapModule()` | `bootstrapApplication()` |
+| 啟動方式 | `platformBrowser().bootstrapModule()` | `bootstrapApplication()` |
 | 複雜度 | 較高，需要額外的 NgModule | 較低，結構更扁平 |
 | Angular 版本 | 所有版本 | v14+ (v19+ 為預設值) |
 
-Standalone 不是要取代 NgModule，而是提供一個更簡單的替代方案。NgModule 仍然可以使用，現有的程式碼也可以逐步遷移。
+NgModule 仍然可以使用，現有的程式碼也可以逐步遷移。新專案則直接使用 Standalone。
 
 ---
 
 ## 路由與 Lazy Loading
 
-Standalone Component 支援路由，可以直接在路由設定中使用：
+路由可以直接指向 Standalone Component。用 `loadComponent` 就能延遲載入單一頁面元件：
 
 ```typescript
 // app.routes.ts
@@ -197,9 +197,7 @@ export const routes: Routes = [
 ];
 ```
 
-`loadComponent` 讓每個頁面元件都可以 Lazy Load，不需要額外建立 NgModule 來包裝。
-
-子路由的設定：
+不需要為了 Lazy Loading 另外建立 NgModule。有子路由時，用 `loadChildren` 載入另一個路由檔案：
 
 ```typescript
 export const routes: Routes = [

@@ -7,7 +7,7 @@ export const metadata = {
 
 # TCP/IP: The Foundation of Internet Communication
 
-Nearly all data transmission on the internet runs on TCP/IP, a combination of two protocols:
+Nearly all data transmission on the internet runs on TCP/IP, a suite of protocols named after its two core members:
 
 - **IP (Internet Protocol)**: handles addressing and routing; determines where packets go
 - **TCP (Transmission Control Protocol)**: handles reliable delivery; ensures data arrives complete and in order
@@ -33,7 +33,7 @@ IP defines how devices on the internet are addressed and how data packets travel
 
 ### IP Addresses
 
-Every device on a network has an IP address, its unique identifier.
+Every device on a network has an IP address that identifies it on that network.
 
 IPv4: four groups of numbers from 0 to 255, separated by dots:
 
@@ -52,13 +52,13 @@ IPv6: a 128-bit hexadecimal format with a vastly larger address space:
 
 ### Packets and Routing
 
-IP doesn't send data as one continuous stream. It splits data into small packets, each transmitted independently. Every packet contains:
+Data doesn't cross the network as one continuous stream. It's split into small packets, each transmitted independently. Every packet contains:
 
 - Source IP address
 - Destination IP address
 - Payload (the actual data)
 
-Packets travel different routes across the network and may arrive out of order. IP itself makes no guarantees about delivery or ordering; that's TCP's job.
+Packets are routed independently, so they can take different paths and arrive out of order. IP itself makes no guarantees about delivery or ordering; that's TCP's job.
 
 ---
 
@@ -93,9 +93,9 @@ Sequence Numbers
 
 Every packet gets a sequence number. The receiver uses these to reassemble packets in the correct order, even if they arrive out of sequence.
 
-Acknowledgements (ACK)
+Acknowledgments (ACK)
 
-The receiver sends an ACK for each packet it receives. If the sender doesn't get an ACK within a timeout window, it retransmits the packet.
+The receiver sends back ACKs that tell the sender how much data has arrived. If the sender doesn't get an ACK within a timeout window, it retransmits the packet.
 
 Checksums
 
@@ -121,16 +121,18 @@ sequenceDiagram
 
 TCP's reliability comes at a cost. The handshake, ACKs, and retransmissions all add latency.
 
-UDP (User Datagram Protocol) is the alternative. It drops all of TCP's reliability mechanisms in exchange for speed and lower latency.
+UDP (User Datagram Protocol) is the alternative. It drops TCP's handshake, acknowledgments, and retransmissions in exchange for speed and lower latency.
 
 | | TCP | UDP |
 | - | - | - |
 | Connection | Handshake required | Connectionless, sends immediately |
 | Reliability | Guaranteed delivery, ordered | No delivery guarantee, no ordering |
 | Speed | Slower | Faster |
-| Best for | HTTP, email, file transfer | Video streaming, gaming, DNS |
+| Best for | Web pages, email, file transfer | Video calls, gaming, DNS |
 
 UDP's lack of reliability isn't always a problem. In a video call, a dropped packet means a brief visual glitch, which is far preferable to freezing while waiting for a retransmission.
+
+UDP can also be a base for something reliable. QUIC, which HTTP/3 uses, runs on top of UDP and handles acknowledgments, retransmissions, and ordering itself.
 
 ---
 
@@ -147,7 +149,7 @@ flowchart TD
     A --- B --- C --- D
 ```
 
-When data is sent, each layer wraps the data with its own header, a process called encapsulation. On the receiving end, each layer strips its header back off: decapsulation:
+When data is sent, each layer wraps the data with its own header, a process called encapsulation. On the receiving end, each layer strips its header back off, which is called decapsulation:
 
 ```mermaid
 flowchart LR
@@ -170,8 +172,8 @@ flowchart LR
 
 ## Conclusion
 
-- **IP handles addressing and routing**: getting packets to the right destination
-- **TCP provides reliable delivery**: using the handshake, sequence numbers, and ACKs to ensure data arrives complete and in order
+- IP handles addressing and routing, getting packets to the right destination
+- TCP provides reliable delivery, using the handshake, sequence numbers, and ACKs to ensure data arrives complete and in order
 - The Three-Way Handshake (SYN → SYN-ACK → ACK) establishes a TCP connection before any data flows
-- **UDP trades reliability for speed**: the right choice when latency matters more than guaranteed delivery
+- UDP trades reliability for speed, which makes it the right choice when latency matters more than guaranteed delivery
 - The TCP/IP four-layer model describes how each layer contributes to getting data from one place to another

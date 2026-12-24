@@ -27,7 +27,7 @@ mindmap
 
 ## What Is DNS
 
-The obvious approach would be to put every domain name and its IP address into one giant table and look things up as needed. But there are hundreds of millions of domains on the internet, with new ones added and changed every day. That table would be too large for any single server to hold, and no single organization could keep it up to date in real time. Worse, if that single server ever failed, the entire internet would go down with it.
+The obvious approach would be to put every domain name and its IP address into one giant table and look things up as needed. But there are hundreds of millions of domains on the internet, with new ones added and changed every day. No single server could handle the whole world's queries, and no single organization could keep the table up to date in real time. Worse, if that server ever failed, the entire internet would go down with it.
 
 DNS solves this by splitting the table apart and distributing it across millions of servers worldwide, organized as a hierarchy. No single server knows every answer, but every server knows *who to ask next*. This design is called delegation: each level is responsible only for pointing the way, handing the actual answers off to the level below.
 
@@ -110,11 +110,11 @@ sequenceDiagram
 This process actually mixes two kinds of query:
 
 - The browser sends the resolver a recursive query: "Give me the final answer; I don't care how."
-- The resolver sends the root, TLD, and authoritative servers iterative queries: each step returns not an answer, but a pointer to the next server to ask
+- The resolver sends the root, TLD, and authoritative servers iterative queries: each step returns a pointer to the next server to ask, until the authoritative server gives the answer
 
 This division of labor matters. The client only has to implement the simplest possible logic (ask once, get one answer), while all the complexity of chasing the answer down the hierarchy lives in the resolver.
 
-It's worth noting that most queries travel over UDP rather than TCP. DNS requests and responses are usually tiny, and UDP has no handshake overhead and lower latency, which suits this kind of quick question-and-answer exchange. DNS only falls back to TCP when a response is too large (for example, when DNSSEC is enabled) or for a zone transfer.
+Most queries travel over UDP rather than TCP. DNS requests and responses are usually tiny, and UDP has no handshake overhead and lower latency, which suits this kind of quick question-and-answer exchange. DNS only falls back to TCP when a response is too large (for example, when DNSSEC is enabled) or for a zone transfer.
 
 ---
 
@@ -144,7 +144,7 @@ This is also why a new host or DNS change doesn't take effect everywhere instant
 
 ## Common DNS Record Types
 
-DNS answers more than just IP addresses. A domain can hold several types of record, each answering a different question:
+DNS stores more than just IP addresses. A domain can hold several types of record, each answering a different question:
 
 | Record | Purpose | Example |
 | - | - | - |
@@ -154,7 +154,7 @@ DNS answers more than just IP addresses. A domain can hold several types of reco
 | MX | Specifies the servers that receive mail for the domain | `example.com → mail.example.com (priority 10)` |
 | NS | Specifies the authoritative name servers for the domain | `example.com → ns1.example.com` |
 | TXT | Stores arbitrary text, often for domain verification and email anti-spoofing (SPF, DKIM) | `v=spf1 include:_spf.example.com ~all` |
-| SOA | Administrative info for the DNS zone (primary server, serial number, default TTLs) | N/A |
+| SOA | Administrative info for the DNS zone (primary server, serial number, refresh intervals) | N/A |
 | PTR | Reverse lookup, mapping an IP address back to a domain name | `203.0.113.34 → example.com` |
 
 In practice, you can inspect a domain's records with a tool like `dig`:
@@ -168,7 +168,7 @@ example.com.    3600    IN    A    203.0.113.34
 
 This line says: the A record for `example.com` is `203.0.113.34`, with a TTL of 3600 seconds, and `IN` denotes the Internet class. Read that one line and you've read the heart of a DNS response.
 
-One CNAME limitation is worth remembering: if a name has a CNAME, it can't have any other records, so a root domain (like `example.com` itself) usually can't use a CNAME and must use an A or AAAA record instead. This trips up a lot of DNS configurations.
+One CNAME limitation is worth remembering: if a name has a CNAME, it can't have any other records. Since `example.com` itself always has SOA and NS records, it can't use a CNAME and needs an A or AAAA record instead. This trips a lot of people up.
 
 ---
 
@@ -178,13 +178,13 @@ DNS was designed in the early days of the internet, when the priorities were mak
 
 ### DNS Cache Poisoning
 
-DNS cache poisoning, also called DNS spoofing, is the forgery attack. An attacker races to send a forged record to the resolver before the real authoritative server replies. The resolver caches that fake answer, and from then on, every user who queries it is sent to a server the attacker controls, even though the address you typed was perfectly correct.
+DNS cache poisoning, also called DNS spoofing, is the forgery attack. An attacker races to send a forged record to the resolver before the real authoritative server replies. The resolver caches that fake answer, and from then on, every user who queries it is sent to a server the attacker controls, even if they typed the address correctly.
 
 ### DNSSEC: Guaranteeing Authenticity
 
 DNSSEC (DNS Security Extensions) adds digital signatures to DNS records. The authoritative server signs its records with a private key, and the resolver verifies the signatures using the corresponding public keys, validated down the hierarchy. If a record has been tampered with, the signature won't match and the forged answer is rejected.
 
-One thing to be clear about: DNSSEC guarantees authenticity and integrity (the record genuinely came from the right source and wasn't altered); it does not encrypt anything. In other words, DNSSEC protects against forgery, not eavesdropping.
+One thing to be clear about: DNSSEC guarantees authenticity and integrity (the record came from the right source and wasn't altered); it does not encrypt anything. In other words, DNSSEC protects against forgery, not eavesdropping.
 
 ### Encrypted DNS: Guaranteeing Privacy
 

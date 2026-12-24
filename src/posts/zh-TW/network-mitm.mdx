@@ -65,7 +65,7 @@ flowchart LR
     end
 ```
 
-ARP 欺騙是最常見的區域網路 MITM 手法。
+ARP 欺騙是經典的區域網路 MITM 手法。
 
 ### DNS 欺騙 (DNS Spoofing)
 
@@ -83,7 +83,7 @@ flowchart LR
 
 ### SSL 剝離 (SSL Stripping)
 
-使用者原本想連到 `https://bank.com`，攻擊者在中間攔截請求，與使用者維持 HTTP 連線，自己再用 HTTPS 連到真正的伺服器：
+使用者想連到 `bank.com`，但第一個請求走的是 HTTP (例如點到舊的 `http://` 連結)。攻擊者攔下這個請求，與使用者維持 HTTP 連線，自己再用 HTTPS 連到真正的伺服器：
 
 ```mermaid
 flowchart LR
@@ -119,7 +119,7 @@ MITM 攻擊的特性是難以直接察覺，但有一些跡象可以注意：
 
 點擊網址左側的圖示 (有些瀏覽器是鎖頭)，查看憑證詳細資訊，確認憑證的發行機構 (CA) 和有效期限是否正常。
 
-### 網路流量異常
+### ARP 表異常
 
 在區域網路中，使用 `arp -a` 查看 ARP 表，如果有兩個不同的 IP 對應到同一個 MAC 位址，可能正在受到 ARP 欺騙。
 
@@ -138,11 +138,13 @@ HTTPS (TLS) 是防禦 MITM 最基本也最重要的措施。TLS 提供：
 
 ### HSTS (HTTP Strict Transport Security)
 
-HSTS 讓瀏覽器記住：這個網域只接受 HTTPS 連線，之後不再允許 HTTP，防止 SSL 剝離攻擊：
+HSTS 讓瀏覽器記住這個網域只接受 HTTPS 連線，之後不再允許 HTTP，防止 SSL 剝離攻擊：
 
 ```
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
+
+第一次造訪之前，瀏覽器還沒收到這個標頭，所以仍有空隙。加入瀏覽器內建的 HSTS Preload 名單，就能連第一次也保護到。
 
 ### 憑證固定 (Certificate Pinning)
 
@@ -150,11 +152,11 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 ### 避免使用公共 Wi-Fi 進行敏感操作
 
-公共 Wi-Fi 是 MITM 攻擊的高風險環境。必要時使用 VPN，讓流量在到達目的地之前先加密。
+公共 Wi-Fi 是 MITM 攻擊的高風險環境。必要時使用 VPN，讓流量在離開裝置之前先加密。
 
 ### DNS over HTTPS (DoH)
 
-傳統 DNS 查詢是明文的，容易被攔截和竄改。DoH 將 DNS 查詢加密傳輸，防止 DNS 欺騙。
+傳統 DNS 查詢是明文的，容易被攔截和竄改。DoH 會加密裝置和 DNS 解析器之間的查詢，攻擊者就無法在這段路上偽造回應。
 
 ---
 

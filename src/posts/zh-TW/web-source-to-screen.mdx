@@ -1,13 +1,13 @@
 export const metadata = {
   title: '從原始碼到畫面：前端應用完整執行週期',
   date: '2026-06-18',
-  excerpt: '介紹前端應用從建置、部署、執行到瀏覽器渲染的完整生命週期，包含打包機制、Content Hash、Hydration 的運作原理、Googlebot 雙階段索引，以及關鍵渲染路徑的效能考量。',
+  excerpt: '介紹前端應用從建置、部署、執行到瀏覽器渲染的完整生命週期，包含打包機制、Content Hash、Hydration 的運作原理、Googlebot 如何索引頁面，以及關鍵渲染路徑的效能考量。',
   tags: ['前端', 'Web', '效能'],
 };
 
 # 從原始碼到畫面：前端應用完整執行週期
 
-按下 `npm run build` 到使用者看到畫面，中間發生的事遠比「把檔案傳上伺服器」複雜。整個流程可以清楚地分成四個階段：Build Time → Deploy → Runtime → Browser Rendering。
+從執行 `npm run build` 到使用者看到畫面，中間發生的事遠比「把檔案傳上伺服器」複雜。整個流程可以分成四個階段：Build Time → Deploy → Runtime → Browser Rendering。
 
 了解整個流程，才知道效能問題出在哪、線上問題該從哪裡查，也更容易看懂各種渲染策略。
 
@@ -41,7 +41,7 @@ Build Time 是在開發環境或 CI/CD 流程 (例如 GitHub Actions) 中執行�
 
 ### Tree-shaking 與 Code Splitting
 
-ES Modules 的靜態結構讓打包工具能在 AST 層級分析，找出「被引入但從未使用」的程式碼並剔除，這就是 Tree-shaking，能顯著縮小 Bundle 體積。
+ES Modules 的靜態結構讓打包工具能在 AST 層級分析，找出「有匯出但從未被使用」的程式碼並剔除，這就是 Tree-shaking，能顯著縮小 Bundle 體積。
 
 Code Splitting 則利用動態 `import()` 把應用切成多個非同步 Chunks，讓初次載入只下載必要的程式碼，其餘按需載入。
 
@@ -50,15 +50,15 @@ Code Splitting 則利用動態 `import()` 把應用切成多個非同步 Chunks�
 ```bash
 dist/
 ├── index.html              # CSR：空殼 HTML；SSG：完整預渲染的 HTML
-├── assets/
-│   ├── main-9a7b2c.js      # 主程式 Bundle (含 Content Hash)
-│   ├── vendor-f4e2d1.js    # 分離的第三方套件 (利於長效快取)
-│   └── style-b3e8a9.css    # 壓縮後的全域樣式表
-└── assets/images/
-    └── hero.webp           # 轉換格式並壓縮後的圖片
+└── assets/
+    ├── main-9a7b2c.js      # 主程式 Bundle (含 Content Hash)
+    ├── vendor-f4e2d1.js    # 分離的第三方套件 (利於長效快取)
+    ├── style-b3e8a9.css    # 壓縮後的全域樣式表
+    └── images/
+        └── hero.webp       # 轉換格式並壓縮後的圖片
 ```
 
-檔名帶有 Content Hash (例如 `main-9a7b2c.js`)：只要程式碼不變，檔名就不變，瀏覽器可以安全地長期快取；程式碼一更新，檔名改變，舊快取自動失效，使用者必然拿到最新版本。
+檔名帶有 Content Hash (例如 `main-9a7b2c.js`)：只要程式碼不變，檔名就不變，瀏覽器可以安全地長期快取；程式碼一更新，檔名跟著改變，使用者就會拿到新的檔案。前提是 `index.html` 本身不要長期快取，因為新的檔名就寫在裡面。
 
 ---
 
@@ -72,7 +72,7 @@ CSR 與 SSG 的產出都是靜態檔案，直接部署到 Vercel、Netlify、Clo
 
 伺服器託管
 
-SSR 需要一個持續運行的 Node.js 環境接收請求並即時渲染 HTML。可以部署到傳統主機，或現代邊緣運算服務 (例如 Cloudflare Workers)，後者能把伺服器邏輯推到更靠近使用者的位置，進一步縮短 TTFB。
+SSR 需要一個能接收請求、即時渲染 HTML 的伺服器環境，通常是 Node.js。可以部署到傳統主機、Serverless 平台，或是邊緣運算服務 (例如 Cloudflare Workers)；後者讓伺服器邏輯在更靠近使用者的地方執行，進一步縮短 TTFB。
 
 ---
 
@@ -90,14 +90,14 @@ SSR 需要一個持續運行的 Node.js 環境接收請求並即時渲染 HTML�
 
 SSG 和 SSR 的第一份 HTML 就有內容，使用者能立刻看到畫面，但此時頁面還沒有任何互動能力，JavaScript 還沒執行，事件監聽器都還沒綁定。
 
-Hydration (水合) 是讓靜態 HTML「活起來」的過程。框架不是重新建立整個 DOM，而是走過伺服器已渲染的 DOM 節點，和自己虛擬 DOM 的預期結構做比對，然後就地綁定事件監聽器：
+Hydration (水合) 是讓靜態 HTML「活起來」的過程。框架不是重新建立整個 DOM，而是走過伺服器已渲染的 DOM 節點，一一對應到自己的虛擬 DOM，再就地綁定事件監聽器：
 
 ```tsx
 // React 18+
 import { hydrateRoot } from 'react-dom/client';
 import App from './App';
 
-const container = document.getElementById('root');
+const container = document.getElementById('root')!;
 
 // 接管伺服器已渲染的 DOM，就地綁定事件監聽器
 hydrateRoot(container, <App />);
@@ -105,16 +105,17 @@ hydrateRoot(container, <App />);
 
 `hydrateRoot` 和 `createRoot` 的差別在於：`createRoot` 假設 DOM 是空的，從頭建立；`hydrateRoot` 假設 DOM 已存在，只做「接管」。
 
-如果伺服器渲染的 HTML 和客戶端的預期結構不符，React 會拋出 Hydration Mismatch 警告，並嘗試修復；嚴重時會退回到客戶端完整重渲染，喪失 SSR 帶來的效能優勢。
+如果伺服器渲染的 HTML 和客戶端的預期結構不符，就會發生 Hydration Mismatch。React 會回報錯誤，並在客戶端重新渲染不一致的那一塊，SSR 在那裡帶來的效能優勢也就沒了。詳細的原因和修法，參考 [Hydration 水合](/articles/web-hydration)。
 
 ### Googlebot 如何索引動態頁面
 
-常見誤解：Googlebot 無法執行 JavaScript。其實 Google 的 Web Rendering Service (WRS) 以 Chromium 為基礎，可以執行 JavaScript，只是索引分成兩個階段：
+常見誤解：Googlebot 無法執行 JavaScript。其實 Google 的 Web Rendering Service (WRS) 以 Chromium 為基礎，可以執行 JavaScript。它處理一個頁面分成三個階段：
 
-1. 第一階段 (即時解析)：爬蟲抓到 HTML 後立刻解析文字內容。SSR/SSG 頁面此時已有完整內容，可以立刻被精確索引。
-2. 第二階段 (延遲渲染)：純 CSR 頁面在第一階段只有空殼，Googlebot 會把它放進「渲染佇列」，等到有運算資源時再執行 JavaScript。通常只要幾秒，但也可能更久，Google 並不保證時間。
+1. 抓取 (Crawling)：Googlebot 取得 HTML，並找出裡面的連結。SSR/SSG 頁面此時已有完整內容，純 CSR 頁面則只有空殼。
+2. 渲染 (Rendering)：只要回傳 200，也沒有設定 `noindex`，不管用哪種渲染策略，頁面都會進入渲染佇列，等到有運算資源時再執行 JavaScript。可能只等幾秒，也可能更久。
+3. 索引 (Indexing)：Google 用渲染後的 HTML 建立索引，沒有出現在裡面的內容就不會被索引。
 
-對 SEO 有要求的頁面，SSR 或 SSG 能確保爬蟲在第一階段就拿到完整內容。
+對 SEO 有要求的頁面，SSR 或 SSG 還是比較穩妥：爬蟲抓到的第一份 HTML 就有完整內容，不必等 JavaScript 執行，而且不是每個爬蟲都能執行 JavaScript。
 
 ---
 
@@ -137,8 +138,8 @@ flowchart LR
 
 1. DOM 建構：解析 HTML 建立 DOM Tree。遇到沒有 `async`/`defer` 的 `<script>` 會暫停解析，先執行腳本。
 2. CSSOM 建構：解析 CSS 建立 CSSOM Tree。CSSOM 未完成前，整個畫面渲染被阻塞 (Render-blocking)。
-3. Render Tree：DOM + CSSOM 合併，只保留需要顯示的節點 (`display: none` 的節點整棵子樹被排除)。
-4. Layout：計算每個節點在視窗中的確切位置與大小，相對單位 (`rem`、`%`) 轉為絕對像素。
+3. Render Tree：DOM + CSSOM 合併，只保留需要顯示的節點 (`display: none` 的節點會連同整棵子樹一起排除)。
+4. Layout：計算每個節點在視窗中的確切位置與大小，`%`、`auto` 這類要看版面才能決定的值，也在這時換算成像素。
 5. Paint：根據 Layout 結果繪製視覺元素 (文字、顏色、邊框、陰影)。
 6. Composite：各圖層提交給 GPU，按 z-index 順序合層輸出到螢幕。
 
@@ -173,7 +174,7 @@ flowchart LR
 }
 ```
 
-深入了解 Reflow 和 Repaint 的完整優化技巧，參考 [Browser Rendering Pipeline](/articles/web-browser-rendering)。
+深入了解 Reflow 和 Repaint 的完整最佳化技巧，參考 [Browser Rendering Pipeline](/articles/web-browser-rendering)。
 
 ---
 

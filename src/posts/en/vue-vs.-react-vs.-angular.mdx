@@ -1,0 +1,304 @@
+export const metadata = {
+  title: 'Vue vs. React vs. Angular: Key Differences and How to Choose',
+  date: '2026-12-24',
+  excerpt: 'How Vue, React, and Angular differ: what each one is, the same component written three ways, how each updates the screen, what comes in the box, measured bundle sizes, usage and version support, how to choose one for a project, and which one a beginner should learn first.',
+  tags: ['Frontend', 'Vue', 'Angular'],
+};
+
+# Vue vs. React vs. Angular: Key Differences and How to Choose
+
+Start a frontend project, or finish learning JavaScript and look for what's next, and you soon run into the same question: Vue, React, or Angular? All three build pages out of components, all three update the page when the data changes, and all three power large products. A feature list won't settle it.
+
+Two differences shape your day-to-day work. The first is scope. React handles the interface and leaves the rest for you to pick, Angular comes with routing, forms, and HTTP requests ready to go, and Vue sits in between. The second is how the screen gets updated. Vue and Angular track which data the page uses, while React runs the component again.
+
+This article covers what each one is, the same component written three ways, how the screen gets updated, what comes in the box, bundle size, usage and versions, how to choose one for a project, and which one a beginner should learn first. Everything here reflects December 2026: Vue 3.5, React 19.3, and Angular 22.
+
+```mermaid
+mindmap
+    root((Vue vs. React vs. Angular))
+        What Each One Is
+        The Same Component Three Ways
+            Vue
+            React
+            Angular
+        How the Screen Gets Updated
+            Reading the New Value
+            Child Components
+        What Comes in the Box
+        Bundle Size
+        Usage and Versions
+        How to Choose
+            Choosing for a Project
+            Where Beginners Should Start
+        Common Misconceptions
+```
+
+---
+
+## What Each One Is
+
+| Comparison | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Describes itself as | A progressive framework | A library for user interfaces | A web framework |
+| First released | 2014 | 2013 | 2016 |
+| Maintained by | Its creator, Evan You, and a core team | The React Foundation and contributors | Google |
+| A component is | A single-file component (`.vue`) | A function that returns JSX | A class with a template |
+| Language | JavaScript or TypeScript | JavaScript or TypeScript | TypeScript |
+
+A few details:
+
+- "Progressive" means you can adopt only the parts of Vue you need. You can add it to an existing page with one `<script>` tag, or combine it with a router and a build tool for a complete application
+- React began at Facebook. Since February 2026, it has belonged to the React Foundation, which is hosted by the Linux Foundation
+- The Angular released in 2016 is a redesigned framework and isn't compatible with the earlier AngularJS
+
+---
+
+## The Same Component Three Ways
+
+Here's one product search component. Type a keyword and it lists the products whose names match, or shows a message when nothing does. All three versions behave the same.
+
+### Vue
+
+```vue
+<template>
+  <input v-model="keyword" placeholder="Search products" />
+  <ul v-if="results.length > 0">
+    <li v-for="product in results" :key="product.id">{{ product.name }}</li>
+  </ul>
+  <p v-else>No products found</p>
+</template>
+
+<script setup>
+import { computed, ref } from 'vue';
+
+const props = defineProps(['products']);
+
+const keyword = ref('');
+const results = computed(() =>
+  props.products.filter((product) => product.name.includes(keyword.value)),
+);
+</script>
+```
+
+### React
+
+```jsx
+import { useState } from 'react';
+
+export function ProductSearch({ products }) {
+  const [keyword, setKeyword] = useState('');
+  const results = products.filter((product) => product.name.includes(keyword));
+
+  return (
+    <>
+      <input
+        value={keyword}
+        onChange={(event) => setKeyword(event.target.value)}
+        placeholder="Search products"
+      />
+      {results.length > 0 ? (
+        <ul>
+          {results.map((product) => (
+            <li key={product.id}>{product.name}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>No products found</p>
+      )}
+    </>
+  );
+}
+```
+
+### Angular
+
+```typescript
+import { Component, computed, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+interface Product {
+  id: number;
+  name: string;
+}
+
+@Component({
+  selector: 'app-product-search',
+  imports: [FormsModule],
+  template: `
+    <input [(ngModel)]="keyword" placeholder="Search products" />
+    @if (results().length > 0) {
+      <ul>
+        @for (product of results(); track product.id) {
+          <li>{{ product.name }}</li>
+        }
+      </ul>
+    } @else {
+      <p>No products found</p>
+    }
+  `,
+})
+export class ProductSearch {
+  products = input.required<Product[]>();
+  keyword = signal('');
+  results = computed(() =>
+    this.products().filter((product) => product.name.includes(this.keyword())),
+  );
+}
+```
+
+The work is the same, but the names and syntax differ:
+
+| Task | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Holding state | `ref` | `useState` | `signal` |
+| Calculating a value from state | `computed` | Calculated while rendering | `computed` |
+| Receiving data from outside | `defineProps` | Function parameters | `input` |
+| Binding an input field | `v-model` | `value` with `onChange` | `[(ngModel)]` |
+| Conditions and loops | `v-if`, `v-for` | `? :` and `map` in JavaScript | `@if`, `@for` |
+
+The most visible difference is how you write the page. Vue and Angular use templates, which are HTML plus a syntax of their own. They stay close to an ordinary web page, but there's an extra set of rules to learn. React uses JSX, which puts the page inside JavaScript. Conditions and loops are plain JavaScript, so there's less syntax to remember, but you need to be more comfortable with the language.
+
+---
+
+## How the Screen Gets Updated
+
+### Reading the New Value
+
+Say `count` starts at 0. Update it and read it right away, and the three don't agree:
+
+```javascript
+// Vue
+count.value++;
+console.log(count.value); // 1
+
+// Angular
+count.update((value) => value + 1);
+console.log(count()); // 1
+
+// React
+setCount(count + 1);
+console.log(count); // 0
+```
+
+Vue's `ref` and Angular's `signal` are both containers that hold a value. When the value is read, the framework records who used it. When it changes, the framework tells those places to update.
+
+In React, state is a snapshot that belongs to one render. `setCount` doesn't change the `count` you already have. It asks React to run the component function again with the new value, so you won't read 1 until the next render.
+
+### Child Components
+
+The same difference affects child components. Suppose a parent has a counter and its child doesn't use the count. After you click the button:
+
+| Framework | Does the Child Re-Render? |
+| :--- | :--- |
+| Vue | No |
+| React | Yes by default, though `memo` or React Compiler can prevent it |
+| Angular | No |
+
+When React re-renders a child, that doesn't mean the browser redraws it. React compares the results of the two renders and updates only the DOM that changed, which is usually fast enough. When you do need to optimize, you can skip work by hand with `memo` and `useMemo`, or turn on React Compiler, which had its first stable release in October 2025 and takes care of it at build time.
+
+A few details:
+
+- What React compares is the virtual DOM, a description of the UI in plain JavaScript objects, and Vue uses one too. Angular has no virtual DOM. Its templates compile into code that updates the DOM directly
+- Dependencies are managed differently too. `computed` in Vue and Angular tracks its dependencies automatically. React's `useEffect` and `useMemo` need you to list them, and leaving one out can give you a stale value, so it's common to check the list with the official ESLint rule
+- Older Angular tutorials mention Zone.js, which triggers a check after events and async work. Since Angular 21, it's no longer used by default, and since Angular 22, components also default to `OnPush`, which checks only the components that may have changed
+
+---
+
+## What Comes in the Box
+
+| Feature | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Routing | Vue Router, official | Your choice, such as React Router | Built in |
+| Shared state | Pinia, official | Built-in Context, or a library such as Zustand or Redux Toolkit | Services with signals |
+| Forms | Built-in `v-model`, with validation up to you | Your choice, such as React Hook Form | Built in, including validation |
+| HTTP requests | `fetch` or a library | `fetch` or a library | Built-in `HttpClient` |
+| Server rendering | Usually Nuxt | Usually Next.js | `@angular/ssr`, official |
+| Creating a project | `create-vue` | A framework such as Next.js, or Vite | Angular CLI |
+
+In practice, this table is where the three differ the most.
+
+Angular projects look a lot like one another. Routing, forms, and [dependency injection](/articles/angular-dependency-injection) all come from Angular itself, so moving to another Angular project is quick. The price is that there's more to learn up front.
+
+React gives you the most freedom, but every project ends up with a different combination, and choosing and maintaining those packages becomes part of the job. React's own docs recommend starting a new project with a framework such as Next.js, which makes most of those decisions for you.
+
+Vue takes the middle road. Routing and state management have official packages that work well together, but using them is up to you.
+
+---
+
+## Bundle Size
+
+Build the product search component from earlier for production in each framework, compress the JavaScript with gzip, and you get these sizes:
+
+| Framework | Size |
+| :--- | :--- |
+| Vue 3.5 | 26 KB |
+| Angular 22 | 53 KB |
+| React 19.3 | 68 KB |
+
+This is where each framework starts, not where your project ends up. As you add features, your own code, third-party packages, and images soon outweigh the gap. Unless you're building a small page where loading speed is critical, this table isn't a reason to choose one over another.
+
+---
+
+## Usage and Versions
+
+| Comparison | Vue | React | Angular |
+| :--- | :--- | :--- | :--- |
+| Usage | 17.2% | 41.5% | 16.0% |
+| Major releases | No fixed schedule | No fixed schedule | Once a year |
+| Support for old versions | Vue 2 reached end of life at the end of 2023 | Security fixes go to every affected major version | About 24 months for each major version |
+
+The usage figures come from the 2026 Stack Overflow Developer Survey, where 10,281 people answered the question about web frameworks and could pick more than one. React has the most users, so tutorials, packages, and answers are easier to find.
+
+Before version 22, Angular had a major release every six months. Starting with 22, it's one a year. Its schedule is the easiest to predict, and `ng update` handles many of the routine code changes for you, which suits teams that plan their upgrades in advance.
+
+---
+
+## How to Choose
+
+### Choosing for a Project
+
+All three can handle a typical web application, so look at your team and your project first, and the framework second:
+
+| Situation | Suggestion | Why |
+| :--- | :--- | :--- |
+| The team already knows one of them | Stay with it | Familiarity is usually worth more than what you'd gain by switching |
+| You're adding some interaction to an existing page | Vue | One `<script>` tag is enough to start, with no build tool |
+| You want an official set of packages but still some flexibility | Vue | Routing and state management have official packages, and both are optional |
+| You need plenty of ready-made components and integrations | React | It has the most users and the most options |
+| You're also building iOS and Android apps | React | React Native uses the same component model |
+| Many people maintain one large system | Angular | Everyone works the same way, and the upgrade schedule is clear |
+
+### Where Beginners Should Start
+
+First, make sure your JavaScript is solid. At the very least, be comfortable with the array methods `map` and `filter`, destructuring, modules, and `async/await`. Without them, you'll get stuck in any framework, and you won't be able to tell whether the problem is the framework or the language.
+
+Then decide in this order:
+
+1. If you already have a company or a job posting in mind, learn the framework it uses. Demand varies from place to place, and a search on your local job sites tells you more than a global ranking
+2. If you want a frontend job but have no particular target, go with React. It has the most users, so answers are the easiest to find. Start with a project created by Vite, get used to components, state, and hooks, and then move on to Next.js
+3. If you'd rather get something working first, go with Vue. Its templates are close to HTML, and the routing and state management you'll need have official solutions, so you can focus on what you're building
+
+Angular is a better fit once a job calls for it. Besides the framework itself, you have to take on TypeScript and dependency injection at the same time, which is a lot at the beginning. If you already know a language with types and classes, such as Java or C#, the learning curve is much gentler.
+
+Don't worry too much about choosing wrong. As the example shows, all three have components, state, values calculated from state, and data passed in from outside. Once you know one of them, what's left to learn in the next is mostly syntax and tools.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| Angular is the new version of AngularJS, so old code carries over. | Angular is a redesigned framework, and the two aren't compatible. Support for AngularJS ended in January 2022. |
+| React is a complete framework. | React handles the interface. Routing and data loading are up to you, or to a framework such as Next.js. |
+| Every React update redraws the whole page. | It runs the affected component functions again but updates only the DOM that changed. |
+| Angular always has the largest bundle. | For the component in this article, Angular is smaller than React. As a project grows, your own code and third-party packages matter more. |
+| Vue is only for small projects. | Vue's docs list GitLab and the Wikimedia Foundation among its users, and routing, state management, and TypeScript are all well supported. |
+| If you pick the wrong framework, what you learned goes to waste. | Components, state, and data flow all carry over. What you relearn is mostly syntax and tools. |
+
+---
+
+## Conclusion
+
+Vue, React, and Angular solve the same problem. They differ in how many decisions they make for you. Angular makes the most, so its projects are the most consistent. React makes the fewest, which gives you the most flexibility and leaves the choosing to you. Vue offers official packages that fit together and lets you decide whether to use them.
+
+For a project, start with the one your team already knows. For your own learning, check which framework your target companies use. With no particular target, start with React, and if you want to build something sooner, pick Vue. Finishing one project will tell you more about what suits you than a long comparison will.

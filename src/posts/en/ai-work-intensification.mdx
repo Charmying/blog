@@ -1,0 +1,250 @@
+export const metadata = {
+  title: 'Why Better AI Leaves Engineers Busier and Less Fulfilled',
+  date: '2027-01-03',
+  excerpt: 'Why engineers feel busier and less fulfilled even as AI speeds up coding, and what comes next: why the busyness is only a phase, which work AI takes over first, which work stops being needed, where human value remains, how roles will change, where future senior engineers will come from, and how individuals and teams can prepare now.',
+  tags: ['Software Engineering', 'Career'],
+};
+
+# Why Better AI Leaves Engineers Busier and Less Fulfilled
+
+A feature that used to take half a day now has a first version in minutes. The day should feel lighter. For a lot of engineers, it's the opposite: there's more going on at once, they read more code than they write, and by the end of the day they can't say what they actually did.
+
+The usual explanation is that the tools aren't good enough yet, or that people haven't adjusted, and that it'll get better with time. My view is that this kind of busyness will pass, because the process will keep changing until it needs fewer people in it. The reason the work feels less fulfilling won't go away just because AI gets better. So the question to start thinking about now is what work will be left for people once this phase is over, and which people it will be left for.
+
+This article covers why AI makes engineers busier, why the work feels less fulfilling, why the busyness is only a phase, which work AI takes over first, which work stops being needed, where human value remains, how roles will change, where future senior engineers will come from, and how to prepare now.
+
+```mermaid
+mindmap
+    root((AI and Engineers))
+        People Became the Bottleneck
+        From Writing to Checking
+        Busy Is Only a Phase
+        The Line Is in the Wrong Place
+            Easy or Hard
+            Verifiable or Not
+        Accountability Isn't the Answer
+        Some Work Stops Being Needed
+        Where Human Value Remains
+            No One Can Say What's Right Yet
+            The Answer Comes Much Later
+            Someone Has to Decide
+        Left to People Doesn't Mean Left to Engineers
+        Where Senior Engineers Come From
+        How to Prepare Now
+            For Individuals
+            For Teams
+        Common Misconceptions
+```
+
+---
+
+## People Became the Bottleneck
+
+Writing code is only one part of shipping. Say a feature takes 10 days from request to release: 4 days of coding, and 6 days of clarifying requirements, reviewing, testing, and deploying. If AI makes the coding 10 times faster, those 4 days become 0.4, and the feature still takes 6.4 days. That's only about 1.6 times faster. Even if coding took no time at all, it would still take 6 days. It's the same idea as Amdahl's law: the overall speedup is limited by the part that didn't get faster.
+
+These days, the part that didn't get faster is mostly people. A 2026 paper studied how a mid-sized software company used AI to double the number of pull requests (PRs) each engineer merged. It hit the target in the tenth month. By then, PR volume across the whole company was 3.1 times what it had been, but there were only 1.5 times as many reviewers, so each reviewer had about twice as much to review.
+
+The time AI saves often turns into shorter deadlines and more projects. The first version shows up fast, so the deadline gets set to match, with no time set aside for reviewing, testing, or understanding the code. In HackerRank's 2025 report, 67% of developers said AI had increased the pressure to deliver faster, and 84% of engineering leaders said they had raised productivity expectations for their teams. Some people carry several projects at once. Just making the deadlines takes everything they have, and there's no time to absorb what they did.
+
+Some of the extra work is self-imposed. Researchers at UC Berkeley spent eight months inside a tech company of about 200 people and found that employees with AI worked faster, took on a wider range of tasks, and let work spread into more hours of the day, often without anyone asking them to. Things that used to take too long to bother with are now quick to start, and someone still has to review and maintain them afterward. Once everyone is faster, that speed becomes the new normal, and the time you saved is no longer yours.
+
+---
+
+## From Writing to Checking
+
+Being busy and feeling fulfilled aren't necessarily at odds. Spend an afternoon chasing a bug, and the moment you find the cause still feels great, because you're the one who solved it. That's exactly the part AI is taking over.
+
+A study published in 2026 surveyed engineers twice, six months apart. By the second survey, 82% said they spent less time writing code. The effort had shifted to directing AI, evaluating its output, and correcting its mistakes, which the researchers call supervisory engineering work. At the same time, 84% felt more productive. But among people who answered both surveys, the share who said at least one part of their developer experience had gotten worse rose from 14% to 27%, and the most common complaint was trouble getting into flow.
+
+Checking isn't very satisfying in itself, either. Do it well, and nothing happens, so nobody notices. Miss one problem, and it's on you. Back in 1983, Lisanne Bainbridge described this in "Ironies of Automation," a paper about industrial automation. If operators only monitor the system and aren't confident they could take over when needed, it becomes one of the worst kinds of job: very boring, but with a lot of responsibility.
+
+So the quality of AI's code is only part of the problem. Even if it were right every time and checking became effortless, you still wouldn't be the one who solved it. Some people are happier with less repetitive work, but getting more done isn't the same as feeling that you did it. The sense of accomplishment has to come from somewhere else.
+
+---
+
+## Busy Is Only a Phase
+
+Once checking is the bottleneck, it's also the next obvious thing to automate. The company in the PR study already shows this in its data:
+
+| How PRs Were Reviewed | Before | After |
+| :--- | :--- | :--- |
+| Reviewed by at least one person | 89% | 68% |
+| Reviewer left a written comment | About 39% | About 21% |
+| Reviewed by AI | About 19% | About 84% |
+
+With less human review, the share of PRs that were reverts didn't go up. The researchers caution that this number misses hidden defects, production incidents, and maintenance costs, so it doesn't prove quality held up. But if a company reviews less and nothing visibly breaks, it has every reason to keep going in that direction.
+
+A lot of people treat "AI writes, humans check" as where things will settle. Judging by that table, it looks more like a stop along the way. You're this busy because the process isn't finished changing, and the part that hasn't changed yet happens to be you. Once that part changes too, the people who are left may still be busy, just not with checking. Being busy doesn't mean you're hard to replace. Sometimes it means the opposite.
+
+Review isn't the only thing being automated, either. GitHub's 2026 annual report says that more than 40% of pull requests on the platform in September started with an AI agent's first draft, up from 17% in March. From requirements and design to testing, deployment, and monitoring, someone is trying to hand every stage to AI. If you measure your value by what AI can't do yet, the answer won't stay true for long.
+
+Cheaper software will create more demand, too, but it won't be shared evenly. Indeed's data shows that software development postings in the US did recover between 2025 and 2026, though they're still below where they were before the pandemic. Of the increase between May 2025 and May 2026, 71% came from senior roles. AI may not be the only reason for the recovery, but demand coming back doesn't mean the same jobs come back. Carrying several projects at once feels like a heavy workload to you. To the company, it's a sign that those projects no longer need as many people.
+
+---
+
+## The Line Is in the Wrong Place
+
+If even checking gets taken over, what's left? For the past few years, the most common answer has been to sort work by difficulty: AI replaces simple work first, like turning designs into markup or building CRUD pages, and complex, senior work is the safest. In frontend, that turned into the idea that only people who just do markup and CRUD need to worry.
+
+That didn't hold up for long. The research group METR measures the size of a task by how long it takes a human expert. In March 2025, the best models could complete a one-hour task about half the time. Within a year, METR's tests could no longer find the models' limit, even with tasks of up to 30 hours.
+
+Frontend has its own example. Next.js is the most popular React framework, and rebuilding something like it used to take a team months, if not years. Cloudflare had tried once before without success. Then, in February 2026, one of its engineering managers worked with AI and covered about 94% of the Next.js 16 API in less than a week, for about $1,100 in tokens.
+
+Better models were part of it, but a big reason it worked is that Next.js has thorough documentation and thousands of tests, so finding out whether something was right only took a test run. In other words, the docs and tests the Next.js team had built up over the years also became a manual for rebuilding it. What went wrong makes the same point. The security company Hacktron went through the new framework soon after and manually confirmed 24 problems, which have since been fixed. One was that with many people using a site at once, one person's request could read another person's login token. The tests all passed, because they only sent one request at a time. AI handled most of what the tests covered. The trouble was in what nobody had written a test for.
+
+AI researchers Jason Wei and Andrej Karpathy both described the pattern in 2025: the easier a task is to verify, the easier it is for AI to learn. Separate difficulty from verification, and work falls into four boxes:
+
+| | Quick to Verify | Slow or Impossible to Verify |
+| :--- | :--- | :--- |
+| Easy | Markup, CRUD pages, adding tests | Whether this button should exist, whether the feature can be skipped |
+| Hard | Rebuilding a framework from its docs and tests, performance tuning | How to split up the system, which technical debt to pay off first |
+
+Most people picture AI moving from top to bottom, easy work first and hard work later. In practice, it moves more from left to right. A senior engineer who spends every day in the bottom left isn't much safer than a new hire in the top left. The top right doesn't look very technical, yet it's harder to hand off.
+
+The right side won't stay safe forever, either. METR's November 2026 report found that on tasks without clear feedback, AI still appears to have worse judgment than human experts, but that many tasks that look fuzzy can be verified once enough time has passed to see the consequences. And the people moving that line are often engineers themselves. Every extra test, monitor, or A/B test moves something from the right side to the left.
+
+---
+
+## Accountability Isn't the Answer
+
+Another common answer is that AI can't be held accountable, so there will always have to be a person at the end. That's true, but it doesn't save many jobs, because signing off takes far fewer people than writing code. At the company in the PR study, about a third of PRs already go through without any human review.
+
+The deeper problem is that nobody can be accountable for something they don't understand. In "Ironies of Automation," Bainbridge argued that if a decision goes to a computer because human judgment isn't up to it, then asking a person to decide whether the computer's answer is acceptable is giving them an impossible task. Being accountable means being able to see what's wrong and having the authority to stop it. Without both, it only means there's someone to call when things go wrong.
+
+---
+
+## Some Work Stops Being Needed
+
+When people talk about AI and jobs, they usually picture the same work being done by someone else. But there's another way for work to disappear, and bank tellers are a good example. ATMs took over the most basic part of a teller's job, handling cash. Yet after ATMs became common, the number of full-time tellers in the US rose from 274,000 in 2000 to 332,000 in 2010, partly because branches got cheaper to run and banks opened more of them. By 2025, it was down to 183,000. In a 2026 essay, David Oks argues that the real turning point was the smartphone. The ATM took over part of the teller's work inside the branch. The phone meant people no longer had to go to the branch.
+
+Today's AI coding tools are more like the ATM: the process is the same, and AI does some of the steps. The bigger change will come from things that no longer have to be built at all. In frontend, a lot of screens exist because people have to find the information, fill in the form, and click the buttons themselves. If they can just tell an AI agent what they want, some of those screens have no reason to exist. WebMCP, which Chrome began testing in 2026, lets a website offer features like search and purchasing directly to AI agents in the browser. It's still a trial, and it isn't meant to replace the interface people use, but people are no longer the only ones using websites.
+
+So the question for frontend isn't only who will build the screen, but also whether the screen is needed. I think what stays is wherever people have to see, compare, and confirm things for themselves, like checking an order before paying, granting permissions, or understanding what went wrong. The same goes for other roles. If you want to know whether your own work might disappear, start with one question: do users need this, or does only the current process need it?
+
+---
+
+## Where Human Value Remains
+
+If things keep going this way, I think three kinds of work will stay with people:
+
+- No one can say what's right yet. Say marketing wants a coupon field on the checkout page. The spec is clear, AI builds it in ten minutes, and every test passes. After release, fewer people complete checkout, because customers without a coupon see the empty box and leave to look for one. The code matches the spec exactly. It's just that nobody asked whether the field belonged there
+- The answer comes much later. How to design the data model, how to split up services, whether to depend on a certain package: the cost often doesn't show for a year or two, and by then it's expensive to change
+- Someone has to decide. Legal wants to keep less user data, and sales wants to keep more. There's no correct answer, only the question of who has the authority to decide and who lives with the consequences. AI can lay out both sides clearly, but what it lacks is authority, and no better model will fix that
+
+What they have in common is that they're further from the code and closer to the problem. There's no point in competing with AI on speed or memory anymore. The advantage is in knowing where the problem is, why it needs solving, and who gets hurt if it goes wrong.
+
+The first two will slowly shrink, because more data and better simulations make more of the answers available early. The third will last the longest, because authority has to come from people, and a smarter model doesn't get it automatically. That's my own reasoning, and there's no study to back it up yet.
+
+---
+
+## Left to People Doesn't Mean Left to Engineers
+
+This work will be left to people, but not necessarily to today's engineers. In the Berkeley study, product managers and designers started writing code once they had AI, while engineers spent time coaching those colleagues and finishing their half-done PRs. LinkedIn's Associate Product Builder program also expects one person to take a product from idea to launch, across product, design, and engineering.
+
+One reason the work was split into so many roles is that code was expensive, so other people worked out the requirements and wrote them down before an engineer started. Now that code is cheap, the expensive part is the handoffs: meetings, waiting for replies, and redoing what was misunderstood. I think the first work to shrink will be the part in the middle that converts one thing into another, like designs into pages, specs into code, or meeting decisions into documents. Whether your title says frontend, backend, or product manager, if most of your work is putting other people's thinking into a different form, you're in much the same position.
+
+Two kinds of people will matter more: those who understand the problem best and know why users get stuck, and those who understand the system best and know what breaks when you change something. Those used to be two different people. More and more, companies will want one person who's both. That puts pressure on engineers, because people who understand the problem can now build a first version themselves. But whether that version holds up in the real world still takes someone who has worked on real systems to judge. Engineers who move toward the problem will have a better chance than those who stick to the code. Still, both sides take experience, and there may be fewer of these jobs than today. The question is how people without that experience are supposed to get it.
+
+---
+
+## Where Senior Engineers Come From
+
+All of this takes judgment, and judgment is hard to teach directly. People usually know which design will cause trouble in two years because they've built one, changed one, and fixed one in the middle of the night. In the past, new engineers fixed small bugs, added tests, and picked up simple requests. The company got the output, and they got the experience. Few people called it training, because it was just a by-product of the work.
+
+Give that work to AI, and the output is still there, but the by-product is gone. A 2026 paper looked at 5,414 multinational companies. Some had their GitHub contracts come up for review earlier than others, and those companies were more likely to adopt GitHub Copilot early. A year after the review, they were hiring 7.6% fewer technical workers per month than the ones still waiting for theirs, with no detectable change in people leaving or being let go. The drop was mostly in junior roles that involve a lot of coding. Hiring of senior engineers didn't noticeably drop, but the people hired had more experience and more advanced degrees. The people already inside weren't pushed out. The way in got narrower.
+
+It isn't only the way in, either. Another Indeed analysis compared tech job postings in the US from 2019 to 2025. The entry-level share was small to begin with and fell by about 1 percentage point, while the mid-level share fell by 7.7 points and the senior share rose by 9. AI may not explain all of it, since remote work and the post-pandemic correction could also be part of the cause. But while everyone worries about new people getting in, the level whose share fell the most is one step up. In Indeed's classification, mid-level usually means two to four years of experience, right when people go from getting things done to knowing what should be done.
+
+For any one company, that makes sense. Developing someone takes years, and they may leave once they're good, so why not hire someone experienced? But if every company does the same math, in a few years there'll be nobody experienced to hire. Bainbridge worried about the same thing in 1983: automated systems were relying on skills people had built by running them by hand, and later operators couldn't be expected to have them. Most of the senior engineers who can follow what AI is doing today also built their skills without it.
+
+People already inside aren't necessarily still building experience, either. They finish one project, rush to the next, and ship things they can't quite explain. There's a name for this now: cognitive debt. The code keeps growing, and people's understanding of it falls behind. A 2026 paper reviewed 76 sources, mostly articles by practitioners, and deadline pressure was one of the causes that came up. The tests pass, you merge, and you tell yourself you'll read it properly later. Usually you don't. The way in is narrower, and the people inside have no time to learn, so experience is running short at both ends.
+
+Learning with AI doesn't have to mean learning less. It depends on how you use it. Researchers at Anthropic had 52 developers learn a Python library they hadn't used before. The group with AI scored 4.15 points lower on average on a 27-point quiz, and wasn't significantly faster. But within that group, people who only asked it about concepts and fixed their own errors scored much higher than people who handed the whole thing over. Each of those subgroups had only a handful of people, so treat the comparison as a hint. Still, it makes sense: when the answer comes too early, people stop thinking.
+
+---
+
+## How to Prepare Now
+
+### For Individuals
+
+No list of skills can guarantee you won't be replaced, and whatever can be spelled out clearly is often what AI learns fastest. You do need the basics, like breaking down tasks, giving AI enough context, and fitting the results into an existing system. But the tools keep changing, and it's hard to stay ahead just by being good with them. The habits below are worth more of your time.
+
+The first habit to build is to write down, before you start, what counts as correct. Take an export feature:
+
+```text
+Feature: export the order list to CSV
+
+- Finishes within 5 seconds for up to 10,000 rows
+- Only includes orders the signed-in user is allowed to see
+- Amounts match what's on screen, with refunds marked separately
+- Doesn't change the existing query API
+```
+
+Whatever you can write down, AI can build and tests can check. Whatever you can't is where your time should go. Maybe you need to ask a user, maybe someone has to make a decision, or maybe the feature shouldn't be built at all.
+
+A few other habits help too:
+
+- Take one more step toward the problem. When a request comes in, find out who's stuck, when, and on what. If you get the chance, watch how people use the product instead of waiting for someone else to write up the spec
+- Guess first, then look. When you're tracking down a bug or choosing an approach, spend a few minutes writing down your own answer before you see what AI says. Wherever you guessed wrong, there's something to learn
+- When you catch the same kind of problem a second time, turn it into a test or a lint rule. Save your attention for what machines can't catch
+- Go back and look at the results. Write down important decisions and why you made them, then check three months later how many you got right. Judgment only improves with feedback, and it's satisfying to see a decision of yours pay off
+- If you don't have time to understand all of it, pick one part and understand that. Start with whatever would do the most damage if it broke, or whatever you'll have to maintain, and think it through from the beginning, using AI only to ask about concepts. It's practice, and it's the most direct way to get the sense of accomplishment back
+- If you can't keep up with reviewing, don't start anything new. If the schedule isn't yours to decide, spell out the cost: what nobody has reviewed, what hasn't been tested, and who gets hurt if it breaks. That way, whoever sets the schedule knows what they're trading away
+
+What counts as proof when you look for a job has changed, too. Projects have become easy to make, so having one doesn't say much. A 2025 paper studied coding jobs on the freelance platform Freelancer.com. Before AI was widely used, the more closely a proposal was tailored to the job, the more employers were willing to pay. Afterward, that difference shrank sharply. LinkedIn's Associate Product Builder program also asks applicants to show a product that already has real users and explain what problem it solved. What really convinces people is what you can't produce quickly: users who keep coming back, how long you've maintained it, what has gone wrong, and why you made the decisions you did.
+
+### For Teams
+
+- Decide in advance which changes can skip human review. For payments, permissions, and data migrations, someone has to understand the change before it's merged. Small changes covered by tests and monitoring don't all need a person. If you don't decide ahead of time, a busy week turns every review into a quick approval
+- Don't set schedules by coding speed alone. Count the time it takes to review, test, and understand the code, and put a limit on how many projects one person carries at once
+- Don't just count PRs. The company in the PR study hit its goal, and the thinner reviews never showed up in that number
+- Treat developing new engineers as something that costs money. It used to be hidden inside everyday work, and now it needs its own time. Have new engineers own small features from start to finish, give their own judgment before seeing AI's answer, and go over the results with someone senior after release. In 2026, Microsoft's Mark Russinovich and Scott Hanselman also argued that companies should accept that new engineers slow things down at first, and have each senior engineer mentor three to five of them for at least a year
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| If it feels faster, it is faster. | In METR's early-2025 experiment, experienced developers took 19% longer with AI, yet afterward believed they'd been 20% faster. METR thinks newer tools probably do speed people up now, but the feeling still isn't evidence. |
+| AI will only replace markup and CRUD, and complex work is the safest. | Whether work can be verified matters more than how hard it is. If you know quickly whether it's right, AI tends to take it over sooner, however hard it is. |
+| As long as people still do the work, it'll go to engineers. | People who understand the problem can now build a first version themselves. Work that only turns specs into code will likely shrink first. |
+| Becoming an architect or managing AI agents makes you safe. | A new title doesn't necessarily change the work. Whatever can be written as a spec and verified quickly gets automated either way. |
+| The only way to keep your skills is to not use AI. | It depends on how you use it. Thinking first and then asking teaches you far more than handing the whole thing over. |
+
+---
+
+## Conclusion
+
+Engineers got busier because once coding sped up, people became the bottleneck, while deadlines were set by the speed of coding. The work feels less fulfilling because they're no longer the ones solving the problem. This kind of busyness will fade as more of the process gets automated. What's left after that depends on how quickly the work can be verified, much more than on how hard it is. Some work won't even wait for AI to take it over. Once the process changes, it just won't be needed. And what remains will go more and more to people who understand both the problem and the system.
+
+I think the biggest challenge for engineers won't just be using AI well. It'll be holding on to the ability to understand systems, build experience, make judgment calls, and create real value while AI keeps taking over more of the work. You can start practicing that on your own. But there's one thing no individual can fix: as AI takes on the work that used to go to junior engineers, we're also changing how we develop the next generation of senior engineers. The old way is disappearing, and people have only just started proposing new ones. That question will matter for much longer than whatever new kind of code AI learned to write today.
+
+---
+
+## References
+
+1. He, Agarwal, Denisov-Blanch, Azaletskiy, Koyejo & Vasilescu, [AI Writes Faster Than Humans Can Review: A Longitudinal Study of an Enterprise 2x Mandate](https://arxiv.org/abs/2607.01904), arXiv, 2026
+2. HackerRank, [2025 Developer Skills Report](https://www.hackerrank.com/reports/developer-skills-report-2025), 2025
+3. Ranganathan & Ye, [AI Doesn't Reduce Work—It Intensifies It](https://hbr.org/2026/02/ai-doesnt-reduce-work-it-intensifies-it), Harvard Business Review, 2026
+4. Vella & Blincoe, [The Impact of AI Coding Assistants on Software Engineering: A Longitudinal Study](https://arxiv.org/abs/2605.23135), ACM Transactions on Software Engineering and Methodology, 2026
+5. Bainbridge, [Ironies of Automation](https://doi.org/10.1016/0005-1098(83)90046-8), Automatica, 1983
+6. GitHub, [Octoverse: Commits, Pushes, Reach New Highs in 2026 as Developers Build With Agents](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/), 2026
+7. Indeed Hiring Lab, [AI and Job Postings: From Destruction to Creation?](https://hiringlab.indeed.com/2026/07/08/ai-and-job-postings-from-destruction-to-creation/), 2026
+8. METR, [AI R&D-Relevant Model Capabilities Are Improving Rapidly and Are Getting Harder to Measure](https://metr.org/blog/2026-11-20-q4-2026-capability-update/), 2026
+9. Cloudflare, [How We Rebuilt Next.js With AI in One Week](https://blog.cloudflare.com/vinext/), 2026
+10. Hacktron, [Vibe-Hacking Cloudflare's vinext](https://hacktron.ai/blog/hacking-cloudflare-vinext), 2026
+11. Wei, [Asymmetry of Verification and Verifier's Rule](https://www.jasonwei.net/blog/asymmetry-of-verification-and-verifiers-law), 2025
+12. Karpathy, [Verifiability](https://karpathy.bearblog.dev/verifiability/), 2025
+13. U.S. Bureau of Labor Statistics, [Employed Full Time: Wage and Salary Workers: Tellers Occupations: 16 Years and Over](https://fred.stlouisfed.org/series/LEU0254499900A), FRED, 2026
+14. Oks, [Why ATMs Didn't Kill Bank Teller Jobs, but the iPhone Did](https://davidoks.blog/p/why-the-atm-didnt-kill-bank-teller), 2026
+15. Chrome for Developers, [WebMCP](https://developer.chrome.com/docs/ai/webmcp), 2026
+16. LinkedIn, [Associate Product Builder Program](https://careers.linkedin.com/pathways-programs/entry-level/apb), 2026
+17. Raymond & Dillon, [AI-Assisted Programming and Labor Demand](https://arxiv.org/abs/2611.31083), arXiv, 2026
+18. Indeed Hiring Lab, [The Labor Market Is Tilting Toward Seniority](https://hiringlab.indeed.com/2026/07/23/the-labor-market-is-tilting-toward-seniority/), 2026
+19. Tavantzis et al., [Cognitive Debt in the GenAI Era - Listening to Practitioners' Voices on the Loss of Understanding](https://arxiv.org/abs/2610.37888), arXiv, 2026
+20. Shen & Tamkin, [How AI Impacts Skill Formation](https://arxiv.org/abs/2601.20245), arXiv, 2026
+21. Galdin & Silbert, [Making Talk Cheap: Generative AI and Labor Market Signaling](https://arxiv.org/abs/2511.08785), arXiv, 2025
+22. Russinovich & Hanselman, [Redefining the Software Engineering Profession for AI](https://doi.org/10.1145/3779312), Communications of the ACM, 2026
+23. Becker, Rush, Barnes & Rein, [Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity](https://arxiv.org/abs/2507.09089), arXiv, 2025
+24. METR, [We Are Changing Our Developer Productivity Experiment Design](https://metr.org/blog/2026-02-24-uplift-update/), 2026

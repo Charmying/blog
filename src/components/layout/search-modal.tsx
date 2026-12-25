@@ -42,21 +42,27 @@ function normalize(text: string): string {
   return text.toLowerCase().replace(/-/g, "");
 }
 
+function hasWordStart(text: string, query: string): boolean {
+  return text.toLowerCase().split(query).slice(0, -1).some((before) => !/[a-z0-9]$/.test(before));
+}
+
 function matchRank(item: SearchItem, query: string): number {
-  if (normalize(item.title).includes(query)) return 0;
-  if (item.tags.some((tag) => normalize(tag).includes(query))) return 1;
-  return normalize(item.excerpt).includes(query) ? 2 : -1;
+  if (normalize(item.title).includes(query)) return hasWordStart(item.title, query) ? 0 : 1;
+  if (item.tags.some((tag) => normalize(tag).includes(query))) return 2;
+  if (normalize(item.excerpt).includes(query)) return 3;
+  return hasWordStart(item.slug, query) ? 4 : Infinity;
 }
 
 function findItems(items: SearchItem[], query: string): SearchItem[] {
   const q = normalize(query.trim());
   if (!q) return [];
-  return items
-    .map((item) => ({ item, rank: matchRank(item, q) }))
-    .filter(({ rank }) => rank >= 0)
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 5)
-    .map(({ item }) => item);
+  const getMatches = (terms: string[]) =>
+    items
+      .map((item) => ({ item, rank: Math.max(...terms.map((term) => matchRank(item, term))) }))
+      .filter(({ rank }) => rank < Infinity)
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ item }) => item);
+  return [...new Set([...getMatches([q]), ...getMatches(q.split(/\s+/))])].slice(0, 5);
 }
 
 function ResultList({ label, items, onSelect }: ResultListProps) {

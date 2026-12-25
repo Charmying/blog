@@ -21,7 +21,7 @@ export function MainNav() {
 
   return (
     <>
-      <nav aria-label={t("mainNav")} className="hidden xs:flex items-center gap-6">
+      <nav aria-label={t("mainNav")} className="hidden md:flex items-center gap-6">
         {siteConfig.navItems.map((item) => (
           <Link
             key={item.href}
@@ -39,7 +39,7 @@ export function MainNav() {
         aria-label={t("openMenu")}
         aria-expanded={open}
         aria-controls="mobile-menu"
-        className="order-1 xs:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-(--border) bg-(--button-bg) text-foreground cursor-pointer transition-colors duration-200 hover:bg-(--button-hover)"
+        className="order-1 md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full border border-(--border) bg-(--button-bg) text-foreground cursor-pointer transition-colors duration-200 hover:bg-(--button-hover)"
         onClick={toggle}
       >
         <MenuIcon />

@@ -262,13 +262,12 @@ config/
 // site.ts
 export const siteConfig = {
   navItems: [
-    { href: "/", labelKey: "home" },
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
+    { href: "/interview", labelKey: "interview" },
   ],
   footerNavItems: [
     { href: "/leetcode", labelKey: "leetcode" },
-    { href: "/interview", labelKey: "interview" },
     { href: "/uses", labelKey: "uses" },
   ],
 } as const;

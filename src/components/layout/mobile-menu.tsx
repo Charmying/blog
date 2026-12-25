@@ -58,10 +58,14 @@ export function MobileMenu() {
       }
     };
 
+    const desktopQuery = window.matchMedia("(min-width: 48rem)");
+
     document.addEventListener("keydown", trapFocus);
+    desktopQuery.addEventListener("change", close);
     return () => {
       document.body.style.overflow = "";
       document.removeEventListener("keydown", trapFocus);
+      desktopQuery.removeEventListener("change", close);
     };
   }, [open, close]);
 
@@ -74,7 +78,7 @@ export function MobileMenu() {
       aria-label={t("mobileMenu")}
       aria-hidden={!open}
       inert={!open ? true : undefined}
-      className={`xs:hidden fixed inset-0 z-100 bg-background transition-[opacity,visibility] duration-300 ease-out ${open ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}
+      className={`md:hidden fixed inset-0 z-100 bg-background transition-[opacity,visibility] duration-300 ease-out ${open ? "visible opacity-100" : "invisible opacity-0 pointer-events-none"}`}
     >
       <div className="flex h-13 items-center justify-end px-4">
         <button

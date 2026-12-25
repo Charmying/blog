@@ -561,13 +561,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 // src/config/site.ts
 export const siteConfig = {
   navItems: [
-    { href: "/", labelKey: "home" },
     { href: "/about", labelKey: "about" },
     { href: "/articles", labelKey: "articles" },
+    { href: "/interview", labelKey: "interview" },
   ],
   footerNavItems: [
     { href: "/leetcode", labelKey: "leetcode" },
-    { href: "/interview", labelKey: "interview" },
     { href: "/uses", labelKey: "uses" },
     { href: "/new-page", labelKey: "newPage" },    // 新增
   ],

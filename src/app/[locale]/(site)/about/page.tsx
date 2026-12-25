@@ -4,7 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
-import { getContactLinks, type ContactLink } from "@/config/profile";
+import { getContactLinks } from "@/config/profile";
 import type { Locale } from "@/i18n/routing";
 import { generatePageMetadata } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
@@ -41,11 +41,12 @@ const skills: skillsType[] = [
   { name: 'React', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg' },
   { name: "Next.js", icon: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nextjs/nextjs-original.svg" },
   { name: 'Node.js', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg' },
+  { name: 'NestJS', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nestjs/nestjs-original.svg' },
   { name: 'Python', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg' },
-  { name: 'SQL', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg' },
   { name: 'MySQL', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg' },
   { name: 'MongoDB', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg' },
   { name: 'Cordova', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apache/apache-original.svg' },
+  { name: 'Electron', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/electron/electron-original.svg' },
 ];
 
 type HighlightItem = string | { title?: string; items?: string[] };
@@ -72,8 +73,8 @@ const timeline: TimelineItem[] = [
     endDate: null,
     titleZh: '工程師',
     titleEn: 'Engineer',
-    orgZh: '派遣團隊',
-    orgEn: 'Staffing Agency',
+    orgZh: '昕力資訊',
+    orgEn: 'TPIsoftware',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
     skills: ['HTML5', 'CSS3', 'SCSS', 'JavaScript', 'TypeScript', 'Angular', 'React', 'Electron', 'SEO', 'Git'],
@@ -85,7 +86,7 @@ const timeline: TimelineItem[] = [
         items: [
           '主導技術說明與優化建議會議，與 BU 討論改善方向及實作策略',
           '使用 Lighthouse、Screaming Frog、Ahrefs 等工具進行 SEO 與網站效能分析，診斷問題並追蹤改善進度',
-          '開發 Lighthouse 自動化分析工具，支援批次網站檢測並產出 Excel 報告，提升分析效率',
+          '使用自己以 React 和 Electron 開發的 Web Vitals Inspector，批次檢測網站並產出 Excel 報告，提升分析效率',
           '制定網站效能與 SEO 優化策略，協助團隊聚焦高優先級改善項目',
           '使用 JMeter 執行網站壓力測試',
           '旅遊險流程功能全新開發',
@@ -108,7 +109,7 @@ const timeline: TimelineItem[] = [
         items: [
           'Led technical discussions and optimization reviews with business units to define improvement strategies and implementation plans',
           'Conducted SEO and website performance audits using Lighthouse, Screaming Frog, and Ahrefs to diagnose issues and track improvement progress',
-          'Built a Lighthouse auditing tool with React and Electron that audits sites in batches and generates Excel reports, significantly speeding up reporting',
+          'Used Web Vitals Inspector, an auditing tool I built with React and Electron, to audit sites in batches and generate Excel reports, speeding up analysis',
           'Defined and prioritized SEO and performance optimization initiatives based on technical impact and business value',
           'Conducted website load and performance testing using JMeter to identify bottlenecks and support optimization efforts',
           'Developed a new travel insurance application flow from scratch',
@@ -131,8 +132,8 @@ const timeline: TimelineItem[] = [
     endDate: '2026.03',
     titleZh: 'Angular 前端工程師',
     titleEn: 'Angular Frontend Engineer',
-    orgZh: '金融科技公司',
-    orgEn: 'FinTech Company',
+    orgZh: '網際威信',
+    orgEn: 'HiTRUST',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
     skills: ['HTML5', 'CSS3', 'SCSS', 'Tailwind CSS', 'JavaScript', 'TypeScript', 'Angular', 'Cordova', 'App', 'Git'],
@@ -152,7 +153,10 @@ const timeline: TimelineItem[] = [
         title: '修改、整合與測試 Cordova Plugin，完成 App 功能整合與平台相容性驗證',
       },
       {
-        title: '進行 Angular、Cordova、系統架構、軟體架構、營運環境維護、日常檢核、異常處理流程等技術分享，並結合實務案例協助客戶與團隊理解系統設計及維運流程',
+        title: '規劃並執行企業網路銀行 App 的客戶教育訓練，內容涵蓋操作流程、交易審核、API 溝通與維運實務',
+      },
+      {
+        title: '在團隊內部分享 Angular、Cordova、軟體架構、系統設計、正式環境維護、日常檢核、異常處理流程與實際的問題排查經驗',
       },
       {
         title: '協助新進同仁建置開發環境，提供 Git Flow、Angular 與專案開發流程教學，加速團隊 onboarding',
@@ -175,7 +179,7 @@ const timeline: TimelineItem[] = [
         title: 'Modified, integrated, and tested Cordova plugins to support app features and platform compatibility',
       },
       {
-        title: 'Delivered technical training to customers on the corporate online banking mobile app, covering application workflows, transaction approval processes, API communication, encryption and decryption mechanisms, and operational best practices',
+        title: 'Delivered technical training to customers on the corporate online banking mobile app, covering application workflows, transaction approval processes, API communication, and operational best practices',
       },
       {
         title: 'Led internal knowledge-sharing sessions on Angular, Cordova, software architecture, system design, production environment maintenance, daily operational checks, incident handling procedures, and real-world troubleshooting practices',
@@ -193,8 +197,8 @@ const timeline: TimelineItem[] = [
     endDate: '2023.10',
     titleZh: 'Vue 前端工程師',
     titleEn: 'Vue Frontend Engineer',
-    orgZh: '企業軟體公司',
-    orgEn: 'Enterprise Software Company',
+    orgZh: '華苓科技',
+    orgEn: 'Flowring',
     locationZh: '新竹市',
     locationEn: 'Hsinchu City, Taiwan',
     skills: ['HTML5', 'CSS3', 'Ant Design', 'JavaScript', 'Vue 3'],
@@ -228,8 +232,8 @@ const timeline: TimelineItem[] = [
     endDate: '2023.08',
     titleZh: '前端工程師',
     titleEn: 'Frontend Engineer',
-    orgZh: '數位整合公司',
-    orgEn: 'Digital Integration Company',
+    orgZh: '雲端數位',
+    orgEn: 'MINMAX',
     locationZh: '臺中市',
     locationEn: 'Taichung City, Taiwan',
     skills: ['HTML5', 'CSS3', 'JavaScript', 'jQuery', 'Git'],
@@ -302,74 +306,52 @@ type JourneyItem = {
 const journey: JourneyItem[] = [
   {
     year: '2026',
-    titleZh: '實作 SEO',
-    titleEn: 'Implementing SEO',
-    descZh: '工作上要做 SEO 優化，所以開始學相關的知識，也做了一個自動化的 Lighthouse 分析工具',
-    descEn: 'Started learning SEO for work and built an automated Lighthouse auditing tool.',
+    titleZh: 'Web Vitals Inspector',
+    titleEn: 'Web Vitals Inspector',
+    descZh: '用 Electron 和 React，把逐頁檢測 SEO 和效能的流程做成桌面工具',
+    descEn: 'Turned page-by-page SEO and performance audits into a desktop tool with Electron and React.',
   },
   {
     year: '2026',
-    titleZh: '初學 React',
-    titleEn: 'Learning React',
-    descZh: 'React 是目前最熱門的前端函式庫，所以開始自學',
-    descEn: 'Taught myself React, the most popular frontend library today.',
+    titleZh: '打造這個部落格',
+    titleEn: 'Building this blog',
+    descZh: '邊學 React 和 Next.js，邊把學到的東西寫成中英文文章',
+    descEn: 'Learned React and Next.js along the way, and wrote up what I learned in Chinese and English.',
   },
   {
     year: '2026',
-    titleZh: '初探 NestJS',
-    titleEn: 'Exploring NestJS',
-    descZh: '想做的 Side Project 需要資料庫，所以開始學用 NestJS 寫後端',
-    descEn: 'Started learning NestJS to build the backend of a side project that needed a database.',
-  },
-
-  {
-    year: '2025',
-    titleZh: '初學 Cordova',
-    titleEn: 'Learning Cordova',
-    descZh: '工作上會用到 Cordova，所以開始學',
-    descEn: 'Started learning Cordova because my work required it.',
+    titleZh: '餐廳點餐系統',
+    titleEn: 'Restaurant Ordering System',
+    descZh: '用 Angular、NestJS 和 MongoDB，從前端一路做到後端和資料庫',
+    descEn: 'Built with Angular, NestJS, and MongoDB, from the frontend through to the backend and database.',
   },
   {
     year: '2025',
-    titleZh: '初探 MongoDB',
-    titleEn: 'Exploring MongoDB',
-    descZh: '想做的 Side Project 需要資料庫，而 MongoDB 有免費方案，就從它開始學',
-    descEn: 'Started learning MongoDB because a side project needed a database and MongoDB has a free tier.',
-  },
-  {
-    year: '2025',
-    titleZh: '初探 Express.js',
-    titleEn: 'Exploring Express.js',
-    descZh: '想做的 Side Project 需要資料庫，所以開始學 Node.js 後端開發',
-    descEn: 'Started learning backend development with Node.js for a side project that needed a database.',
+    titleZh: '跨到後端',
+    titleEn: 'Moving into the backend',
+    descZh: '想做的 Side Project 需要資料庫，從 Express.js 和 MongoDB 開始學',
+    descEn: 'A side project needed a database, so I started with Express.js and MongoDB.',
   },
   {
     year: '2024',
-    titleZh: '學習 Angular',
-    titleEn: 'Learning Angular',
-    descZh: '工作上用的是 Angular，所以開始學',
-    descEn: 'Started learning Angular because my job used it.'
-  },
-  {
-    year: '2024',
-    titleZh: '學習 TypeScript',
-    titleEn: 'Learning TypeScript',
-    descZh: '工作上用的是 Angular，而 Angular 從第 2 版起就以 TypeScript 為基礎，所以先學 TypeScript',
-    descEn: 'My job used Angular, which has been built on TypeScript since Angular 2, so I learned TypeScript first.'
+    titleZh: '進入金融系統開發',
+    titleEn: 'Working on financial systems',
+    descZh: '學了 TypeScript 和 Angular，參與企業網路銀行 Web 和 App 的開發',
+    descEn: 'Learned TypeScript and Angular, and worked on corporate online banking for web and mobile.',
   },
   {
     year: '2023',
-    titleZh: '學習 Vue 3 Composition API',
-    titleEn: 'Learning Vue 3 Composition API',
-    descZh: '在緯育 TibaMe 學的是 Vue 2 Options API，結訓後再自學 Vue 3 Composition API',
-    descEn: 'Learned the Vue 2 Options API at TibaMe, then taught myself the Vue 3 Composition API after the program.'
+    titleZh: '成為前端工程師',
+    titleEn: 'Becoming a frontend engineer',
+    descZh: '結訓後開始第一份前端工作，也自學 Vue 3 Composition API',
+    descEn: 'Started my first frontend job after the training program and taught myself the Vue 3 Composition API.',
   },
   {
-    year: "2022",
-    titleZh: "開始前端之旅",
-    titleEn: "Started my frontend journey",
-    descZh: "從零開始自學 HTML、CSS、JavaScript，後來參加前端工程師就業養成班",
-    descEn: "Taught myself HTML, CSS, and JavaScript from scratch, then joined a frontend engineer training program.",
+    year: '2022',
+    titleZh: '參加前端養成班',
+    titleEn: 'Joining a training program',
+    descZh: '先自學 HTML、CSS、JavaScript，再參加前端工程師就業養成班',
+    descEn: 'Taught myself HTML, CSS, and JavaScript, then joined a frontend engineer training program.',
   },
   {
     year: "2022",
@@ -379,12 +361,6 @@ const journey: JourneyItem[] = [
     descEn: "Got hooked after watching Python tutorials on YouTube and started teaching myself to code.",
   },
 ];
-
-const CONTACT_ICONS: Record<ContactLink["id"], string> = {
-  email: "✉️",
-  github: "🐙",
-  linkedin: "💼",
-};
 
 export default function AboutPage({ params }: { params: Promise<{ locale: string }>; }) {
   const { locale } = use(params);
@@ -686,8 +662,7 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               {contacts.map((contact) => (
-                <a key={contact.id} href={contact.href} target={contact.isExternal ? "_blank" : undefined} rel={contact.isExternal ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-3 rounded-full px-8 py-4 font-medium no-underline transition-all duration-300 hover:opacity-80 hover:scale-[1.02] active:scale-[0.98]" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
-                  <span className="text-xl">{CONTACT_ICONS[contact.id]}</span>
+                <a key={contact.id} href={contact.href} target={contact.isExternal ? "_blank" : undefined} rel={contact.isExternal ? "noopener noreferrer" : undefined} className="inline-flex items-center rounded-full px-8 py-4 font-medium no-underline transition-all duration-300 hover:opacity-80 hover:scale-[1.02] active:scale-[0.98]" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
                   {contact.label}
                 </a>
               ))}

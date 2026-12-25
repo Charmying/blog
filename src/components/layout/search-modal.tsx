@@ -220,7 +220,7 @@ export function SearchModal({ posts, questions, tags }: SearchModalProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("placeholder")}
-                  className="w-full py-4 text-[15px] outline-none bg-transparent placeholder:text-(--secondary)"
+                  className="w-full py-4 text-[15px] outline-none bg-transparent placeholder:text-(--secondary) [&::-webkit-search-cancel-button]:hidden"
                 />
                 <button
                   type="button"

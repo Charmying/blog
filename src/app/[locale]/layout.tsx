@@ -6,6 +6,8 @@ import { routing } from "@/i18n/routing";
 import { profile } from "@/config/profile";
 import { getCanonicalUrl } from "@/lib/seo";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }

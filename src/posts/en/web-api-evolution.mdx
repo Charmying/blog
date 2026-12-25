@@ -1,0 +1,496 @@
+export const metadata = {
+  title: 'The Evolution of APIs: From SOAP and REST to GraphQL, gRPC, and MCP',
+  date: '2026-12-28',
+  excerpt: 'How APIs have changed since the late 1990s: how SOAP calls remote functions, why REST switched to resources, what RESTful really means, what GraphQL, gRPC, and real-time APIs each solve, what MCP and HTTP QUERY bring, how to call an API from Vue, React, and Angular, and how to choose.',
+  tags: ['Frontend', 'Web', 'Networking'],
+};
+
+# The Evolution of APIs: From SOAP and REST to GraphQL, gRPC, and MCP
+
+Open the account page on a shopping site, and the name, points, and orders you see are all things the frontend asked the backend for. How to ask, what comes back, and what happens when something goes wrong all have to be agreed on first. That agreement is the API.
+
+Over the past 25 years or so, it has been written in several different ways. SOAP calls a function on another machine, REST works with resources, GraphQL lets the frontend pick its own fields, and the more recent MCP is written for AI. A new approach rarely makes the old ones disappear. In Postman's 2025 survey, 93% of respondents used REST and 33% used GraphQL, so plenty of them use both. Rather than chasing the newest option, it helps to know which problem each one solves.
+
+This article covers what an API is, SOAP and REST, what came after REST, the latest changes, how to call an API from Vue, React, and Angular, and how to choose. Most of the examples do the same thing, looking up member 42, so you can compare them side by side. Specifications and versions are current as of December 2026.
+
+```mermaid
+mindmap
+    root((The Evolution of APIs))
+        What Is an API?
+        SOAP: Calling Remote Functions
+        REST: Working with Resources
+            Methods and Status Codes
+            What Makes an API RESTful
+            OpenAPI
+            Where REST Falls Short
+        Beyond REST
+            GraphQL
+            gRPC
+            Real-Time
+        What's New
+            MCP
+            HTTP QUERY
+        Calling an API from the Frontend
+            Vue
+            React
+            Angular
+            Switching to GraphQL
+        How to Choose
+        Common Misconceptions
+```
+
+---
+
+## What Is an API?
+
+An API (Application Programming Interface) is what one program exposes for other programs to use. It spells out what you can do, what you need to provide, and what you get back. How the work gets done inside isn't your concern. An array's `map` and the browser's `document.querySelector` are both APIs. The earliest APIs were like these, used within a single computer. Calls over a network came later.
+
+When people talk about "calling an API," they usually mean a web API: asking another machine over a network, usually via HTTP, to send back data or do something. That's the kind this article is about. Here are its turning points:
+
+| Year | What Happened | What Changed |
+| :--- | :--- | :--- |
+| 1998 | XML-RPC is published | Functions on another machine can be called by sending XML over HTTP |
+| 2000 | SOAP 1.1 is published, and Roy Fielding describes REST in his doctoral dissertation | Two schools of thought emerge: call functions, or work with resources |
+| 2005 | Ajax gets its name | Fetching data in the background without reloading the page catches on |
+| 2015 | Facebook open-sources GraphQL, and Google open-sources gRPC | Frontends can pick their own fields, and calls between backend services get more efficient |
+| 2024 | MCP is released | AI applications get one common way to use external tools and data |
+| 2026 | HTTP gains the QUERY method | Search criteria can go in the request body |
+
+---
+
+## SOAP: Calling Remote Functions
+
+The early idea was simple. Programs call functions all the time, so let them call functions on another machine too. This is known as RPC (Remote Procedure Call), and it was already around in the 1980s, before the Web existed. XML-RPC and SOAP later brought it to the Web, and SOAP (Simple Object Access Protocol) became the mainstream choice for enterprise systems in the 2000s. Its messages are written in XML and say which operation to run and what to pass in:
+
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetMember xmlns="http://example.com/members">
+      <id>42</id>
+    </GetMember>
+  </soap:Body>
+</soap:Envelope>
+```
+
+The server answers in XML too:
+
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetMemberResponse xmlns="http://example.com/members">
+      <name>Charmy</name>
+      <points>1280</points>
+    </GetMemberResponse>
+  </soap:Body>
+</soap:Envelope>
+```
+
+SOAP usually comes with a WSDL file, an XML document that lists the service's operations along with the types of their parameters and return values. Tools can read it and generate the calling code for you. Extensions such as WS-Security can also sign and encrypt messages. You'll still find SOAP in existing systems at banks, government agencies, and large enterprises.
+
+The costs are just as clear:
+
+- Messages are long, and even looking up a name takes several layers of XML
+- Reads and deletes alike are usually sent as `POST` to the same URL, so browsers and CDNs can't tell which requests only read data, and HTTP caching is almost no help
+- In the browser, you have to build the XML yourself and then dig the values you need out of the XML that comes back
+
+---
+
+## REST: Working with Resources
+
+REST (Representational State Transfer) comes from Roy Fielding, one of the authors of the HTTP specification. It's an architectural style, not a protocol: Fielding worked out what allowed the Web to operate at such a large scale and turned it into a set of design principles.
+
+The starting point shifts from "which function do I call?" to "which resource am I working with?" Members and orders are resources, each with its own URL, and the HTTP method says what to do with them. Looking up member 42 now looks like this:
+
+```text
+GET /members/42 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": 42,
+  "name": "Charmy",
+  "points": 1280
+}
+```
+
+You can guess what this request does without reading any documentation. REST doesn't dictate a data format. JSON became the most common choice because it's more compact than XML and easy to work with in JavaScript.
+
+### Methods and Status Codes
+
+| Request | Purpose | Safe | Idempotent |
+| :--- | :--- | :--- | :--- |
+| `GET /members/42` | Retrieve a resource | Yes | Yes |
+| `POST /orders` | Create a resource or process data | No | No |
+| `PUT /members/42` | Replace or create a whole resource | No | Yes |
+| `PATCH /members/42` | Change part of a resource | No | Not guaranteed |
+| `DELETE /members/42` | Delete a resource | No | Yes |
+
+Safe means read-only: the request doesn't ask the server to change anything. Idempotent means that sending the same request many times is intended to have the same effect as sending it once. Both matter in practice. `GET` results can be cached, and `PUT` and `DELETE` can be sent again if no response arrives. Send a `POST` again, and you might end up with a second order.
+
+The status code tells you how it went: 2xx means success, 4xx means something is wrong with the request, and 5xx means the server failed.
+
+A few details:
+
+- A successful creation usually returns 201, while a success with nothing to send back uses 204
+- 401 means valid authentication is missing, so you usually need to sign in. 403 means the server refuses to carry out the request, most often because you don't have permission
+- Error bodies have a standard format too. RFC 9457 defines fields such as `title`, `status`, and `detail`, so each API doesn't have to invent its own
+- REST requires requests to be stateless: each one carries everything the server needs and can't rely on the server remembering the one before it, so any server can handle it
+
+### What Makes an API RESTful
+
+An API that follows REST's principles is called RESTful, but strictly speaking, the bar is higher than most people think. One of Fielding's principles is HATEOAS (Hypermedia as the Engine of Application State): responses include links that tell the client where it can go next, much like browsing a website by following links instead of memorizing every URL.
+
+```json
+{
+  "id": 42,
+  "name": "Charmy",
+  "links": {
+    "orders": "/members/42/orders"
+  }
+}
+```
+
+In a 2008 blog post, Fielding argued that an API that doesn't do this can't be called a REST API. Most so-called RESTful APIs don't. They use URLs for resources, HTTP methods for operations, and status codes for results, and they stop there. Those APIs work perfectly well. Just keep in mind that people usually mean RESTful in this looser sense.
+
+### Describing an API with OpenAPI
+
+REST itself doesn't say how to describe an API. The most common way to fill that gap is OpenAPI, formerly known as the Swagger Specification. You describe the URLs, parameters, and response formats in YAML or JSON, and tools use that file to generate documentation pages, TypeScript types, or mock data for testing. It plays much the same role as WSDL does for SOAP.
+
+### Where REST Falls Short
+
+Say the account page needs the member's name and the totals of their three most recent orders. With REST, two problems tend to come up:
+
+- Too little data (under-fetching): the name is at `/members/42` and the orders are at `/members/42/orders`, so one screen takes two requests
+- Too much data (over-fetching): the screen only needs a name but gets every field the member has
+
+The backend can build an API just for this screen, but more screens mean more of these APIs, and redesigns on the frontend often have to wait for the backend.
+
+---
+
+## Beyond REST
+
+### GraphQL: The Frontend Picks the Fields
+
+GraphQL is a query language for APIs. It was created at Facebook in 2012, open-sourced in 2015, and is now backed by the GraphQL Foundation. The backend defines the available data in a schema, and the frontend writes a query for the fields it needs:
+
+```text
+query {
+  member(id: 42) {
+    name
+    orders(first: 3) {
+      total
+    }
+  }
+}
+```
+
+The response has the same shape as the query:
+
+```json
+{
+  "data": {
+    "member": {
+      "name": "Charmy",
+      "orders": [{ "total": 2400 }, { "total": 980 }, { "total": 1560 }]
+    }
+  }
+}
+```
+
+One request gets everything the screen needs, with no extra fields. It has its costs too:
+
+- Queries are usually sent as `POST` to a single URL, so HTTP caching isn't much help. Caching usually happens on the frontend instead, with tools such as Apollo Client
+- The frontend can write deeply nested, expensive queries, so the backend has to limit query depth or complexity
+- When some fields fail, the rest usually still come back and the HTTP status is 2xx, so you have to check `errors` in the response
+
+### gRPC: Calls Between Backend Services
+
+gRPC is a framework open-sourced by Google. It goes back to the idea of calling functions, but by default the data is encoded with Protocol Buffers, a binary format that's usually smaller than XML or JSON. It then travels over HTTP/2, where a single connection can handle many calls at once. The interface is written in a `.proto` file, and tools generate code from it for each programming language:
+
+```text
+syntax = "proto3";
+
+service MemberService {
+  rpc GetMember (GetMemberRequest) returns (Member);
+}
+
+message GetMemberRequest {
+  int32 id = 1;
+}
+
+message Member {
+  int32 id = 1;
+  string name = 2;
+  int32 points = 3;
+}
+```
+
+gRPC is mainly used between backend services. Browsers don't give JavaScript low-level enough control over HTTP/2, so a web page can't call gRPC directly. The usual workaround is gRPC-Web, with a proxy or a server-side library doing the translation.
+
+If both your frontend and backend are in TypeScript, tRPC offers a similar experience. The frontend uses the types of the backend's functions directly, with no separate interface file and no generated code.
+
+### Real-Time: Letting the Server Speak First
+
+In every example so far, the client asks and the server answers. Data that can change at any moment, such as an order's status or a chat message, is better sent by the server as it changes:
+
+| Approach | Direction | Good For |
+| :--- | :--- | :--- |
+| SSE (Server-Sent Events) | Server to client, over regular HTTP | Notifications, progress updates, AI answers that appear as they're written |
+| WebSocket | Both ways | Chat rooms, collaborative editing |
+| Webhook | Server to server | A payment service telling your backend that a payment went through |
+
+AI has brought SSE back into the spotlight, since both the OpenAI and Anthropic APIs can use it to send an answer back piece by piece. For more on WebSocket, see [WebSocket: Full-Duplex Real-Time Communication](/articles/web-websocket).
+
+---
+
+## What's New
+
+### MCP: Letting AI Use External Tools
+
+Every API so far assumes that its user is a developer who reads the docs and then writes the code. AI applications that needed external tools had to be connected to each one separately, too. MCP (Model Context Protocol) replaces that with one shared protocol. Anthropic released it in November 2024 and, in December 2025, donated it to the newly formed Agentic AI Foundation under the Linux Foundation.
+
+The AI application first calls `tools/list` to get the available tools, along with their names, descriptions, and parameter formats. The model reads the descriptions and decides which one to use, and the application sends the call. With the version and client details left out, it looks like this:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_member",
+    "arguments": { "id": 42 }
+  }
+}
+```
+
+If that looks familiar, it's because we're calling functions again, and the message format is JSON-RPC 2.0. What's different is who decides which function to call: a model at runtime, not the person writing the code. If a tool's description isn't clear, the model may pick the wrong tool or fill in the wrong arguments.
+
+MCP usually doesn't replace the API you already have. A common setup is to put an MCP server in front of it, while the data and permission checks stay in the backend. The July 2026 version of the specification also removed protocol-level sessions so that each request can be handled on its own, the same idea as the statelessness REST called for back in 2000.
+
+### HTTP QUERY: A Query with a Body
+
+Complex searches have always been awkward in REST. With `GET`, the criteria usually have to go in the URL, which gets very long as they pile up and may end up in server logs. With `POST`, they can go in the body, but browsers and proxies can't tell that it's only a query, so they can't safely resend it or cache it.
+
+RFC 10008, published in June 2026, adds `QUERY` to HTTP:
+
+```text
+QUERY /orders HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+
+{
+  "memberId": 42,
+  "status": ["paid", "shipped"],
+  "minTotal": 1000
+}
+```
+
+It can carry a body like `POST`, yet it's safe and idempotent like `GET`, and its results can be cached. It's still very new, so check that your server, CDN, and firewall support it before you use it.
+
+---
+
+## Calling an API from the Frontend
+
+Back to the frontend. The three frameworks look different, but they have the same jobs to do: send the request, check whether it succeeded, show loading and error states, and cancel the old request when the member ID changes so that a slow old response can't overwrite the new data.
+
+Each component below takes a member ID and shows the member's name. The Vue and React versions share this function:
+
+```javascript
+// api.js
+export async function getMember(id, signal) {
+  const response = await fetch(`/api/members/${id}`, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+```
+
+`fetch` doesn't throw on a 404 or a 500. It only throws in situations like an unreachable server or a cancelled request, so you have to check `response.ok` yourself. `signal` is what lets you cancel the request.
+
+### Vue
+
+```vue
+<template>
+  <p v-if="error">Couldn't load this member</p>
+  <p v-else-if="!member">Loading…</p>
+  <h1 v-else>{{ member.name }}</h1>
+</template>
+
+<script setup>
+import { onWatcherCleanup, ref, watch } from 'vue';
+import { getMember } from './api';
+
+const props = defineProps(['id']);
+const member = ref(null);
+const error = ref(null);
+
+watch(
+  () => props.id,
+  async (id) => {
+    const controller = new AbortController();
+    onWatcherCleanup(() => controller.abort());
+
+    member.value = null;
+    error.value = null;
+    try {
+      member.value = await getMember(id, controller.signal);
+    } catch (err) {
+      if (!controller.signal.aborted) error.value = err;
+    }
+  },
+  { immediate: true },
+);
+</script>
+```
+
+The function passed to `onWatcherCleanup` (Vue 3.5+) runs when the ID changes or the component unmounts, and it cancels any request that's still in flight. Cancelling makes `fetch` throw as well, so `catch` has to rule that case out first.
+
+### React
+
+```jsx
+import { useEffect, useState } from 'react';
+import { getMember } from './api';
+
+export function MemberPage({ id }) {
+  const [result, setResult] = useState({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getMember(id, controller.signal)
+      .then((member) => setResult({ id, member }))
+      .catch((error) => {
+        if (!controller.signal.aborted) setResult({ id, error });
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  if (result.id !== id) return <p>Loading…</p>;
+  if (result.error) return <p>Couldn't load this member</p>;
+  return <h1>{result.member.name}</h1>;
+}
+```
+
+The function returned from `useEffect` cancels the old request. The result is stored together with its member ID, so if the IDs don't match, the new data isn't back yet and the component shows the loading state.
+
+### Angular
+
+```typescript
+import { httpResource } from '@angular/common/http';
+import { Component, input } from '@angular/core';
+
+interface Member {
+  id: number;
+  name: string;
+}
+
+@Component({
+  selector: 'app-member-page',
+  template: `
+    @if (member.hasValue()) {
+      <h1>{{ member.value().name }}</h1>
+    } @else if (member.error()) {
+      <p>Couldn't load this member</p>
+    } @else {
+      <p>Loading…</p>
+    }
+  `,
+})
+export class MemberPage {
+  id = input.required<number>();
+  member = httpResource<Member>(() => `/api/members/${this.id()}`);
+}
+```
+
+The Angular version doesn't need `api.js`, because `httpResource` does that work for you. It cancels the old request and sends a new one when the ID changes, and it treats 4xx and 5xx responses as errors. It's been a stable API since Angular 22 and is meant for reading data, so use `HttpClient` to create or update it.
+
+A few details:
+
+- Requests that create or update data usually follow something the user did, so put them right in the event handler. They don't need `watch` or `useEffect`
+- Production apps also need caching, retries, and a way to avoid sending the same request twice. Vue and React projects often use TanStack Query for this, and frameworks such as Next.js and Nuxt have their own solutions
+- When the frontend and the API are on different origins, the backend has to allow cross-origin requests. See [CORS: Cross-Origin Resource Sharing](/articles/web-cors)
+
+### Switching to GraphQL
+
+If the backend moves to GraphQL, the Vue and React components don't change at all. Only `getMember` does:
+
+```javascript
+// api.js
+export async function getMember(id, signal) {
+  const response = await fetch('/graphql', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/graphql-response+json, application/json;q=0.9',
+    },
+    body: JSON.stringify({
+      query: 'query ($id: ID!) { member(id: $id) { id name } }',
+      variables: { id },
+    }),
+    signal,
+  });
+  const { data, errors } = await response.json();
+  if (errors || !data.member) {
+    throw new Error(errors?.[0].message ?? 'Member not found');
+  }
+  return data.member;
+}
+```
+
+What counts as a failure has changed. GraphQL puts errors in the `errors` field of the response, and a missing member often comes back as just `null`, not as a 404. In the `Accept` header, `application/graphql-response+json` is GraphQL's own response format, and `application/json` is there for older servers.
+
+This is also why it pays to keep requests in one file. The component knows it needs a member, and it doesn't have to know what kind of API is behind it.
+
+---
+
+## How to Choose
+
+Here are the main approaches side by side:
+
+| Approach | Core Idea | Data Format | Where the Agreement Lives |
+| :--- | :--- | :--- | :--- |
+| SOAP | Call remote functions | XML | WSDL |
+| REST | Work with resources | Not specified, usually JSON | Usually OpenAPI |
+| GraphQL | The frontend picks the fields | Usually JSON | GraphQL schema |
+| gRPC | Call remote functions | Usually Protocol Buffers | `.proto` files |
+| MCP | Let AI use tools | JSON | Tool descriptions and JSON Schema |
+
+Then choose based on what you need:
+
+| Situation | Recommendation | Why |
+| :--- | :--- | :--- |
+| A typical website or app, or an API open to outside developers | REST | It's the most widely known, has the most complete tooling, and works with HTTP caching as is |
+| Many screens that each need different fields | GraphQL | Most frontend changes don't have to wait for the backend |
+| Heavy traffic between backend services | gRPC | Small payloads, fast calls, and a strongly typed interface |
+| TypeScript on both ends, maintained by one team | tRPC | Types are shared directly, so when the backend changes, incompatible frontend code shows errors right away |
+| The server needs to keep sending updates | SSE, or WebSocket if you need both directions | SSE runs on regular HTTP and is simpler |
+| Letting AI use your service | MCP | Build it once, and different AI applications can use it |
+| The other side only offers SOAP | Call it from your backend and expose REST to the frontend | The frontend never has to touch XML |
+
+You can use more than one. A common combination is REST or GraphQL between the frontend and the backend, gRPC between backend services, and a layer of MCP on top for AI. When in doubt, start with REST and bring in something else once you run into a problem it doesn't handle well.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| REST is a protocol. | REST is an architectural style. HTTP is the protocol. |
+| An API that returns JSON is a RESTful API. | What matters is using URLs for resources and using HTTP methods and status codes correctly, whatever the data format. Strictly speaking, responses need links too. |
+| `POST` is more secure than `GET`, so the data can't leak. | HTTPS is what protects data in transit, not the HTTP method. With `POST`, the data just doesn't show up in the URL. When the specification calls a method "safe," it means read-only. |
+| A 404 sends `fetch` to `catch`. | A 404 is still a response, so `fetch` doesn't treat it as a failure. Check `response.ok` yourself. |
+| GraphQL is newer, so it should replace REST. | Each has its trade-offs. GraphQL gives the frontend more flexibility, but caching, query limits, and error handling are all more complicated. |
+| With MCP, you don't need a REST API. | An MCP server is often just a wrapper around your existing API, and your website and apps still need that API too. |
+
+---
+
+## Conclusion
+
+Most of the big changes in APIs came from a change in who was using them. SOAP connected enterprise systems, REST made things easy for websites, apps, and outside developers, GraphQL handles an ever-wider range of screens, gRPC carries heavy traffic between backend services, and MCP serves AI. The original idea of calling a function never went away either. Both gRPC and MCP picked it up again.
+
+For a new project, start with REST. Design the resources, HTTP methods, and status codes carefully, then write the agreement down with OpenAPI. On the frontend, keep requests in one place and handle loading, errors, and cancellation properly. Do those two things, and even if you switch to another kind of API later, the frontend won't need to change much.

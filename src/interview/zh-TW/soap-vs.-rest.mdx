@@ -3,6 +3,7 @@ export const metadata = {
   topic: "後端",
   difficulty: "Basic",
   order: 20,
+  article: "web-api-evolution",
 };
 
 SOAP 是一套協定，規定訊息一定要用 XML，包在固定的 Envelope 結構裡，再用 WSDL 檔案描述有哪些操作、參數是什麼型別，通常透過 HTTP POST 送出。REST 只是一種設計風格，用網址代表資源，用 HTTP 方法代表動作，資料格式不限，最常見的是 JSON。

@@ -1,0 +1,496 @@
+export const metadata = {
+  title: 'API 的演進：從 SOAP、REST 到 GraphQL、gRPC 與 MCP',
+  date: '2026-12-28',
+  excerpt: 'API 從 1990 年代末到現在怎麼演變：SOAP 如何呼叫遠端的函式；REST 為什麼改成操作資源、怎樣才算 RESTful；GraphQL、gRPC 與即時通訊各自解決什麼問題；MCP 與 HTTP QUERY 帶來的變化；Vue、React 與 Angular 串接 API 的範例，以及如何選擇。',
+  tags: ['前端', 'Web', '網路'],
+};
+
+# API 的演進：從 SOAP、REST 到 GraphQL、gRPC 與 MCP
+
+打開購物網站的會員頁，畫面上的姓名、點數和訂單，都是前端向後端要來的。要怎麼問、會得到什麼、出錯時怎麼回答，兩邊得先講好，這份約定就是 API。
+
+過去二十多年，這份約定換過好幾種寫法。SOAP 呼叫另一台機器上的函式，REST 改成操作資源，GraphQL 讓前端自己決定要哪些欄位，最近的 MCP 則是寫給 AI 用的。新的做法出現之後，舊的通常沒有消失。Postman 2025 年的調查裡，93% 的受訪者使用 REST，33% 使用 GraphQL，顯然有不少人兩種都用。與其追最新的技術，不如先弄懂每一種在解決什麼問題。
+
+本文涵蓋 API 是什麼、SOAP 與 REST、REST 之後的選擇、最近的變化、前端三大框架的串接範例，以及如何選擇。大部分的範例都在做同一件事，也就是查詢 42 號會員，方便互相對照。內容以 2026 年 12 月的規格和版本為準。
+
+```mermaid
+mindmap
+    root((API 的演進))
+        什麼是 API
+        SOAP：呼叫遠端的函式
+        REST：操作資源
+            方法與狀態碼
+            怎樣才算 RESTful
+            OpenAPI
+            REST 不夠用的時候
+        REST 之後的選擇
+            GraphQL
+            gRPC
+            即時通訊
+        最近的變化
+            MCP
+            HTTP QUERY
+        前端串接 API
+            Vue
+            React
+            Angular
+            換成 GraphQL
+        如何選擇
+        常見誤解
+```
+
+---
+
+## 什麼是 API
+
+API (Application Programming Interface，應用程式介面) 是一個程式開放給其他程式使用的介面。它說明可以做哪些事、要提供什麼、會得到什麼，至於內部怎麼完成，使用的人不需要知道。陣列的 `map` 和瀏覽器的 `document.querySelector` 都是 API。最早的 API 也是這樣，只在同一台電腦裡呼叫，後來才延伸到網路上。
+
+平常說的「串 API」，指的通常是 Web API：透過網路請另一台機器提供資料或做事，大多使用 HTTP。本文談的就是這一種，它的幾個轉折點如下：
+
+| 年份 | 發生了什麼 | 帶來的改變 |
+| :--- | :--- | :--- |
+| 1998 | XML-RPC 發表 | 用 HTTP 傳送 XML，呼叫另一台機器上的函式 |
+| 2000 | SOAP 1.1 發布，Roy Fielding 在博士論文中提出 REST | 出現兩種思路：呼叫函式，或操作資源 |
+| 2005 | Ajax 這個名稱出現 | 在背景取得資料、不用重新載入網頁的做法開始普及 |
+| 2015 | Facebook 開源 GraphQL，Google 開源 gRPC | 前端可以自己選欄位，後端服務之間的呼叫更有效率 |
+| 2024 | MCP 發布 | AI 應用程式可以用同一套方式使用外部的工具和資料 |
+| 2026 | HTTP 新增 QUERY 方法 | 查詢條件可以放在請求的內容裡 |
+
+---
+
+## SOAP：呼叫遠端的函式
+
+早期的想法很直接：程式平常就在呼叫函式，那就讓它也能呼叫另一台機器上的函式。這種做法叫 RPC (Remote Procedure Call，遠端程序呼叫)，1980 年代就有了，比 Web 還早。後來 XML-RPC 和 SOAP 把它搬到 Web 上，其中 SOAP (Simple Object Access Protocol) 成了 2000 年代企業系統的主流。它的訊息用 XML 寫成，裡面寫著要執行哪個操作、傳入什麼參數：
+
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetMember xmlns="http://example.com/members">
+      <id>42</id>
+    </GetMember>
+  </soap:Body>
+</soap:Envelope>
+```
+
+伺服器回傳的也是 XML：
+
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetMemberResponse xmlns="http://example.com/members">
+      <name>Charmy</name>
+      <points>1280</points>
+    </GetMemberResponse>
+  </soap:Body>
+</soap:Envelope>
+```
+
+SOAP 通常搭配 WSDL，這份 XML 文件會列出服務有哪些操作，以及參數和回傳值的型別。工具讀取 WSDL，就能自動產生呼叫用的程式碼。WS-Security 這類擴充規範還能替訊息簽章和加密。銀行、政府機關和大型企業的既有系統裡，至今仍看得到它。
+
+代價也很明顯：
+
+- 訊息很長，查一個名字也要包好幾層 XML
+- 不管是查詢還是刪除，通常都用 `POST` 送到同一個網址，瀏覽器和 CDN 分不出哪些只是讀取，HTTP 快取幾乎派不上用場
+- 在瀏覽器裡要自己組出 XML，再從回應的 XML 裡找出需要的值，前端寫起來很麻煩
+
+---
+
+## REST：操作資源
+
+REST (Representational State Transfer) 由 HTTP 規格的作者之一 Roy Fielding 提出。它是一種架構風格，不是協定：Fielding 整理出 Web 能夠大規模運作的原因，寫成一組設計原則。
+
+出發點從「要呼叫哪個函式」變成「要操作哪個資源」。會員和訂單都是資源，各自有網址，要對它們做什麼則由 HTTP 方法表達。查詢 42 號會員變成這樣：
+
+```text
+GET /members/42 HTTP/1.1
+Host: api.example.com
+Accept: application/json
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": 42,
+  "name": "Charmy",
+  "points": 1280
+}
+```
+
+就算沒看過文件，也猜得到這個請求在做什麼。REST 沒有規定資料格式，只是 JSON 比 XML 精簡，在 JavaScript 裡又很容易處理，後來就成了最常見的選擇。
+
+### 方法與狀態碼
+
+| 請求 | 用途 | 安全 | 冪等 |
+| :--- | :--- | :--- | :--- |
+| `GET /members/42` | 取得資源 | 是 | 是 |
+| `POST /orders` | 新增資源，或交給伺服器處理 | 否 | 否 |
+| `PUT /members/42` | 取代整個資源，不存在時可以建立 | 否 | 是 |
+| `PATCH /members/42` | 修改資源的一部分 | 否 | 不保證 |
+| `DELETE /members/42` | 刪除資源 | 否 | 是 |
+
+「安全」(safe) 是指只讀取，不要求改變伺服器上的資料。「冪等」(idempotent) 是指同樣的請求送一次和送很多次，預期的效果都相同。兩者都有實際的用處：`GET` 的結果可以快取，`PUT` 和 `DELETE` 沒收到回應時可以重送，`POST` 重送則可能多出一筆訂單。
+
+狀態碼說明結果：2xx 是成功，4xx 是請求有問題，5xx 是伺服器出錯。
+
+幾個細節：
+
+- 新增成功通常回傳 201，成功但沒有內容要回傳則用 204
+- 401 表示缺少有效的身份驗證，通常要先登入。403 表示伺服器拒絕執行，多半是權限不足
+- 錯誤的內容也有標準格式。RFC 9457 定義了 `title`、`status`、`detail` 等欄位，不必每個 API 各自設計一套
+- REST 要求無狀態 (stateless)：每個請求都要帶齊伺服器需要的資訊，不能依賴伺服器記得前一個請求，所以交給哪一台伺服器處理都可以
+
+### 怎樣才算 RESTful
+
+符合 REST 原則的 API 稱為 RESTful API，但嚴格的標準比多數人想的還高。Fielding 的原則之一是 HATEOAS (Hypermedia as the Engine of Application State，以超媒體驅動應用程式的狀態)：回應裡要附上連結，告訴客戶端接下來可以去哪裡，就像瀏覽網頁時跟著連結走，不用先背下每個網址。
+
+```json
+{
+  "id": 42,
+  "name": "Charmy",
+  "links": {
+    "orders": "/members/42/orders"
+  }
+}
+```
+
+Fielding 在 2008 年寫過一篇文章，認為沒有做到這一點，就不能稱為 REST API。實務上的 RESTful API 大多沒有做到，只做到用網址代表資源，再用 HTTP 方法和狀態碼表達操作和結果。這樣的 API 一樣好用，只要知道大家平常說的 RESTful 是比較寬鬆的意思就好。
+
+### 用 OpenAPI 寫下約定
+
+REST 本身沒有規定怎麼描述一個 API，最常用來補上這一塊的是 OpenAPI，前身是 Swagger 規格。它用 YAML 或 JSON 寫下有哪些網址、參數和回應格式，工具再用這份檔案產生文件網頁、TypeScript 型別或測試用的假資料。它的角色很接近 SOAP 的 WSDL。
+
+### REST 不夠用的時候
+
+會員頁要顯示姓名，以及最近三筆訂單的金額。用 REST 來做，常會遇到兩個問題：
+
+- 資料不夠 (under-fetching)：姓名在 `/members/42`，訂單在 `/members/42/orders`，一個畫面就要送兩個請求
+- 資料太多 (over-fetching)：畫面只需要姓名，卻拿到會員的所有欄位
+
+後端可以替這個畫面做一個專用的 API，但畫面越多，這種 API 就越多，前端改版也常常要等後端配合。
+
+---
+
+## REST 之後的選擇
+
+### GraphQL：前端決定要哪些欄位
+
+GraphQL 是一種 API 查詢語言，2012 年誕生於 Facebook，2015 年開源，現在由 GraphQL 基金會推動。後端用 schema 定義有哪些資料，前端在查詢裡寫出需要的欄位：
+
+```text
+query {
+  member(id: 42) {
+    name
+    orders(first: 3) {
+      total
+    }
+  }
+}
+```
+
+回應的形狀和查詢一樣：
+
+```json
+{
+  "data": {
+    "member": {
+      "name": "Charmy",
+      "orders": [{ "total": 2400 }, { "total": 980 }, { "total": 1560 }]
+    }
+  }
+}
+```
+
+一個請求就拿到整個畫面需要的資料，也沒有多餘的欄位。代價則有這些：
+
+- 查詢通常用 `POST` 送到同一個網址，HTTP 快取不容易發揮作用，常改由 Apollo Client 這類工具在前端快取
+- 前端可以寫出巢狀很深、很耗資源的查詢，後端要限制查詢的深度或複雜度
+- 部分欄位失敗時，其他欄位的資料通常還是會回傳，HTTP 狀態碼也是 2xx，所以要檢查回應裡的 `errors`
+
+### gRPC：後端服務之間的呼叫
+
+gRPC 是 Google 開源的框架。它回到了呼叫函式的思路，但資料預設用 Protocol Buffers 編成二進位格式，通常比 XML 和 JSON 小，再透過 HTTP/2 傳送，一條連線就能同時處理很多個呼叫。介面寫在 `.proto` 檔裡，再用工具產生各種程式語言的程式碼：
+
+```text
+syntax = "proto3";
+
+service MemberService {
+  rpc GetMember (GetMemberRequest) returns (Member);
+}
+
+message GetMemberRequest {
+  int32 id = 1;
+}
+
+message Member {
+  int32 id = 1;
+  string name = 2;
+  int32 points = 3;
+}
+```
+
+gRPC 主要用在後端服務之間。瀏覽器沒有開放夠底層的 HTTP/2 控制給 JavaScript，所以網頁不能直接呼叫 gRPC，通常會改用 gRPC-Web，並由代理或伺服器端的套件負責轉換。
+
+如果前後端都用 TypeScript，tRPC 也提供類似的體驗：前端直接使用後端函式的型別，不用另外寫介面檔，也不用產生程式碼。
+
+### 即時通訊：讓伺服器主動送出
+
+前面的例子都是客戶端先問，伺服器才回答。訂單狀態或聊天訊息這類隨時會變的資料，由伺服器主動送出比較合適：
+
+| 方式 | 方向 | 適合 |
+| :--- | :--- | :--- |
+| SSE (Server-Sent Events) | 伺服器到客戶端，使用一般的 HTTP | 通知、進度、逐字出現的 AI 回答 |
+| WebSocket | 雙向 | 聊天室、多人協作 |
+| Webhook | 伺服器到伺服器 | 付款完成後，金流服務通知你的後端 |
+
+SSE 因為 AI 又受到重視，OpenAI 和 Anthropic 的 API 都能用它把回答一段一段送回來。WebSocket 的細節可以參考 [WebSocket：全雙工即時通訊](/articles/web-websocket)。
+
+---
+
+## 最近的變化
+
+### MCP：讓 AI 使用外部工具
+
+前面的 API 都假設使用者是工程師，會先讀文件，再寫程式串接。AI 應用程式要使用外部工具時，原本也得一個一個串。MCP (Model Context Protocol) 把串接的方式統一成一套協定。它由 Anthropic 在 2024 年 11 月發布，2025 年 12 月捐給 Linux 基金會旗下新成立的 Agentic AI Foundation。
+
+AI 應用程式先用 `tools/list` 取得工具清單，裡面寫著每個工具的名稱、說明和參數格式。模型看過說明之後決定要用哪一個，再由應用程式送出呼叫。省略版本號和客戶端資訊之後，內容是這樣：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "get_member",
+    "arguments": { "id": 42 }
+  }
+}
+```
+
+看起來很眼熟，因為它又是呼叫函式，訊息格式就是 JSON-RPC 2.0。不同的是，決定要呼叫哪個函式的是執行中的模型，不是寫程式的人。工具的說明寫得不清楚，模型就可能選錯工具或填錯參數。
+
+MCP 通常也不會取代原本的 API。常見的做法是在既有的 API 外面加一層 MCP 伺服器，資料和權限檢查仍然留在後端。2026 年 7 月的新版規格還拿掉了協定層的 session，讓每個請求都能獨立處理，和 REST 在 2000 年提出的無狀態是同一個想法。
+
+### HTTP QUERY：可以帶內容的查詢
+
+用 REST 做複雜的搜尋，一直有個兩難。用 `GET`，條件通常得放在網址裡，條件一多，網址就變得很長，還可能留在伺服器的紀錄裡。用 `POST`，條件可以放進內容，但瀏覽器和代理伺服器看不出這只是查詢，也就不能放心重送或快取。
+
+2026 年 6 月發布的 RFC 10008 為 HTTP 新增了 `QUERY`：
+
+```text
+QUERY /orders HTTP/1.1
+Host: api.example.com
+Content-Type: application/json
+
+{
+  "memberId": 42,
+  "status": ["paid", "shipped"],
+  "minTotal": 1000
+}
+```
+
+它像 `POST` 一樣可以帶內容，又像 `GET` 一樣安全、冪等，結果也可以快取。它還很新，使用之前要先確認伺服器、CDN 和防火牆都支援。
+
+---
+
+## 前端怎麼串接 API
+
+回到前端。三個框架的寫法不同，要處理的事情卻一樣：送出請求、確認有沒有成功、顯示載入中和錯誤的畫面，以及在會員編號改變時取消舊的請求，免得比較慢的舊回應蓋掉新的資料。
+
+以下的元件都接收會員編號，並顯示會員的姓名。Vue 和 React 的版本共用這個函式：
+
+```javascript
+// api.js
+export async function getMember(id, signal) {
+  const response = await fetch(`/api/members/${id}`, { signal });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.json();
+}
+```
+
+`fetch` 收到 404 或 500 時不會拋出錯誤，只有連不上伺服器或請求被取消這類情況才會，所以要自己檢查 `response.ok`。`signal` 則用來取消請求。
+
+### Vue
+
+```vue
+<template>
+  <p v-if="error">無法載入會員資料</p>
+  <p v-else-if="!member">載入中…</p>
+  <h1 v-else>{{ member.name }}</h1>
+</template>
+
+<script setup>
+import { onWatcherCleanup, ref, watch } from 'vue';
+import { getMember } from './api';
+
+const props = defineProps(['id']);
+const member = ref(null);
+const error = ref(null);
+
+watch(
+  () => props.id,
+  async (id) => {
+    const controller = new AbortController();
+    onWatcherCleanup(() => controller.abort());
+
+    member.value = null;
+    error.value = null;
+    try {
+      member.value = await getMember(id, controller.signal);
+    } catch (err) {
+      if (!controller.signal.aborted) error.value = err;
+    }
+  },
+  { immediate: true },
+);
+</script>
+```
+
+`onWatcherCleanup` (Vue 3.5 起) 註冊的函式會在編號改變或元件卸載時執行，把還沒完成的請求取消。取消也會讓 `fetch` 拋出錯誤，所以 `catch` 裡要先排除這種情況。
+
+### React
+
+```jsx
+import { useEffect, useState } from 'react';
+import { getMember } from './api';
+
+export function MemberPage({ id }) {
+  const [result, setResult] = useState({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getMember(id, controller.signal)
+      .then((member) => setResult({ id, member }))
+      .catch((error) => {
+        if (!controller.signal.aborted) setResult({ id, error });
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  if (result.id !== id) return <p>載入中…</p>;
+  if (result.error) return <p>無法載入會員資料</p>;
+  return <h1>{result.member.name}</h1>;
+}
+```
+
+`useEffect` 回傳的函式負責取消舊的請求。結果和會員編號存在一起，編號對不上就代表新的資料還沒回來，畫面顯示載入中。
+
+### Angular
+
+```typescript
+import { httpResource } from '@angular/common/http';
+import { Component, input } from '@angular/core';
+
+interface Member {
+  id: number;
+  name: string;
+}
+
+@Component({
+  selector: 'app-member-page',
+  template: `
+    @if (member.hasValue()) {
+      <h1>{{ member.value().name }}</h1>
+    } @else if (member.error()) {
+      <p>無法載入會員資料</p>
+    } @else {
+      <p>載入中…</p>
+    }
+  `,
+})
+export class MemberPage {
+  id = input.required<number>();
+  member = httpResource<Member>(() => `/api/members/${this.id()}`);
+}
+```
+
+Angular 的版本不需要 `api.js`，因為 `httpResource` 都處理好了：編號改變時取消舊的請求並重新送出，4xx 和 5xx 也會自動當成錯誤。它從 Angular 22 起是穩定的 API，適合用來讀取資料，新增和修改則要用 `HttpClient`。
+
+幾個細節：
+
+- 新增或修改資料的請求通常由使用者的操作觸發，直接寫在事件處理函式裡就好，不需要 `watch` 或 `useEffect`
+- 正式的專案還需要快取、重試，以及避免重複送出相同的請求。Vue 和 React 常用 TanStack Query 處理這些事，Next.js 和 Nuxt 這類框架也有自己的做法
+- 前端和 API 的網址不同源時，後端要允許跨來源的請求，可以參考 [CORS：跨來源資源共用](/articles/web-cors)
+
+### 換成 GraphQL
+
+如果後端改用 GraphQL，Vue 和 React 的元件都不用動，只要換掉 `getMember`：
+
+```javascript
+// api.js
+export async function getMember(id, signal) {
+  const response = await fetch('/graphql', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/graphql-response+json, application/json;q=0.9',
+    },
+    body: JSON.stringify({
+      query: 'query ($id: ID!) { member(id: $id) { id name } }',
+      variables: { id },
+    }),
+    signal,
+  });
+  const { data, errors } = await response.json();
+  if (errors || !data.member) {
+    throw new Error(errors?.[0].message ?? 'Member not found');
+  }
+  return data.member;
+}
+```
+
+判斷失敗的方式不一樣了。GraphQL 的錯誤寫在回應的 `errors` 裡，找不到會員時則常常只回傳 `null`，不會是 404。`Accept` 裡的 `application/graphql-response+json` 是 GraphQL 專用的回應格式，後面的 `application/json` 則是為了相容較舊的伺服器。
+
+這也是把請求集中在一個檔案的好處：元件只知道要拿會員資料，不需要知道背後是哪一種 API。
+
+---
+
+## 如何選擇
+
+先把幾種做法放在一起看：
+
+| 做法 | 核心想法 | 資料格式 | 約定寫在哪裡 |
+| :--- | :--- | :--- | :--- |
+| SOAP | 呼叫遠端的函式 | XML | WSDL |
+| REST | 操作資源 | 沒有規定，通常是 JSON | 通常是 OpenAPI |
+| GraphQL | 前端選擇欄位 | 通常是 JSON | GraphQL schema |
+| gRPC | 呼叫遠端的函式 | 通常是 Protocol Buffers | `.proto` 檔 |
+| MCP | 讓 AI 使用工具 | JSON | 工具的說明與 JSON Schema |
+
+再依照需求選擇：
+
+| 情況 | 建議 | 原因 |
+| :--- | :--- | :--- |
+| 一般的網站和 App，或開放給外部使用的 API | REST | 最多人熟悉，工具最齊全，也能直接使用 HTTP 快取 |
+| 很多畫面各自需要不同的欄位 | GraphQL | 前端改版時，多半不用等後端調整 |
+| 後端服務之間大量呼叫 | gRPC | 資料小、速度快，介面有明確的型別 |
+| 前後端都用 TypeScript，由同一個團隊維護 | tRPC | 型別直接共用，後端一改，前端不相容的地方馬上會報錯 |
+| 伺服器要持續送出更新 | SSE，需要雙向才用 WebSocket | SSE 使用一般的 HTTP，比較簡單 |
+| 讓 AI 使用你的服務 | MCP | 做一次，就能給不同的 AI 應用程式使用 |
+| 對方只提供 SOAP | 由後端串接，再轉成 REST 給前端 | 前端不用處理 XML |
+
+這些做法可以同時存在。一個常見的組合是：前端用 REST 或 GraphQL 和後端溝通，後端服務之間用 gRPC，再加一層 MCP 給 AI 使用。不確定的時候，先從 REST 開始，等到真的遇到它處理不好的問題，再加入其他做法。
+
+---
+
+## 常見誤解
+
+| 常見誤解 | 正確觀念 |
+| :--- | :--- |
+| REST 是一種協定。 | REST 是架構風格，HTTP 才是協定。 |
+| 回傳 JSON 的 API 就是 RESTful API。 | 重點是用網址代表資源，並正確使用 HTTP 方法和狀態碼，和資料格式無關。嚴格來說，回應裡還要有連結。 |
+| `POST` 比 `GET` 安全，資料不會外洩。 | 保護傳輸內容的是 HTTPS，不是 HTTP 方法。`POST` 的內容只是不會出現在網址裡。規格所說的「安全」則是指只讀取、不改變資料。 |
+| `fetch` 遇到 404 會進到 `catch`。 | 404 也是一種回應，`fetch` 不會當成失敗，要自己檢查 `response.ok`。 |
+| GraphQL 比較新，所以應該取代 REST。 | 兩者各有取捨。GraphQL 讓前端更有彈性，但快取、查詢限制和錯誤處理都比較複雜。 |
+| 有了 MCP，就不需要 REST API。 | MCP 伺服器常常只是包在既有的 API 外面，網站和 App 也仍然需要那個 API。 |
+
+---
+
+## 總結
+
+API 每一次改變，多半是因為使用它的對象變了。SOAP 連接企業的系統，REST 讓網站、App 和外部的開發者都容易串接，GraphQL 應付越來越多樣的畫面，gRPC 處理後端服務之間的大量呼叫，MCP 則是給 AI 使用。呼叫函式這個最早的想法也從來沒有消失，gRPC 和 MCP 都重新用上了它。
+
+開始新專案時，先用 REST，把資源、HTTP 方法和狀態碼設計清楚，再用 OpenAPI 寫下約定。前端則把請求集中在一個地方，處理好載入、錯誤和取消。做好這兩件事，之後就算換成別種 API，前端要改的地方也不會太多。

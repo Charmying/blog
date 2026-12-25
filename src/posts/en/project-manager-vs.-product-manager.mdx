@@ -1,0 +1,199 @@
+export const metadata = {
+  title: 'Project Manager vs. Product Manager',
+  date: '2026-12-26',
+  excerpt: 'How a project manager differs from a product manager, two roles that both go by PM: what counts as a project, which questions each one answers, how they split the work on one feature from idea to launch, where they fit in Scrum, other titles also called PM, and how to tell from a job posting which one is meant.',
+  tags: ['Software Engineering', 'Career'],
+};
+
+# Project Manager vs. Product Manager
+
+PM can mean project manager or product manager. The two share an abbreviation, and job postings often just say PM, so it's easy to assume they're the same job.
+
+But they answer different questions. A product manager decides what to build and why, and is responsible for what happens after it ships. A project manager makes sure a piece of work that's already been agreed on gets done on time and within budget. One is judged on results for users and the business, the other on delivering as planned. A product can last for years. A project always ends.
+
+This article covers what project managers and product managers each do, how the two split the work on one feature, how they compare, where they fit in Scrum, other titles that also go by PM, and how to tell from a job posting which one is meant. The section on Scrum builds on the agile section of [Software Development Life Cycle (SDLC)](/articles/sdlc).
+
+```mermaid
+mindmap
+    root((Project Manager vs. Product Manager))
+        Project Managers
+            Projects
+            Triple Constraint
+        Product Managers
+            Four Risks
+            Outcomes and Outputs
+        One Feature, Two Jobs
+            Deciding What to Build
+            Getting It Done on Time
+            After Launch
+        How They Compare
+        PMs and Scrum
+            Product Owner
+            Scrum Master
+        Other PM Titles
+        Reading a Job Posting
+        Common Misconceptions
+```
+
+---
+
+## Project Managers
+
+By the Project Management Institute's (PMI) classic definition, a project is a temporary endeavor undertaken to create a unique product, service, or result. Temporary means it has a definite beginning and end, not that it's short. A project can run for years. Unique means it produces something new rather than repeating routine work. Together, the two set projects apart from ongoing operations: handling orders every day or keeping servers running is operations, while moving the whole system to a new cloud platform is a project.
+
+A project manager leads the team that delivers the project. In practice, that means turning the goal into a plan and then making the plan happen:
+
+- Agreeing with stakeholders on the scope: what will be delivered, and what won't
+- Building the schedule and working out which tasks can't start until others finish
+- Estimating and tracking the budget, and lining up people and other resources
+- Identifying risks and preparing responses ahead of time
+- Tracking progress and reporting it regularly, so everyone is working from the same up-to-date picture
+- When scope, schedule, or budget has to change, assessing the impact and taking it to whoever has the authority to decide
+
+Scope, schedule, and cost pull on each other. To finish sooner, you add people, which costs more, or you do less. To do more, you need more time or more money. This is often called the triple constraint, or the iron triangle. Much of a project manager's job is making trade-offs among the three and making sure everyone knows the cost before a change is made.
+
+The most direct measure of a project manager's work is whether the project was delivered on time, on budget, and in scope.
+
+A few details:
+
+- PMI's Project Management Professional (PMP) is a widely recognized certification for project managers. Product management has no certification that's nearly as standard
+- Project managers aren't limited to software. Construction, manufacturing, event planning, and plenty of other industries have them too
+
+---
+
+## Product Managers
+
+A product has no planned end date. As long as people use it, someone has to decide where it goes next, and that's the product manager's job.
+
+A product manager works out what to build, why, and in what order:
+
+- Understanding users and the market: what problems users have, how they deal with them today, and whether they'd pay for something better
+- Choosing which directions are worth pursuing, prioritizing them, and laying them out in a roadmap
+- Making clear what problem is being solved and what success looks like, then working out the solution with designers and developers
+- Tracking the numbers after launch, judging whether the goal was met, and deciding what comes next
+
+Marty Cagan, the author of *Inspired*, sorts the ways a product idea can fail into four risks, and gives each one to a role on the product team:
+
+| Risk | The Question | Who's Responsible |
+| :--- | :--- | :--- |
+| Value | Will customers buy it, or users choose to use it? | Product manager |
+| Usability | Can users figure out how to use it? | Product designer |
+| Feasibility | Can the engineers build it with the time, skills, and technology they have? | Lead engineer |
+| Business viability | Does it also work for the rest of the business, such as sales, legal, and finance? | Product manager |
+
+Designers and engineers make sure it can be used and can be built. The product manager makes sure it's worth building: that users actually want it, and that it works for the business.
+
+A product manager is judged on outcomes, not outputs. Shipping a feature on time is an output. More people completing checkout after it ships is an outcome. A feature that ships on time and that nobody uses hasn't solved anything.
+
+---
+
+## One Feature, Two Jobs
+
+Take an online grocery app. Here's what each PM does as one of its features goes from idea to launch.
+
+### The Product Manager: Deciding What to Build
+
+The product manager notices in the data that 30% of users who reach the checkout page leave without paying. The data shows where users drop off, but not why, so the product manager talks to some of them. The most common answers: typing a card number on a phone is a pain, and some people don't want to store their card in the app.
+
+There are several ways to go: let users save their card, add cash on delivery, or add Apple Pay and Google Pay. The product manager checks with the developers on how much work each option is, and with finance on what the fees would be, and settles on Apple Pay and Google Pay. That option solves both problems, the typing and the reluctance to store a card, and the work involved is reasonable. The goal is to raise the checkout completion rate from 70% to 80% within three months.
+
+### The Project Manager: Getting It Done on Time
+
+The company wants the feature ready for its year-end sale, which starts December 1. The date can't move, because the ads are already booked. The work involves the backend, iOS, Android, security testing, customer support, and marketing, plus an application to the payment provider to turn the feature on, so the company assigns a project manager.
+
+The project manager works with each team to break down the work and estimate it, then builds a schedule. The longest single task is the payment provider's review, which takes three weeks, and until it's approved, the backend can't finish the integration or start testing. A chain of dependent tasks with no slack like this is called the critical path: if anything on it slips a day, the launch slips a day. So the project manager submits the application in the first week and follows up on it every week after that.
+
+Halfway through, the Android developer is pulled off to deal with an urgent production issue, and the Android work will finish two weeks late. The project manager lays out the options and what each one costs:
+
+- Launch on both platforms two weeks late, missing the first two weeks of the sale
+- Launch on iOS on December 1, and on Android two weeks later
+- Borrow an Android developer from another team, who will need time to learn the codebase and may not catch up in time
+
+Which cost is easier to live with depends on what it means for users and the business, so that's the product manager's call. The product manager checks the data: 60% of checkouts come from iOS. So iOS goes first. The project manager updates the schedule, lets customer support and marketing know so they can adjust the sale's messaging, and keeps the Android work on track for two weeks later.
+
+### After Launch
+
+Once both versions are out, the project manager writes up the lessons learned, and the project closes. The product manager's work keeps going. Three months later, the checkout completion rate is up to 78%, short of the 80% goal. Going back to the data and talking to users again, the product manager finds that many people get stuck picking a delivery time slot, and that's the next problem to work on.
+
+---
+
+## How They Compare
+
+| Aspect | Project Manager | Product Manager |
+| :--- | :--- | :--- |
+| Main question | When it gets done, and with what resources | What to build, why, and in what order |
+| Time frame | Ends when the project ends | Lasts as long as the product |
+| Measure of success | Delivered on time, on budget, and in scope | Results for users and the business |
+| Typical deliverables | Project plan, schedule, risk list, status reports | Product strategy, roadmap, requirements, priorities |
+
+The two jobs meet at scope. When the product manager wants to add something, the project manager spells out what it does to the schedule and budget. When the schedule is in trouble, the product manager decides what can wait or be dropped.
+
+A few details:
+
+- At small companies and startups, one person often does both jobs. At agencies, the client usually decides what to build, and the project manager gathers the requirements and delivers on them
+- Usually, neither one is the developers' boss. Developers typically report to an engineering manager, so both kinds of PM get things done through communication and persuasion, not authority
+
+---
+
+## PMs and Scrum
+
+The 2020 Scrum Guide defines just three accountabilities on a Scrum team: one Product Owner, one Scrum Master, and the Developers. There's no project manager and no product manager.
+
+The Product Owner is accountable for maximizing the value of the product that comes out of the team's work, and for managing the Product Backlog: setting the Product Goal, creating backlog items, and ordering them. The Product Owner can hand some of that work to others but stays accountable, and has to be a single person, not a group. That overlaps heavily with what product managers do, so at many companies the product manager is the Product Owner. Others split the two: the product manager handles the market and the product's direction, and the Product Owner works with the team on the details of the backlog.
+
+The Scrum Master is accountable for establishing Scrum as the guide defines it, and for the team's effectiveness. People often mistake the role for a project manager, but a Scrum Master doesn't assign work. A Scrum team is self-managing, so the team itself decides who does what, when, and how.
+
+So where did the project manager's work go? Inside a Scrum team, the whole team plans and tracks the work together, sprint by sprint. But someone still has to handle what sits outside the team: dependencies between teams, budgets, contracts, and external deadlines. That's why plenty of companies that use Scrum still have project managers or program managers to coordinate the work around the teams.
+
+---
+
+## Other Titles Called PM
+
+PM can also refer to other roles. These come up often:
+
+| Title | Abbreviation | Responsibilities |
+| :--- | :--- | :--- |
+| Program Manager | PgM | Manages a group of related projects together, to get benefits that managing them separately wouldn't deliver |
+| Technical Program Manager | TPM | Leads technical projects that span several teams, which takes a solid grasp of the systems involved |
+| Technical Product Manager | TPM | Manages a highly technical product, such as an API, developer tools, or an internal platform |
+| Product Marketing Manager | PMM | Owns how a product is positioned, described, and launched |
+| Product Owner | PO | The Scrum accountability for the product's value and its backlog |
+
+The same abbreviation can mean different jobs, as TPM shows, and the same title can mean different work at different companies. To tell project and product managers apart, some people write PjM and PdM, but that isn't standard either.
+
+---
+
+## Reading a Job Posting
+
+Since titles aren't reliable, look at the responsibilities. Here's what each kind of posting tends to list:
+
+| What the Posting Lists | Likely Role |
+| :--- | :--- |
+| Scheduling, progress tracking, budget control, resource coordination, risk management, client reporting, acceptance and closeout | Project manager |
+| User research, market analysis, defining requirements, product roadmap, prioritization, tracking product metrics | Product manager |
+
+Two more clues:
+
+- How the company makes money. Agencies and systems integrators earn their revenue project by project, so their PMs are usually project managers. At companies with their own products, PM usually means product manager
+- How the role is judged. In an interview, ask what doing this job well looks like. If the answer is delivering on time, it's a project manager role. If it's growth in users or revenue, it's a product manager role
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| PM means project manager. | It can also mean product manager, or another role like program manager. Go by the responsibilities, not the abbreviation. |
+| The product manager is the developers' boss. | Usually not. Developers typically report to an engineering manager, and the product manager gets the team behind a direction by making the problem and the goal clear. |
+| A project manager just makes schedules and chases deadlines. | Project managers also manage scope, budget, risks, and stakeholders, and when the plan breaks, they lay out what each option costs so the right person can decide. |
+| A product manager's job is turning what the boss or the client asks for into specs. | A product manager first works out whether the problem is worth solving and what success looks like. Turning requests straight into specs skips the part that matters most. |
+| Product Owner is just another name for product manager. | Product Owner is an accountability defined by Scrum, and product manager is a job title. One person often fills both, but some companies split them. |
+| Teams that use Scrum don't need project managers. | A Scrum team has no project manager, but dependencies between teams, budgets, and external deadlines still need someone to own them. |
+
+---
+
+## Conclusion
+
+Project managers and product managers both go by PM, but they answer different questions. A project manager gets a piece of work with a beginning and an end delivered on time, on budget, and in scope. A product manager decides what the product should do and why, and is responsible for the results after it ships.
+
+The two meet at scope and often make trade-offs together: the project manager lays out the costs, and the product manager decides which ones are worth paying. When you see PM on a job posting, look past the abbreviation and ask what results the role is responsible for.

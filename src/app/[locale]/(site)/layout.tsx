@@ -35,7 +35,7 @@ export default async function SiteLayout({ children, params }: Readonly<{ childr
         <header role="banner" className="sticky top-0 z-50 border-b border-(--border) bg-(--nav-bg) backdrop-blur-xl backdrop-saturate-150">
           <div className="mx-auto flex h-13 max-w-xl items-center px-4">
             <SiteTitle />
-            <div className="ml-auto flex items-center gap-4">
+            <div className="ml-auto flex items-center gap-2.5 xs:gap-4">
               <MainNav />
               <SearchModal posts={posts} questions={questions} tags={tags} />
               <LocaleSwitcher availableSlugs={availableSlugs} />

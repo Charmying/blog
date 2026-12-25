@@ -28,7 +28,7 @@
     "Helvetica Neue", sans-serif;
   --font-mono: "SF Mono", ui-monospace, "Cascadia Code", monospace;
 
-  --text-xs: clamp(0.625rem, 1.5vw, 0.75rem);
+  --text-xs: clamp(0.6875rem, 1.5vw, 0.75rem);
   --text-sm: clamp(0.75rem, 1.8vw, 0.875rem);
   --text-base: clamp(0.875rem, 2vw, 1rem);
   --text-lg: clamp(1rem, 2.2vw, 1.125rem);
@@ -437,6 +437,14 @@ body.theme-ready {
   padding: 0.75rem 1.25rem;
   border: 1px solid var(--divider);
   color: var(--foreground);
+}
+
+@media (max-width: 47.9375rem) {
+  .prose-custom th,
+  .prose-custom td {
+    min-width: 6rem;
+    padding-inline: 0.75rem;
+  }
 }
 
 .prose-custom th {
@@ -1324,12 +1332,12 @@ body.theme-ready {
 .mermaid-chart {
   margin: 2rem 0;
   display: flex;
-  justify-content: center;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
 .mermaid-chart svg {
+  margin: 0 auto;
   max-width: 100%;
   height: auto;
   border-radius: 0.75rem;

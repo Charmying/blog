@@ -15,7 +15,7 @@ export async function SiteFooter() {
 
   return (
     <footer className="border-t border-(--border)">
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-3 px-4 py-10">
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-3 px-4 pt-10 pb-16 xs:pb-10">
         <nav aria-label={tNav("footerNav")}>
           <ul className="mx-auto flex max-w-56 flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] xs:max-w-none">
             {siteConfig.footerNavItems.map((item) => (

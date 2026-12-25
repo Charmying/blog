@@ -220,13 +220,13 @@ export function SearchModal({ posts, questions, tags }: SearchModalProps) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t("placeholder")}
-                  className="w-full py-4 text-[15px] outline-none bg-transparent placeholder:text-(--secondary) [&::-webkit-search-cancel-button]:hidden"
+                  className="w-full py-4 text-[16px] outline-none bg-transparent placeholder:text-(--secondary) [&::-webkit-search-cancel-button]:hidden"
                 />
                 <button
                   type="button"
                   aria-label={t("closeSearch")}
                   onClick={closeModal}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full transition-colors duration-200"
+                  className="inline-flex shrink-0 items-center justify-center w-8 h-8 rounded-full transition-colors duration-200"
                 >
                   <CloseIcon className="w-4 h-4 opacity-60" />
                 </button>

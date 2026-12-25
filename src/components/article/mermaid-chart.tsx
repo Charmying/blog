@@ -34,6 +34,18 @@ const MINDMAP_TOKENS = {
 const MINDMAP_ROOT_CSS =
   ".section-root foreignObject *, .section--1 foreignObject *, .section-root text, .section--1 text { font-weight: 600; }";
 
+// Mermaid text is 16px. A diagram that would shrink it below 8px shows it at 12px and scrolls sideways instead.
+const MIN_SCALE = 0.5;
+const SCROLL_SCALE = 0.75;
+
+function applyMinWidth(container: HTMLDivElement): void {
+  const svg = container.querySelector("svg");
+  if (!svg) return;
+
+  const { width } = svg.viewBox.baseVal;
+  svg.style.minWidth = `clamp(0px, (${width * MIN_SCALE}px - 100%) * 999, ${width * SCROLL_SCALE}px)`;
+}
+
 function applyMindmapTheme(container: HTMLDivElement, isDark: boolean): void {
   const svg = container.querySelector("svg");
   if (!svg) return;
@@ -169,6 +181,7 @@ export function MermaidChart({ children }: MermaidChartProps) {
         const { svg } = await mermaid.render(diagramId, diagram);
         if (!cancelled && containerRef.current) {
           containerRef.current.innerHTML = svg;
+          applyMinWidth(containerRef.current);
           if (isMindmap) {
             applyMindmapTheme(containerRef.current, isDark);
           }

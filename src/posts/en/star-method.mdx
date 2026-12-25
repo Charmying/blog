@@ -1,0 +1,163 @@
+export const metadata = {
+  title: 'The STAR Method',
+  date: '2026-12-27',
+  excerpt: 'How to answer behavioral interview questions with the STAR method: what the questions are looking for, what goes into the situation, task, action, and result, a weak and a strong answer to the same question, the mistakes that sink good stories, how to prepare a bank of stories, and where else the structure helps.',
+  tags: ['Career'],
+};
+
+# The STAR Method
+
+Most interviews include questions that start with "Tell me about a time". Tell me about a time you disagreed with your manager. Tell me about a time a project went wrong. These are behavioral questions, and they rest on a simple idea: how you handled real situations says more about how you'll work than any description of how you would handle an imaginary one.
+
+They're also easy to answer badly. Without a plan, an answer drifts into background, slides from "I" to "we", and stops before saying how things turned out. The STAR method gives the story a shape: the Situation, the Task, the Action you took, and the Result. Development Dimensions International (DDI), a firm that designs hiring processes, says it introduced the method in 1974, and today it's standard advice everywhere from university career centers to Amazon's own interview guidance.
+
+This article covers what behavioral questions are looking for, the four parts of a STAR answer, a weak and a strong answer to the same question, common mistakes, how to prepare a set of stories in advance, and where else the structure helps.
+
+```mermaid
+mindmap
+    root((The STAR Method))
+        Behavioral Questions
+        Four Parts
+            Situation
+            Task
+            Action
+            Result
+        A Worked Example
+        Common Mistakes
+        Story Bank
+        Beyond Interviews
+        Common Misconceptions
+```
+
+---
+
+## What Behavioral Questions Look For
+
+A behavioral question asks about something you've actually done, and each one targets a skill the job needs:
+
+| Question | What It Tests |
+| :--- | :--- |
+| Tell me about a time you disagreed with a teammate. | Handling conflict |
+| Tell me about a project that failed. | Owning mistakes and learning from them |
+| Tell me about a time you had to meet a tight deadline. | Prioritizing under pressure |
+| Tell me about a decision you made without all the information. | Judgment |
+| Tell me about a time you helped someone grow. | Mentoring and leadership |
+
+In a structured interview, the interviewer has a list of these skills and a guide for scoring each one, and they can only score what you actually say. "I'm good under pressure" earns nothing. A story in which you were under pressure and made sound choices earns a lot, because it's evidence.
+
+Situational questions look similar but ask about the future: "What would you do if a teammate kept missing deadlines?" STAR is built for the past. For a situational question, answer it directly, and then, if you can, back up your answer with a time you actually faced something like it.
+
+---
+
+## The Four Parts
+
+| Part | What It Covers | How Much of the Answer |
+| :--- | :--- | :--- |
+| Situation | Where and when, and what was going on | A sentence or two |
+| Task | What you were responsible for | A sentence |
+| Action | What you did, step by step, and why | Most of it |
+| Result | What happened, with numbers if possible, and what you learned | A few sentences |
+
+The Situation is context, just enough for the rest to make sense. The interviewer doesn't need the company's history or the org chart. Two sentences that set the scene and the stakes are plenty.
+
+The Task says what was yours. It separates your role from the team's: you were the one on call, the one who owned the migration, the one asked to fix it. Many answers merge the Situation and the Task into two or three sentences, and that's fine.
+
+The Action is the heart of the answer, and it should get most of the time. Say what you did, in the first person, in the order you did it, and why you chose it over the alternatives. The why matters as much as the what. It shows how you think, and if you leave it out, it's the first thing the interviewer will ask about.
+
+The Result closes the story. Say what changed, with numbers where you have them: errors dropped from 8% to under 0.1%, the release shipped two days early, the customer renewed. If the result was bad, say so, and say what you learned and what you'd do differently. A failure that taught you something you later put to use can make a stronger story than an easy win.
+
+About two minutes is a good length for a spoken answer. Much shorter usually means the Action is thin. Much longer usually means the Situation is too long.
+
+---
+
+## A Worked Example
+
+Here's a common question for engineers: "Tell me about a time you solved a serious problem under pressure."
+
+A weak answer:
+
+> We had a big outage once during a sale. It was pretty stressful, but we all worked together, found the bug, and fixed it quickly. I learned a lot about staying calm under pressure.
+
+Everything the interviewer needs is missing. What was the outage? What did you do, as opposed to "we"? What does "quickly" mean? The only claim about you, that you stayed calm, comes with no evidence.
+
+A STAR answer to the same question:
+
+> Last year, I was a backend engineer at an online store. Two hours into our biggest sale of the year, the checkout error rate jumped from under 0.1% to about 8%.
+>
+> I was on call, so it was my job to stop the errors and find the cause.
+>
+> A release had gone out that morning, so I rolled it back first, since that's the fastest fix if the release is the problem. The errors didn't change, which ruled it out. The dashboards showed the payment service waiting on database connections. Traffic was about five times normal, but the connection pool was sized for a normal day. I raised the pool limit, and within ten minutes, errors fell to about 1%. The rest came from our retry logic: failed requests were retried immediately, which added even more load. I added a short delay between retries, had a teammate review the change, and shipped it as a hotfix.
+>
+> Forty minutes after the errors started, they were back under 0.1%, and the sale ran the rest of the day without another incident. Afterward, I wrote the postmortem and added a load test at five times normal traffic, which now runs before every big sale. We've had two more sales since then, with no checkout outages.
+
+Here's how it breaks down:
+
+| Part | What This Answer Says |
+| :--- | :--- |
+| Situation | A backend engineer, the biggest sale of the year, checkout errors at 8% |
+| Task | On call, responsible for stopping the errors and finding the cause |
+| Action | Ruled out the release, found the undersized connection pool, raised its limit, fixed the retries, got the fix reviewed |
+| Result | Under 0.1% within 40 minutes, a postmortem, a new load test, two clean sales since |
+
+A few details:
+
+- More than half the answer is Action, and each step says what "I" did and why, such as rolling back first because it was the fastest fix to try
+- The teammate who reviewed the hotfix gets credit. Saying "I" for your own work doesn't mean pretending you worked alone
+- The Result has numbers, and it goes past the fix to what changed afterward, which shows the problem stayed fixed
+- The answer invites follow-up questions about connection pools, retries, or the postmortem. A real story has depth to explore, so be ready for them
+
+---
+
+## Common Mistakes
+
+- Saying "we" for everything. The interviewer is hiring you, not your team, and "we fixed it" doesn't say what you did. Use "we" for the team's work and "I" for your part of it
+- A long Situation. If the setup takes a minute, the Action gets squeezed. Cut any background that doesn't affect what you did
+- No Result, or a vague one. "It went well" isn't a result. Say what changed, how you know, and what happened next
+- Describing habits instead of an event. "I usually start by checking the logs" says what you tend to do. Pick one real occasion and tell it
+- Blaming others. In a story about conflict or failure, the interviewer is listening for how you handled it. Criticizing a teammate makes the story about them
+- Exaggerating. Follow-up questions dig into details, and details that don't hold up cost more than a modest story told straight
+
+---
+
+## Preparing a Story Bank
+
+Behavioral questions are hard to answer on the spot, because finding the right story takes longer than telling it. The fix is a story bank: a short list of stories, prepared before the interview.
+
+1. List the skills the job asks for. The job description, the company's stated values, and the questions above are good sources. Amazon, for example, publishes 16 Leadership Principles and builds its behavioral questions around them
+2. Collect six to eight stories from the last few years, from different projects, covering successes, failures, conflicts, and hard decisions
+3. Match the stories to the skills. One story can answer several questions, depending on which part you stress: the checkout outage above works for pressure, ownership, and debugging
+4. Write each story as STAR notes, a few lines per part, including the numbers. Don't write a script
+5. Tell each story out loud and time it. Aim for about two minutes, and practice the follow-ups too: what you'd do differently, what the hardest part was, and what others thought
+
+---
+
+## Beyond Interviews
+
+The same structure works anywhere you need to show what you did:
+
+- Résumés. A bullet that names an action and its result beats one that lists duties. "Responsible for checkout reliability" says little. "Cut checkout errors from 8% to under 0.1% during a peak sale by fixing connection pool limits and retry logic" says what you did and what it achieved
+- Performance reviews and promotion cases, where managers need evidence of impact, not a list of tasks
+- Incident reports and postmortems, which follow nearly the same order: what happened, who responded, what they did, and what changed afterward
+
+There are variants, such as CAR (Challenge, Action, Result) and STARL, which adds what you Learned. They're all the same idea: context, what you did, and what came of it.
+
+---
+
+## Common Misconceptions
+
+| Common Misconception | What's Actually True |
+| :--- | :--- |
+| A STAR answer should be memorized word for word. | Scripts sound rehearsed and fall apart under follow-up questions. Memorize the key points and tell the story naturally. |
+| Only success stories make good answers. | Questions about failure are common. A failure told honestly, with a lesson you later applied, is a strong answer. |
+| A good story needs a dramatic crisis. | Ordinary work makes good stories: a disagreement settled, a slow process fixed, a new teammate brought up to speed. What counts is what you did and why. |
+| STAR works for every interview question. | It's built for questions about the past. For "what would you do" questions, answer directly, then back up your answer with a real example if you have one. |
+| Each story answers exactly one question. | One story can answer several, depending on which part you stress. Six to eight stories cover most interviews. |
+| STAR is only useful in interviews. | The same structure works for résumé bullets, performance reviews, and incident reports. |
+
+---
+
+## Conclusion
+
+Behavioral questions ask for evidence, and the STAR method makes sure you give it. The Situation and the Task set the scene in a few sentences, the Action shows what you did and why, and the Result shows that it mattered, with numbers if you have them.
+
+The rest is preparation. Pick six to eight real stories, match them to the skills the job needs, keep notes instead of scripts, and practice out loud. Then, in the interview, you only have to choose the right story and tell it well.

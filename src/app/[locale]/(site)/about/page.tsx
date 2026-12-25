@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
 import { getContactLinks } from "@/config/profile";
+import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { generatePageMetadata } from "@/lib/seo";
 import { generateSchemaGraph } from "@/lib/schema";
@@ -301,6 +302,7 @@ type JourneyItem = {
   titleEn: string;
   descZh: string;
   descEn: string;
+  href?: string;
 };
 
 const journey: JourneyItem[] = [
@@ -310,6 +312,7 @@ const journey: JourneyItem[] = [
     titleEn: 'Web Vitals Inspector',
     descZh: '用 Electron 和 React，把逐頁檢測 SEO 和效能的流程做成桌面工具',
     descEn: 'Turned page-by-page SEO and performance audits into a desktop tool with Electron and React.',
+    href: '/projects/web-vitals-inspector',
   },
   {
     year: '2026',
@@ -324,6 +327,7 @@ const journey: JourneyItem[] = [
     titleEn: 'Restaurant Ordering System',
     descZh: '用 Angular、NestJS 和 MongoDB，從前端一路做到後端和資料庫',
     descEn: 'Built with Angular, NestJS, and MongoDB, from the frontend through to the backend and database.',
+    href: '/projects/restaurant-ordering-system',
   },
   {
     year: '2025',
@@ -631,21 +635,30 @@ export default function AboutPage({ params }: { params: Promise<{ locale: string
           <div className="relative">
             <div className="absolute left-8 top-0 bottom-0 w-0.5 bg-foreground opacity-20" />
             <div className="space-y-8 sm:space-y-12">
-              {journey.map((item, index) => (
-                <div key={index} className="flex gap-4 sm:gap-6 group hover:translate-x-2 transition-transform duration-300">
-                  <div className="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-bold text-base sm:text-lg relative z-10" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
-                    {item.year}
+              {journey.map((item, index) => {
+                const title = isZh ? item.titleZh : item.titleEn;
+                return (
+                  <div key={index} className="flex gap-4 sm:gap-6 group hover:translate-x-2 transition-transform duration-300">
+                    <div className="shrink-0 w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center font-bold text-base sm:text-lg relative z-10" style={{ backgroundColor: "var(--foreground)", color: "var(--background)" }}>
+                      {item.year}
+                    </div>
+                    <div className="flex-1 pt-2 sm:pt-3">
+                      <h3 className="text-lg sm:text-xl font-semibold tracking-tight mb-1">
+                        {item.href ? (
+                          <Link href={item.href} className="underline underline-offset-[3px] transition-opacity duration-200 hover:opacity-70">
+                            {title}
+                          </Link>
+                        ) : (
+                          title
+                        )}
+                      </h3>
+                      <p className="text-sm sm:text-[15px] leading-relaxed">
+                        {isZh ? item.descZh : item.descEn}
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1 pt-2 sm:pt-3">
-                    <h3 className="text-lg sm:text-xl font-semibold tracking-tight mb-1">
-                      {isZh ? item.titleZh : item.titleEn}
-                    </h3>
-                    <p className="text-sm sm:text-[15px] leading-relaxed">
-                      {isZh ? item.descZh : item.descEn}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

@@ -1,0 +1,33 @@
+export const metadata = {
+  question: "What are tokens and the context window in an LLM?",
+  topic: "AI",
+  difficulty: "Basic",
+  order: 10,
+};
+
+Tokens are the units a large language model (LLM) works with. A token can be a word, part of a word, or a punctuation mark. API pricing and length limits are both counted in tokens.
+
+The context window is the most tokens a model can handle at once. The system prompt, the earlier conversation, any files you attach, and the reply it's writing all count toward it.
+
+A model doesn't remember the conversation by itself. It has to read everything again for each reply. So the longer you chat, the more tokens each turn takes, the more it costs, and eventually you can hit the limit.
+
+**At a glance**
+
+Here's how OpenAI's o200k_base tokenizer splits some text:
+
+| Text | Tokens | Count |
+| :--- | :--- | :--- |
+| `I love programming` | `I` `love` `programming` | 3 |
+| `Hello, world!` | `Hello` `,` `world` `!` | 4 |
+| `strawberry` | `st` `raw` `berry` | 3 |
+
+- **Different models can split text differently**: to get the real number, use the tool that comes with that model instead of estimating from the word count
+- **Output usually costs more than input**: if you don't need a long reply, say so in the prompt
+- **The model doesn't see letters**: text is split into tokens first, so it's more likely to miscount when you ask how many r's are in `strawberry`
+- **Fitting in the window doesn't mean everything gets noticed**: the longer the input, the easier it is to miss something. Including only what's needed is usually more accurate
+
+**Follow-up: The conversation keeps growing and is about to hit the limit. What do you do?**
+
+A common approach is to keep the last few turns and summarize everything before them. Drop what you no longer need, like long query results. You don't have to keep reference documents in there either. Look up the relevant parts when you need them.
+
+Anything that must not be forgotten, like a user's allergies, should be stored separately and included every time. Don't count on a summary to keep it. Leave room for the reply too, or it may get cut off halfway.

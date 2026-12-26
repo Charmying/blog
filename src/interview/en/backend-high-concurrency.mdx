@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "How do you handle high concurrency on the backend?",
+  topic: "Backend",
+  difficulty: "Advanced",
+  order: 70,
+};
+
+Find the bottleneck first, then decide what to do. Adding machines only helps at the layer that gives out first. If that's the database, more application servers just give it more work.
+
+I think about it in four ways. First, do less: cache popular data and add indexes for slow queries. Second, spread the work out: keep sessions out of the servers, so any server can handle any request and you can add more as you need them. Third, do it later: put work that isn't urgent, like sending emails, in a message queue. Fourth, say no: when you're over capacity, respond right away that the system is busy.
+
+The last one is the easiest to forget. If every request you can't get to stays in line, everyone waits longer and longer until they all time out. Turn some away early, and the others can succeed.
+
+**At a glance**
+
+| Approach | How | Watch out for |
+| :--- | :--- | :--- |
+| Do less | Indexes, caching | Cached data can be out of date |
+| Spread it out | Load balancing, read replicas, sharding | Replicas lag behind, and sharding makes queries harder |
+| Do it later | Message queues | They only smooth out spikes. If average traffic is too high, work still piles up |
+| Say no | Rate limiting, graceful degradation | Decide in advance which features to protect |
+
+- **Concurrency = requests per second × average response time**: at 1,000 requests per second and 0.05 seconds each, you're handling 50 at a time. If responses slow down to 1 second, that becomes 1,000 with no extra traffic. So making each request faster is also a way to handle high concurrency
+- **Set a timeout when you call other services**: otherwise, when one of them slows down, all your connections end up waiting for it
+- **Run a load test before launch**: know where your limit is, and what happens when you go past it
+
+**Follow-up: When lots of people are after the same item, why don't more machines help?**
+
+Because they're all changing the same row. The database lets one transaction change it at a time, and the rest have to wait. If each transaction holds the lock for 5 milliseconds, that's at most 200 per second, no matter how many servers you have.
+
+So you have to stop most people before they get that far. With 1,000 in stock, for example, hand out 1,000 spots in Redis first and let only those people through to the database. The two counts may not match exactly, so the database still has to check the stock at the end to keep you from overselling.

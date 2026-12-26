@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "什麼是高階函式？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 77,
+  article: "javascript-function",
+};
+
+高階函式 (higher-order function) 是接收函式當參數，或是回傳函式的函式，符合其中一個就算。`map`、`filter`、`setTimeout` 都是。
+
+好處是把固定的流程和會變的部分分開。例如 `filter` 負責走訪整個陣列，要留下哪些，由傳進去的函式決定，不用每次都重寫一個迴圈。
+
+**重點整理**
+
+| 種類 | 用途 | 例子 |
+| :--- | :--- | :--- |
+| 接收函式 | 流程固定，<span className="whitespace-nowrap">細節由外面決定</span> | <span className="whitespace-nowrap">`map`、</span><span className="whitespace-nowrap">`filter`、</span>`sort` |
+| 回傳函式 | 先給設定，<span className="whitespace-nowrap">得到新的函式</span> | <span className="whitespace-nowrap">`bind`、</span>`debounce` |
+
+```javascript
+const prices = [120, 80, 300];
+
+// 接收函式
+prices.filter((price) => price > 100); // [120, 300]
+
+// 回傳函式
+const withTax = (rate) => (price) => price * (1 + rate);
+prices.map(withTax(0.05)); // [126, 84, 315]
+```
+
+`withTax(0.05)` 回傳的函式會記得稅率，所以可以直接交給 `map`。
+
+**追問：高階函式和 callback 有什麼關係？**
+
+是同一次呼叫裡的兩個角色。傳進去的函式是 callback，接收它的是高階函式。在 `prices.filter(isExpensive)` 裡，`filter` 是高階函式，`isExpensive` 是 callback。
+
+不過高階函式不一定有 callback。像 `withTax` 只回傳函式，沒有接收函式，一樣是高階函式。

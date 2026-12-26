@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "What is a higher-order function?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 77,
+  article: "javascript-function",
+};
+
+A higher-order function takes a function as an argument, returns a function, or does both. `map`, `filter`, and `setTimeout` are all examples.
+
+The benefit is that you can separate the steps that stay the same from the part that changes. `filter`, for example, takes care of going through the array, and the function you pass in decides what to keep, so you don't have to write a new loop every time.
+
+**At a glance**
+
+| Kind | What it's for | Examples |
+| :--- | :--- | :--- |
+| Takes a function | The steps are fixed, and the caller fills in the details | <span className="whitespace-nowrap">`map`,</span> <span className="whitespace-nowrap">`filter`,</span> `sort` |
+| Returns a function | You give it the settings and get a new function back | <span className="whitespace-nowrap">`bind`,</span> `debounce` |
+
+```javascript
+const prices = [120, 80, 300];
+
+// takes a function
+prices.filter((price) => price > 100); // [120, 300]
+
+// returns a function
+const withTax = (rate) => (price) => price * (1 + rate);
+prices.map(withTax(0.05)); // [126, 84, 315]
+```
+
+The function that `withTax(0.05)` returns remembers the rate, so you can hand it straight to `map`.
+
+**Follow-up: How are higher-order functions and callbacks related?**
+
+They're the two roles in the same call. The function you pass in is the callback, and the function that receives it is the higher-order function. In `prices.filter(isExpensive)`, `filter` is the higher-order function and `isExpensive` is the callback.
+
+A higher-order function doesn't always have a callback, though. `withTax` only returns a function and doesn't take one, and it's still a higher-order function.

@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is a message queue, and when should you use one?",
+  topic: "Backend",
+  difficulty: "Intermediate",
+  order: 45,
+};
+
+A message queue is a holding area between two programs. One side puts in a message describing what needs to be done and moves on. The other side takes messages out and works through them at its own pace. RabbitMQ, Amazon SQS, and Kafka are common choices.
+
+Say that after a user places an order, you also need to send a confirmation email, add reward points, and issue an invoice. If that all happens in one request, the user waits until the last step is done, and if the email service has a problem, the order might fail with it. Instead, you can create the order, send a message, and respond right away. The rest happens in the background, and anything that fails is retried.
+
+The cost is a more complex system and results that arrive a little later. So when you need the answer on the spot, like signing in or checking a balance, a direct call is still the better choice.
+
+**At a glance**
+
+| Use | What it does |
+| :--- | :--- |
+| Background work | Users don't have to wait for slow tasks |
+| Decoupling | The sender doesn't need to know who handles the message |
+| Smoothing out spikes | A sudden burst of work waits in line and is handled at a steady pace |
+| Retries | If a task fails, the message is still there to try again |
+
+- **A queue doesn't make the work any faster**: if messages keep arriving faster than you can handle them, the backlog keeps growing. Monitor how long the oldest one has been waiting
+- **Move messages that keep failing out of the way**: after a few retries, send them to a dead letter queue for someone to look at
+
+**Follow-up: Can a message get lost, or be handled twice?**
+
+A common setup is at-least-once delivery. The consumer confirms a message only after it's done, and if the queue doesn't get that confirmation, it sends the message again. That makes messages hard to lose, but you can get duplicates, for example when the work is finished but the program crashes before confirming.
+
+So handling the same message twice has to give the same result. When the work is a database write, save the message ID and the result in one transaction, and skip any ID you've already handled. An external action like sending an email can't be rolled back with the transaction, so unless the email service supports idempotency keys, someone will occasionally get the same email twice.
+
+The sending side needs care too. If the order is saved but the message never goes out, the rest of the work never happens. A safer way is to save the message in the database together with the order and have a separate program send it. That's called the outbox pattern.

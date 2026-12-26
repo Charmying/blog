@@ -1,5 +1,5 @@
 export const metadata = {
-  question: "What are Map and Set, and when would you use them?",
+  question: "What's the difference between Map, Set, WeakMap, and WeakSet?",
   topic: "JavaScript",
   difficulty: "Basic",
   order: 50,
@@ -10,14 +10,16 @@ A `Map` stores key-value pairs. It's a lot like an object, except that keys can 
 
 I use a `Map` when I look things up by ID and often add or remove entries. I use a `Set` to drop duplicates, or to check whether a value is in there.
 
+`WeakMap` and `WeakSet` add one thing: they don't keep objects from being garbage collected. The keys in a `WeakMap` and the values in a `WeakSet` can only be objects or non-registered symbols. Once nothing else references an object, its entry goes away with it. I use a `WeakMap` to attach data to an object without causing a memory leak, and a `WeakSet` when I only need to remember whether I've already handled an object.
+
 **At a glance**
 
-| Comparison | `Map` | `Set` |
-| :--- | :--- | :--- |
-| Holds | Key-value pairs | Values |
-| What's unique | Keys | Values |
-| Add | `set(key, value)` | `add(value)` |
-| Look up | `get(key)` | `has(value)` |
+| Kind | Holds | Types | Iteration and `size` |
+| :--- | :--- | :--- | :--- |
+| `Map` | Key-value pairs | Keys of any type | Yes |
+| `Set` | Unique values | Any type | Yes |
+| `WeakMap` | Key-value pairs | Only objects or non-registered symbols as keys | No |
+| `WeakSet` | Unique values | Only objects or non-registered symbols | No |
 
 ```javascript
 const users = new Map([[1, "Charmy"], [2, "Amy"]]);
@@ -25,6 +27,13 @@ users.get(1); // "Charmy"
 
 const numbers = [1, 2, 2, 3];
 const unique = [...new Set(numbers)]; // [1, 2, 3]
+
+const sizes = new WeakMap();
+sizes.set(element, { width: 320 }); // goes away when element is garbage collected
+
+const visited = new WeakSet();
+visited.add(node);
+visited.has(node); // true
 ```
 
 **Follow-up: We already have objects and arrays. Why do we need these?**
@@ -32,3 +41,7 @@ const unique = [...new Set(numbers)]; // [1, 2, 3]
 Object keys can only be strings or symbols, so `obj[1]` and `obj["1"]` are the same key. And `includes` on an array searches from the start, so it slows down as the data grows, while `has` on a `Set` barely notices.
 
 Objects are still the better fit when the fields are fixed. The same goes for anything you need as JSON, because `Map` and `Set` both come out as `{}`.
+
+**Follow-up: Why can't you iterate over a WeakMap or WeakSet?**
+
+Because the JavaScript engine decides when an object is garbage collected. If you could iterate, the same code might see different contents on every run. So they have no `size` and no way to list what's inside. All you can do is take an object and ask whether it's in there.

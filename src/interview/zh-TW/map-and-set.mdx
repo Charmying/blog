@@ -1,5 +1,5 @@
 export const metadata = {
-  question: "Map 和 Set 是什麼？什麼時候用？",
+  question: "Map、Set、WeakMap、WeakSet 差在哪裡？",
   topic: "JavaScript",
   difficulty: "Basic",
   order: 50,
@@ -10,14 +10,16 @@ export const metadata = {
 
 需要用 ID 查資料，又常常新增、刪除時，我會用 `Map`。要去除重複，或判斷一個值在不在裡面時，用 `Set`。
 
+`WeakMap` 和 `WeakSet` 多了一個特性，就是不會阻止物件被垃圾回收。`WeakMap` 的鍵和 `WeakSet` 的值，只能是物件或未註冊的 Symbol。物件在其他地方都不再被引用時，它們裡面的那一筆也會跟著清掉。想替物件附加資料，又不想造成記憶體洩漏，就用 `WeakMap`。只想記錄物件處理過了沒有，就用 `WeakSet`。
+
 **重點整理**
 
-| 比較 | `Map` | `Set` |
-| :--- | :--- | :--- |
-| 內容 | 鍵值對 | 值 |
-| <span className="whitespace-nowrap">不會重複的是</span> | 鍵 | 值 |
-| 新增 | `set(key, value)` | `add(value)` |
-| 查詢 | `get(key)` | `has(value)` |
+| 種類 | 內容 | 型別 | 遍歷、`size` |
+| :--- | :--- | :--- | :--- |
+| `Map` | 鍵值對 | 鍵可以是任何型別 | 有 |
+| `Set` | <span className="whitespace-nowrap">不重複的值</span> | 任何型別 | 有 |
+| `WeakMap` | 鍵值對 | 鍵只能是物件或未註冊的 Symbol | 沒有 |
+| `WeakSet` | 不重複的值 | 只能是物件或未註冊的 Symbol | 沒有 |
 
 ```javascript
 const users = new Map([[1, "Charmy"], [2, "Amy"]]);
@@ -25,6 +27,13 @@ users.get(1); // "Charmy"
 
 const numbers = [1, 2, 2, 3];
 const unique = [...new Set(numbers)]; // [1, 2, 3]
+
+const sizes = new WeakMap();
+sizes.set(element, { width: 320 }); // element 被回收時，這筆也會清掉
+
+const visited = new WeakSet();
+visited.add(node);
+visited.has(node); // true
 ```
 
 **追問：已經有物件和陣列了，為什麼還需要它們？**
@@ -32,3 +41,7 @@ const unique = [...new Set(numbers)]; // [1, 2, 3]
 物件的鍵只能是字串或 Symbol，所以 `obj[1]` 和 `obj["1"]` 是同一個。陣列的 `includes` 要從頭開始找，資料越多越慢，`Set` 的 `has` 則幾乎不受數量影響。
 
 不過欄位固定的資料還是適合用物件。需要轉成 JSON 時也是，因為 `Map` 和 `Set` 直接轉換會變成 `{}`。
+
+**追問：為什麼 WeakMap 和 WeakSet 不能遍歷？**
+
+因為物件什麼時候被回收，是由 JavaScript 引擎決定的。如果可以遍歷，同一段程式每次執行，看到的內容可能都不一樣。所以它們沒有 `size`，也不能列出全部的內容，只能拿著一個物件，去問它在不在裡面。

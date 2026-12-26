@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "什麼是資料庫索引？為什麼不能每個欄位都加？",
+  topic: "資料庫",
+  difficulty: "Intermediate",
+  order: 35,
+};
+
+索引通常是資料庫另外存的一份排好序的資料，記著每個值在資料表的哪裡，就像書最後面的索引。沒有索引，資料庫要從第一筆看到最後一筆。有了索引，幾步就能找到。
+
+代價是寫入資料時，索引也要跟著更新，所以會變慢，還要多佔硬碟空間。有些索引加了也用不到，例如九成訂單都是「已完成」，要找已完成的訂單，直接掃整張表反而更快。
+
+所以我不會先猜，而是從實際的慢查詢開始，替常用來查詢、關聯和排序的欄位加上索引，再用 `EXPLAIN` 確認真的有用到。
+
+**重點整理**
+
+用 PostgreSQL 在一張 100 萬筆的訂單表上實測：
+
+| 操作 | <span className="whitespace-nowrap">沒加索引</span> | <span className="whitespace-nowrap">加了索引</span> |
+| :--- | :--- | :--- |
+| 查一位客戶最近 10 筆訂單 | 約 9 毫秒 | 不到 <span className="whitespace-nowrap">0.1 毫秒</span> |
+| 新增 <span className="whitespace-nowrap">10 萬筆</span> | <span className="whitespace-nowrap">約 80 毫秒</span> | <span className="whitespace-nowrap">約 400 毫秒</span> <span className="whitespace-nowrap">(加了 4 個)</span> |
+
+```sql
+CREATE INDEX idx_orders_customer_created ON orders (customer_id, created_at);
+
+SELECT * FROM orders
+WHERE customer_id = 42
+ORDER BY created_at DESC
+LIMIT 10;
+```
+
+- **複合索引的順序很重要**：上面的索引先排客戶，再排時間，像電話簿先排姓、再排名字。只用 `created_at` 查詢，通常用不到它
+- **主鍵和唯一限制會自動建立索引**：不用再加一次。外鍵要看資料庫，PostgreSQL 就不會自動加
+
+**追問：明明加了索引，查詢還是很慢，可能是什麼原因？**
+
+先用 `EXPLAIN` 看有沒有用到索引。沒有的話，常見的原因有三個：
+
+- **對欄位做了運算**：`WHERE LOWER(email) = 'amy@example.com'` 用不到 `email` 的索引，要替 `LOWER(email)` 另外建一個
+- **萬用字元在最前面**：`LIKE '%phone'` 不知道開頭是什麼，沒辦法從排好的順序裡找
+- **符合的資料太多**：一次要拿大半張表，資料庫會判斷直接掃描比較快

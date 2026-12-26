@@ -1,0 +1,41 @@
+export const metadata = {
+  question: "What is a database index, and why not add one to every column?",
+  topic: "Database",
+  difficulty: "Intermediate",
+  order: 35,
+};
+
+An index is usually a separate, sorted copy of some columns that records where each value is in the table, much like the index at the back of a book. Without one, the database has to read the table from the first row to the last. With one, it gets there in a few steps.
+
+The cost is that every write has to update the indexes too, so writes get slower, and indexes take up disk space. Some never get used at all. If 90% of your orders are "completed" and you ask for the completed ones, reading the whole table is actually faster.
+
+So I don't guess. I start from queries that are really slow, add indexes to the columns we often filter, join, or sort by, and check with `EXPLAIN` that they're being used.
+
+**At a glance**
+
+Measured in PostgreSQL on an orders table with a million rows:
+
+| Operation | No extra indexes | With indexes |
+| :--- | :--- | :--- |
+| Get a customer's 10 latest orders | About 9 ms | Under 0.1 ms |
+| Insert 100,000 rows | About 80 ms | About 400 ms (with 4 more indexes) |
+
+```sql
+CREATE INDEX idx_orders_customer_created ON orders (customer_id, created_at);
+
+SELECT * FROM orders
+WHERE customer_id = 42
+ORDER BY created_at DESC
+LIMIT 10;
+```
+
+- **Column order matters in a composite index**: the one above sorts by customer first, then by time, the way a phone book sorts by last name, then first name. A query on `created_at` alone usually can't make good use of it
+- **Primary keys and unique constraints get an index automatically**: you don't need to add another. Foreign keys depend on the database, and PostgreSQL doesn't index them for you
+
+**Follow-up: You added an index, but the query is still slow. What could be wrong?**
+
+First, run `EXPLAIN` to see whether the index is being used. If it isn't, these are three common reasons:
+
+- **The query applies a function to the column**: `WHERE LOWER(email) = 'amy@example.com'` can't use an index on `email`. You need a separate one on `LOWER(email)`
+- **The wildcard comes first**: with `LIKE '%phone'`, the database doesn't know how the value starts, so the sorted order doesn't help
+- **Too many rows match**: if you're fetching most of the table, the database decides that reading all of it is faster

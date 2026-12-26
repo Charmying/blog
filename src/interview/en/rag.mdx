@@ -1,0 +1,32 @@
+export const metadata = {
+  question: "What is RAG, and when should you use it?",
+  topic: "AI",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+RAG (Retrieval-Augmented Generation) means finding the relevant information first, then giving it to the model along with the question. It's like an open-book exam: you don't have to memorize the whole book, just turn to the right page.
+
+A model only knows what was in its training data. It doesn't know your company's internal documents or anything that happened later. RAG fills that gap. When a document changes, you update that document instead of retraining the model, and answers can cite their sources so people can check them.
+
+If there are only a few dozen pages, I'd put all of them in the prompt and skip the search. RAG is worth building when there's too much to fit, or when sending everything each time is too slow or too expensive.
+
+**At a glance**
+
+1. **Prepare**: split the documents into small chunks, turn them into vectors (embeddings), and store them. The closer two texts are in meaning, the closer their vectors are
+2. **Search**: turn the user's question into a vector too, and find the closest chunks
+3. **Answer**: give those chunks and the question to the model, and tell it to answer only from them and to say so when the answer isn't there
+
+A few things to get right:
+
+- **Add keyword search**: vectors are good at finding similar meanings, but not exact strings like order numbers and product codes
+- **Check permissions during the search**: a document the user isn't allowed to see should never be retrieved and passed to the model
+- **Don't confuse it with fine-tuning**: fine-tuning is an option when you want to change the tone or output format. To add knowledge that changes over time, use RAG
+
+**Follow-up: A RAG answer is wrong. What do you check first?**
+
+Check whether the right answer is in the chunks that were retrieved.
+
+If it isn't, the problem is the documents or the search, and a better model won't help. The documents may not cover it at all, or they may be split badly, with a rule in one chunk and its exception in another. Users may also word things too differently from the documents. If the right answer was retrieved, the problem is on the model's side. There may be too many irrelevant chunks, or the prompt may not be clear enough.
+
+That's why you test the search and the answers separately. Then you know which one to fix.

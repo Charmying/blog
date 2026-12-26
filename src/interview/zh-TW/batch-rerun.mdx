@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "批次工作跑到一半失敗，怎麼安全地重跑？",
+  topic: "後端",
+  difficulty: "Advanced",
+  order: 60,
+};
+
+目標是不管重跑幾次，結果都和順利跑完一次一樣。這要靠兩件事：記得做到哪裡，還有同一筆重做也不會出錯。
+
+假設每個月要發點數給 100 萬個會員。我會分成小批，一批 1,000 人，點數和進度寫在同一個交易裡。中途失敗，只有這一批會還原，重跑時從上次完成的地方接著做。
+
+只記進度還不夠，進度可能被重設，工作也可能被重複執行。所以點數的資料表還要有唯一限制，例如會員 ID 加上月份，同一個人同一個月只能發一次，寫入時用 `ON CONFLICT DO NOTHING` 跳過已經發過的。
+
+**重點整理**
+
+```javascript
+async function grantPoints(period) {
+  let lastId = await loadProgress(period); // 第一次執行是 0
+
+  while (true) {
+    const members = await findMembers({ afterId: lastId, limit: 1000 }); // 依 ID 排序
+    if (members.length === 0) break;
+
+    lastId = members.at(-1).id;
+    await db.transaction(async (tx) => {
+      await insertPoints(tx, members, period); // 發過的會跳過
+      await saveProgress(tx, period, lastId); // 和點數一起提交
+    });
+  }
+}
+
+await grantPoints("2026-12");
+```
+
+- **不要全部包成一個交易**：交易會開很久，最後一筆失敗，前面的也要全部重來
+- **日期用參數傳入**：1 月 2 日重跑 12 月的工作，處理的還是 12 月。在程式裡取今天的日期，就會跑錯月份
+- **不要讓兩個同時跑**：自動重試和手動重跑可能撞在一起，開始前要先取得鎖
+- **一筆有問題，不要卡住全部**：先記下來跳過，最後再處理。但失敗太多就要停下來，問題可能不在資料
+
+**追問：如果每一筆都要呼叫外部的 API，例如匯款，怎麼辦？**
+
+外部的動作沒辦法跟著資料庫一起還原。對方可能已經匯出去了，我們的程式卻在記錄之前當掉。
+
+所以每一筆都要有固定的冪等鍵，例如那筆匯款的 ID，重跑時也用同一個，對方就能認出是同一筆，不會再匯一次。如果對方不支援，就在呼叫前先把狀態記成「處理中」。重跑時遇到「處理中」的，先向對方查詢結果，查不到就交給人確認，不能直接重送。

@@ -1,0 +1,44 @@
+export const metadata = {
+  question: "A batch job fails halfway through. How do you rerun it safely?",
+  topic: "Backend",
+  difficulty: "Advanced",
+  order: 60,
+};
+
+The goal is that no matter how many times you rerun it, you end up with the same result as one clean run. That takes two things: remembering how far you got, and making it harmless to repeat a record.
+
+Say you give points to a million members every month. I'd split them into batches of 1,000 and save each batch's points and progress in the same transaction. If the job fails, only the current batch is rolled back, and the rerun picks up from the last one that finished.
+
+Saving the progress isn't enough by itself. It could be reset, or the job could be started twice. So the points table also needs a unique constraint, such as member ID plus month, so nobody can get points twice for the same month. Insert with `ON CONFLICT DO NOTHING` to skip anyone who already has them.
+
+**At a glance**
+
+```javascript
+async function grantPoints(period) {
+  let lastId = await loadProgress(period); // 0 on the first run
+
+  while (true) {
+    const members = await findMembers({ afterId: lastId, limit: 1000 }); // sorted by ID
+    if (members.length === 0) break;
+
+    lastId = members.at(-1).id;
+    await db.transaction(async (tx) => {
+      await insertPoints(tx, members, period); // skips duplicates
+      await saveProgress(tx, period, lastId); // committed with the points
+    });
+  }
+}
+
+await grantPoints("2026-12");
+```
+
+- **Don't put the whole job in one transaction**: it stays open for a long time, and if the last record fails, everything before it has to be redone
+- **Pass the date in as a parameter**: if you rerun December's job on January 2, it should still process December. Code that uses today's date would run the wrong month
+- **Don't let two copies run at once**: an automatic retry and a manual rerun can overlap, so take a lock before starting
+- **Don't let one bad record block the rest**: log it, skip it, and come back to it at the end. But if too many fail, stop, because the problem may not be the data
+
+**Follow-up: What if each record calls an external API, like a bank transfer?**
+
+An external action can't be rolled back with your database. The bank might send the money, and then your program crashes before recording it.
+
+So give every transfer a fixed idempotency key, such as its ID in your database, and use the same one on a rerun. The other side can then tell it's the same transfer and won't send it again. If they don't support that, mark the record as "processing" before you make the call. When a rerun finds one still marked "processing", first ask the other side what happened, and if you can't find out, hand it to a person. Never just send it again.

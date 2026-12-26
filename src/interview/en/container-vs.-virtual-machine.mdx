@@ -1,0 +1,31 @@
+export const metadata = {
+  question: "What's the difference between a container and a virtual machine?",
+  topic: "Operating Systems",
+  difficulty: "Intermediate",
+  order: 20,
+};
+
+The main difference is the operating system kernel. A virtual machine simulates a whole computer, with its own complete operating system installed inside. A container uses the host's kernel directly. It's really a group of isolated processes that can't see the processes and files outside.
+
+That makes containers lightweight. They usually start within seconds, and one machine can run a lot of them. A virtual machine has to boot first and takes more memory and disk space, but its isolation is stronger.
+
+For deploying applications, I'd use containers. The program and the packages it needs go into an image, and development, testing, and production all run the same one. I'd use a virtual machine to run untrusted code, or when I need a different operating system. The two are often used together, too: the server you rent in the cloud is usually a virtual machine, and your containers run inside it.
+
+**At a glance**
+
+| Comparison | Container | Virtual machine |
+| :--- | :--- | :--- |
+| Kernel | Shares the host's | Has its own |
+| Startup | Usually within seconds | Usually tens of seconds |
+| Resources | Fewer | More |
+| Isolation | Weaker, since a kernel vulnerability can affect the host | Stronger |
+| Operating system | Has to work with the host's kernel | Can be different from the host's |
+| Examples | Docker, Podman | VMware, VirtualBox |
+
+When you delete a container, anything written inside it is gone. Data you need to keep, like a database's files, should go in a volume outside it.
+
+**Follow-up: A Mac doesn't have a Linux kernel, so how can it run Linux containers?**
+
+Docker Desktop runs a lightweight Linux virtual machine in the background. The containers actually run in there and share that virtual machine's kernel. It's the same on Windows, where it's commonly done through WSL 2.
+
+The CPU architecture has to match too, not just the kernel. On a Mac with Apple silicon, the images you build are for ARM by default, and they won't run on an x86 server. Build with `--platform linux/amd64`, or let CI build them.

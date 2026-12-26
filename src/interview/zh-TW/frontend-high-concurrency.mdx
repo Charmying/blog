@@ -1,0 +1,61 @@
+export const metadata = {
+  question: "前端怎麼應付高併發？",
+  topic: "效能",
+  difficulty: "Advanced",
+  order: 60,
+};
+
+前端沒辦法讓後端處理得更快，但可以少送一點請求，讓請求不要擠在同一秒，並在忙不過來時，讓使用者知道現在的狀況。真正的限制還是要放在後端，因為有人會繞過畫面直接呼叫 API。
+
+以搶票為例，開賣前先把頁面做成靜態的，放在 CDN。圖片、場次說明這些大家都一樣的內容，就不用由自己的伺服器傳送。開賣後，按鈕按下去就停用，相同的請求合併成一個，查詢剩餘票數的間隔也不要太短。
+
+最容易忽略的是重試。失敗後馬上重送，只會讓已經很忙的後端更忙。大家都等一樣久再重送，又會同時湧進來。所以每次都要等得比上一次久，再加上一點隨機的時間。後端有給 `Retry-After`，就先等完它要求的時間。
+
+**重點整理**
+
+| 目標 | 做法 |
+| :--- | :--- |
+| 減少請求 | CDN、瀏覽器快取、防抖、合併相同的請求 |
+| 錯開時間 | 重試前隨機等待，人太多時先進排隊頁面 |
+| <span className="whitespace-nowrap">忙不過來時</span> | 顯示排隊進度，保留填好的資料，先關掉次要功能 |
+
+```javascript
+async function fetchWithRetry(url, options, maxRetries = 3) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, options);
+    const isBusy = response.status === 429 || response.status === 503;
+    if (!isBusy || attempt === maxRetries) return response;
+
+    const retryAfter = Number(response.headers.get("Retry-After")) || 0; // 秒數
+    const seconds = retryAfter + (1 + Math.random()) * 2 ** attempt; // 1–2、2–4、4–8 秒
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+}
+```
+
+下單這類會改變資料的請求，要帶上冪等鍵才能重試，不然可能會重複下單。
+
+**追問：要送出 100 個請求，怎麼限制同時進行的數量？**
+
+例如一次上傳 100 張圖片，不要全部一起送。做法是固定 6 個同時進行，做完一個就補上下一個：
+
+```javascript
+async function runWithLimit(tasks, limit) {
+  const results = [];
+  let next = 0;
+
+  async function worker() {
+    while (next < tasks.length) {
+      const index = next++;
+      results[index] = await tasks[index]();
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
+}
+
+await runWithLimit(files.map((file) => () => upload(file)), 6);
+```
+
+結果會照原本的順序排好。`tasks` 裡放的要是函式，不能是 Promise，因為 `upload(file)` 一呼叫，請求就送出去了。另外，只要有一個失敗，整個就會丟出錯誤，所以上傳失敗要在 `upload` 裡自己處理。

@@ -1,0 +1,61 @@
+export const metadata = {
+  question: "How can the frontend help with high concurrency?",
+  topic: "Performance",
+  difficulty: "Advanced",
+  order: 60,
+};
+
+The frontend can't make the backend any faster. What it can do is send fewer requests, keep them from all landing in the same second, and tell users what's going on when the system is busy. The real limits still belong on the backend, because some people will skip the UI and call the API directly.
+
+Take a ticket sale. Before it opens, make the page static and put it on a CDN, so your own servers don't have to serve content that's the same for everyone, like images and event details. Once it opens, disable the button after a click, merge identical requests into one, and don't refresh the ticket count too often.
+
+Retries are the easiest part to overlook. Retrying right away only adds work for a backend that's already struggling. If everyone waits the same amount of time, they all come back together. So each wait should be longer than the last, with some randomness added. If the backend sends `Retry-After`, wait that long first.
+
+**At a glance**
+
+| Goal | How |
+| :--- | :--- |
+| Send fewer requests | CDN, browser cache, debouncing, merging identical requests |
+| Spread them out | A random wait before each retry, a waiting room when it's too crowded |
+| When the system is busy | Show the user's place in line, keep what they've filled in, turn off extras first |
+
+```javascript
+async function fetchWithRetry(url, options, maxRetries = 3) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, options);
+    const isBusy = response.status === 429 || response.status === 503;
+    if (!isBusy || attempt === maxRetries) return response;
+
+    const retryAfter = Number(response.headers.get("Retry-After")) || 0; // in seconds
+    const seconds = retryAfter + (1 + Math.random()) * 2 ** attempt; // 1–2, 2–4, 4–8 s
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+  }
+}
+```
+
+Requests that change data, like placing an order, need an idempotency key before you can safely retry them. Otherwise, you might place the order twice.
+
+**Follow-up: You need to send 100 requests. How do you limit how many run at once?**
+
+If someone uploads 100 images, for example, don't send them all together. Keep 6 going at a time, and start the next one whenever one finishes:
+
+```javascript
+async function runWithLimit(tasks, limit) {
+  const results = [];
+  let next = 0;
+
+  async function worker() {
+    while (next < tasks.length) {
+      const index = next++;
+      results[index] = await tasks[index]();
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, worker));
+  return results;
+}
+
+await runWithLimit(files.map((file) => () => upload(file)), 6);
+```
+
+The results come back in the original order. `tasks` has to hold functions, not promises, because the request goes out as soon as you call `upload(file)`. Also, a single failure makes the whole call throw, so `upload` should handle its own errors.

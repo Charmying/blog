@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "StyleX 是什麼？解決了什麼問題？",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 70,
+};
+
+StyleX 是 Meta 開源的樣式工具。樣式用 JavaScript 物件寫在元件旁邊，建置時再編譯成一般的 CSS 檔案，不用在瀏覽器裡即時產生。Facebook 和 Instagram 都在用。
+
+它主要解決兩個問題。第一個是樣式互相覆蓋。一般的 CSS 要看優先級和先後順序，專案一大，很難確定最後是哪一條生效。StyleX 的規則很單純，同一個屬性，後面傳入的生效。第二個是 CSS 越來越大。StyleX 讓相同的屬性和值共用一個 class，所以元件越多，CSS 增加得越慢。
+
+用 React 這類框架開發的大型專案，或是要讓別人調整樣式的元件庫，都很適合。專案不大，或團隊用 Tailwind CSS、CSS Modules 已經很順，我就不會特地換，因為它要多設定編譯工具，寫法的限制也比較多。
+
+**重點整理**
+
+```jsx
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  base: { padding: 12, backgroundColor: "blue" },
+  danger: { backgroundColor: "red" },
+});
+
+function Button({ isDanger, style, children }) {
+  return (
+    <button {...stylex.props(styles.base, isDanger && styles.danger, style)}>
+      {children}
+    </button>
+  );
+}
+```
+
+`isDanger` 是 `true` 時，背景是紅色，因為 `danger` 排在 `base` 後面。`style` 放在最後，使用這個元件的人就能傳入自己的 StyleX 樣式來覆蓋。
+
+- **一個 class 只有一個屬性**：兩個元件都寫 `padding: 12`，編譯後用的是同一個 class
+- **不能寫影響其他元素的選擇器**：例如 `.card p`。樣式要直接加在元素上，看元件就知道它長什麼樣子
+- **值要在編譯時就能確定**：執行時才知道的值，例如進度條的寬度，要寫成函式，StyleX 會改用 CSS 變數
+
+**追問：StyleX 和 Tailwind CSS 差在哪裡？**
+
+產生的 CSS 很像，都是很多可以共用的小 class，差別在寫法和覆蓋的方式。Tailwind 把 class 寫在 `className` 裡，`p-4 p-2` 同時出現時，生效的是 CSS 檔案裡排在後面的 `p-4`，和 `className` 裡的順序無關，所以常要搭配 tailwind-merge。StyleX 看的是傳入的順序，同一個屬性由後面的生效。TypeScript 也能限制元件接受哪些樣式。
+
+想快速做出畫面，我會選 Tailwind。很多團隊共用同一套元件，才會考慮 StyleX。

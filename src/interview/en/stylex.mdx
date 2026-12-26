@@ -1,0 +1,43 @@
+export const metadata = {
+  question: "What is StyleX, and what problems does it solve?",
+  topic: "CSS",
+  difficulty: "Intermediate",
+  order: 70,
+};
+
+StyleX is Meta's open-source styling tool. You write styles as JavaScript objects next to your components, and a compiler turns them into a regular CSS file at build time, so the browser doesn't have to generate anything. Facebook and Instagram both use it.
+
+It mainly solves two problems. The first is styles overriding each other. In plain CSS, the winner depends on specificity and source order, and in a large project it's hard to tell which rule that will be. StyleX has one simple rule: for the same property, the last style you pass in wins. The second is CSS that keeps growing. Components that use the same property and value share one class, so the CSS grows more slowly as you add components.
+
+It's a good fit for large projects built with a framework like React, and for component libraries that let other people adjust the styles. If the project is small, or the team is already happy with Tailwind CSS or CSS Modules, I wouldn't switch just for this. StyleX needs a compiler set up and is stricter about how you write styles.
+
+**At a glance**
+
+```jsx
+import * as stylex from "@stylexjs/stylex";
+
+const styles = stylex.create({
+  base: { padding: 12, backgroundColor: "blue" },
+  danger: { backgroundColor: "red" },
+});
+
+function Button({ isDanger, style, children }) {
+  return (
+    <button {...stylex.props(styles.base, isDanger && styles.danger, style)}>
+      {children}
+    </button>
+  );
+}
+```
+
+When `isDanger` is `true`, the background is red, because `danger` comes after `base`. `style` comes last, so whoever uses this component can pass in their own StyleX styles and override it.
+
+- **One property per class**: if two components both have `padding: 12`, they end up with the same class
+- **No selectors that reach other elements**: you can't write `.card p`, for example. Styles go directly on the element, so the component shows you what it looks like
+- **Values have to be known at compile time**: for something you only know at runtime, like the width of a progress bar, write the style as a function, and StyleX uses a CSS variable instead
+
+**Follow-up: What's the difference between StyleX and Tailwind CSS?**
+
+The CSS they produce is similar: lots of small, shared classes. The difference is how you write styles and how you override them. With Tailwind, the classes go in `className`. If you have both `p-4` and `p-2`, the winner is `p-4`, because it comes later in the CSS file. The order in `className` makes no difference, which is why people often add tailwind-merge. With StyleX, what counts is the order you pass them in: for the same property, the last one wins. TypeScript can also limit which styles a component accepts.
+
+To get a UI built quickly, I'd pick Tailwind. I'd consider StyleX when many teams share the same set of components.

@@ -798,7 +798,8 @@ body.theme-ready {
   transform: scale(0.96);
 }
 
-.article-tag--active {
+.article-tag--active,
+.article-tag--active:hover {
   background: var(--accent);
   color: var(--background);
   font-weight: 600;

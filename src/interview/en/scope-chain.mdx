@@ -1,0 +1,62 @@
+export const metadata = {
+  question: "What are scope and the scope chain?",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 65,
+  article: "javascript-scope",
+};
+
+Scope decides where a variable can be used. A global variable works everywhere. One declared inside a function works only in that function, and one declared with `let` or `const` inside `{}` works only in that block.
+
+When you use a variable, JavaScript looks in the current scope first. If it isn't there, it moves out one level at a time until it reaches the global scope, and if it still can't find it, it throws a `ReferenceError`. That path from the inside out is the scope chain.
+
+**At a glance**
+
+| Scope | Where it's declared | Where it works |
+| :--- | :--- | :--- |
+| Global | Top level of a regular `<script>` | Everywhere |
+| Module | Top level of an ES module | That file |
+| Function | Inside a function | That function |
+| Block | `let` or `const` inside `{}` | That block |
+
+```javascript
+const site = "blog";
+
+function outer() {
+  const user = "Charmy";
+
+  function inner() {
+    const count = 1;
+    console.log(count, user, site); // 1 "Charmy" "blog"
+  }
+
+  inner();
+  console.log(count); // ReferenceError
+}
+
+outer();
+```
+
+- **The search only goes outward**: `inner` can use `user`, but `outer` can't use `count`
+- **It stops at the first match**: if an inner and an outer variable have the same name, you get the closest one, and the outer one is shadowed
+
+**Follow-up: Does scope depend on where a function is written or where it's called?**
+
+Where it's written. That's called lexical scope.
+
+```javascript
+const theme = "light";
+
+function printTheme() {
+  console.log(theme);
+}
+
+function main() {
+  const theme = "dark";
+  printTheme();
+}
+
+main(); // "light"
+```
+
+`printTheme` is written at the top level, so looking outward from there finds `"light"`. Being called inside `main` doesn't matter. `this` works the other way around: in a regular function, it depends on how the function is called.

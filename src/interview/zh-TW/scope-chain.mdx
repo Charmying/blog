@@ -1,0 +1,62 @@
+export const metadata = {
+  question: "什麼是作用域和作用域鏈？",
+  topic: "JavaScript",
+  difficulty: "Basic",
+  order: 65,
+  article: "javascript-scope",
+};
+
+作用域 (scope) 決定變數在哪裡可以使用。全域變數到處都能用，寫在函式裡的只有那個函式能用，用 `let` 或 `const` 寫在 `{}` 裡的，只有那個區塊能用。
+
+使用一個變數時，JavaScript 會先找目前的作用域，沒有就往外找一層，一直找到全域為止，還是沒有就丟出 `ReferenceError`。這條由內往外的路徑，就是作用域鏈 (scope chain)。
+
+**重點整理**
+
+| 作用域 | <span className="whitespace-nowrap">寫在哪裡</span> | <span className="whitespace-nowrap">哪裡能用</span> |
+| :--- | :--- | :--- |
+| 全域 | 一般 `<script>` 的最外層 | 所有地方 |
+| 模組 | ES 模組的最外層 | 這個檔案 |
+| 函式 | 函式裡 | 這個函式 |
+| 區塊 | `{}` 裡的 `let`、`const` | 這個區塊 |
+
+```javascript
+const site = "blog";
+
+function outer() {
+  const user = "Charmy";
+
+  function inner() {
+    const count = 1;
+    console.log(count, user, site); // 1 "Charmy" "blog"
+  }
+
+  inner();
+  console.log(count); // ReferenceError
+}
+
+outer();
+```
+
+- **只能由內往外找**：`inner` 用得到 `user`，`outer` 卻用不到 `count`
+- **找到就停**：內外有同名的變數時，用的是離自己最近的那個，外層的會被遮蔽 (shadowing)
+
+**追問：作用域看的是函式寫在哪裡，還是在哪裡呼叫？**
+
+看寫在哪裡，這叫靜態作用域 (lexical scope)。
+
+```javascript
+const theme = "light";
+
+function printTheme() {
+  console.log(theme);
+}
+
+function main() {
+  const theme = "dark";
+  printTheme();
+}
+
+main(); // "light"
+```
+
+`printTheme` 寫在最外層，所以往外找到的是 `"light"`，和它在 `main` 裡被呼叫沒有關係。`this` 則相反，一般函式的 `this` 要看怎麼呼叫。

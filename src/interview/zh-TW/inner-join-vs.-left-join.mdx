@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "INNER JOIN 和 LEFT JOIN 差在哪裡？",
+  topic: "資料庫",
+  difficulty: "Basic",
+  order: 15,
+};
+
+`INNER JOIN` 只留下兩邊都對得上的資料。`LEFT JOIN` 會保留左邊的每一筆，右邊沒有對應的，欄位就補 `NULL`。
+
+怎麼選，要看沒有對應的資料需不需要出現。列出訂單和客戶的名字，每張訂單都有客戶，用 `INNER JOIN` 就好。列出所有客戶和他們的訂單，連沒下過單的也要看到，就要用 `LEFT JOIN`。
+
+**重點整理**
+
+假設 Amy 有兩張訂單，Ben 沒有下過單：
+
+```sql
+SELECT c.name, o.total
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id;
+```
+
+| 查詢結果 | `INNER JOIN` | `LEFT JOIN` |
+| :--- | :--- | :--- |
+| Amy，500 | 有 | 有 |
+| Amy，300 | 有 | 有 |
+| Ben，`NULL` | 沒有 | 有 |
+
+- **一筆可能變成好幾筆**：Amy 有兩張訂單，就會出現兩次，加總客戶的欄位時要小心重複計算
+- **算每個客戶的訂單數，用 `COUNT(o.id)`**：Ben 也佔一列，`COUNT(*)` 會算成 1，`COUNT(o.id)` 不算 `NULL`，才會是 0
+- **找出沒有對應的資料**：加上 `WHERE o.id IS NULL`，就是沒下過單的客戶
+
+**追問：LEFT JOIN 的條件，寫在 ON 和 WHERE 有什麼差別？**
+
+`ON` 決定怎麼配對，`WHERE` 是配對完再過濾。例如要列出所有客戶，以及他們已付款的訂單：
+
+```sql
+-- 沒有已付款訂單的客戶會消失
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.status = 'paid'
+
+-- 每個客戶都會保留
+LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+```
+
+寫在 `WHERE` 的話，Ben 的 `status` 是 `NULL`，條件不成立，整列就被濾掉了，結果和 `INNER JOIN` 一樣。

@@ -1,0 +1,45 @@
+export const metadata = {
+  question: "What's the difference between INNER JOIN and LEFT JOIN?",
+  topic: "Database",
+  difficulty: "Basic",
+  order: 15,
+};
+
+`INNER JOIN` keeps only the rows that match on both sides. `LEFT JOIN` keeps every row from the left table, and when there's no match on the right, those columns are filled with `NULL`.
+
+To choose, ask whether rows without a match should show up. If you're listing orders with the customer's name, every order has a customer, so `INNER JOIN` is fine. If you're listing all customers with their orders, including the ones who have never ordered, you need `LEFT JOIN`.
+
+**At a glance**
+
+Say Amy has two orders and Ben has none:
+
+```sql
+SELECT c.name, o.total
+FROM customers c
+LEFT JOIN orders o ON o.customer_id = c.id;
+```
+
+| Row in the result | `INNER JOIN` | `LEFT JOIN` |
+| :--- | :--- | :--- |
+| Amy, 500 | Yes | Yes |
+| Amy, 300 | Yes | Yes |
+| Ben, `NULL` | No | Yes |
+
+- **One row can turn into several**: Amy has two orders, so she appears twice. If you add up a column from the customers table, watch out for counting it more than once
+- **Count each customer's orders with `COUNT(o.id)`**: Ben still takes up a row, so `COUNT(*)` gives him 1. `COUNT(o.id)` skips `NULL` and gives the correct 0
+- **Find rows with no match**: add `WHERE o.id IS NULL` to get the customers who have never ordered
+
+**Follow-up: In a LEFT JOIN, what's the difference between putting a condition in ON and in WHERE?**
+
+`ON` decides how rows are matched, and `WHERE` filters the result afterward. Say you want every customer, along with their paid orders:
+
+```sql
+-- customers with no paid orders disappear
+LEFT JOIN orders o ON o.customer_id = c.id
+WHERE o.status = 'paid'
+
+-- every customer stays
+LEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'
+```
+
+With the condition in `WHERE`, Ben's `status` is `NULL`, so he doesn't pass and his row is filtered out. You end up with the same result as an `INNER JOIN`.

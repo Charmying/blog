@@ -55,7 +55,6 @@
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | 正式站台網址，用於 canonical、hreflang、sitemap 與 JSON-LD，結尾不加斜線。預設 `https://charmying-blog.vercel.app` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Google Search Console 驗證用 meta tag |
-| `NEXT_PUBLIC_TWITTER_HANDLE` | `twitter:creator` |
 | `NEXT_PUBLIC_GITHUB_URL` | Person 的 `sameAs` |
 
 ---

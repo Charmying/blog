@@ -55,7 +55,6 @@ How the blog is made discoverable by search engines (SEO), answer engines (AEO),
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | Production origin used for canonical URLs, hreflang, the sitemap, and JSON-LD. No trailing slash. Defaults to `https://charmying-blog.vercel.app` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Google Search Console verification meta tag |
-| `NEXT_PUBLIC_TWITTER_HANDLE` | `twitter:creator` |
 | `NEXT_PUBLIC_GITHUB_URL` | Person `sameAs` |
 
 ---

@@ -5,7 +5,6 @@ import { profile } from '@/config/profile';
 export interface SEOConfig {
   siteUrl: string;
   siteName: string;
-  twitterHandle?: string;
   githubUrl: string;
 }
 
@@ -32,7 +31,6 @@ interface PageMetadataInput {
 const seoConfig: SEOConfig = {
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://charmying-blog.vercel.app',
   siteName: "Charmy's Lab",
-  twitterHandle: process.env.NEXT_PUBLIC_TWITTER_HANDLE || '@charmying',
   githubUrl: process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/Charmying',
 };
 
@@ -113,7 +111,6 @@ export function generatePageMetadata({
       title,
       description,
       images: [image.url],
-      creator: seoConfig.twitterHandle,
     },
   };
 }

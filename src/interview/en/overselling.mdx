@@ -1,0 +1,37 @@
+export const metadata = {
+  question: "How do you keep the last item in stock from being sold twice?",
+  topic: "Database",
+  difficulty: "Advanced",
+  order: 50,
+};
+
+The problem is checking first and updating afterward. Two people order at the same time, both checks see a stock of 1, the code decides both can go ahead, and you've sold two. Wrapping the two steps in a transaction isn't enough either, because at the usual default isolation levels, both transactions still read 1.
+
+I'd start with a conditional `UPDATE`, which checks and subtracts in one step:
+
+```sql
+UPDATE products
+SET stock = stock - 1
+WHERE id = 42 AND stock > 0;
+```
+
+The database locks the row, so the second person has to wait for the first transaction to finish, and then the condition is checked against the latest stock. By then it's 0, so no rows are updated. When the code sees 0 rows, it tells the user the item is sold out.
+
+Reducing the stock and creating the order belong in the same transaction, so if the order fails, the stock is restored.
+
+**At a glance**
+
+| Approach | How it works | Good for |
+| :--- | :--- | :--- |
+| Conditional `UPDATE` | Checks and subtracts in one step | Only checking whether there's enough stock |
+| Pessimistic locking | Locks the row with <span className="whitespace-nowrap">`FOR UPDATE`,</span> then checks and updates | A lot of logic before the update |
+| Optimistic locking | Compares a version number when updating, and retries if someone else changed the row | Rows that people rarely change at the same time |
+
+- **Add `CHECK (stock >= 0)`**: it's the last line of defense. Even if some code forgets the condition, the stock can't go negative
+- **The stock on the page is only a hint**: by the time someone sees "1 left", it may already be gone. What counts is whether the update succeeds
+
+**Follow-up: Customers still have to pay after ordering. When should you reduce the stock?**
+
+If you wait until they've paid, someone may pay and then find out there's nothing left. If you take it off for good when they order, people can hold items without ever paying. So a common approach is to reserve the item when they order, with a time limit such as 15 minutes. It counts as sold once the payment goes through, and it's released if time runs out.
+
+You also have to handle a payment that goes through just after the reservation expires. Try to take the stock again, and if there's none left, refund the customer. Don't just treat it as sold.

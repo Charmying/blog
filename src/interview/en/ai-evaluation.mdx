@@ -1,0 +1,47 @@
+export const metadata = {
+  question: "How do you test an AI's answers?",
+  topic: "AI",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+A regular test compares the output with one fixed answer. An AI may answer differently every time, and many different wordings can be right. So I'd prepare a set of cases, agree on what counts as correct, run each one several times, and look at the pass rate. This is called evaluation, or evals for short.
+
+Let code check whatever it can, such as the format or a yes-or-no answer. For things that are hard to write as rules, like the tone or whether a claim is supported, have another model grade them, and have people spot-check that its judgment matches theirs.
+
+Then run it all again whenever you change the prompt, switch models, or update the data, and compare the results with the previous version.
+
+**At a glance**
+
+| Who grades | Good for | Downsides |
+| :--- | :--- | :--- |
+| Code | Formats, numbers, clear yes-or-no answers | Can only check what you can spell out |
+| A model | Tone, whether claims are supported | Costs money and has biases, such as favoring longer answers |
+| People | Setting the standard, spot checks | Slowest and most expensive |
+
+```javascript
+const RUNS = 5;
+const cases = [
+  { question: "My shirt arrived yesterday. Can I return it?", canReturn: true },
+  { question: "I cut the tags off. Can I still return it?", canReturn: false },
+  { question: "Is a new version coming out next year?", canReturn: null }, // not in the data
+];
+
+for (const { question, canReturn } of cases) {
+  const answers = await Promise.all(Array.from({ length: RUNS }, () => ask(question)));
+  const passed = answers.filter((answer) => answer.canReturn === canReturn).length;
+
+  console.log(`${passed}/${RUNS} ${question}`);
+}
+```
+
+`ask` tells the AI to reply in a fixed JSON format, so `canReturn` can be compared directly. `null` means it admitted that it doesn't know.
+
+- **Start with real questions**: 20 to 50 are already useful. After that, add a case every time you find a new mistake
+- **Include cases with different answers**: if the right answer is always "no returns", an AI that always says "no returns" gets a perfect score
+
+**Follow-up: Out of 50 cases, correct answers went from 42 to 45. Is that an improvement?**
+
+You can't tell yet. The answers vary anyway, and with so few cases, a difference of 3 could just be luck.
+
+I'd first look at which cases changed. If some got better and none got worse, it's more likely to be a real improvement. If 8 got better and 5 got worse, look at the 5, because the change may have broken something else. To compare the total scores, you need more cases and more runs of each.

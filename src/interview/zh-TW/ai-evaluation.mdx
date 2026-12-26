@@ -1,0 +1,47 @@
+export const metadata = {
+  question: "怎麼測試 AI 的回答？",
+  topic: "AI",
+  difficulty: "Intermediate",
+  order: 40,
+};
+
+一般的測試是比對固定的答案，但 AI 每次的回答都可能不同，很多種說法也都算對。所以我會準備一批案例，先講好什麼叫做對，每題跑好幾次，看通過的比例。這叫評測 (evaluation，常簡稱 eval)。
+
+能用程式檢查的，就用程式，例如格式對不對、結論是可以還是不可以。語氣好不好、有沒有根據，這類很難寫成規則的，再請另一個模型評分，並由人抽查，確認它的判斷和人一致。
+
+之後每次改提示詞、換模型或更新資料，都重跑一次，和修改前比較。
+
+**重點整理**
+
+| 誰來評分 | 適合 | 缺點 |
+| :--- | :--- | :--- |
+| 程式 | 格式、數字、明確的結論 | 只能檢查明確的條件 |
+| 模型 | 語氣、有沒有根據 | 要花錢，也會有偏誤，例如偏好比較長的答案 |
+| 人 | 訂標準、抽查 | 最慢也最貴 |
+
+```javascript
+const RUNS = 5;
+const cases = [
+  { question: "昨天到貨的衣服可以退嗎？", canReturn: true },
+  { question: "已經剪標的衣服可以退嗎？", canReturn: false },
+  { question: "明年會出新款嗎？", canReturn: null }, // 資料裡沒有
+];
+
+for (const { question, canReturn } of cases) {
+  const answers = await Promise.all(Array.from({ length: RUNS }, () => ask(question)));
+  const passed = answers.filter((answer) => answer.canReturn === canReturn).length;
+
+  console.log(`${passed}/${RUNS} ${question}`);
+}
+```
+
+`ask` 會要求 AI 用固定的 JSON 格式回答，所以 `canReturn` 可以直接比對。`null` 代表它老實說不知道。
+
+- **從真實的問題開始**：先準備 20 到 50 題就很有用，之後每遇到一個新的錯誤，就加進去
+- **不能只有一種答案**：如果每一題的答案都是「不能退」，永遠回答「不能退」的 AI 也會拿滿分
+
+**追問：50 題裡答對的從 42 題變成 45 題，算進步嗎？**
+
+還不能確定。回答本來就會變動，題目又少，差 3 題可能只是運氣。
+
+我會先看是哪幾題變了。只有變好、沒有變差，比較可能是真的進步。如果是 8 題變好、5 題變差，就要看變差的是哪些，也許是改壞了另一種情況。真的要比總分，就要準備更多題，每題也多跑幾次。

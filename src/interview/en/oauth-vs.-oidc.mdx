@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "What's the difference between OAuth 2.0 and OIDC?",
+  topic: "Security",
+  difficulty: "Intermediate",
+  order: 11,
+};
+
+OAuth 2.0 handles authorization: which of your data an application can access. OIDC (OpenID Connect) handles authentication: it tells the application who you are. OIDC is a layer on top of OAuth 2.0 that adds an ID token.
+
+Say a scheduling tool wants to read your Google Calendar. That's OAuth 2.0. Once you agree, the tool gets an access token that can only read your calendar, and it never gets your password. "Sign in with Google" is OIDC. The site gets an ID token that says who you are.
+
+**At a glance**
+
+| Comparison | OAuth 2.0 | OIDC |
+| :--- | :--- | :--- |
+| Question it answers | What can this app do? | Who is this person? |
+| What you get | An access token | An ID token, plus an access token |
+| Who it's for | The API | The application itself |
+| Example | Letting a tool read your Google Calendar | Signing in with Google |
+
+Signing in with Google goes roughly like this:
+
+1. The site sends the user to Google, where they sign in and agree
+2. Google sends them back to the site with a one-time authorization code in the URL
+3. The site's backend exchanges the code for tokens with Google
+4. The backend checks the ID token's signature, `iss`, `aud`, and `exp`, then creates its own session
+
+Use PKCE with this flow, so a stolen authorization code can't be exchanged for tokens. And use an established library instead of writing it yourself.
+
+**Follow-up: An access token can also get you the user's profile. Why not use it to sign them in?**
+
+Because a valid access token only shows that it has access to the user's data, not that it was issued to this site. Say you once signed in to a small game with Google. The game could take your access token and hand it to another site. That site asks Google who this is, the answer is you, and the game is now signed in as you.
+
+An ID token has `aud`, which says which application it was issued to. The site checks it, sees that the token was issued to another application, and rejects it.

@@ -1,0 +1,34 @@
+export const metadata = {
+  question: "OAuth 2.0 和 OIDC 差在哪裡？",
+  topic: "資訊安全",
+  difficulty: "Intermediate",
+  order: 11,
+};
+
+OAuth 2.0 處理授權，決定一個應用程式能存取你的哪些資料。OIDC (OpenID Connect) 處理驗證，讓應用程式知道你是誰。OIDC 是建立在 OAuth 2.0 上面的一層，多了一個 ID token。
+
+例如排程工具想讀你的 Google 日曆，用的是 OAuth 2.0。你同意之後，它會拿到一個只能讀日曆的 access token，不會拿到你的密碼。「用 Google 登入」用的則是 OIDC，網站會拿到 ID token，裡面寫著你是誰。
+
+**重點整理**
+
+| 比較 | OAuth 2.0 | OIDC |
+| :--- | :--- | :--- |
+| <span className="whitespace-nowrap">回答的問題</span> | 這個程式能做什麼？ | 這個人是誰？ |
+| 拿到什麼 | Access token | ID token，還有 access token |
+| 給誰看 | API | 應用程式自己 |
+| 例子 | 讓工具讀取 Google 日曆 | 用 Google 登入 |
+
+用 Google 登入的流程大致是這樣：
+
+1. 網站把使用者導向 Google，使用者在那裡登入並同意
+2. Google 導回網站，網址帶著只能用一次的授權碼
+3. 網站的後端拿授權碼，向 Google 換 token
+4. 後端驗證 ID token 的簽章、`iss`、`aud` 和 `exp`，再建立自己的登入狀態
+
+這個流程要搭配 PKCE，就算授權碼被偷走，別人也換不到 token。實作時用成熟的套件，不要自己寫。
+
+**追問：用 access token 也查得到使用者的資料，為什麼不能直接拿來當登入？**
+
+因為 access token 有效，只代表它能存取資料，不代表是發給這個網站的。假設你在一個小遊戲用 Google 授權過，小遊戲就能把你的 access token 交給另一個網站。那個網站拿去問 Google 這是誰，得到的答案是你，小遊戲就冒充你登入了。
+
+ID token 裡有 `aud`，寫著是發給哪個應用程式。網站檢查後發現不是自己，就會拒絕。

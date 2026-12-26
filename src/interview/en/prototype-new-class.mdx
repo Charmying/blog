@@ -1,14 +1,14 @@
 export const metadata = {
-  question: "How do the prototype chain, new, and class fit together?",
+  question: "How do prototypes, the prototype chain, and prototypal inheritance work in JavaScript?",
   topic: "JavaScript",
   difficulty: "Intermediate",
   order: 130,
   article: "javascript-prototype",
 };
 
-Objects in JavaScript share methods through prototypes. When you read a property the object doesn't have, JavaScript looks at its prototype, then at the prototype's prototype, and keeps going until it reaches `null`. That path is the prototype chain.
+Objects in JavaScript share methods through prototypes. When you read a property the object doesn't have, JavaScript looks at its prototype, then at the prototype's prototype, and keeps going until it reaches `null`. That path is the prototype chain, and getting properties and methods from a prototype this way is called prototypal inheritance.
 
-`new` creates an object and sets its prototype to the function's `prototype`. `class` is a newer way to write the same thing. The methods you define in it live on `prototype`, so every instance shares them.
+`new` creates an object and sets its prototype to the function's `prototype`. `class` is a newer way to write the same thing. The methods you define in it live on `prototype`, so every instance shares them. `extends` links two `prototype` objects together, so the child class can find the parent's methods too.
 
 ```javascript
 class User {
@@ -26,7 +26,14 @@ const user = new User("Charmy");
 Object.hasOwn(user, "name"); // true, on the object itself
 Object.hasOwn(user, "greet"); // false, on the prototype
 Object.getPrototypeOf(user) === User.prototype; // true
+
+class Admin extends User {}
+
+const admin = new Admin("Amy");
+admin.greet(); // "Hi, Amy", found on User.prototype
 ```
+
+The prototype chain of `admin` is `Admin.prototype` → `User.prototype` → `Object.prototype` → `null`.
 
 **At a glance**
 

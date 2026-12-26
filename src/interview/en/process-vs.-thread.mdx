@@ -1,0 +1,28 @@
+export const metadata = {
+  question: "What's the difference between a process and a thread?",
+  topic: "Operating Systems",
+  difficulty: "Basic",
+  order: 10,
+};
+
+A process is a running program with its own memory. A thread is what actually runs the code inside it. Every process has at least one thread, and threads in the same process share memory.
+
+Almost every other difference comes from that. Processes are isolated, so one crashing doesn't affect the others, but they cost more to create and have to go through the operating system to exchange data. Threads are lighter and can read and write the same data directly. But if two of them change it at once, things can go wrong, and when one crashes, it usually takes the whole process down.
+
+Chrome is a good example. It usually puts different sites in different processes, so if one site crashes, tabs with other sites keep working. Inside each process, many threads share the work.
+
+**At a glance**
+
+| Comparison | Process | Thread |
+| :--- | :--- | :--- |
+| Memory | Its own | Shared within the process |
+| Exchanging data | Through the operating system | Direct reads and writes |
+| Cost to create | Higher | Lower |
+| If one crashes | Other processes aren't affected | Usually the whole process ends |
+| Good for | Isolation | Sharing data often |
+
+**Follow-up: What happens if two threads change the same variable at the same time?**
+
+You can get the wrong result. `count++` looks like one step, but it's three: read, add 1, write back. If both threads read 5, both write 6, and one of the increments is lost. That's a race condition. It only goes wrong when the timing is just right, so it's often hard to reproduce.
+
+The usual fix is a lock, which lets only one thread make the change at a time. Use locks carelessly, though, and two threads can end up waiting for each other to let go, so neither can move. That's a deadlock. So the best approach is to share as little mutable data as possible in the first place.

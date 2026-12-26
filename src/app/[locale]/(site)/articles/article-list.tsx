@@ -82,11 +82,11 @@ export function ArticleList({ posts, tags, series }: ArticleListProps) {
               {t("seriesFilter")}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Link href={activeTag ? `/articles?tag=${encodeURIComponent(activeTag)}` : "/articles"} className={`article-tag article-tag--series ${!activeSeries ? "article-tag--active" : ""}`}>
+              <Link href={activeTag ? `/articles?tag=${encodeURIComponent(activeTag)}` : "/articles"} className={`article-tag ${!activeSeries ? "article-tag--active" : ""}`}>
                 {t("allSeries")}
               </Link>
               {series.map((s) => (
-                <Link key={s} href={`/articles?series=${encodeURIComponent(s)}${activeTag ? `&tag=${encodeURIComponent(activeTag)}` : ""}`} className={`article-tag article-tag--series ${activeSeries === s ? "article-tag--active" : ""}`}>
+                <Link key={s} href={`/articles?series=${encodeURIComponent(s)}${activeTag ? `&tag=${encodeURIComponent(activeTag)}` : ""}`} className={`article-tag ${activeSeries === s ? "article-tag--active" : ""}`}>
                   {getSeriesName(s, locale)}
                 </Link>
               ))}
